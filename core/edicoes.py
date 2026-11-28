@@ -414,3 +414,46 @@ def aplicar_retro_moderno(library: dict, grupos: list[dict], aplicar: bool = Fal
                 e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:")]
         feitos.append({"id": fica_id, "nome": fica["nome"], "criado": criado, "entraram": len(ids), "capa": fica.get("capa") if criado else None})
     return feitos
+
+
+# --- reparos de dados da auditoria (28/11/2026) ----------------------------------------------------------
+_DISCO = None
+
+
+def _chave_rom(nome: str) -> str:
+    import re
+    return ig.norm(re.sub(r"\(\s*dis[ck]\s*\d+\s*\)", "", nome or "", flags=re.I))
+
+
+def limpar_roms_ausentes(card: dict, presentes: dict[str, list[str]]) -> list[str]:
+    """Zera `rom` das entradas de `edicoes` cujo arquivo não está mais no Drive. `presentes` = {código do sistema: nomes dos
+    arquivos (sem extensão)}. Mantém a plataforma original. Devolve os nomes das entradas mudadas."""
+    mudou = []
+    cj = {c: {_chave_rom(n) for n in ns} for c, ns in presentes.items()}
+    for e in card.get("edicoes") or []:
+        rom = e.get("rom")
+        if not rom or not str(rom).startswith("rom:"):
+            continue
+        reg = e.get("registro") or {}
+        nomes = {_chave_rom(n) for n in [e.get("nome"), reg.get("nome"), *(reg.get("nomes_alt") or [])] if n}
+        if not (nomes & cj.get(rom[4:], set())):
+            e["rom"] = None
+            e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:")]
+            mudou.append(e.get("nome"))
+    return mudou
+
+
+AJUSTAVEIS = ("edicoes", "ids_antigos", "nomes_alt", "tipo_card", "nota", "finalizado", "iniciado", "platinado", "tempo",
+              "observacoes", "data_final", "savestate")
+
+
+def ajustar_card(card: dict, ajuste: dict) -> None:
+    """Ajuste pontual de dados de unificação: `set` (só campos de AJUSTAVEIS) e `del` (chaves a retirar, as mesmas)."""
+    for k, v in (ajuste.get("set") or {}).items():
+        if k not in AJUSTAVEIS:
+            raise ValueError(f"campo não ajustável: {k}")
+        card[k] = v
+    for k in ajuste.get("del") or []:
+        if k not in AJUSTAVEIS:
+            raise ValueError(f"campo não ajustável: {k}")
+        card.pop(k, None)
