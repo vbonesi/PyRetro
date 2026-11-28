@@ -43,7 +43,7 @@ object CloudCatalog {
             val ref=candidates[id]?.singleOrNull()?.takeIf { owners[it.id]==1 };ref?.let { used.add(it.id) };val key=previous?.key ?: "pc:$id"
             result.add(Game(id,key,g.optString("nome"),g.optString("plataforma"),code,ref?.name ?: previous?.romName ?: g.optString("nome"),
                 if(id.isNotBlank())"cloud-cover:$id" else previous?.cover.orEmpty(),g.optString("genero").takeUnless { g.isNull("genero") }.orEmpty(),
-                names.drop(1),JournalRules.copy(g),drive=ref!=null || previous?.drive==true))
+                names.drop(1),JournalRules.copy(g),drive=ref!=null || (previous?.drive==true && files[code].isNullOrEmpty())))   // índice do Drive lido: o que não está nele não baixa mais (o cache do notebook não vale)
         }
         // Discos 2, 3... de um jogo cujo disco 1 está ligado a um cadastro mostram o mesmo cadastro (capa, progresso), como no PC.
         val discOwners=result.filter { it.id.isNotBlank() && it.drive }.mapNotNull { g -> val l=GameLogic.fileLabel(g.romName);if(disc.containsMatchIn(l))(g.code to titleKey(l.replace(disc,""))) to g else null }.toMap()

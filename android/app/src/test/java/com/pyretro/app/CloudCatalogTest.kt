@@ -12,6 +12,13 @@ class CloudCatalogTest {
         assertEquals(2,games.size);assertTrue(games.single { it.id=="a" }.drive)
         assertEquals("Game (Special Edition)",games.single { it.id.isEmpty() }.name)
     }
+    @Test fun romRemovedFromDriveIsNoLongerDownloadable() {
+        val legacy=listOf(Game("a","pc:a","Game","Super Nintendo","SFC","Game.sfc",drive=true))
+        val row=row("a","Game")
+        fun games(files:List<DriveRef>)=CloudCatalog.games(JSONObject().put("games",JSONArray().put(row)),legacy,mapOf("SFC" to files)) { _,name -> name.endsWith(".sfc") }
+        assertFalse(games(listOf(DriveRef("x","Other.sfc",100,""))).first { it.id=="a" }.drive)   // índice lido sem o arquivo
+        assertTrue(games(emptyList()).first { it.id=="a" }.drive)                                // índice vazio/não lido: mantém o que já se sabia
+    }
     @Test fun duplicateNamesAndRegionsNeverGuessOwnership() {
         val refs=listOf(DriveRef("one","Game (USA).sfc",100,""))
         assertFalse(catalog(listOf(row("a","Game"),row("b","Game")),refs).first { it.id=="a" }.drive)
