@@ -61,7 +61,23 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onInputDeviceChanged(deviceId: Int) { gamepad = gamepadPresent() }
 
     private fun wishGames(items: List<WishItem>) = items.map { Game(it.id, ExtrasRules.wishKey(it), it.name, ExtrasRules.STORES.getValue(it.source), cover = it.cover, genre = it.genre, tracking = it.tracking) }
-    private fun buildData() = ShellData(store, games, entries, true, statusLine(games.isEmpty()), wishGames(wishItems), wishItems.associateBy(ExtrasRules::wishKey), info)
+    /**
+     * Jogo retrô solto que pertence a uma versão unificada (FF VI de SNES dentro do card do Switch) não aparece duas vezes: sai das listas e o estado dele
+     * (no celular, iniciado, finalizado, favorito, nota) passa ao card pai. Dentro de coleção ele fica, com a capa e o nome da coleção.
+     */
+    private fun buildData(): ShellData {
+        val wish = wishGames(wishItems); val pais = Edicoes.pais(games, wish)
+        val hidden = pais.filterValues { !it.second }.keys
+        val merged = HashMap<String, LibEntry>()
+        pais.filterKeys { it in hidden }.forEach { (childKey, p) ->
+            val child = entries.firstOrNull { it.key == childKey } ?: return@forEach
+            val parent = merged[p.first.key] ?: entries.firstOrNull { it.key == p.first.key } ?: return@forEach
+            merged[p.first.key] = parent.copy(onPhone = parent.onPhone || child.onPhone, started = parent.started || child.started, finished = parent.finished || child.finished,
+                favorite = parent.favorite || child.favorite, nota = parent.nota ?: child.nota)
+        }
+        val shown = entries.filter { it.key !in hidden }.map { merged[it.key] ?: it }
+        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info)
+    }
     private fun date(t: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
     /** Tudo o que Situação e opções mostra, lido fora da thread principal. */
@@ -164,7 +180,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             showOptions -> OptionsScreen(shell, flows, ::openTool, { showOptions = false }, mod)
                             showStatus -> StatusScreen(shell, statusNote, ::date, ::testConnection, ::syncProgress, ::statusNavigate, { showStatus = false }, mod)
                             wish != null -> WishDetailScreen(shell, wish, ::leaveWish, { wishKey = null }, mod)
-                            open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, ::openGame)
+                            open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }) { g -> openKey = g.key }
                             else -> when (current) {
                                 Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
                                 Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
@@ -228,7 +244,11 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             }
         }
     }
-    private fun openGame(game: Game) { openKey = game.key }
+    /** Das listas: jogo solto de coleção ou versão abre o card pai (que pode ser um desejado). */
+    private fun openGame(game: Game) {
+        val target = data?.pais?.get(game.key)?.first ?: game
+        if (target.key.startsWith("wish:")) wishKey = target.key else openKey = target.key
+    }
     /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP/3DS rodam aqui (GameFlows e ToolHost). */
     private fun runAction(game: Game, action: GameAction) = flows.run(game, action)
     private fun changed() { rev++; reload() }

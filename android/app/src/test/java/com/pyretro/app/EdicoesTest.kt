@@ -39,4 +39,22 @@ class EdicoesTest {
         assertNull(Edicoes.jogoDaEdicao(listOf(card, aw, aw2), card, e.copy(rom = "rom:PS")))   // não retrô: nada a abrir
         assertNull(Edicoes.jogoDaEdicao(listOf(card, aw), card, e))
     }
+
+    private fun cartao(tipo: String, vararg e: Pair<String, String>): JSONObject = JSONObject().put("tipo_card", tipo).put("edicoes", org.json.JSONArray(e.map { (n, r) -> JSONObject().put("nome", n).put("rom", r) }))
+    @Test fun jogoSoltoSabeQualCardOContem() {
+        val colecao = Game("c", "pc:c", "Advance Wars 1+2 Re-Boot Camp", "Nintendo Switch", tracking = cartao("colecao", "Advance Wars" to "rom:GBA", "Advance Wars 2 - Black Hole Rising" to "rom:GBA"))
+        val versao = Game("v", "pc:v", "Final Fantasy VI", "Nintendo Switch", tracking = cartao("versao", "Final Fantasy VI" to "rom:SFC"))
+        val desejo = Game("w", "wish:w", "Castlevania Requiem", "PS4", tracking = cartao("colecao", "Castlevania: Rondo of Blood" to "rom:PCECD", "Castlevania: Symphony of the Night" to "psn"))
+        val aw = Game("", "drive:GBA:1", "Advance Wars", "Game Boy Advance", "GBA", drive = true)
+        val ff = Game("", "drive:SFC:2", "Final Fantasy VI", "Super Nintendo", "SFC", drive = true)
+        val rondo = Game("", "drive:PCECD:3", "Castlevania - Rondo of Blood", "PC Engine CD", "PCECD", drive = true)
+        val solto = Game("", "drive:GBA:4", "Outro Jogo", "Game Boy Advance", "GBA", drive = true)
+        val pais = Edicoes.pais(listOf(colecao, versao, aw, ff, rondo, solto), listOf(desejo))
+        assertEquals(colecao to true, pais["drive:GBA:1"]); assertEquals(versao to false, pais["drive:SFC:2"]); assertEquals(desejo to true, pais["drive:PCECD:3"])
+        assertNull(pais["drive:GBA:4"]); assertEquals(3, pais.size)
+        // ROM saiu do Drive (rom zerado) mas a plataforma original diz o sistema: continua dentro da versão.
+        val moderno = Game("m", "pc:m", "Final Fantasy III", "Nintendo Switch", tracking = JSONObject().put("tipo_card", "versao").put("edicoes", org.json.JSONArray().put(JSONObject().put("nome", "Final Fantasy III").put("plataforma", "SNES").put("rom", JSONObject.NULL))))
+        val ff3 = Game("", "drive:SFC:9", "Final Fantasy III", "Super Nintendo", "SFC", drive = true)
+        assertEquals(moderno to false, Edicoes.pais(listOf(moderno, ff3), emptyList())["drive:SFC:9"])
+    }
 }
