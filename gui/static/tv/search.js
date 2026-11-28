@@ -5,6 +5,7 @@ import {state} from "./state.js";
 let searchReturnFocus, textEntry = null;
 // `typed`: caractere digitado no teclado, que já abre a busca com ele.
 export function openSearch(typed) {
+  if (typeof typed !== "string") typed = undefined;
   if (document.querySelector("dialog[open]")) return;
   textEntry = null; searchDialogLabels("Pesquisar jogos", "Nome do jogo", "Pesquisar", "Limpar busca");
   searchReturnFocus = document.activeElement; $("search-input").value = typed ?? state.query;
@@ -41,7 +42,7 @@ function buildKeyboard() {
     button(keyboardLower ? "⇧ ABC" : "⇧ abc", () => { keyboardLower = !keyboardLower; buildKeyboard(); $("keyboard").lastChild.focus(); }));
 }
 buildKeyboard();
-$("search-open").onclick = openSearch; $("search-close").onclick = closeSearch;
+$("search-open").onclick = () => openSearch(); $("search-close").onclick = closeSearch;
 $("search-apply").onclick = applySearch;
 $("search-clear").onclick = () => { $("search-input").value = ""; if (!textEntry) applySearch(); else $("search-input").focus(); };
 $("search-dialog").addEventListener("cancel", e => { e.preventDefault(); closeSearch(); });
