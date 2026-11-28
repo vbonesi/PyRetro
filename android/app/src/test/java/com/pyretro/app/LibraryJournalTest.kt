@@ -39,6 +39,20 @@ class LibraryJournalTest {
         assertEquals(1,diary.pull(store));assertEquals(8,diary.library().getJSONArray("games").getJSONObject(0).getInt("nota"))
         assertEquals(0,diary.pull(store));assertEquals(0,diary.publish(store))
     }
+    @Test fun segmentsAlreadyCoveredByTheReceiptAreNotDownloadedAgain() {
+        val memory=MemoryCloudStorage();var gets=0
+        val store=object:CloudStorage by memory { override fun get(path:String):ByteArray { gets++;return memory.get(path) } }
+        fun segment(from:Int,to:Int,nota:Int)=JSONObject("""{"device":"pc","from":$from,"to":$to,"changes":[{"seq":$to,"at":${1000+to},"op":"set","id":"a","field":"nota","value":$nota}]}""")
+        memory.put("journal/pc/000000000001-000000000001.json",segment(1,1,6).toString().toByteArray())
+        memory.put("journal/pc/000000000002-000000000005.json",segment(2,5,7).toString().toByteArray())
+        val diary=LibraryJournal(MemoryJournalDb(),"phone");diary.seed(library(5))
+        assertEquals(2,diary.pull(store));assertEquals(2,gets)
+        gets=0;assertEquals(0,diary.pull(store));assertEquals("nada coberto pelo recibo é baixado de novo",0,gets)
+        memory.put("journal/pc/000000000006-000000000006.json",segment(6,6,9).toString().toByteArray())
+        gets=0;assertEquals(1,diary.pull(store));assertEquals("só o segmento novo",1,gets);assertEquals(9,diary.library().getJSONArray("games").getJSONObject(0).getInt("nota"))
+        memory.put("journal/pc/000000000007-000000000008.json",segment(7,9,1).toString().toByteArray())   // nome diz 7-8, conteúdo 7-9
+        assertTrue(runCatching { diary.pull(store) }.isFailure)
+    }
     @Test fun publicationIsImmutableAndBackwardClockCannotWinOverANewerChange() {
         val store=MemoryCloudStorage();val db=MemoryJournalDb();var now=1000.0
         val diary=LibraryJournal(db,"phone",now={now});diary.seed(library(5));diary.record(library(8));assertEquals(1,diary.publish(store))
