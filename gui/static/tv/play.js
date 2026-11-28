@@ -14,7 +14,7 @@ async function playOptions(g) {
 export async function refreshPlayOptions(g) {
   const request = ++playRequest;
   const box = $("play-actions"); box.replaceChildren();
-  $("play-hint").textContent = g.code ? "Conferindo arquivos para jogar…" : g.id ? "Conferindo se está instalado na Steam/Heroic…" : "";
+  $("play-hint").textContent = g.code ? "Conferindo arquivos para jogar…" : g.id ? (ehCardDePc(g) ? "Conferindo se está instalado na Steam/Heroic…" : "Conferindo…") : "";
   if (!g.code) return g.id ? refreshPcOption(g, request) : undefined;
   try {
     const data = await playOptions(g);
@@ -48,6 +48,13 @@ export async function refreshPlayOptions(g) {
     }
   } catch (e) { if (request === playRequest && state.selected === g) $("play-hint").textContent = e.message; }
 }
+// Mensagem de um card sem jogo instalável: só card de PC fala de Steam/Heroic; console diz onde jogar.
+export const ehCardDePc = g => /^(Steam|Epic Games Store|GOG|Amazon Games)$/.test(g.platform || "") || (g.tracking?.fontes || []).some(f => f === "steam" || f.startsWith("heroic:"));
+export function pcHint(g) {
+  if (ehCardDePc(g)) return "Não instalado na Steam/Heroic deste PC; abra pela loja para jogar.";
+  const console = /switch 2/i.test(g.platform) ? "Switch 2" : /switch/i.test(g.platform) ? "Switch" : /playstation|ps4/i.test(g.platform) ? "PS4" : /xbox/i.test(g.platform) ? "Xbox" : "";
+  return console ? `Jogue no ${console}.` : "";
+}
 async function refreshPcOption(g, request) {
   try {
     const data = await api(`/api/pc/options?id=${encodeURIComponent(g.id)}`);
@@ -64,7 +71,7 @@ async function refreshPcOption(g, request) {
       $("play-hint").textContent = "Abre pela loja instalada neste PC; depois registre o progresso aqui.";
       box.querySelector("button")?.classList.add("primary");
       if ($("details").open && [document.body, $("close")].includes(document.activeElement)) box.querySelector("button")?.focus();
-    } else $("play-hint").textContent = "Não instalado na Steam/Heroic deste PC; abra pela loja para jogar.";
+    } else $("play-hint").textContent = pcHint(g);
   } catch (e) { if (request === playRequest && state.selected === g) $("play-hint").textContent = e.message; }
 }
 async function startPcGame(g) {
