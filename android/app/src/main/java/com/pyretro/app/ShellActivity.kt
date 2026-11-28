@@ -180,7 +180,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             showOptions -> OptionsScreen(shell, flows, ::openTool, { showOptions = false }, mod)
                             showStatus -> StatusScreen(shell, statusNote, ::date, ::testConnection, ::syncProgress, ::statusNavigate, { showStatus = false }, mod)
                             wish != null -> WishDetailScreen(shell, wish, ::leaveWish, { wishKey = null }, mod)
-                            open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }) { g -> openKey = g.key }
+                            open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, { g -> openKey = g.key }, { resetStats(open) })
                             else -> when (current) {
                                 Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
                                 Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
@@ -255,6 +255,11 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP/3DS rodam aqui (GameFlows e ToolHost). */
     private fun runAction(game: Game, action: GameAction) = flows.run(game, action)
     private fun changed() { rev++; reload() }
+    private fun resetStats(game: Game) {
+        flows.notice = NoticeState("Zerar estatísticas?", "${game.name}\nO tempo, as sessões, o último jogado e os Recentes deste jogo, neste celular, voltam a zero (inclusive o que ainda não foi enviado). Saves, estados, nota e progresso ficam. O que já foi enviado ao notebook precisa ser limpo lá.", "Zerar", "Cancelar") {
+            actions.execute { val n = runCatching { store.resetStats(game) }; runOnUiThread { android.widget.Toast.makeText(this, n.fold({ "Estatísticas de ${game.name} zeradas." }, { it.message ?: "Não foi possível zerar." }), android.widget.Toast.LENGTH_LONG).show(); changed() } }
+        }
+    }
 
     private fun factsOf(game: Game): GameFacts {
         val rom = game.code in store.folders
