@@ -95,3 +95,14 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 - **Mesmo jogo em várias lojas.** `POST /api/mesmo-jogo/previa` → `{claros: [[card]], duvidosos: [{cards, motivos}]}`; `POST /api/mesmo-jogo/aplicar` funde só os claros
   (nota = a maior, tempo somado, ids antigos em `ids_antigos`, nomes em `nomes_alt`). Duvidoso = Switch+Switch 2, coleção/versão, ids do IGDB diferentes ou nomes diferentes.
 
+### Mesmo jogo: detecção forte e "joguei em…" (28/11/2026, noite)
+
+- `core/mesmo_jogo.chave_forte(nome)`: sem acento, ™/®, pontuação (`:` `-` `—`) e sufixos de edição (Complete, Game of the Year, Definitive, Enhanced, Premium,
+  Wild Hunt, Remastered, Legacy…); `GTA` = Grand Theft Auto. Casa por id do IGDB (`pesquisa.igdb_id`) **ou** nome forte; entram cards de posse, só de desejo e com progresso.
+  `previa` devolve `{claros, duvidosos, retro}`; cada grupo traz `cards` (com `situacoes`), `motivo` (por que casou) e, nos duvidosos, `motivos` (`[?]` = compra, assinatura ou
+  empréstimo? quando um card de console tem progresso e há outra loja, ou um card só de desejo tem progresso). `retro` = card com ROM e fonte de loja (ex.: Celeste GBA), só aviso.
+- **Situação por plataforma:** `tenho` (fonte de posse; `tracking.tenho_em`), `quero` (wishlist) e `joguei` (`joguei_em: [{plataforma, loja, via: emprestimo|assinatura|demo,
+  servico}]`, vem em `tracking.joguei_em`). O progresso (nota, tempo, finalizado) fica no card. A ficha mostra "Tenho: Steam · Joguei: Xbox (Game Pass)".
+  `POST /api/onde-roda/joguei-em` `{id, plataforma, via, loja?, servico?, remover?}` → `{joguei_em}` (400 via inválida). Na fusão (`fundir(ids, via={id: {via, servico}})`) a posse do card
+  marcado vira `joguei_em`, não `tenho`; o desejo da plataforma que já é minha sai. Nada é aplicado sem o "pode" do Victor.
+

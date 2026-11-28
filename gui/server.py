@@ -2811,7 +2811,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "wishlist", "remove"), ("api", "wishlist", "comprado"),
         ("api", "colecao", "progresso"), ("api", "mesmo-jogo", "aplicar"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
-        ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"),
+        ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"), ("api", "onde-roda", "joguei-em"),
         ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
         ("api", "cover", "rename"), ("api", "heavy", "rename"),
@@ -3848,12 +3848,18 @@ class Handler(BaseHTTPRequestHandler):
                         r = onde_roda_mod.tenho_em(alvo, body.get("plataforma"), body.get("loja"))
                     else:
                         return self._json({"error": "estado deve ser quero ou tenho"}, 400)
+                elif acao == "joguei-em":
+                    # "Joguei em…" sem ter o jogo ali: empréstimo, assinatura (Game Pass, PS Plus, Switch Online) ou demo.
+                    if body.get("remover"):
+                        r = onde_roda_mod.tirar_joguei(alvo, body.get("plataforma"), body.get("loja"))
+                    else:
+                        r = onde_roda_mod.marcar_joguei(alvo, body.get("plataforma"), body.get("via"), body.get("loja"), body.get("servico"))
                 else:
                     return self._json({"error": "rota desconhecida"}, 404)
             except (ValueError, TypeError) as e:
                 return self._json({"error": str(e)}, 400)
             library_mod.save_library(library_path, library)
-            return self._json({"ok": True, "resultado": r, "onde_roda": alvo.get("onde_roda", {}), "jogar": alvo.get("jogar")})
+            return self._json({"ok": True, "resultado": r, "onde_roda": alvo.get("onde_roda", {}), "jogar": alvo.get("jogar"), "joguei_em": alvo.get("joguei_em", [])})
 
         if parts == ["api", "library", "fetch_covers"]:
             apply = query.get("apply", ["0"])[0] == "1"

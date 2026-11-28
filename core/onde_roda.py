@@ -174,6 +174,40 @@ def tenhos(game: dict) -> list[dict]:
     return out
 
 
+VIAS = ("emprestimo", "assinatura", "demo")
+VIAS_ROTULO = {"emprestimo": "empréstimo", "assinatura": "assinatura", "demo": "demo"}
+
+
+def joguei_em(game: dict) -> list[dict]:
+    """Onde o Victor jogou sem ter o jogo ali: [{plataforma, loja, via, servico}] (via: emprestimo|assinatura|demo)."""
+    return [dict(e) for e in game.get("joguei_em") or []]
+
+
+def marcar_joguei(game: dict, plat: str, via: str, loja: str | None = None, servico: str | None = None) -> list[dict]:
+    """"Joguei em…" sem posse (empréstimo, assinatura como Game Pass/PS Plus/Switch Online, demo). O progresso fica no card."""
+    _checa_plataforma(plat)
+    if via not in VIAS:
+        raise ValueError("via deve ser emprestimo, assinatura ou demo")
+    loja = (loja or "").strip() or None if plat == "pc" else None
+    servico = (servico or "").strip() or None
+    lista = [e for e in game.get("joguei_em") or [] if (e["plataforma"], e.get("loja")) != (plat, loja)]
+    lista.append({"plataforma": plat, "loja": loja, "via": via, "servico": servico})
+    game["joguei_em"] = lista
+    return lista
+
+
+def tirar_joguei(game: dict, plat: str, loja: str | None = None) -> list[dict]:
+    loja = (loja or "").strip() or None if plat == "pc" else None
+    game["joguei_em"] = [e for e in game.get("joguei_em") or [] if (e["plataforma"], e.get("loja")) != (plat, loja)]
+    return game["joguei_em"]
+
+
+def rotulo_joguei(e: dict) -> str:
+    base = e.get("loja") if e["plataforma"] == "pc" and e.get("loja") else ROTULOS[e["plataforma"]]
+    detalhe = e.get("servico") or VIAS_ROTULO.get(e.get("via"), "")
+    return f"{base} ({detalhe})" if detalhe else base
+
+
 def _fonte_de_posse(game: dict):
     """(plataforma, loja) da primeira fonte de posse não retrô, ou None."""
     for f in game.get("fontes", []):

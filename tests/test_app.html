@@ -794,7 +794,7 @@ teste("modo TV: Adicionar jogo oferece atualizar quando o card já existe", asyn
 // Coleção: cada jogo de dentro tem progresso próprio, entra no ranking como "Jogo (Coleção)" e a ficha mostra onde o Victor tem o jogo.
 teste("modo TV: ranking conta jogos de dentro da coleção e a ficha edita o progresso de cada um", async () => {
   const {itensDeColecao} = await import("/static/tv/state.js");
-  const card = {key: "pc:crash", id: "crash", name: "N. Sane Trilogy", platform: "PlayStation 4", local: false, tracking: {tipo_card: "colecao", fontes: ["psn"], tenho_em: [{rotulo: "PS4"}, {rotulo: "Steam"}],
+  const card = {key: "pc:crash", id: "crash", name: "N. Sane Trilogy", platform: "PlayStation 4", local: false, tracking: {tipo_card: "colecao", fontes: ["psn"], tenho_em: [{rotulo: "PS4"}, {rotulo: "Steam"}], joguei_em: [{plataforma: "xbox", via: "assinatura", servico: "Game Pass"}],
     edicoes: [{nome: "Crash Bandicoot", tipo: "item", progresso: {nota: 8, finalizado: true}}, {nome: "Crash Bandicoot 2", tipo: "item", progresso: {}}, {nome: "Velha", tipo: "edicao", progresso: {nota: 3}}]}};
   igual(itensDeColecao([card]).map(i => [i.name, i.tracking.nota]), [["Crash Bandicoot (N. Sane Trilogy)", 8]], "só item com nota entra; edição antiga não");
   const {frame, doc, posts} = await abrirTV(url => {
@@ -807,7 +807,7 @@ teste("modo TV: ranking conta jogos de dentro da coleção e a ficha edita o pro
     const cardEl = [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes("Crash Bandicoot (N. Sane Trilogy)"));
     cardEl.click();
     await esperar(() => doc.getElementById("game-title").textContent === "N. Sane Trilogy", "o item deve abrir a ficha da coleção");
-    verdade(doc.getElementById("tenho-em").textContent === "Tenho: PS4 · Steam", "selo de onde tenho");
+    verdade(doc.getElementById("tenho-em").textContent === "Tenho: PS4 · Steam · Joguei: Xbox (Game Pass)", "selo de onde tenho e onde joguei");
     const corpo = () => doc.getElementById("colecao-itens");
     verdade(corpo().textContent.includes("Crash Bandicoot: ★ 8 · ✓ finalizado") && corpo().textContent.includes("Crash Bandicoot 2: sem nota"));
     verdade(!corpo().textContent.includes("Velha"), "edição antiga não tem progresso próprio");

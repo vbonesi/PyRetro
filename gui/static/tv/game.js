@@ -9,7 +9,7 @@ import {gameRoute, pushOverlay} from "./router.js";
 import {closePage, openPage} from "./pages.js";
 import {showSpotlight} from "./home.js";
 import {playDownloaded, refreshHomeAfterPlay, refreshPlayOptions} from "./play.js";
-import {TEXTURE_SYSTEMS, WISHLIST_STORES, edicoesRetro, jogoDaEdicao, state, ui} from "./state.js";
+import {TEXTURE_SYSTEMS, WISHLIST_STORES, edicoesRetro, jogoDaEdicao, posseTexto, state, ui} from "./state.js";
 let returnFocus, returnIndex, returnGameKey;
 export function openGame(g, origin = document.activeElement) {
   if (g.parent) g = g.parent;  // item de ranking de dentro de uma coleção abre a ficha da coleção
@@ -50,8 +50,8 @@ export function openGame(g, origin = document.activeElement) {
   if (g.wishlist) { $("play-actions").replaceChildren(); $("play-hint").textContent = `Na sua lista de desejos (${WISHLIST_STORES[g.wishlist]}). Comprou? Marque abaixo e ele entra na Biblioteca.`; }
   else refreshPlayOptions(g);
   renderEdicoes(g); renderColecao(g);
-  const tenho = g.tracking?.tenho_em || [];
-  $("tenho-em").textContent = tenho.length ? `Tenho: ${tenho.map(x => x.rotulo).join(" · ")}` : ""; $("tenho-em").hidden = !tenho.length;
+  const posse = posseTexto(g.tracking);
+  $("tenho-em").textContent = posse; $("tenho-em").hidden = !posse;
 }
 // Coleção: cada jogo de dentro tem o próprio progresso (nota, finalizado, tempo), editado por ✎ e gravado em /api/colecao/progresso.
 const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).replace(".", ",")}` : "sem nota", p.finalizado ? "✓ finalizado" : p.iniciado ? "jogando" : "", p.tempo ? `⏱ ${p.tempo}` : ""].filter(Boolean).join(" · ");

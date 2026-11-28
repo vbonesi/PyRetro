@@ -30,3 +30,7 @@ export const itensDeColecao = items => items.flatMap(g => g.tracking?.tipo_card 
   .filter(e => e.tipo === "item" && e.progresso?.nota != null)
   .map(e => ({key: `${g.key || g.id}#${e.nome}`, name: `${e.nome} (${g.name})`, platform: g.platform, code: g.code, cover: g.cover, local: false, parent: g,
     tracking: {nota: e.progresso.nota, iniciado: e.progresso.iniciado, finalizado: e.progresso.finalizado, platinado: e.progresso.platinado, genero: g.tracking.genero}})));
+// "Joguei em…" sem ter o jogo ali (empréstimo, assinatura, demo): rótulo "Xbox (Game Pass)".
+const VIA = {emprestimo: "empréstimo", assinatura: "assinatura", demo: "demo"};
+export const rotuloJoguei = e => { const base = e.plataforma === "pc" && e.loja ? e.loja : (RODA.find(([id]) => id === e.plataforma)?.[1] || e.plataforma); const d = e.servico || VIA[e.via]; return d ? `${base} (${d})` : base; };
+export const posseTexto = t => [(t?.tenho_em || []).length ? `Tenho: ${t.tenho_em.map(x => x.rotulo).join(" · ")}` : "", (t?.joguei_em || []).length ? `Joguei: ${t.joguei_em.map(rotuloJoguei).join(" · ")}` : ""].filter(Boolean).join(" · ");
