@@ -168,7 +168,7 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, onDraw: (List<String>) -> Unit, onStats: () -> Unit, modifier: Modifier = Modifier) {
+fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, onDraw: (List<String>) -> Unit, onStats: () -> Unit, modifier: Modifier = Modifier, onAdd: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf(QuickFilter.TUDO) }
     var panel by rememberSaveable { mutableStateOf("") } // "", "filtro" ou "acoes"
     val counts = remember(data.entries) { LibraryRules.counts(data.entries) }
@@ -209,6 +209,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
                 onDraw(if (g == OndeRoda.Grupo.TODOS) keys.ifEmpty { pool.map { it.key } } else pool.map { it.key })
             }
         }
+        item { PanelItem("➕ Adicionar jogo") { panel = ""; onAdd() } }
         item { PanelItem("📊 Estatísticas") { panel = ""; onStats() } }
     }
 }
