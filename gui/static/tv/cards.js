@@ -3,7 +3,7 @@ import {coverFrame} from "./cover-frame.js";
 import {openContextMenu} from "./context.js";
 import {openGame} from "./game.js";
 import {showSpotlight} from "./home.js";
-import {RODA, badgeKey, cardGames, observedSaves, rodaOf, state} from "./state.js";
+import {RODA, badgeKey, cardGames, observedSaves, posseTexto, rodaOf, state} from "./state.js";
 function gameBadges(g) {
   const t = g.tracking || {}, badges = [];
   if (t.platinado) badges.push(['🏆 Platinado', 'Jogo platinado']);
@@ -18,7 +18,7 @@ function gameBadges(g) {
     const mine = jogar.estado === "tenho" && jogar.plataforma === id;
     badges.push([`${mine ? "✓ " : ""}${label}`, `${mine ? "Você tem este jogo" : "Existe"} no ${label}${tamanho(id) ? ` (~${String(tamanho(id)).replace(".", ",")} GB)` : ""}${mine && id === "pc" && jogar.loja ? ` · ${jogar.loja}` : ""}`]);
   }
-  if ((t.tenho_em || []).length > 1) badges.push([`Tenho: ${t.tenho_em.map(x => x.rotulo).join(" · ")}`, "Você tem este jogo em mais de uma plataforma"]);
+  if ((t.tenho_em || []).length > 1 || ((t.tenho_em || []).length && (t.joguei_em || []).length)) badges.push([posseTexto(t), "Onde você tem e onde jogou este jogo"]);
   if (!rodaOf(g).length && jogar.estado === "quero") badges.push(["♡ Quero jogar", "Quero jogar; ainda sem plataforma conhecida"]);
   if (observedSaves.get(badgeKey(g))) badges.push(['💾', 'Save encontrado neste PC na última consulta']);
   return badges;

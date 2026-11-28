@@ -1,5 +1,10 @@
 # Changelog
 
+## 28/11/2026 — Mesmo jogo: detecção forte e situação por plataforma (Claude)
+
+- A prévia casa por id do IGDB ou nome sem sufixos de edição (Witcher 3, GTA V, Stardew, Rogue Legacy; Celeste aparece como aviso retrô). Cada plataforma tem situação própria:
+  tenho, quero ou joguei (empréstimo, assinatura, demo — `joguei_em`, rota `/api/onde-roda/joguei-em`); a ficha mostra "Tenho: … · Joguei: …". Fusão não aplicada.
+
 ## 28/11/2026 — Notas por jogo de coleção, "Tenho: …" e mesmo jogo em várias lojas (Claude)
 
 - Cada jogo de dentro de uma coleção tem progresso próprio (nota, finalizado, tempo), editado por ✎ na ficha; Ranking e Estatísticas contam cada entrada como um jogo
