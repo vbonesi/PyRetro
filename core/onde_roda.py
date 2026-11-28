@@ -152,6 +152,28 @@ def existentes(game: dict) -> list[str]:
     return [p for p in PLATAFORMAS if (mapa.get(p) or {}).get("existe") is True]
 
 
+def tenhos(game: dict) -> list[dict]:
+    """Onde o Victor tem o jogo, a partir das fontes de posse (e do "tenho em…" marcado):
+    [{"plataforma": "switch"|"ps4"|"xbox"|"pc"|"switch2", "loja": "Steam"|None, "rotulo": "Switch"|"Steam"|...}]."""
+    achados: list[tuple] = []
+    for f in game.get("fontes", []):
+        if f.startswith("wishlist:") or f.startswith("rom:"):
+            continue
+        plat = plataforma_da_fonte(f)
+        if plat:
+            achados.append((plat, (_LOJAS_PC.get(f) or f.split(":", 1)[-1].title()) if plat == "pc" else None))
+    j = game.get("jogar") or {}
+    if j.get("estado") == "tenho" and j.get("plataforma") in PLATAFORMAS:
+        achados.append((j["plataforma"], j.get("loja") if j["plataforma"] == "pc" else None))
+    vistos, out = set(), []
+    for plat, loja in sorted(achados, key=lambda a: PLATAFORMAS.index(a[0])):
+        if (plat, loja) in vistos:
+            continue
+        vistos.add((plat, loja))
+        out.append({"plataforma": plat, "loja": loja, "rotulo": loja if plat == "pc" and loja else ROTULOS[plat]})
+    return out
+
+
 def _fonte_de_posse(game: dict):
     """(plataforma, loja) da primeira fonte de posse não retrô, ou None."""
     for f in game.get("fontes", []):

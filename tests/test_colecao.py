@@ -1,0 +1,85 @@
+"""Progresso por jogo dentro de coleção, ranking/estatísticas por entrada e "tenho em" de vários lugares."""
+import json
+import unittest
+
+from core import colecao as col
+from core import library as lm
+from core import onde_roda as orr
+from tests.test_api import BaseAPI
+
+
+def colecao(nome="N. Sane Trilogy"):
+    g = lm._blank_game(nome, "PlayStation 4")
+    g["tipo_card"] = "colecao"
+    g["edicoes"] = [
+        {"id": "c1", "nome": "Crash Bandicoot", "tipo": "item", "progresso": {}},
+        {"id": "c2", "nome": "Crash Bandicoot 2", "tipo": "item", "progresso": {}},
+        {"id": None, "nome": "Edição velha", "tipo": "edicao", "progresso": {"nota": 3}},
+    ]
+    return g
+
+
+class TestProgresso(unittest.TestCase):
+    def test_definir_valida_e_apaga(self):
+        g = colecao()
+        p = col.definir(g, "Crash Bandicoot 2", {"nota": "9,5".replace(",", "."), "finalizado": True, "tempo": "12:30:00"})
+        self.assertEqual(p, {"nota": 9.5, "finalizado": True, "tempo": "12:30:00", "iniciado": True})
+        col.definir(g, "Crash Bandicoot 2", {"nota": None, "finalizado": False})
+        self.assertNotIn("nota", g["edicoes"][1]["progresso"])
+        with self.assertRaises(ValueError):
+            col.definir(g, "Crash Bandicoot 2", {"nota": 12})
+        with self.assertRaises(ValueError):
+            col.definir(g, "Edição velha", {"nota": 5})  # versão não tem progresso próprio
+        with self.assertRaises(ValueError):
+            col.definir(g, "Crash Bandicoot", {"cor": "azul"})
+
+    def test_ranking_e_estatisticas_contam_entradas_e_nao_edicoes(self):
+        g = colecao()
+        col.definir(g, "Crash Bandicoot", {"nota": 8, "finalizado": True, "tempo": "10:00:00"})
+        col.definir(g, "Crash Bandicoot 2", {"nota": 9, "iniciado": True, "tempo": "02:30:00"})
+        r = col.ranking([g])
+        self.assertEqual([(x["nome"], x["nota"]) for x in r], [("Crash Bandicoot 2 (N. Sane Trilogy)", 9.0), ("Crash Bandicoot (N. Sane Trilogy)", 8.0)])
+        e = col.estatisticas([g])
+        self.assertEqual((sorted(e["notas"]), e["finalizados"], e["jogando"], e["horas"]), ([8.0, 9.0], 1, 1, 12.5))
+        g["oculto"] = True
+        self.assertEqual(col.ranking([g]), [])
+
+
+class TestTenhos(unittest.TestCase):
+    def test_lista_de_posse_de_varias_lojas(self):
+        g = lm._blank_game("Celeste", "Nintendo Switch")
+        g["fontes"] = ["steam", "switch", "wishlist:xbox", "rom:GBA"]
+        self.assertEqual([t["rotulo"] for t in orr.tenhos(g)], ["Switch", "Steam"])
+        g["jogar"] = {"estado": "tenho", "plataforma": "pc", "loja": "GOG"}
+        self.assertEqual([t["rotulo"] for t in orr.tenhos(g)], ["Switch", "Steam", "GOG"])
+        self.assertEqual(orr.tenhos(lm._blank_game("Nada", "PS4")), [])
+
+
+class TestRotas(BaseAPI):
+    def setUp(self):
+        self.c = colecao()
+        self.gravar_biblioteca([self.c])
+
+    def test_progresso_grava_e_aparece_nas_estatisticas_e_no_catalogo(self):
+        status, d = self.pedir("/api/colecao/progresso", {"id": self.c["id"], "entrada": "Crash Bandicoot", "campos": {"nota": 9, "finalizado": True}})
+        self.assertEqual((status, d["progresso"]["nota"]), (200, 9.0))
+        salvo = json.loads(self.lib_path.read_text())["games"][0]
+        self.assertEqual(salvo["edicoes"][0]["progresso"]["nota"], 9.0)
+        status, e = self.pedir("/api/estatisticas")
+        self.assertEqual((e["com_nota"], e["zerados"]), (1, 1))
+        status, d = self.pedir("/api/colecao/progresso", {"id": self.c["id"], "entrada": "Nope", "campos": {"nota": 1}})
+        self.assertEqual(status, 400)
+        status, d = self.pedir("/api/colecao/progresso", {"id": "x", "entrada": "Crash Bandicoot", "campos": {}})
+        self.assertEqual(status, 404)
+
+    def test_catalogo_traz_tenho_em(self):
+        g = lm._blank_game("Celeste", "Nintendo Switch")
+        g["fontes"] = ["switch", "steam"]
+        self.gravar_biblioteca([g])
+        status, cat = self.pedir("/api/tv/catalog")
+        card = next(x for x in cat if x["name"] == "Celeste")
+        self.assertEqual([t["rotulo"] for t in card["tracking"]["tenho_em"]], ["Switch", "Steam"])
+
+
+if __name__ == "__main__":
+    unittest.main()

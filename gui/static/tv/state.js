@@ -24,3 +24,9 @@ export function jogoDaEdicao(items, card, e) {
   const code = String(e.rom || "").replace(/^rom:/, ""), alvo = tituloChave(e.nome);
   return items.find(x => x !== card && x.code === code && tituloChave(x.name) === alvo) || null;
 }
+// Jogos de dentro de coleções (core/colecao.py): cada entrada com nota vira um item de ranking "Nome (Coleção)".
+// Abrir um deles abre a ficha da coleção (`parent`).
+export const itensDeColecao = items => items.flatMap(g => g.tracking?.tipo_card !== "colecao" ? [] : (g.tracking.edicoes || [])
+  .filter(e => e.tipo === "item" && e.progresso?.nota != null)
+  .map(e => ({key: `${g.key || g.id}#${e.nome}`, name: `${e.nome} (${g.name})`, platform: g.platform, code: g.code, cover: g.cover, local: false, parent: g,
+    tracking: {nota: e.progresso.nota, iniciado: e.progresso.iniciado, finalizado: e.progresso.finalizado, platinado: e.progresso.platinado, genero: g.tracking.genero}})));

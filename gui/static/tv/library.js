@@ -2,7 +2,7 @@
    (sistema, gênero, só local, ordem), estatísticas no cabeçalho e pulo por inicial. As antigas coleções
    (Neste PC, Favoritos, Jogando, Ranking, Sistemas, ROMs leves/pesadas, Pesquisa) são filtros daqui. */
 import {$, button, report} from "./dom.js";
-import {cardGames, rodaMatch, state} from "./state.js";
+import {cardGames, itensDeColecao, rodaMatch, state} from "./state.js";
 
 export const QUICK = [
   ["all", "Tudo", () => true],
@@ -37,12 +37,13 @@ export const viewOf = () => ({quick: state.quick, filter: state.filter, genre: s
 
 export function visibleItems() {
   const quick = QUICK.find(q => q[0] === state.quick)?.[2] || (() => true), q = norm(state.query);
-  const items = state.items.filter(g => quick(g) && (!state.filter || g.platform === state.filter) && (!state.genre || g.tracking.genero === state.genre)
+  const base = state.quick === "ranking" ? [...state.items, ...itensDeColecao(state.items)] : state.items;
+  const items = base.filter(g => quick(g) && (!state.filter || g.platform === state.filter) && (!state.genre || g.tracking.genero === state.genre)
     && (!q || norm(g.name).includes(q)) && (!state.installedOnly || g.local) && rodaMatch(g, state.roda));
   return items.sort(SORTERS[currentOrder()] || byName);
 }
 export function libraryStats(items) {
-  const rated = items.filter(g => g.tracking.nota != null);
+  const rated = [...items, ...itensDeColecao(items)].filter(g => g.tracking.nota != null);
   return {total: items.length, playing: items.filter(QUICK[1][2]).length, finished: items.filter(QUICK[5][2]).length, local: items.filter(g => g.local).length,
     platinum: items.filter(g => g.tracking.platinado).length, average: rated.length ? rated.reduce((n, g) => n + g.tracking.nota, 0) / rated.length : null};
 }
@@ -57,7 +58,7 @@ export function quickTabs(changed) {
   const nav = $("quick"); nav.replaceChildren();
   const all = state.items;
   for (const [id, label, test] of QUICK) {
-    const b = button(`${label} (${id === "all" ? all.length : all.filter(test).length})`, () => { state.quick = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, state.quick === id);
+    const b = button(`${label} (${id === "all" ? all.length : all.filter(test).length + (id === "ranking" ? itensDeColecao(all).length : 0)})`, () => { state.quick = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, state.quick === id);
     b.dataset.quick = id; nav.append(b);
   }
 }

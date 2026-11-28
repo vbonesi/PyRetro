@@ -2460,15 +2460,18 @@ class Handler(BaseHTTPRequestHandler):
             library = library_mod.load_library(library_path)
             visiveis = [g for g in library["games"] if not g.get("oculto")]
             com_nota = [g["nota"] for g in visiveis if g["nota"] is not None]
+            from core import colecao as colecao_mod
+            itens = colecao_mod.estatisticas(visiveis)  # cada jogo de dentro de uma coleção conta como um jogo
+            com_nota += itens["notas"]
 
             return self._json({
                 "total": len(visiveis),
-                "zerados": sum(1 for g in visiveis if g["finalizado"]),
-                "platinados": sum(1 for g in visiveis if g["platinado"]),
-                "jogando": sum(1 for g in visiveis if g["iniciado"] and not g["finalizado"]),
+                "zerados": sum(1 for g in visiveis if g["finalizado"]) + itens["finalizados"],
+                "platinados": sum(1 for g in visiveis if g["platinado"]) + itens["platinados"],
+                "jogando": sum(1 for g in visiveis if g["iniciado"] and not g["finalizado"]) + itens["jogando"],
                 "com_nota": len(com_nota),
                 "nota_media": round(sum(com_nota) / len(com_nota), 2) if com_nota else None,
-                "tempo_total_horas": round(sum(library_mod.tempo_para_horas(g["tempo"])+sum(g.get('_play_sessions',{}).values())/3600 for g in visiveis), 2),
+                "tempo_total_horas": round(sum(library_mod.tempo_para_horas(g["tempo"])+sum(g.get('_play_sessions',{}).values())/3600 for g in visiveis) + itens["horas"], 2),
                 "com_genero": sum(1 for g in visiveis if g.get("genero")),
             })
 
@@ -2806,6 +2809,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "library", "decompor"),
         ("api", "cover", "apply_url"),
         ("api", "wishlist", "remove"), ("api", "wishlist", "comprado"),
+        ("api", "colecao", "progresso"), ("api", "mesmo-jogo", "aplicar"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"),
         ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"),
@@ -3679,6 +3683,40 @@ class Handler(BaseHTTPRequestHandler):
                 alvo.write_text(onde_roda_mod.texto_faltam(loja, nomes), encoding="utf-8")
                 arquivos[loja] = {"arquivo": alvo.name, "total": len(nomes)}
             return self._json({"ok": True, "pasta": str(destino), "arquivos": arquivos})
+
+        if parts == ["api", "mesmo-jogo", "previa"] or parts == ["api", "mesmo-jogo", "aplicar"]:
+            # Mesmo jogo em mais de uma plataforma/loja (core/mesmo_jogo.py): prévia lista claros e duvidosos; aplicar funde só os claros.
+            from core import mesmo_jogo as mesmo_mod
+            cfg = load_config()
+            library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+            if parts[2] == "previa":
+                return self._json({"ok": True, **mesmo_mod.previa(library_mod.load_library(library_path))})
+            try:
+                with _library_transaction(library_path):
+                    library = library_mod.load_library(library_path)
+                    feitos = mesmo_mod.aplicar_claros(library)
+                    library_mod.save_library(library_path, library)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            return self._json({"ok": True, "fundidos": feitos})
+
+        if parts == ["api", "colecao", "progresso"]:
+            # Progresso de um jogo de dentro de uma coleção (core/colecao.py): {id, entrada, campos: {nota, finalizado, tempo...}}.
+            from core import colecao as colecao_mod
+            body = self._read_json_body()
+            cfg = load_config()
+            library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+            try:
+                with _library_transaction(library_path):
+                    library = library_mod.load_library(library_path)
+                    card = next((g for g in library["games"] if g["id"] == body.get("id")), None)
+                    if card is None:
+                        return self._json({"error": "jogo desconhecido"}, 404)
+                    prog = colecao_mod.definir(card, str(body.get("entrada") or ""), body.get("campos") or {})
+                    library_mod.save_library(library_path, library)
+            except (ValueError, TypeError) as e:
+                return self._json({"error": str(e)}, 400)
+            return self._json({"ok": True, "progresso": prog})
 
         if len(parts) == 3 and parts[:2] == ["api", "adicionar"]:
             # Adicionar jogo com preenchimento automático (core/adicionar.py): buscar -> preparar (simula) -> aplicar.
