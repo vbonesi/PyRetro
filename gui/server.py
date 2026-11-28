@@ -2808,7 +2808,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "wishlist", "remove"), ("api", "wishlist", "comprado"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"),
-        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"),
+        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
         ("api", "cover", "rename"), ("api", "heavy", "rename"),
     }
@@ -3744,6 +3744,24 @@ class Handler(BaseHTTPRequestHandler):
                     if aplicar and mudados:
                         library_mod.save_library(library_path, library)
                     return self._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
+                if acao == "retro-moderno":
+                    # Retrô com versão moderna (28/11/2026): cria o card moderno que falta e une o retrô dentro dele
+                    # (core/edicoes.aplicar_retro_moderno). `ports`: nota "port de fã - única maneira" em cards retrô que ficam.
+                    from core import edicoes as edicoes_mod
+                    aplicar = bool(body.get("apply"))
+                    alvo = library if aplicar else copy.deepcopy(library)
+                    feitos = edicoes_mod.aplicar_retro_moderno(alvo, body.get("grupos") or [], False)
+                    if aplicar:
+                        feitos = edicoes_mod.aplicar_retro_moderno(library, body.get("grupos") or [], True)
+                    notas = 0
+                    for p in body.get("ports") or []:
+                        g = next((x for x in library["games"] if x["id"] == p.get("id")), None)
+                        if g is not None and aplicar:
+                            g["port_de_fa"] = {k: p.get(k) for k in ("projeto", "url", "precisa_rom")}
+                            notas += 1
+                    if aplicar:
+                        library_mod.save_library(library_path, library)
+                    return self._json({"ok": True, "aplicado": aplicar, "grupos": feitos, "notas_port": notas})
                 if acao == "apagar":
                     # Retirada de cards de ROM já decidida pelo Victor (ex.: N64 com versão nativa no Switch). Só apaga
                     # card cuja única fonte é `rom:` e que não tem progresso; o resto volta como recusado.

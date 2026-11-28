@@ -362,3 +362,54 @@ def aplicar_proposta(library: dict, grupos: list[dict], aplicar: bool = False) -
         unificar(alvo, g["fica"]["id"], ids, g["tipo"], extras)
         feitos.append({"fica": g["fica"].get("nome"), "entraram": len(ids), "so_lista": len(extras)})
     return feitos
+
+
+# --- retrô com versão moderna (28/11/2026): cria o card moderno que falta e une o retrô dentro dele -------------
+CAMPOS_NOVO = ("genero", "sinopse", "lancamento", "desenvolvedora", "fontes", "onde_roda", "jogar", "pesquisa", "nomes_alt")
+
+
+def criar_card_moderno(library: dict, spec: dict) -> dict:
+    """Cria um card moderno (Switch, PS4, Xbox ou PC) a partir de `spec` (nome, plataforma e campos de CAMPOS_NOVO).
+    `com_capa` pede o caminho padrão `capas/<id>.png` (quem chama grava o arquivo). Devolve o card já inserido."""
+    from core import library as lib_mod
+    nome, plataforma = spec.get("nome"), spec.get("plataforma")
+    if not nome or not plataforma:
+        raise ValueError("card novo precisa de nome e plataforma")
+    g = lib_mod._blank_game(nome, plataforma, lib_mod._unique_game_id(library, nome, plataforma))
+    for k in CAMPOS_NOVO:
+        if spec.get(k) is not None:
+            g[k] = copy.deepcopy(spec[k])
+    if spec.get("com_capa"):
+        g["capa"] = f"capas/{g['id']}.png"
+    library["games"].append(g)
+    return g
+
+
+def aplicar_retro_moderno(library: dict, grupos: list[dict], aplicar: bool = False) -> list[dict]:
+    """Cada grupo: {"fica": id|None, "novo": spec|None, "entram": [ids retrô], "tipo": "versao"|"colecao", "extras": [...]}.
+    Sem `fica`, cria o card de `novo`. As ROMs dos absorvidos vão para a lixeira do Drive: as entradas deixam de apontar para ROM.
+    Sem `aplicar`, trabalha numa cópia."""
+    alvo = library if aplicar else copy.deepcopy(library)
+    ja = set()
+    feitos = []
+    for gr in grupos:
+        ids = [i for i in gr.get("entram") or []]
+        if not ids or any(i in ja for i in ids):
+            raise ValueError(f"grupo sem cards ou card repetido: {gr.get('fica') or (gr.get('novo') or {}).get('nome')}")
+        for i in ids:
+            g = next((x for x in alvo["games"] if x["id"] == i), None)
+            if g is None or not any(str(f).startswith("rom:") for f in g.get("fontes") or []):
+                raise ValueError(f"card retrô inválido: {i}")
+        ja.update(ids)
+        criado = False
+        if gr.get("fica"):
+            fica_id = gr["fica"]
+        else:
+            fica_id = criar_card_moderno(alvo, gr["novo"])["id"]; criado = True
+        fica = unificar(alvo, fica_id, ids, gr.get("tipo") or "versao", gr.get("extras") or [])
+        for e in fica.get("edicoes", []):
+            if e.get("id") in ids:
+                e["rom"] = None
+                e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:")]
+        feitos.append({"id": fica_id, "nome": fica["nome"], "criado": criado, "entraram": len(ids), "capa": fica.get("capa") if criado else None})
+    return feitos

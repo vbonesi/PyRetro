@@ -369,3 +369,32 @@ class TestEdicoesPlataformaOriginal(unittest.TestCase):
         self.assertEqual([(e["nome"], e["plataforma"]) for e in card["edicoes"]],
                          [("Turrican", "C64"), ("Crash Bandicoot", "PS1"), ("Super Mario Galaxy", "Wii")])
         self.assertFalse(self.ed.reparar_edicoes(card, filhos))
+
+
+class TestRetroModerno(unittest.TestCase):
+    def _lib(self):
+        retro = lambda i, n, rom: {"id": i, "nome": n, "plataforma": "Sega - Mega Drive - Genesis", "fontes": [f"rom:{rom}"],
+                                    "nomes_alt": [], "nota": 8 if i == "a" else None}
+        return {"games": [retro("a", "Castle of Illusion", "MD"), retro("b", "Castle of Illusion SMS", "SMS")]}
+
+    def test_cria_card_moderno_e_une_retro(self):
+        from core import edicoes
+        lib = self._lib()
+        spec = {"nome": "Castle of Illusion Remake", "plataforma": "Steam", "fontes": ["wishlist:steam"], "com_capa": True}
+        r = edicoes.aplicar_retro_moderno(lib, [{"novo": spec, "entram": ["a", "b"], "tipo": "versao"}], aplicar=True)
+        self.assertTrue(r[0]["criado"])
+        self.assertEqual([g["nome"] for g in lib["games"]], ["Castle of Illusion Remake"])
+        card = lib["games"][0]
+        self.assertEqual(card["nota"], 8)
+        self.assertEqual(sorted(card["ids_antigos"]), ["a", "b"])
+        self.assertTrue(all(e.get("rom") is None for e in card["edicoes"]))
+        self.assertEqual(card["capa"], f"capas/{card['id']}.png")
+
+    def test_simulacao_nao_muda_e_recusa_card_sem_rom(self):
+        from core import edicoes
+        lib = self._lib()
+        edicoes.aplicar_retro_moderno(lib, [{"novo": {"nome": "X", "plataforma": "Steam"}, "entram": ["a"]}], aplicar=False)
+        self.assertEqual(len(lib["games"]), 2)
+        lib["games"][0]["fontes"] = ["steam"]
+        with self.assertRaises(ValueError):
+            edicoes.aplicar_retro_moderno(lib, [{"novo": {"nome": "X", "plataforma": "Steam"}, "entram": ["a"]}], aplicar=True)
