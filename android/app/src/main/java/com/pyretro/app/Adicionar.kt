@@ -43,13 +43,19 @@ object AdicionarRules {
     private fun strings(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
     private fun parente(o: JSONObject?, detalhe: String) = o?.let { Parente(it.optString("id"), it.optString("nome"), it.optString(detalhe)) }
 
+    private val NOME_PLATAFORMA = mapOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox", "pc" to "PC")
+    /** `onde.plataformas` é um mapa {código: {existe, gb, edicao}}: só entram as que existem, com o tamanho quando há. */
+    fun onde(map: JSONObject?): List<String> = (NOME_PLATAFORMA.keys + map?.keys()?.asSequence().orEmpty()).distinct().filter { map?.optJSONObject(it)?.optBoolean("existe") == true }.map { k ->
+        val gb = map!!.getJSONObject(k).takeUnless { it.isNull("gb") }?.optDouble("gb")?.takeIf { !it.isNaN() }
+        (NOME_PLATAFORMA[k] ?: k) + (gb?.let { " ~" + (if (it == Math.floor(it)) it.toLong().toString() else it.toString()) + " GB" } ?: "")
+    }
     fun previa(json: JSONObject): Previa {
         val campos = json.optJSONObject("campos") ?: JSONObject()
         val duplicata = json.optJSONObject("duplicata")
         val rel = duplicata?.optJSONArray("relacionados")
         return Previa(json.optString("nome"), json.optString("plataforma"), json.optString("situacao"),
             listOf("genero", "desenvolvedora", "lancamento", "sinopse").associateWith { k -> campos.opt(k)?.takeUnless { campos.isNull(k) }?.toString().orEmpty() }.filterValues { it.isNotBlank() },
-            campos.optString("sinopse_lingua"), imagem(json.optString("capa_url")), strings(json.optJSONObject("onde")?.optJSONArray("plataformas")),
+            campos.optString("sinopse_lingua"), imagem(json.optString("capa_url")), onde(json.optJSONObject("onde")?.optJSONObject("plataformas")),
             parente(duplicata?.optJSONObject("mesmo"), "plataforma"),
             if (rel == null) emptyList() else (0 until rel.length()).mapNotNull { parente(rel.optJSONObject(it), "relacao") }, strings(json.optJSONArray("faltando")))
     }
