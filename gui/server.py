@@ -2812,7 +2812,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "colecao", "progresso"), ("api", "mesmo-jogo", "aplicar"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"), ("api", "onde-roda", "joguei-em"),
-        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"),
+        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"), ("api", "onde-roda", "limpar-roms"), ("api", "onde-roda", "ajustar"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
         ("api", "cover", "rename"), ("api", "heavy", "rename"),
     }
@@ -3800,6 +3800,27 @@ class Handler(BaseHTTPRequestHandler):
                     if aplicar:
                         library_mod.save_library(library_path, library)
                     return self._json({"ok": True, "aplicado": aplicar, "grupos": feitos, "notas_port": notas})
+                if acao in ("limpar-roms", "ajustar"):
+                    # Reparos de dados da auditoria (28/11/2026). limpar-roms: zera `rom` de entradas de `edicoes` cujo arquivo
+                    # saiu do Drive ({"presentes": {código: [nomes]}}). ajustar: {"ajustes": [{"id","set","del"}]}, só campos de AJUSTAVEIS.
+                    from core import edicoes as edicoes_mod
+                    aplicar = bool(body.get("apply"))
+                    alvo = library if aplicar else copy.deepcopy(library)
+                    mudados = []
+                    if acao == "limpar-roms":
+                        for g in alvo["games"]:
+                            if g.get("edicoes") and (m := edicoes_mod.limpar_roms_ausentes(g, body.get("presentes") or {})):
+                                mudados.append({"card": g["nome"], "entradas": m})
+                    else:
+                        por = {g["id"]: g for g in alvo["games"]}
+                        for aj in body.get("ajustes") or []:
+                            if aj.get("id") not in por:
+                                raise ValueError(f"card desconhecido: {aj.get('id')}")
+                            edicoes_mod.ajustar_card(por[aj["id"]], aj)
+                            mudados.append({"card": por[aj["id"]]["nome"]})
+                    if aplicar and mudados:
+                        library_mod.save_library(library_path, library)
+                    return self._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
                 if acao == "apagar":
                     # Retirada de cards de ROM já decidida pelo Victor (ex.: N64 com versão nativa no Switch). Só apaga
                     # card cuja única fonte é `rom:` e que não tem progresso; o resto volta como recusado.
