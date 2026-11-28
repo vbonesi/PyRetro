@@ -106,3 +106,7 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
   `POST /api/onde-roda/joguei-em` `{id, plataforma, via, loja?, servico?, remover?}` → `{joguei_em}` (400 via inválida). Na fusão (`fundir(ids, via={id: {via, servico}})`) a posse do card
   marcado vira `joguei_em`, não `tenho`; o desejo da plataforma que já é minha sai. Nada é aplicado sem o "pode" do Victor.
 
+
+## Próximos itens (pedido do Victor, 28/11/2026 noite)
+- **S1 (L) Sortear "dá para jogar no celular":** grupo novo no Sortear (PC e Android) com o que roda no celular: ROM retrô no Drive ou já no aparelho, Android nativo. Critério: o grupo só sorteia jogo com download ou abertura possível no celular.
+- **S2 (L) Filtro por console:** volta o filtro de plataforma, agora pelos consoles em que o jogo existe (`onde_roda`: Switch, Switch 2, PS4, Xbox Series S, PC) mais os sistemas retrô das entradas. No modo TV, no painel lateral de filtros; no Android, no "Filtro ▾". Critério: escolher "PS4" lista todo card que existe no PS4, seja ele tenho ou quero.
