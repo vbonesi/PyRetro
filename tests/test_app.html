@@ -708,21 +708,25 @@ teste("modo TV: selos de plataforma na ordem de prioridade e filtro Onde roda", 
 teste("modo TV: ficha de coleção abre o jogo retrô de dentro para baixar e jogar", async () => {
   const {jogoDaEdicao, edicoesRetro} = await import("/static/tv/state.js");
   const rom = {key: "rom:GBA:Advance Wars", name: "Advance Wars", code: "GBA", platform: "Nintendo - Game Boy Advance", romName: "Advance Wars", local: false, downloadName: "Advance Wars.gba", driveName: "Advance Wars.gba", tracking: {}};
-  const card = {key: "pc:aw", id: "aw", name: "Advance Wars 1+2 Re-Boot Camp", platform: "Nintendo Switch", local: false, tracking: {edicoes: [
-    {nome: "Advance Wars", plataforma: "GBA", rom: "rom:GBA"}, {nome: "Advance Wars 1+2: Re-Boot Camp", plataforma: "Switch"}]}};
+  const card = {key: "pc:aw", id: "aw", name: "Advance Wars 1+2 Re-Boot Camp", platform: "Nintendo Switch", local: false, tracking: {tipo_card: "colecao", edicoes: [
+    {nome: "Advance Wars", tipo: "item", plataforma: "GBA", rom: "rom:GBA", progresso: {nota: 9}}, {nome: "Advance Wars 2", tipo: "item", plataforma: "Switch", progresso: {}}]}};
   igual(edicoesRetro(card).length, 1, "só a entrada com ROM retrô");
   verdade(jogoDaEdicao([card, rom], card, card.tracking.edicoes[0]) === rom && !jogoDaEdicao([card], card, card.tracking.edicoes[0]));
   const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [card, rom] : undefined, "#/biblioteca");
   try {
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "Biblioteca não carregou");
     [...doc.querySelectorAll("#gallery .game")].find(e => e.textContent.includes("Re-Boot")).click();
-    await esperar(() => !doc.getElementById("edicoes-actions").hidden, "ficha sem entrada retrô");
-    const b = doc.getElementById("edicoes-actions").querySelector("button");
-    verdade(b.textContent.includes("Advance Wars"));
-    b.click();
+    await esperar(() => !doc.getElementById("colecao-itens").hidden, "ficha sem a lista da coleção");
+    const lista = doc.getElementById("colecao-itens");
+    igual([...lista.querySelectorAll(".save-row")].length, 2, "uma lista só, uma linha por jogo");
+    verdade(doc.getElementById("edicoes-actions").hidden, "sem a segunda lista de botões ▶");
+    const linhas = [...lista.querySelectorAll(".save-row")];
+    verdade(linhas[0].textContent.includes("Advance Wars (GBA): ★ 9") && linhas[0].textContent.includes("✎ Editar") && linhas[0].textContent.includes("▶ Jogar"), "linha com nome, plataforma, nota, ✎ e ▶");
+    verdade(!linhas[1].textContent.includes("▶"), "sem ROM retrô não há ▶");
+    [...linhas[0].querySelectorAll("button")].find(b => b.textContent.includes("▶")).click();
     await esperar(() => doc.getElementById("game-title").textContent === "Advance Wars", "não abriu o jogo retrô");
     verdade(!doc.getElementById("download").hidden, "a ficha da ROM deve oferecer baixar");
-    verdade(doc.getElementById("edicoes-actions").hidden);
+    verdade(doc.getElementById("colecao-itens").hidden);
   } finally { frame.remove(); }
 });
 
@@ -819,6 +823,26 @@ teste("modo TV: ranking conta jogos de dentro da coleção e a ficha edita o pro
     await esperar(() => corpo().textContent.includes("Crash Bandicoot 2: ★ 9,5 · ✓ finalizado"), "não salvou");
     const p = posts[posts.length - 1];
     igual([p.url, p.body.entrada, p.body.campos.nota, p.body.campos.finalizado], ["/api/colecao/progresso", "Crash Bandicoot 2", 9.5, true]);
+  } finally { frame.remove(); }
+});
+
+// Ficha de card sem jogo instalável: só card de PC fala de Steam/Heroic; console diz onde jogar.
+teste("modo TV: ficha de card de console não fala de Steam/Heroic", async () => {
+  const sw = {key: "pc:aw", id: "aw", name: "Advance Wars 1+2", platform: "Nintendo Switch", local: false, tracking: {fontes: ["switch"]}};
+  const ps = {key: "pc:ps", id: "ps", name: "Jogo PS4", platform: "PlayStation 4", local: false, tracking: {fontes: ["psn"]}};
+  const pc = {key: "pc:pc", id: "pcj", name: "Jogo PC", platform: "Steam", local: false, tracking: {fontes: ["steam"]}};
+  const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [sw, ps, pc] : url.startsWith("/api/pc/options") ? {available: false} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 3, "Biblioteca não carregou");
+    const dica = async nome => {
+      [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes(nome)).click();
+      await esperar(() => doc.getElementById("game-title").textContent === nome, "ficha não abriu");
+      await esperar(() => { const h = doc.getElementById("play-hint").textContent; return h && !h.startsWith("Conferindo"); }, "sem dica");
+      const t = doc.getElementById("play-hint").textContent; doc.getElementById("close").click(); return t;
+    };
+    igual(await dica("Advance Wars 1+2"), "Jogue no Switch.");
+    igual(await dica("Jogo PS4"), "Jogue no PS4.");
+    verdade((await dica("Jogo PC")).includes("Steam/Heroic"), "card de PC mantém a mensagem da loja");
   } finally { frame.remove(); }
 });
 

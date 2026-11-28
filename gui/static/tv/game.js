@@ -58,7 +58,10 @@ const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).repla
 function renderColecao(g) {
   const box = $("colecao-itens"), itens = g.id && !g.code && g.tracking?.tipo_card === "colecao" ? (g.tracking.edicoes || []).filter(e => e.tipo === "item") : [];
   box.replaceChildren(...(itens.length ? [heading("Jogos da coleção")] : []), ...itens.map(e => {
-    const linha = row(`${e.nome}: ${progressoTexto(e.progresso)}`, button("✎ Editar", () => editarItem(g, e, linha)));
+    // Uma lista só: nome (plataforma), progresso, ✎ e, quando há ROM retrô no Drive, ▶ que abre o jogo para baixar e jogar.
+    const jogo = edicoesRetro({tracking: {edicoes: [e]}}).length ? jogoDaEdicao(state.items, g, e) : null;
+    const linha = row(`${e.nome}${e.plataforma ? ` (${e.plataforma})` : ""}: ${progressoTexto(e.progresso)}`,
+      ...(jogo ? [button("▶ Jogar", () => openGame(jogo, document.activeElement))] : []), button("✎ Editar", () => editarItem(g, e, linha)));
     return linha;
   }));
   box.hidden = !itens.length;
@@ -80,7 +83,7 @@ function editarItem(g, e, linha) {
   linha.after(painel); desenha(); painel.querySelector("button")?.focus();
 }
 function renderEdicoes(g) {
-  const box = $("edicoes-actions"), itens = g.code ? [] : edicoesRetro(g).map(e => [e, jogoDaEdicao(state.items, g, e)]).filter(([, j]) => j);
+  const box = $("edicoes-actions"), itens = g.code || g.tracking?.tipo_card === "colecao" ? [] : edicoesRetro(g).map(e => [e, jogoDaEdicao(state.items, g, e)]).filter(([, j]) => j);
   box.replaceChildren(...itens.map(([e, j]) => button(`▶ ${e.nome} (${e.plataforma || j.code})`, () => openGame(j, document.activeElement))));
   box.hidden = !itens.length;
 }
