@@ -704,6 +704,30 @@ teste("modo TV: selos de plataforma na ordem de prioridade e filtro Onde roda", 
   } finally { frame.remove(); }
 });
 
+// S2 (28/11): filtro "Console": consoles modernos (tenho ou quero) e cada retrô individual, contando entradas de coleção.
+teste("modo TV: filtro Console lista PS4 (tenho ou quero) e cada retrô, inclusive entradas de coleção", async () => {
+  const {rodaMatch, RETRO_CONSOLES} = await import("/static/tv/state.js");
+  igual(RETRO_CONSOLES.map(([id]) => id), ["ARCADE", "FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD"]);
+  const onde = (...ids) => Object.fromEntries(ids.map(id => [id, {existe: true}]));
+  const tenho = {id: "t", key: "pc:t", name: "Tenho no PS4", platform: "PlayStation 4", local: false, consoles: ["ps4"], tracking: {onde_roda: onde("ps4"), jogar: {estado: "tenho"}, fontes: ["psn"]}};
+  const quero = {id: "q", key: "pc:q", name: "Quero no PS4", platform: "PlayStation 4", local: false, consoles: ["switch", "ps4"], tracking: {onde_roda: onde("switch", "ps4"), jogar: {estado: "quero"}, fontes: ["psn"]}};
+  const colecao = {id: "c", key: "pc:c", name: "Coleção Game Boy", platform: "Nintendo Switch", local: false, consoles: ["switch", "GBA", "GB"], tracking: {tipo_card: "colecao", fontes: ["switch"], edicoes: [{tipo: "item", rom: "rom:GBA"}, {tipo: "item", rom: "rom:GB"}]}};
+  const rom = {key: "rom:SFC:x", name: "Chrono", code: "SFC", platform: "SNES", local: false, consoles: ["SFC"], tracking: {}};
+  verdade(rodaMatch(tenho, "ps4") && rodaMatch(quero, "ps4") && !rodaMatch(colecao, "ps4"));
+  verdade(rodaMatch(colecao, "retro:GBA") && rodaMatch(colecao, "retro:GB") && !rodaMatch(colecao, "retro:SFC") && rodaMatch(rom, "retro:SFC"));
+  const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [tenho, quero, colecao, rom] : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 4, "Biblioteca não carregou");
+    verdade(doc.getElementById("roda-open").textContent.startsWith("Console:"));
+    escolher(doc, "roda-open", "Roda no PS4");
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "filtro PS4 não aplicou");
+    escolher(doc, "roda-open", "Game Boy Advance");
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 1, "filtro retrô não aplicou");
+    verdade(doc.querySelector("#gallery .game").textContent.includes("Coleção Game Boy"), "a coleção aparece pelo retrô de dentro");
+    verdade(![...doc.querySelectorAll("#panel-list button")].some(b => b.textContent.includes("Master System")), "console sem jogo não entra na lista");
+  } finally { frame.remove(); }
+});
+
 // Coleção/versão (Advance Wars 1+2 Re-Boot Camp): a entrada com ROM retrô abre a ficha do jogo, que oferece baixar.
 teste("modo TV: ficha de coleção abre o jogo retrô de dentro para baixar e jogar", async () => {
   const {jogoDaEdicao, edicoesRetro} = await import("/static/tv/state.js");

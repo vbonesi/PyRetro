@@ -2271,11 +2271,21 @@ class Handler(BaseHTTPRequestHandler):
                       {"code": "geracoes", "label": "💿 Entre gerações (PS1, PS2, PSP, DS, 3DS, GameCube, Wii)", "kind": "grupo"},
                       {"code": "quero", "label": "♡ Quero jogar (existe no Switch ou PS4)", "kind": "grupo"},
                       {"code": "tenho", "label": "🎮 Já tenho (PS4, Xbox, PC)", "kind": "grupo"},
+                      {"code": "celular", "label": "📱 Dá para jogar no celular", "kind": "grupo"},
                       {"code": "todos", "label": "🎲 Todos", "kind": "grupo"}]
             library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
             library = library_mod.load_library(library_path)
             generos = sortear_mod.generos_disponiveis(library)
             return self._json({"grupos": grupos, "sistemas": out, "generos": generos})
+
+        if parts == ["api", "sortear", "celular"]:
+            # S1: a regra do grupo "Dá para jogar no celular" para o Android usar igual (core/sortear._pool_celular).
+            cfg = load_config()
+            catalog = sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH)
+            library = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+            pool = sortear_mod._pool_celular(cfg, catalog, library)
+            return self._json({"regra": "ROM retrô no Drive (sistemas " + ", ".join(sorted(sortear_mod.RETRO_CODES)) + ") e jogo Android nativo com posse",
+                               "total": len(pool), "jogos": [{"code": c, "name": n, "kind": k} for c, n, k in pool]})
 
         if parts == ["api", "sortear"]:
             cfg = load_config()

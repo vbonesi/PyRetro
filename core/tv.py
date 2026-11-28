@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-from core import covers, library, onde_roda as onde_roda_mod, pc_games, play, recent
+from core import consoles as consoles_mod, covers, library, onde_roda as onde_roda_mod, pc_games, play, recent
 
 
 def local_roms(cfg, lib, arcade_names=None):
@@ -170,4 +170,7 @@ def catalog(cfg, lib, cached, arcade_names=None):
         out.append({'id': g['id'], 'name': g['nome'], 'platform': g['plataforma'],
                     'cover': _library_cover(cfg, g),
                     'tracking': {**g, 'tenho_em': onde_roda_mod.tenhos(g)}, 'local': g['id'] in pc_local, **rom})
-    return sorted(group_discs(out), key=lambda g: g['name'].lower())
+    result = sorted(group_discs(out), key=lambda g: g['name'].lower())
+    for g in result:
+        g['consoles'] = consoles_mod.de_card(g.get('tracking'), g.get('code'))
+    return result

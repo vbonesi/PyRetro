@@ -108,5 +108,21 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 
 
 ## Próximos itens (pedido do Victor, 28/11/2026 noite)
-- **S1 (L) Sortear "dá para jogar no celular":** grupo novo no Sortear (PC e Android) com o que roda no celular: ROM retrô no Drive ou já no aparelho, Android nativo. Critério: o grupo só sorteia jogo com download ou abertura possível no celular.
-- **S2 (L) Filtro por console:** volta o filtro de plataforma, agora pelos consoles em que o jogo existe (`onde_roda`: Switch, Switch 2, PS4, Xbox Series S, PC) mais cada console retrô individual (Arcade, NES, SNES, Mega Drive, Master System, Game Gear, GB, GBC, GBA, N64, PC Engine, PC Engine CD), também pelas entradas das coleções. No modo TV, no painel lateral de filtros; no Android, no "Filtro ▾". Critério: escolher "PS4" lista todo card que existe no PS4, seja ele tenho ou quero.
+- **S1 (L) — feito em 28/11 (servidor e modo TV; Android pela sessão do celular). Sortear "dá para jogar no celular":** grupo novo no Sortear (PC e Android) com o que roda no celular: ROM retrô no Drive ou já no aparelho, Android nativo. Critério: o grupo só sorteia jogo com download ou abertura possível no celular.
+- **S2 (L) — feito em 28/11 (servidor e modo TV; Android pela sessão do celular). Filtro por console:** volta o filtro de plataforma, agora pelos consoles em que o jogo existe (`onde_roda`: Switch, Switch 2, PS4, Xbox Series S, PC) mais cada console retrô individual (Arcade, NES, SNES, Mega Drive, Master System, Game Gear, GB, GBC, GBA, N64, PC Engine, PC Engine CD), também pelas entradas das coleções. No modo TV, no painel lateral de filtros; no Android, no "Filtro ▾". Critério: escolher "PS4" lista todo card que existe no PS4, seja ele tenho ou quero.
+
+### Contrato S1 e S2 para o Android (28/11/2026)
+
+- **S1, grupo "Dá para jogar no celular":** `GET /api/sortear/systems` ganhou o grupo `{code: "celular", label: "📱 Dá para jogar no celular", kind: "grupo"}`; `GET /api/sortear?system=celular[&genero=…]`
+  sorteia dentro dele (o mesmo formato do Sortear de sempre). A regra (`core/sortear._pool_celular`): (a) ROM retrô **que está no Drive** (sistemas
+  `ARCADE FC SFC MD SMS GG GB GBC GBA N64 PCE PCECD`, leves e pesados; as entradas de coleção com ROM retrô entram pela própria ROM, sem entrada duplicada);
+  (b) jogo **Android nativo** (card de plataforma `Android`, não oculto, com posse; só desejo não entra). Nunca PS1, PS2, PSP, DS, 3DS, GameCube, Wii nem console moderno.
+  `GET /api/sortear/celular` → `{regra, total, jogos: [{code, name, kind}]}` para o Android conferir a mesma lista. No Android: sortear entre o que o catálogo do Drive tem para
+  esses sistemas e os cards Android com posse, igual.
+- **S2, filtro por console:** cada item de `/api/tv/catalog` ganhou `consoles: [string]` (`core/consoles.py`): as plataformas modernas em que o jogo existe segundo `onde_roda`
+  (`switch`, `ps4`, `xbox`, `pc`, `switch2`, na ordem de prioridade; **tenho ou quero**, não importa) mais os códigos retrô do card: o `code` da ROM, a fonte `rom:X` e as entradas
+  de coleção (`edicoes` de `tipo: "item"` com `rom: "rom:X"`). Entrada de versão e de sistema fora do retrô (PS2 etc.) não contam. Rótulos retrô (ordem da tela): Arcade, NES (`FC`),
+  SNES (`SFC`), Mega Drive (`MD`), Master System (`SMS`), Game Gear (`GG`), Game Boy (`GB`), Game Boy Color (`GBC`), Game Boy Advance (`GBA`), Nintendo 64 (`N64`), PC Engine (`PCE`),
+  PC Engine CD (`PCECD`). Escolher "PS4" lista todo card com `ps4` em `consoles`. No modo TV é o filtro "Console" do painel lateral (modern + "Quero jogar" + seção Retrô, sem consoles vazios).
+  No Android ("Filtro ▾"): calcular `consoles` do card com a mesma regra a partir de `onde_roda`, `fontes` e `edicoes`.
+
