@@ -175,9 +175,11 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
 fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, onDraw: (List<String>) -> Unit, onStats: () -> Unit, modifier: Modifier = Modifier, onAdd: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf(QuickFilter.TUDO) }
     var panel by rememberSaveable { mutableStateOf("") } // "", "filtro" ou "acoes"
+    var console by rememberSaveable { mutableStateOf<String?>(null) }
     val counts = remember(data.entries) { LibraryRules.counts(data.entries) }
+    val consoleCounts = remember(data.entries, filter) { LibraryRules.consoleCounts(data.entries, filter) }
     val byKey = remember(data.games) { data.games.associateBy { it.key } }
-    val keys = remember(data.entries, filter) { LibraryRules.apply(data.entries, filter) }
+    val keys = remember(data.entries, filter, console) { LibraryRules.apply(data.entries, filter, console) }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("biblioteca", keys, gridState)
     Column(modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -193,7 +195,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     }) {
         ScreenHeader("Biblioteca", "${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RingButton("Filtro: ${filter.label} (${counts[filter] ?: 0}) ▾", Modifier.weight(1f)) { panel = "filtro" }
+            RingButton("Filtro: ${console?.let { c -> (OndeRoda.CONSOLES.firstOrNull { it.first == c }?.second ?: c) + " · " } ?: ""}${filter.label} (${if (console == null) counts[filter] ?: 0 else keys.size}) ▾", Modifier.weight(1f)) { panel = "filtro" }
             RingButton("⋯ Ações") { panel = "acoes" }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,12 +206,15 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     }
     if (panel == "filtro") SidePanel("Filtro", { panel = "" }) {
         items(QuickFilter.values().toList()) { f -> PanelItem("${f.label} (${counts[f] ?: 0})", f == filter, f == filter) { filter = f; panel = "" } }
+        item { Text("Console", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        item { PanelItem("Todos os consoles", console == null) { console = null; panel = "" } }
+        items(OndeRoda.CONSOLES.filter { it.first in consoleCounts }) { (id, label) -> PanelItem("$label (${consoleCounts[id]})", console == id) { console = id; panel = "" } }
     }
     if (panel == "acoes") SidePanel("Ações", { panel = "" }) {
         items(OndeRoda.Grupo.values().toList()) { g ->
             PanelItem("🎲 Sortear: ${g.label}", initial = g == OndeRoda.Grupo.RETRO) {
                 panel = ""
-                val pool = (data.games + data.wish).filter { OndeRoda.noGrupo(g, it.code, it.tracking) }
+                val pool = (data.games + data.wish).filter { OndeRoda.noGrupo(g, it.code, it.tracking, it.downloadable || it.localUri != null) }
                 onDraw(if (g == OndeRoda.Grupo.TODOS) keys.ifEmpty { pool.map { it.key } } else pool.map { it.key })
             }
         }

@@ -7,7 +7,7 @@ enum class QuickFilter(val label: String) {
 
 /** Um jogo visto pela Biblioteca: só o que filtros e Ranking precisam, sem Android. */
 data class LibEntry(val key: String, val name: String, val platform: String = "", val onPhone: Boolean = false, val started: Boolean = false,
-    val finished: Boolean = false, val favorite: Boolean = false, val nota: Double? = null, val genre: String = "", val inside: String = "")
+    val finished: Boolean = false, val favorite: Boolean = false, val nota: Double? = null, val genre: String = "", val inside: String = "", val consoles: Set<String> = emptySet())
 
 object LibraryRules {
     private fun collator() = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR")).apply { strength = java.text.Collator.PRIMARY }
@@ -22,8 +22,8 @@ object LibraryRules {
     }
 
     /** Chaves na ordem de exibição: Ranking pela nota (mesma regra da grade); o resto por nome. */
-    fun apply(entries: List<LibEntry>, filter: QuickFilter): List<String> {
-        val picked = entries.filter { matches(it, filter) }
+    fun apply(entries: List<LibEntry>, filter: QuickFilter, console: String? = null): List<String> {
+        val picked = entries.filter { matches(it, filter) && (console == null || console in it.consoles) }
         if (filter == QuickFilter.RANKING) return GridRules.ranking(picked.map { GridEntry(it.key, it.name, it.platform, "", it.nota) })
         val c = collator()
         return picked.sortedWith { a, b -> c.compare(a.name, b.name).takeIf { it != 0 } ?: c.compare(a.platform, b.platform) }.map { it.key }
@@ -40,6 +40,11 @@ object LibraryRules {
             .take(limit).map { it.key }
     }
 
+    /** Quantos jogos há em cada console (só os que têm algum), dentro do filtro rápido atual. */
+    fun consoleCounts(entries: List<LibEntry>, filter: QuickFilter): Map<String, Int> {
+        val inFilter = entries.filter { matches(it, filter) }
+        return OndeRoda.CONSOLES.map { it.first }.associateWith { c -> inFilter.count { c in it.consoles } }.filterValues { it > 0 }
+    }
     fun counts(entries: List<LibEntry>) = QuickFilter.values().associateWith { f -> entries.count { matches(it, f) } }
 
     /** LB/RB: gira pelos filtros, sem parar nas pontas. */

@@ -29,7 +29,7 @@ object OndeRoda {
     }
 
     /** Os quatro grupos do Sortear, iguais aos do PC (core/sortear.py): retrô; quero jogar no Switch/PS4; já tenho no PS4/Xbox/PC; todos. */
-    enum class Grupo(val label: String) { RETRO("Jogos retrô"), ENTRE("Entre gerações"), QUERO("Quero jogar (Switch/PS4)"), TENHO("Já tenho (PS4/Xbox/PC)"), TODOS("Todos") }
+    enum class Grupo(val label: String) { RETRO("Jogos retrô"), CELULAR("Dá para jogar no celular"), ENTRE("Entre gerações"), QUERO("Quero jogar (Switch/PS4)"), TENHO("Já tenho (PS4/Xbox/PC)"), TODOS("Todos") }
     /** Sistemas entre o retrô e os modernos (mesma lista do PC). */
     val ENTRE_GERACOES = setOf("PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII")
     /** O código do catálogo do app só conhece alguns sistemas; PS2/GameCube/Wii vêm só das fontes `rom:<sistema>` do registro. */
@@ -38,10 +38,26 @@ object OndeRoda {
         val fontes = tracking.optJSONArray("fontes") ?: return false
         return (0 until fontes.length()).any { fontes.optString(it).removePrefix("rom:").takeIf { s -> fontes.optString(it).startsWith("rom:") } in ENTRE_GERACOES }
     }
-    fun noGrupo(grupo: Grupo, code: String, tracking: JSONObject): Boolean {
+    /** S2: consoles do filtro, na ordem do modo TV: os em que o jogo existe (`onde_roda`) e cada sistema retrô. */
+    val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC",
+        "ARCADE" to "Arcade", "FC" to "NES", "SFC" to "SNES", "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "GB" to "Game Boy",
+        "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD")
+    /** Consoles de um card: onde ele existe, o próprio sistema retrô e o de cada jogo de dentro de uma coleção ou versão. */
+    fun consoles(code: String, tracking: JSONObject): Set<String> {
+        val out = existe(tracking).map { it.first }.toMutableSet()
+        if (retro(code)) out += code
+        Edicoes.lista(tracking).forEach { e -> e.codigoRetro?.let { out += it } }
+        return out
+    }
+    /**
+     * [jogavel]: tem ROM retrô para baixar ou já no aparelho. O grupo "Dá para jogar no celular" só sorteia o que abre de fato:
+     * retrô com ROM, ou card de coleção/versão que tem um retrô de dentro com ROM.
+     */
+    fun noGrupo(grupo: Grupo, code: String, tracking: JSONObject, jogavel: Boolean = false): Boolean {
         val jogar = tracking.optJSONObject("jogar")
         return when (grupo) {
             Grupo.RETRO -> retro(code)
+            Grupo.CELULAR -> jogavel
             Grupo.ENTRE -> entreGeracoes(code, tracking)
             Grupo.QUERO -> !retro(code) && jogar?.optString("estado") == "quero" && existe(tracking).any { it.first in setOf("switch", "ps4") }
             Grupo.TENHO -> !retro(code) && jogar?.optString("estado") == "tenho" && jogar.optString("plataforma") in setOf("ps4", "xbox", "pc")
