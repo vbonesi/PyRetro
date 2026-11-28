@@ -16,10 +16,12 @@ import onde_roda_igdb as oi
 SAIDA = RAIZ / "cache" / "retro_moderna.json"
 ORIGEM = {"FC": (18, 99, 51), "SFC": (19, 58), "MD": (29, 78), "SMS": (64,), "GG": (35,), "GB": (33,), "GBC": (22, 33), "GBA": (24,),
           "N64": (4,), "PCE": (86, 128, 150), "PCECD": (150, 86), "ARCADE": (52, 79, 80)}
-ALVO = {130: "Switch", 48: "PS4"}
-# Assinaturas e emulação à parte (não contam como versão à venda): NSO, Arcade Archives (Hamster), clássicos do PS4.
-NSO = re.compile(r"arcade archives|switch online|nintendo classics|game ?boy.*nintendo|virtual console|"
-                 r"\baca\b|neogeo selection|eggconsole|\bnes\b.*nintendo|ps4 classics|playstation classics|plus classics|hamster", re.I)
+# Versão oficial em Switch, PS4, Xbox (One/Series) ou PC (sem Switch 2/PS5: NSO e emulação) (decisão do Victor, 28/11/2026: PC também conta).
+ALVO = {130: "Switch", 48: "PS4", 49: "Xbox", 169: "Xbox", 6: "PC"}
+# Assinaturas e emulação à parte (não contam como versão à venda): NSO, Virtual Console, clássicos do PS4.
+# Arcade Archives e coletâneas oficiais CONTAM como relançamento (decisão de 28/11/2026).
+NSO = re.compile(r"switch online|nintendo classics|game ?boy.*nintendo|virtual console|eggconsole|"
+                 r"\bnes\b.*nintendo|ps4 classics|playstation classics|plus classics", re.I)
 TIPO_IGDB = {8: "remake", 9: "remaster", 11: "port", 3: "colecao", 13: "colecao", 4: "versao", 10: "versao"}
 CAT = {"remake": 1, "remaster": 1, "port": 2, "versao": 2, "mesmonome": 2, "colecao": 3}
 
