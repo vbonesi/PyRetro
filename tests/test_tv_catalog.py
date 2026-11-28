@@ -57,6 +57,7 @@ class TestTVCatalog(BaseAPI):
 
     def test_catalog_includes_cloud_cache_and_cover_without_claiming_installed(self):
         (self.capas_dir / 'Só capa.png').write_bytes(b'imagem')
+        self.gravar_biblioteca([library._blank_game('Só capa', "Nintendo - Super Nintendo Entertainment System")])
         with patch.object(pc_games, 'installed_indexes', return_value={k: {} for k in ('steam', 'legendary', 'gog', 'nile')}):
             status, items = self.pedir('/api/tv/catalog')
         self.assertEqual(status, 200)
@@ -86,6 +87,7 @@ class TestTVCatalog(BaseAPI):
         import os
         capa = self.capas_dir / 'Só capa.png'
         capa.write_bytes(b'imagem')
+        self.gravar_biblioteca([library._blank_game('Só capa', "Nintendo - Super Nintendo Entertainment System")])
         os.utime(capa, (1_000_000, 1_000_000))
         with patch.object(pc_games, 'installed_indexes', return_value={k: {} for k in ('steam', 'legendary', 'gog', 'nile')}):
             first = next(g for g in self.pedir('/api/tv/catalog')[1] if g['name'] == 'Só capa')['cover']
@@ -96,6 +98,12 @@ class TestTVCatalog(BaseAPI):
         import urllib.request
         with urllib.request.urlopen(self.url + second, timeout=30) as r:  # a query não atrapalha a rota /images
             self.assertEqual(r.read(), b'imagem')
+
+    def test_cover_without_rom_or_card_does_not_appear(self):
+        (self.capas_dir / 'Fantasma.png').write_bytes(b'imagem')
+        with patch.object(pc_games, 'installed_indexes', return_value={k: {} for k in ('steam', 'legendary', 'gog', 'nile')}):
+            items = self.pedir('/api/tv/catalog')[1]
+        self.assertFalse([g for g in items if g['name'] == 'Fantasma'])
 
     def test_apps_launch_only_registered_id_and_fixed_argv(self):
         apps = {'exemplo': {'nome': 'Exemplo', 'comando': ['/usr/bin/exemplo', '--tv']}}

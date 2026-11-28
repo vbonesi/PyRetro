@@ -147,6 +147,10 @@ def catalog(cfg, lib, cached, arcade_names=None):
             file_name = name if name in drive else (drive_files.get(label) if not heavy_code else None)
             shown = (covers.arcade_display_name(label, arcade_names) or label) if code == 'ARCADE' and arcade_names else label
             registered = library.find_for_rom(index, shown, code)
+            # Capa sem ROM só entra se houver card ativo para ela: sem isso, cards absorvidos (retrô unificado, N64 apagados)
+            # voltavam como fantasmas (28/11/2026).
+            if not file_name and (not registered or registered.get('oculto')):
+                continue
             by_key[key] = {'name': shown, 'platform': info.get('nome') or info.get('capas') or code,
                            'code': code, 'romName': name, 'cover': _versioned(f'/images/{quote(code)}/{quote(names[label])}', cover_dir / names[label]) if label in names else None,
                            'tracking': library.rom_tracking_info(index, shown, code) or {}, 'local': False,
