@@ -232,6 +232,13 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         if(game.id.isNotBlank()) { cloudLibrary.session(game,minutes,event);prefs.edit().putLong("time:${game.key}",prefs.getLong("time:${game.key}",0)+minutes*60L).apply();return }
         prefs.edit().putLong("time:${game.key}",prefs.getLong("time:${game.key}",0)+minutes*60L).putString("time-event:$event",value.toString()).apply()
     }
+    /** Zera tempo, sessões, Recentes e o último jogado do jogo, inclusive a fila de sessões que ainda não subiu. Devolve quantas sessões saíram do registro. */
+    fun resetStats(game:Game):Int {
+        val queued=prefs.all.filter { it.key.startsWith("time-event:") }.mapValues { it.value as? String }
+        val keys=StatsReset.prefKeys(prefs.all.keys,game.key,queued)
+        prefs.edit().apply { keys.forEach(::remove) }.commit()
+        return cloudLibrary.clearSessions(game.id)
+    }
     fun favorite(game:Game)=cloudLibrary.game(game.id)?.takeIf { it.has("favorite") }?.optBoolean("favorite") ?: prefs.getBoolean("favorite:${game.key}",false)
     fun setFavorite(game:Game,value:Boolean) { if(game.id.isNotBlank())cloudLibrary.edit(game,JSONObject().put("favorite",value));prefs.edit().putBoolean("favorite:${game.key}",value).apply() }
     fun pending():Int=cloudLibrary.journal.pending()+prefs.all.keys.count { it.startsWith("pending:") || it.startsWith("time-event:") }

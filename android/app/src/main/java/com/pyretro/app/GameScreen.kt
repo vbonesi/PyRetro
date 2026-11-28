@@ -40,7 +40,7 @@ internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: B
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAction: (GameAction) -> Unit, onChanged: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, openEdition: (Edicao) -> Game? = { null }, onOpenGame: (Game) -> Unit = {}) {
+fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAction: (GameAction) -> Unit, onChanged: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, openEdition: (Edicao) -> Game? = { null }, onOpenGame: (Game) -> Unit = {}, onResetStats: () -> Unit = {}) {
     val tracking = remember(game.key, rev) { store.tracking(game) }
     val nota = remember(game.key, rev) { TrackingRules.value(tracking, "nota") as Double? }
     val minutes = remember(game.key, rev) { store.prefs.getLong("time:${game.key}", 0) / 60 }
@@ -108,9 +108,10 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             }
             // O raro fica no menu ⋯.
             val more = GameRules.more(facts)
-            if (more.isNotEmpty()) {
-                RingButton("⋯ Mais" + if (moreOpen) " ▾" else "") { moreOpen = !moreOpen }
-                if (moreOpen) more.forEach { a -> RingButton(GameRules.label(a), Modifier.fillMaxWidth()) { onAction(a) } }
+            RingButton("⋯ Mais" + if (moreOpen) " ▾" else "") { moreOpen = !moreOpen }
+            if (moreOpen) {
+                more.forEach { a -> RingButton(GameRules.label(a), Modifier.fillMaxWidth()) { onAction(a) } }
+                RingButton("Zerar estatísticas", Modifier.fillMaxWidth()) { onResetStats() }
             }
         }
     }
