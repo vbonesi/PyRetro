@@ -5,7 +5,7 @@ import {openGame} from "./game.js";
 import {renderHome} from "./home.js";
 import {glifos} from "./input.js";
 import {applyPreferences} from "./settings.js";
-import {RODA, WISHLIST_STORES, collections, rodaMatch, state} from "./state.js";
+import {RETRO_CONSOLES, RODA, WISHLIST_STORES, collections, rodaMatch, state} from "./state.js";
 import {rememberFocus} from "./focus.js";
 import {destinationOf, inSidebar, renderSidebar} from "./sidebar.js";
 import {openToolById, renderTools} from "./tools.js";
@@ -21,7 +21,7 @@ export function updateFilters() {
   $("filterbar").hidden = !(filterable || kind === "apps");
   $("platform-open").hidden = $("genre-open").hidden = !filterable;
   $("roda-open").hidden = !["library", "wishlist"].includes(kind);
-  $("roda-open").textContent = `Onde roda: ${state.roda === "quero" ? "Quero jogar" : RODA.find(([id]) => id === state.roda)?.[1] || "Qualquer"} ▾`;
+  $("roda-open").textContent = `Console: ${state.roda === "quero" ? "Quero jogar" : state.roda.startsWith("retro:") ? RETRO_CONSOLES.find(([id]) => id === state.roda.slice(6))?.[1] : RODA.find(([id]) => id === state.roda)?.[1] || "Qualquer"} ▾`;
   $("order-open").hidden = kind !== "library";
   const draw = kind === "draw", group = draw ? state.sortear?.grupos.find(g => g.code === state.draw.group)?.label : "";
   $("platform-open").textContent = `${draw ? "Grupo" : "Plataforma"}: ${draw ? group || "Tudo" : state.filter || "Todas"} ▾`;
@@ -47,8 +47,10 @@ function genreChoices() {
 }
 function rodaChoices() {
   const n = value => state.items.filter(g => rodaMatch(g, value)).length;
-  return {title: "Onde roda", groups: [{items: [["", `Qualquer plataforma (${state.items.length})`], ["quero", `♡ Quero jogar (${n("quero")})`],
-    ...RODA.map(([id, label]) => [id, `Roda no ${label} (${n(id)})`])]}], current: state.roda, pick: v => { state.roda = v; filtersChanged(); }};
+  return {title: "Console", groups: [{items: [["", `Qualquer console (${state.items.length})`], ["quero", `♡ Quero jogar (${n("quero")})`],
+    ...RODA.map(([id, label]) => [id, `Roda no ${label} (${n(id)})`])]},
+    {heading: "Retrô", items: RETRO_CONSOLES.map(([id, label]) => [`retro:${id}`, `${label} (${n(`retro:${id}`)})`]).filter(([, text]) => !text.endsWith("(0)"))}],
+    current: state.roda, pick: v => { state.roda = v; filtersChanged(); }};
 }
 const orderChoices = () => ({title: "Ordem", groups: [{items: ORDERS}], current: currentOrder(), pick: v => { state.order = v; filtersChanged(); }});
 // Abre o painel de um filtro (plataforma, gênero, ordem) a partir do botão do cabeçalho ou do atalho X.

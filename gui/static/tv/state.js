@@ -12,7 +12,12 @@ export const TEXTURE_SYSTEMS = {PS2: "PS2", NGC: "GC", WII: "WII", PSP: "PSP"};
 export const RODA = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox"], ["pc", "PC"], ["switch2", "Switch 2"]];
 export const rodaOf = g => RODA.filter(([id]) => g.tracking?.onde_roda?.[id]?.existe === true);
 // Valor do filtro "Onde roda": "" (qualquer), "quero" (quero jogar) ou o id de uma plataforma.
-export const rodaMatch = (g, value) => !value || (value === "quero" ? g.tracking?.jogar?.estado === "quero" : g.tracking?.onde_roda?.[value]?.existe === true);
+// Console retrô individual (S2): código -> rótulo; `g.consoles` vem do servidor (core/consoles.py) e inclui as entradas das coleções.
+export const RETRO_CONSOLES = [["ARCADE", "Arcade"], ["FC", "NES"], ["SFC", "SNES"], ["MD", "Mega Drive"], ["SMS", "Master System"], ["GG", "Game Gear"],
+  ["GB", "Game Boy"], ["GBC", "Game Boy Color"], ["GBA", "Game Boy Advance"], ["N64", "Nintendo 64"], ["PCE", "PC Engine"], ["PCECD", "PC Engine CD"]];
+export const rodaMatch = (g, value) => !value || (value === "quero" ? g.tracking?.jogar?.estado === "quero"
+  : value.startsWith("retro:") ? (g.consoles || []).includes(value.slice(6)) || g.code === value.slice(6)
+  : g.tracking?.onde_roda?.[value]?.existe === true || (g.consoles || []).includes(value));
 export const ui = {spotlightGame: undefined, emulatorRunning: false};
 
 // Coleção ou versão (ex.: Advance Wars 1+2 Re-Boot Camp): cada entrada com ROM retrô aponta ao jogo jogável do mesmo sistema,

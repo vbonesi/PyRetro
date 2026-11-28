@@ -214,7 +214,7 @@ class TestSortearQuatroGruposAPI(BaseAPI):
         b = jogo("Quero so no Xbox", "Xbox", fontes=["wishlist:xbox"]); orr.migrar_game(b)
         self.gravar_biblioteca([a, b])
         status, d = self.pedir("/api/sortear/systems")
-        self.assertEqual([g["code"] for g in d["grupos"]], ["retro", "geracoes", "quero", "tenho", "todos"])
+        self.assertEqual([g["code"] for g in d["grupos"]], ["retro", "geracoes", "quero", "tenho", "celular", "todos"])
         for _ in range(5):
             status, r = self.pedir("/api/sortear?system=quero")
             self.assertEqual((status, r["nome"]), (200, "Quero no PS4"))

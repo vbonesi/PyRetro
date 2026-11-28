@@ -58,7 +58,7 @@ GRUPOS = {"leve", "pesado", "biblioteca"}
 
 # Quatro grupos do Sortear (plano de 27/11/2026): o Drive só guarda retrô; o resto vira card "onde jogar".
 RETRO_CODES = frozenset({"FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE"})
-GRUPOS_ONDE_JOGAR = ("retro", "geracoes", "quero", "tenho", "todos")
+GRUPOS_ONDE_JOGAR = ("retro", "geracoes", "quero", "tenho", "celular", "todos")
 # "Entre gerações": os sistemas que não são retrô nem moderno (pedido do Victor, 28/11/2026).
 SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII"})
 _PLATAFORMAS_QUERO = ("switch", "ps4")        # "quero jogar" que existe no Switch ou no PS4
@@ -73,6 +73,24 @@ def _pool_retro(cfg: dict, roms_root: Path, catalog: dict) -> list:
     for c in heavy_mod.load_heavy_systems(cfg):
         if c in RETRO_CODES:
             pool += [(c, item["name"], "pesado") for item in catalog.get(c, [])]
+    return pool
+
+
+def _pool_celular(cfg: dict, catalog: dict, library: dict) -> list:
+    """S1 (28/11/2026): só o que baixa ou abre no celular: ROM retrô que está no Drive (sistemas leves e pesados; entradas de coleção
+    com ROM retrô entram pela própria ROM) e jogo Android nativo (cards de plataforma "Android" com posse). Nunca PS1…Wii nem console moderno."""
+    pool = []
+    for c in cfg["systems"]:
+        if c in RETRO_CODES:
+            pool += [(c, item["name"], "leve") for item in catalog.get(c, []) if not item.get("is_dir")]
+    for c in heavy_mod.load_heavy_systems(cfg):
+        if c in RETRO_CODES:
+            pool += [(c, item["name"], "pesado") for item in catalog.get(c, [])]
+    for g in library["games"]:
+        fontes = g.get("fontes") or []
+        if g.get("oculto") or g.get("plataforma") != "Android" or not fontes or all(f.startswith("wishlist:") for f in fontes):
+            continue
+        pool.append((g["id"], g["nome"], "biblioteca"))
     return pool
 
 
@@ -193,6 +211,8 @@ def build_pool(cfg: dict, roms_root: Path, catalog: dict, system: str | None,
                 pool += _pool_onde_jogar(lib, "quero")
             if chave in ("tenho", "todos"):
                 pool += _pool_onde_jogar(lib, "tenho")
+            if chave == "celular":
+                pool += _pool_celular(cfg, catalog, lib)
         elif chave.startswith("biblioteca:"):
             subgrupo = chave.split(":", 1)[1]
             pool = _pool_biblioteca(library, rom_names_by_code or {}, subgrupo) if library is not None else []
