@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>PyRetro - testes de logic.js e app.js</title>
+<title>PyRetro - testes de logic.js e do modo TV</title>
 <style>
   body { font-family: ui-monospace, monospace; background: #111318; color: #e8e9ec;
          margin: 0; padding: 20px; }
@@ -15,11 +15,10 @@
   .falhou { color: #ffb0b0; }
   .falhou::before { content: "✗ "; }
   .detalhe { color: #8b909c; padding-left: 18px; font-size: 12px; }
-  #app-under-test { width: 1px; height: 1px; border: 0; position: absolute; left: -9999px; }
 </style>
 </head>
 <body>
-<h1>Testes de gui/static/logic.js e app.js</h1>
+<h1>Testes de gui/static/logic.js e do modo TV</h1>
 <p class="detalhe">
   Não há runtime JS instalado nesta máquina (sem node/deno), então o
   navegador é o executor. A suíte testa lógica pura e inicialização real da
@@ -29,7 +28,6 @@
 </p>
 <div id="resumo"></div>
 <div id="saida"></div>
-<iframe id="app-under-test" title="PyRetro sob teste"></iframe>
 
 <script src="/static/platforms.js"></script>
 <script src="/static/logic.js"></script>
@@ -196,12 +194,7 @@ teste("plural bate certo (1 x N)", () => {
   igual(formatTempoTotal(48), "0 meses, 2 dias, 0 horas");
 });
 
-// --- app.js: integração local --------------------------------------
-// Carrega a página normal num iframe same-origin. Assim esta prova usa o
-// app.js real, seus listeners e o wrapper de fetch, sem executar nenhuma
-// escrita na coleção. O POST abaixo é inválido de propósito: 400 significa
-// que passou pelo CSRF; sem o header central do app.js o servidor responde
-// 403 antes de sequer olhar o corpo.
+// --- modo TV: integração local --------------------------------------
 async function esperar(condicao, mensagem) {
   for (let tentativa = 0; tentativa < 30; tentativa++) {
     if (condicao()) return;
@@ -209,206 +202,6 @@ async function esperar(condicao, mensagem) {
   }
   throw new Error(mensagem);
 }
-
-teste("app.js inicializa a interface e protege POST com CSRF", async () => {
-  const frame = document.getElementById("app-under-test");
-  const html = (await (await fetch("/web")).text()).replace(
-    "<head>", `<head><base href="${location.origin}/">`);
-  const carregou = new Promise((resolve, reject) => {
-    frame.addEventListener("load", resolve, { once: true });
-    frame.addEventListener("error", () => reject(new Error("não carregou a interface")), { once: true });
-  });
-  // srcdoc preserva o mesmo origin do teste, mas não é uma resposta HTTP
-  // enquadrada; assim a proteção real X-Frame-Options: DENY continua ativa
-  // na página normal de produção.
-  frame.srcdoc = html;
-  await carregou;
-  const doc = frame.contentDocument;
-  const app = frame.contentWindow;
-  await esperar(() => doc.querySelectorAll("#system-tabs .group-tab").length === 3,
-                "app.js não montou as três abas principais");
-  const resposta = await app.fetch("/api/heavy/delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: "PS2", label: ".." }),
-  });
-  igual(resposta.status, 400, "POST deveria atravessar CSRF e ser recusado só pelo corpo inválido");
-});
-
-// Regressões com respostas fictícias: nenhuma mutação chega ao acervo real.
-teste("iniciado atualiza o filtro da Biblioteca sem recarregar a página", async () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  const originalFetch = app.fetch;
-  const g = jogo({ id: "teste-progresso", nome: "Teste progresso" });
-  app.fetch = async (url, init) => {
-    if (url === "/api/library/update") {
-      const body = JSON.parse(init.body);
-      g[body.field] = body.value;
-      return { ok: true };
-    }
-    if (url === "/api/library") return { json: async () => [g] };
-    throw new Error(`requisição inesperada: ${url}`);
-  };
-  try {
-    await app.refreshLibrary();
-    await app.selectLibraryGroupTab("");
-    const iniciado = doc.querySelector('#gallery input[data-field="iniciado"]');
-    iniciado.click();
-    await esperar(() => doc.querySelector('#gallery input[data-field="iniciado"]') !== iniciado,
-                  "card não atualizou após a gravação");
-    verdade(doc.querySelector('#gallery input[data-field="iniciado"]').checked);
-    doc.getElementById("library-filter-iniciado").checked = true;
-    doc.getElementById("library-filter-iniciado").dispatchEvent(new app.Event("change"));
-    const desmarcar = doc.querySelector('#gallery input[data-field="iniciado"]');
-    desmarcar.click();
-    await esperar(() => !doc.querySelector("#gallery .cover"), "jogo ficou no filtro de iniciados");
-  } finally {
-    doc.getElementById("library-filter-iniciado").checked = false;
-    app.fetch = originalFetch;
-  }
-});
-
-teste("progresso de ROM atualiza a Biblioteca e o badge sem F5", async () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  await app.selectSystem("SFC");
-  const originalFetch = app.fetch;
-  const g = jogo({ id: "teste-rom", nome: "Chrono Trigger", plataforma: "Super Nintendo", fontes: ["rom:SFC"] });
-  app.fetch = async (url, init) => {
-    if (url === "/api/library/track") {
-      const body = JSON.parse(init.body);
-      g[body.field] = body.value;
-      return { ok: true };
-    }
-    if (url === "/api/library") return { json: async () => [g] };
-    throw new Error(`requisição inesperada: ${url}`);
-  };
-  try {
-    const iniciado = doc.querySelector('.cover[data-label="Chrono Trigger"] input[data-field="iniciado"]');
-    iniciado.click();
-    await esperar(() => doc.querySelector('.cover[data-label="Chrono Trigger"] input[data-field="iniciado"]') !== iniciado,
-                  "ROM não atualizou após a gravação");
-    verdade(doc.querySelector('.cover[data-label="Chrono Trigger"] .lib-badge').textContent.includes("▶"));
-    await app.selectLibraryGroupTab("");
-    verdade(doc.querySelector('.cover[data-label="teste-rom"] input[data-field="iniciado"]').checked,
-            "Biblioteca manteve progresso antigo da ROM");
-  } finally {
-    app.fetch = originalFetch;
-  }
-});
-
-teste("ROM pesada salva a cascata antes de atualizar a Biblioteca", async () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  const originalFetch = app.fetch;
-  const g = jogo({ id: "teste-pesado", nome: "Bomba Patch", plataforma: "PlayStation 2", fontes: ["rom:PS2"], nota: 8 });
-  const gravados = [];
-  app.fetch = async (url, init) => {
-    if (url === "/api/heavy/roms/PS2") return { json: async () => ({ items: [{ name: "Bomba Patch.iso", is_dir: false, size: 123, biblioteca: g }], android_ok: false }) };
-    if (url === "/api/library/track") {
-      const body = JSON.parse(init.body);
-      gravados.push(body.field);
-      g[body.field] = body.value;
-      return { ok: true };
-    }
-    if (url === "/api/library") {
-      igual(gravados, ["finalizado", "iniciado"], "Biblioteca foi lida antes da cascata terminar");
-      return { json: async () => [g] };
-    }
-    throw new Error(`requisição inesperada: ${url}`);
-  };
-  try {
-    await app.selectHeavyTab("PS2");
-    // Card fictício com nota evita pedir avaliação durante o teste.
-    const card = app.buildHeavyCard("PS2", { name: "Bomba Patch.iso", is_dir: false, size: 123, biblioteca: g });
-    doc.getElementById("gallery").replaceChildren(card);
-    const finalizado = card.querySelector('input[data-field="finalizado"]');
-    finalizado.click();
-    await esperar(() => doc.querySelector('#gallery input[data-field="finalizado"]') !== finalizado,
-                  "ROM pesada não atualizou após a cascata");
-    await app.selectLibraryGroupTab("");
-    verdade(doc.querySelector('#gallery input[data-field="iniciado"]').checked);
-    verdade(doc.querySelector('#gallery input[data-field="finalizado"]').checked);
-  } finally {
-    app.fetch = originalFetch;
-  }
-});
-
-teste("alça do menu acompanha a borda e permanece visível recolhida", async () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  const btn = doc.getElementById("btn-toggle-chrome");
-  app.setChromeCollapsed(false);
-  const header = doc.getElementById("topbar");
-  verdade(btn.getBoundingClientRect().top >= header.getBoundingClientRect().bottom,
-            "alça não está abaixo do menu");
-  btn.click();
-  igual(app.getComputedStyle(header).display, "none");
-  verdade(btn.getBoundingClientRect().height > 0, "alça sumiu junto com o menu");
-  igual(btn.getAttribute("aria-expanded"), "false");
-  verdade(app.getComputedStyle(doc.getElementById("gallery")).display !== "none");
-  btn.click();
-  verdade(app.getComputedStyle(header).display !== "none");
-  igual(btn.getAttribute("aria-expanded"), "true");
-});
-
-teste("ações e filtros recolhem por uma alça independente", () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  app.setChromeCollapsed(false);
-  app.setFiltersCollapsed(false);
-  const btn = doc.getElementById("btn-toggle-filters");
-  const controls = doc.getElementById("gallery-controls");
-  verdade(btn.getBoundingClientRect().top >= controls.getBoundingClientRect().bottom);
-  btn.click();
-  igual(app.getComputedStyle(controls).display, "none");
-  verdade(app.getComputedStyle(doc.getElementById("topbar")).display !== "none");
-  verdade(btn.getBoundingClientRect().height > 0);
-  igual(btn.getAttribute("aria-expanded"), "false");
-  app.setChromeCollapsed(true);
-  verdade(btn.getBoundingClientRect().height > 0);
-  btn.click();
-  verdade(app.getComputedStyle(controls).display !== "none");
-  verdade(app.getComputedStyle(doc.getElementById("topbar")).display !== "none");
-  app.setChromeCollapsed(false);
-});
-
-teste("focar e marcar jogo no fim da galeria não tira a página da janela", async () => {
-  const frame = document.getElementById("app-under-test");
-  const app = frame.contentWindow;
-  const doc = app.document;
-  const originalFetch = app.fetch;
-  const games = Array.from({ length: 120 }, (_, i) => jogo({ id: `teste-longo-${i}`, nome: `Jogo ${String(i).padStart(3, "0")}` }));
-  frame.style.width = "900px";
-  frame.style.height = "600px";
-  app.fetch = async (url, init) => {
-    if (url === "/api/library") return { json: async () => games };
-    if (url === "/api/library/update") {
-      const body = JSON.parse(init.body);
-      games.find(g => g.id === body.id)[body.field] = body.value;
-      return { ok: true };
-    }
-    throw new Error(`requisição inesperada: ${url}`);
-  };
-  try {
-    await app.refreshLibrary();
-    await app.selectLibraryGroupTab("");
-    const cb = doc.querySelector('#gallery .cover:last-child input[data-field="iniciado"]');
-    cb.scrollIntoView({ block: "center" });
-    cb.focus();
-    cb.click();
-    await esperar(() => doc.querySelector('#gallery .cover:last-child input[data-field="iniciado"]') !== cb,
-                  "progresso não terminou de atualizar");
-    igual(app.scrollY, 0, "documento rolou para fora da janela");
-    igual(doc.querySelector(".app").getBoundingClientRect().top, 0, "interface saiu da janela");
-    verdade(doc.querySelector('#gallery .cover:last-child input[data-field="iniciado"]').checked);
-  } finally {
-    app.fetch = originalFetch;
-    frame.style.width = "1px";
-    frame.style.height = "1px";
-  }
-});
 
 teste("wishlist não cria abas nem cards na Biblioteca", () => {
   const desejo = jogo({ plataforma: "PSN", fontes: ["wishlist:psn"] });
@@ -420,40 +213,34 @@ teste("wishlist não cria abas nem cards na Biblioteca", () => {
   igual(libraryTabGroupsFor(jogo({ plataforma: "PlayStation 4", fontes: ["psn"] })), ["PlayStation 4"]);
 });
 
-teste("ROM pesada exibe nome limpo e mantém arquivo nas ações", () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const card = app.buildHeavyCard("PS2", { name: "Jogo.iso", is_dir: false, size: 1 });
-  igual(card.querySelector(".label").textContent, "Jogo");
-  igual(card.dataset.label, "Jogo.iso");
-});
+// Modo TV em iframe com as APIs substituídas antes de carregar o JS.
+async function abrirTV(rotas, hash = "") {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
+  document.body.append(frame);
+  const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
+  const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
+  const app = frame.contentWindow, doc = app.document, posts = [];
+  if (hash) app.location.hash = hash;  // carga inicial numa rota
+  app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
+  app.fetch = async (url, init) => {
+    if (init?.method === "POST") { igual(init.headers["X-PyRetro-CSRF"], "tv-token"); posts.push({url, body: JSON.parse(init.body)}); }
+    let data = rotas(url, init);
+    if (data === undefined) {
+      if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
+      else if (url === "/api/csrf") data = {token: "tv-token"};
+      else if (url === "/api/play/status") data = {status: "idle"};
+      else if (["/api/tv/catalog", "/api/systems", "/api/heavy/systems", "/api/library"].includes(url)) data = [];
+      else throw new Error(`requisição inesperada: ${url}`);
+    }
+    return {ok: true, json: async () => data};
+  };
+  const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
+  await new Promise(resolve => script.onload = resolve);
+  await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou");
+  return {frame, app, doc, posts};
+}
 
-teste("duas faixas recolhidas usam uma alça para expandir ambas", () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const doc = app.document;
-  app.setChromeCollapsed(true);
-  app.setFiltersCollapsed(true);
-  igual(app.getComputedStyle(doc.getElementById("menu-handle-edge")).display, "none");
-  const btn = doc.getElementById("btn-toggle-filters");
-  verdade(btn.getBoundingClientRect().height > 0);
-  igual(btn.title, "Expandir menus");
-  btn.click();
-  verdade(app.getComputedStyle(doc.getElementById("topbar")).display !== "none");
-  verdade(app.getComputedStyle(doc.getElementById("gallery-controls")).display !== "none");
-});
-
-teste("sorteio da Biblioteca exibe plataforma em vez de null", async () => {
-  const app = document.getElementById("app-under-test").contentWindow;
-  const originalFetch = app.fetch;
-  app.fetch = async () => ({ ok: true, json: async () => ({ nome: "Jogo de teste", codigo: null, plataforma: "PlayStation 4", label: "Biblioteca", kind: "biblioteca", pool_size: 1 }) });
-  try {
-    await app.runSortear();
-    const meta = app.document.querySelector(".sortear-meta").textContent;
-    verdade(meta.includes("PlayStation 4"));
-    verdade(!meta.includes("null"));
-  } finally { app.fetch = originalFetch; }
-});
-
-// Rotas do modo TV (módulo router.js): cada coleção, ficha e ferramenta tem endereço e volta igual.
 teste("modo TV: endereços das telas ida e volta", async () => {
   const {routeFor, parseRoute, gameRoute, toolRoute} = await import("/static/tv/router.js");
   for (const kind of ["home", "library", "wishlist", "apps", "tools", "stats", "draw"]) igual(parseRoute(routeFor(kind)).kind, kind, `rota de ${kind}`);
@@ -1394,36 +1181,6 @@ teste("console: início, remotos, X favorito sem repetição, foco em Jogar e te
   } finally { frame.remove(); }
 });
 
-teste('sorteio completo: ação de transmissão, erro visível e nome seguro', async () => {
-  const app = document.getElementById('app-under-test').contentWindow, doc = app.document;
-  const frame=app.frameElement, originalWidth=frame.style.width, modal=doc.getElementById('sortear-modal'), wasHidden=modal.classList.contains('hidden');
-  const originalFetch = app.fetch; const posts = [];
-  const name = '<img src=x onerror=alert(1)>';
-  let fail = false;
-  app.fetch = async (url, init) => {
-    if (init?.method === 'POST') { posts.push({url, body:JSON.parse(init.body)}); return {ok: false, json: async () => ({error:'cliente indisponível'})}; }
-    if (fail) throw new Error('sem conexão');
-    return {ok:true, json:async () => ({nome:name, plataforma:'PlayStation 4', kind:'biblioteca', label:'Biblioteca', pool_size:1,
-      game:{key:'pc:test'}, suggestion:{kind:'remote',label:'Transmitir do Xbox',app:{id:'greenlight'},hint:'Escolha este jogo no console.'}})};
-  };
-  try {
-    await app.runSortear();
-    igual(doc.querySelector('.sortear-nome').textContent,name); verdade(!doc.querySelector('.sortear-nome img'));
-    igual(doc.querySelector('.sortear-actions button').textContent,'Transmitir do Xbox');
-    igual(posts.length,0,'sortear iniciou uma transmissão sem escolha');
-    doc.querySelector('.sortear-actions button').click();
-    await esperar(() => doc.querySelector('.sortear-status').textContent.includes('cliente indisponível'),'erro de abertura invisível');
-    igual(posts,[{url:'/api/tv/apps/launch',body:{id:'greenlight'}}]);
-    verdade(doc.querySelector('.sortear-actions a').href.includes('/tv?game=pc%3Atest'));
-    frame.style.width='390px';modal.classList.remove('hidden');await new Promise(resolve=>setTimeout(resolve,30));
-    const box=modal.querySelector('.modal-box').getBoundingClientRect(), filters=doc.getElementById('sortear-system').getBoundingClientRect();
-    verdade(filters.width>0 && filters.left>=box.left && filters.right<=box.right,'filtros do sorteio cortados no celular');
-    fail = true; await app.runSortear();
-    verdade(doc.getElementById('sortear-result').textContent.includes('sem conexão'));
-    verdade(!doc.getElementById('btn-sortear-go').disabled);
-  } finally { app.fetch = originalFetch;frame.style.width=originalWidth;modal.classList.toggle('hidden',wasHidden); }
-});
-
 teste('TV: sorteio sugere PS4, preserva erros e abre link pela identidade', async () => {
   const frame = document.createElement('iframe'); frame.style.cssText='width:1000px;height:750px;position:absolute;left:-9999px'; document.body.append(frame);
   const html=(await(await fetch('/tv')).text()).replace('<script type="module" src="/static/tv.js"></scr'+'ipt>','');
@@ -1537,53 +1294,6 @@ teste('TV: tempo manual, mais jogados e mídia local em detalhes a 390 px', asyn
     doc.getElementById('close').click();verdade(doc.getElementById('home').textContent.includes('Mais jogados'));
   } finally {frame.remove();}
 });
-
-teste('texturas: arquivo escolhido no aparelho é enviado e instalado no alvo selecionado', async () => {
-  const app=document.getElementById('app-under-test').contentWindow,doc=app.document;
-  const original={fetch:app.fetch,confirm:app.confirm,EventSource:app.EventSource};const posts=[];
-  app.confirm=()=>true;app.EventSource=class { close(){} };
-  app.fetch=async(url,init)=>{
-    if(url.startsWith('/api/texturas/upload?')) { verdade(init.body instanceof app.File);posts.push({upload:true});return{ok:true,json:async()=>({upload:'token.zip'})}; }
-    if(url==='/api/texturas/instalar'){posts.push(JSON.parse(init.body));return{ok:true,json:async()=>({job:'fixture'})};}
-    throw new Error('requisição inesperada: '+url);
-  };
-  try {
-    doc.getElementById('texturas-alvo').value='celular';
-    doc.getElementById('texturas-imp-sistema').replaceChildren(new app.Option('PSP','PSP'));
-    doc.getElementById('texturas-imp-id').value='ULUS99999';doc.getElementById('texturas-imp-arquivo').value='não-usar.rar';
-    const data=new app.DataTransfer();data.items.add(new app.File(['fixture'],'pacote.zip'));
-    doc.getElementById('texturas-imp-upload').files=data.files;doc.getElementById('texturas-imp-enviar').click();
-    await esperar(()=>posts.length===2&&!doc.getElementById('texturas-imp-enviar').disabled,'envio não concluiu');
-    igual(posts,[{upload:true},{alvo:'celular',sistema:'PSP',id_jogo:'ULUS99999',upload:'token.zip'}]);
-  } finally {Object.assign(app,original);}
-});
-
-async function abrirTV(rotas, hash = "") {
-  const frame = document.createElement("iframe");
-  frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
-  document.body.append(frame);
-  const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
-  const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
-  const app = frame.contentWindow, doc = app.document, posts = [];
-  if (hash) app.location.hash = hash;  // carga inicial numa rota
-  app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
-  app.fetch = async (url, init) => {
-    if (init?.method === "POST") { igual(init.headers["X-PyRetro-CSRF"], "tv-token"); posts.push({url, body: JSON.parse(init.body)}); }
-    let data = rotas(url, init);
-    if (data === undefined) {
-      if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
-      else if (url === "/api/csrf") data = {token: "tv-token"};
-      else if (url === "/api/play/status") data = {status: "idle"};
-      else if (["/api/tv/catalog", "/api/systems", "/api/heavy/systems", "/api/library"].includes(url)) data = [];
-      else throw new Error(`requisição inesperada: ${url}`);
-    }
-    return {ok: true, json: async () => data};
-  };
-  const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
-  await new Promise(resolve => script.onload = resolve);
-  await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou");
-  return {frame, app, doc, posts};
-}
 
 teste("modo TV: Desejados filtra por loja e Comprado pede confirmação; Estatísticas leva à coleção", async () => {
   const lista = {steam: [jogo({id: "w1", nome: "Desejo Steam", fontes: ["wishlist:steam"]})], psn: [jogo({id: "w2", nome: "Desejo PSN", fontes: ["wishlist:psn"]})], xbox: []};

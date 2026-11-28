@@ -40,8 +40,9 @@ class TestTV(BaseAPI):
             conexao.close()
         with urllib.request.urlopen(self.url + '/diagnostics') as resposta:
             self.assertEqual(resposta.status, 200)
-        with urllib.request.urlopen(self.url + '/web') as resposta:  # só loopback, para os testes de app.js
-            self.assertIn('text/html', resposta.headers['Content-Type'])
+        with self.assertRaises(urllib.error.HTTPError) as erro:  # a web antiga foi removida (N9)
+            urllib.request.urlopen(self.url + '/web')
+        self.assertEqual(erro.exception.code, 404)
 
     def track(self, campos):
         return self.pedir('/api/library/track', {

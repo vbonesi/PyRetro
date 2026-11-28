@@ -278,7 +278,7 @@ Estatísticas, editar e capa. Comprado/Tirar, salvar edição e aplicar capa pel
 foram usados de verdade (só abertos).
 
 Regra: uma função por vez, primeiro no modo TV, depois no Android quando fizer sentido.
-A web (`/`) só vira diagnóstico quando não tiver nada exclusivo.
+A web foi removida no N9 (28/11); `/` vai ao modo TV.
 
 ### Ordem combinada
 

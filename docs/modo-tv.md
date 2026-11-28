@@ -7,7 +7,7 @@ O modo TV já oferece lançamento de ROMs pelo `bonisarch-emulator`.
 
 - Na máquina: `http://127.0.0.1:8000/tv`.
 - Pelo acesso HTTPS/Tailscale já configurado: acrescentar `/tv` ao endereço do PyRetro.
-- A entrada `/` leva ao modo TV (a web antiga foi desligada em 17/11/2026). `/diagnostics` continua.
+- A entrada `/` leva ao modo TV (a web antiga foi desligada em 17/11/2026 e apagada no N9, em 28/11/2026). `/diagnostics` continua.
 
 O serviço `pyretro-gui` precisa estar ativo. Não há servidor adicional nem nova porta.
 A rota usa os mesmos cabeçalhos de segurança e as mutações exigem o token CSRF existente.

@@ -1799,7 +1799,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self._security_headers(allow_inline_script=allow_inline_script)
         if no_cache:
-            # app.js/index.html mudam com frequência durante o
+            # o JS do modo TV muda com frequência durante o
             # desenvolvimento (sem Last-Modified/ETag o navegador é
             # livre pra usar cache heurístico) - sem isso, um F5 normal
             # pode continuar servindo JS velho do disk cache e uma
@@ -1841,12 +1841,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-
-        if parsed.path == "/web":
-            # Só para os testes de app.js até a remoção da web (N9): somente loopback, como /tests/test_app.html.
-            if (self.client_address[0] not in ("127.0.0.1", "::1") or self.headers.get("X-Forwarded-For")):
-                return self._file(Path("/nonexistent"), "text/html")
-            return self._file(STATIC_DIR / "index.html", "text/html; charset=utf-8", no_cache=True)
 
         if parsed.path in ("/tv", "/tv/"):
             return self._file(STATIC_DIR / "tv.html", "text/html; charset=utf-8", no_cache=True)
