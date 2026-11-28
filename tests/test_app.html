@@ -726,6 +726,71 @@ teste("modo TV: ficha de coleção abre o jogo retrô de dentro para baixar e jo
   } finally { frame.remove(); }
 });
 
+// ➕ Adicionar jogo: nome + plataforma + situação -> candidatos do IGDB -> prévia (duplicata) -> criar.
+teste("modo TV: Adicionar jogo busca no IGDB, mostra a prévia e cria o card", async () => {
+  const cand = {igdb_id: 113112, nome: "Hades", ano: 2020, plataformas: ["Switch", "PS4"], capa: "https://x/y.jpg"};
+  const prep = (dup) => ({ok: true, nome: "Hades", plataforma: "PlayStation 4", situacao: "quero", capa_url: "https://x/y.jpg", faltando: ["sinopse_pt"],
+    campos: {genero: "RPG", desenvolvedora: "Supergiant Games", lancamento: "2020-09-24", sinopse: "Escape.", sinopse_lingua: "en"},
+    onde: {plataformas: {switch: {existe: true}, ps4: {existe: true}, xbox: {existe: false}}}, duplicata: dup});
+  let dup = {mesmo: null, relacionados: []};
+  const {frame, doc, posts} = await abrirTV(url => {
+    if (url === "/api/adicionar/buscar") return {ok: true, candidatos: [cand]};
+    if (url === "/api/adicionar/preparar") return prep(dup);
+    if (url === "/api/adicionar/aplicar") return {ok: true, id: "hades-ps4", nome: "Hades", criado: true, faltando: ["sinopse_pt"], unidos: []};
+  }, "#/ferramentas/adicionar");
+  try {
+    const corpo = () => doc.getElementById("tool-body");
+    const botao = texto => [...corpo().querySelectorAll("button")].find(b => b.textContent.includes(texto));
+    await esperar(() => botao("Buscar"), "tela de adicionar não abriu");
+    botao("Buscar").click();
+    await esperar(() => doc.getElementById("tool-status").textContent.includes("Digite o nome"), "buscar sem nome deveria avisar");
+    igual(posts.length, 0, "sem nome não consulta o servidor");
+    botao("Nome:").click();
+    doc.getElementById("search-input").value = "hades";
+    doc.getElementById("search-apply").click();
+    await esperar(() => botao("Nome: hades"), "nome não foi guardado");
+    botao("PC").click();
+    await esperar(() => botao("Steam"), "PC deveria pedir a loja");
+    botao("PS4").click();
+    botao("Buscar").click();
+    await esperar(() => botao("Escolher"), "candidatos não apareceram");
+    igual(posts[0].body, {nome: "hades", plataforma: "ps4", situacao: "quero"});
+    verdade(corpo().textContent.includes("Hades (2020)"));
+    botao("Escolher").click();
+    await esperar(() => botao("Criar o card"), "prévia não apareceu");
+    verdade(corpo().textContent.includes("RPG") && corpo().textContent.includes("Supergiant Games") && corpo().textContent.includes("inglês"));
+    botao("Criar o card").click(); botao("Confirmar: criar").click();
+    await esperar(() => doc.getElementById("tool-status").textContent.includes("adicionado"), "não criou");
+    const ultimo = posts[posts.length - 1];
+    igual([ultimo.url, ultimo.body.modo, ultimo.body.igdb_id], ["/api/adicionar/aplicar", "criar", 113112]);
+    verdade(doc.getElementById("tool-status").textContent.includes("sinopse_pt"), "deve avisar o que faltou");
+  } finally { frame.remove(); }
+});
+
+teste("modo TV: Adicionar jogo oferece atualizar quando o card já existe", async () => {
+  const dup = {mesmo: {id: "hades-ps4", nome: "Hades", plataforma: "PlayStation 4"}, relacionados: []};
+  const {frame, doc, posts} = await abrirTV(url => {
+    if (url === "/api/adicionar/buscar") return {ok: true, candidatos: [{igdb_id: 1, nome: "Hades", ano: 2020, plataformas: ["PS4"], capa: null}]};
+    if (url === "/api/adicionar/preparar") return {ok: true, nome: "Hades", plataforma: "PlayStation 4", situacao: "tenho", capa_url: null, faltando: [], campos: {}, onde: {plataformas: {}}, duplicata: dup};
+    if (url === "/api/adicionar/aplicar") return {ok: true, id: "hades-ps4", nome: "Hades", criado: false, faltando: [], unidos: []};
+  }, "#/ferramentas/adicionar");
+  try {
+    const botao = texto => [...doc.getElementById("tool-body").querySelectorAll("button")].find(b => b.textContent.includes(texto));
+    await esperar(() => botao("Buscar"), "tela de adicionar não abriu");
+    botao("Nome:").click(); doc.getElementById("search-input").value = "Hades"; doc.getElementById("search-apply").click();
+    await esperar(() => botao("Nome: Hades"), "nome não foi guardado");
+    botao("Tenho").click(); botao("Buscar").click();
+    await esperar(() => botao("Escolher"), "candidatos não apareceram");
+    botao("Escolher").click();
+    await esperar(() => botao("Atualizar o card existente"), "deveria oferecer atualizar");
+    verdade(!botao("Criar o card"), "não deve oferecer criar um repetido");
+    botao("Atualizar o card existente").click(); botao("Confirmar: atualizar").click();
+    await esperar(() => posts.some(p => p.url === "/api/adicionar/aplicar"), "não atualizou");
+    const p = posts[posts.length - 1].body;
+    igual([p.modo, p.alvo_id], ["atualizar", "hades-ps4"]);
+  } finally { frame.remove(); }
+});
+
 // Carga ou recarga numa rota: o foco vai ao conteúdo (filtro ativo na Biblioteca, destaque no Início), não à barra lateral.
 teste("modo TV: carregar numa rota deixa o foco no conteúdo", async () => {
   const item = (name, tracking = {}) => ({key: `pc:${name}`, id: name, name, platform: "Steam", tracking, local: false});

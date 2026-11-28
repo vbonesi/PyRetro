@@ -8,7 +8,7 @@ import {applyPreferences} from "./settings.js";
 import {RODA, WISHLIST_STORES, collections, rodaMatch, state} from "./state.js";
 import {rememberFocus} from "./focus.js";
 import {destinationOf, inSidebar, renderSidebar} from "./sidebar.js";
-import {renderTools} from "./tools.js";
+import {openToolById, renderTools} from "./tools.js";
 import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {groupPlatforms, openActionsPanel, openChoicePanel} from "./panel.js";
@@ -125,7 +125,7 @@ export async function load(kind = state.kind, code = "", view) {
   $("title").textContent = collections.find(x => x[0] === kind)?.[1] || "Biblioteca";
   $("installed-only").hidden = kind !== "library";
   for (const id of ["wishlist-add-psn", "wishlist-add-xbox", "wishlist-add-switch", "wishlist-add-switch2", "wishlist-steam"]) { $(id).hidden = kind !== "wishlist"; $(id).dataset.confirm = ""; }
-  $("stats-open").hidden = kind !== "library"; $("draw-open").hidden = kind !== "library";
+  $("stats-open").hidden = kind !== "library"; $("draw-open").hidden = kind !== "library"; $("add-open").hidden = kind !== "library";
   $("wishlist-steam").textContent = "🔄 Steam";
   report("Carregando catálogo…");
   try {
@@ -273,6 +273,7 @@ export async function reloadSelection(origin) {
 $("installed-only").onclick = () => { state.installedOnly = !state.installedOnly; filtersChanged(); $("installed-only").focus(); };
 $("stats-open").onclick = () => load("stats");
 $("draw-open").onclick = () => load("draw");
+$("add-open").onclick = () => openToolById("adicionar");
 $("refresh").onclick = () => reloadSelection($("refresh"));
 export async function drawGame() {
   if (state.busy || state.drawing) return;

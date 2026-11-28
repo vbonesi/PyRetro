@@ -58,3 +58,25 @@ Decisões do Victor: **remaster, remake ou port de um jogo só** = card único c
 - **Etapa 1 (feita): proposta, sem aplicar.** `tools/proposta_unificacao.py` usa `remakes`, `remasters`, `ports` e `bundles` do IGDB (e o nome, marcado [?], quando o IGDB não liga o card original ao jogo da coleção) e escreve `~/Downloads/PyRetro - proposta de unificação.txt` (fora do Git): 35 coleções e 12 versões. DLCs e expansões ficam fora das coleções.
 - **Etapa 2 (feita): código, sem gravar no banco.** `core/edicoes.py`: `propor`, `unificar` (em memória; guarda o registro completo de cada card absorvido), `resolver_id` (alias) e `aplicar_proposta` (simula por padrão). Testes em `tests/test_onde_roda.py`.
 - **Falta:** o Victor revisar a proposta (parte do V1); depois, aplicar pela API (rota ainda não criada de propósito) e mostrar `edicoes` na ficha e nos selos do modo TV e do Android. Casos com [?] e coleções com jogos sem card próprio pedem decisão: itens sem card viram só linha da lista.
+
+## Adicionar jogo com preenchimento automático (28/11/2026)
+
+Código em `core/adicionar.py`; tela do modo TV em Ferramentas → ➕ Adicionar jogo (também em ⋯ Ações da Biblioteca); testes em
+`tests/test_adicionar.py` e `tests/test_app.html`. O Android usa as mesmas rotas (todas POST com o token CSRF; `X-PyRetro-CSRF`).
+
+Corpo comum: `{nome, plataforma, loja?, situacao}`. `plataforma` = `switch`, `switch2`, `ps4`, `xbox`, `pc` (exige `loja`: `Steam`, `Epic`,
+`GOG` ou `Amazon`) ou um código retrô (`FC SFC MD SMS GG GB GBC GBA N64 PCE PCECD`, só `tenho`/`joguei`). `situacao` = `quero`, `tenho` ou `joguei`.
+
+- `POST /api/adicionar/buscar` → `{ok, candidatos: [{igdb_id, nome, ano, plataformas: [rótulos], capa}]}` (até 5, sem DLC; IGDB com cache).
+- `POST /api/adicionar/preparar` (+ `igdb_id`) → simulação, nada é gravado: `{nome, plataforma, situacao, campos: {genero, desenvolvedora, lancamento,
+  sinopse, sinopse_lingua: "pt"|"en"}, capa_url, onde: {plataformas}, steam_appid, relacionados, duplicata: {mesmo: {id, nome, plataforma}|null,
+  relacionados: [{id, nome, relacao}]}, faltando: [...]}`.
+- `POST /api/adicionar/aplicar` (+ `igdb_id`, `modo`, `alvo_id?`) → `{id, nome, criado, faltando, unidos, jogar, capa}`. `modo`: `criar` (recusa se já
+  há card do mesmo jogo, erro 400), `atualizar` (+ `alvo_id` = `duplicata.mesmo.id`; só preenche o que está vazio, nunca troca o que o Victor escreveu) ou
+  `unir` (cria o card e absorve `duplicata.relacionados` como versões, via `core/edicoes.py`).
+- Preenchimento: capa (IGDB; SteamGridDB se faltar), gênero (IGDB → categorias do acervo; "hack and slash" vira Ação), desenvolvedora, lançamento
+  (data do IGDB), `onde_roda` (mesma lógica do F2), sinopse (Steam pt-BR quando o IGDB dá o appid; senão o resumo do IGDB em inglês com
+  `sinopse_lingua: "en"`). `tenho`/`joguei` põem a fonte de posse (`psn`, `steam`…) e `jogar = tenho`; `joguei` marca iniciado; `quero` deixa
+  `fontes` vazio e `jogar = quero`. O card guarda `faltando` (`capa`, `genero`, `desenvolvedora`, `lancamento`, `sinopse`, `sinopse_pt`) para a
+  análise com IA completar depois. Erros: 400 (dado inválido), 502 (IGDB fora do ar ou sem chave).
+
