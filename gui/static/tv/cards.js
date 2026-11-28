@@ -18,6 +18,7 @@ function gameBadges(g) {
     const mine = jogar.estado === "tenho" && jogar.plataforma === id;
     badges.push([`${mine ? "✓ " : ""}${label}`, `${mine ? "Você tem este jogo" : "Existe"} no ${label}${tamanho(id) ? ` (~${String(tamanho(id)).replace(".", ",")} GB)` : ""}${mine && id === "pc" && jogar.loja ? ` · ${jogar.loja}` : ""}`]);
   }
+  if ((t.tenho_em || []).length > 1) badges.push([`Tenho: ${t.tenho_em.map(x => x.rotulo).join(" · ")}`, "Você tem este jogo em mais de uma plataforma"]);
   if (!rodaOf(g).length && jogar.estado === "quero") badges.push(["♡ Quero jogar", "Quero jogar; ainda sem plataforma conhecida"]);
   if (observedSaves.get(badgeKey(g))) badges.push(['💾', 'Save encontrado neste PC na última consulta']);
   return badges;

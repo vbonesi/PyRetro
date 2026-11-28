@@ -791,6 +791,37 @@ teste("modo TV: Adicionar jogo oferece atualizar quando o card já existe", asyn
   } finally { frame.remove(); }
 });
 
+// Coleção: cada jogo de dentro tem progresso próprio, entra no ranking como "Jogo (Coleção)" e a ficha mostra onde o Victor tem o jogo.
+teste("modo TV: ranking conta jogos de dentro da coleção e a ficha edita o progresso de cada um", async () => {
+  const {itensDeColecao} = await import("/static/tv/state.js");
+  const card = {key: "pc:crash", id: "crash", name: "N. Sane Trilogy", platform: "PlayStation 4", local: false, tracking: {tipo_card: "colecao", fontes: ["psn"], tenho_em: [{rotulo: "PS4"}, {rotulo: "Steam"}],
+    edicoes: [{nome: "Crash Bandicoot", tipo: "item", progresso: {nota: 8, finalizado: true}}, {nome: "Crash Bandicoot 2", tipo: "item", progresso: {}}, {nome: "Velha", tipo: "edicao", progresso: {nota: 3}}]}};
+  igual(itensDeColecao([card]).map(i => [i.name, i.tracking.nota]), [["Crash Bandicoot (N. Sane Trilogy)", 8]], "só item com nota entra; edição antiga não");
+  const {frame, doc, posts} = await abrirTV(url => {
+    if (url === "/api/tv/catalog") return [card];
+    if (url === "/api/colecao/progresso") return {ok: true, progresso: {nota: 9.5, finalizado: true, iniciado: true}};
+  }, "#/biblioteca?f=ranking");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length >= 1, "ranking não carregou");
+    verdade([...doc.querySelectorAll("#gallery .game")].some(c => c.textContent.includes("Crash Bandicoot (N. Sane Trilogy)")), "o jogo de dentro deve estar no ranking");
+    const cardEl = [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes("Crash Bandicoot (N. Sane Trilogy)"));
+    cardEl.click();
+    await esperar(() => doc.getElementById("game-title").textContent === "N. Sane Trilogy", "o item deve abrir a ficha da coleção");
+    verdade(doc.getElementById("tenho-em").textContent === "Tenho: PS4 · Steam", "selo de onde tenho");
+    const corpo = () => doc.getElementById("colecao-itens");
+    verdade(corpo().textContent.includes("Crash Bandicoot: ★ 8 · ✓ finalizado") && corpo().textContent.includes("Crash Bandicoot 2: sem nota"));
+    verdade(!corpo().textContent.includes("Velha"), "edição antiga não tem progresso próprio");
+    [...corpo().querySelectorAll("button")][1].click();
+    const botao = t => [...corpo().querySelectorAll("button")].find(b => b.textContent.includes(t));
+    botao("Nota:").click(); doc.getElementById("search-input").value = "9,5"; doc.getElementById("search-apply").click();
+    await esperar(() => botao("Nota: 9.5"), "nota não ficou no rascunho");
+    botao("Finalizado:").click(); botao("Salvar").click();
+    await esperar(() => corpo().textContent.includes("Crash Bandicoot 2: ★ 9,5 · ✓ finalizado"), "não salvou");
+    const p = posts[posts.length - 1];
+    igual([p.url, p.body.entrada, p.body.campos.nota, p.body.campos.finalizado], ["/api/colecao/progresso", "Crash Bandicoot 2", 9.5, true]);
+  } finally { frame.remove(); }
+});
+
 // Carga ou recarga numa rota: o foco vai ao conteúdo (filtro ativo na Biblioteca, destaque no Início), não à barra lateral.
 teste("modo TV: carregar numa rota deixa o foco no conteúdo", async () => {
   const item = (name, tracking = {}) => ({key: `pc:${name}`, id: name, name, platform: "Steam", tracking, local: false});

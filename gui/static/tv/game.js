@@ -2,7 +2,8 @@ import {api, refreshCsrf} from "./api.js";
 import {setDetailCover} from "./cover-frame.js";
 import {fillBadges, refreshBadges} from "./cards.js";
 import {render} from "./catalog.js";
-import {$, button, formatTime, report} from "./dom.js";
+import {$, button, formatTime, heading, report, row} from "./dom.js";
+import {openTextEntry} from "./search.js";
 import {updateFavoriteButton} from "./favorites.js";
 import {gameRoute, pushOverlay} from "./router.js";
 import {closePage, openPage} from "./pages.js";
@@ -11,6 +12,7 @@ import {playDownloaded, refreshHomeAfterPlay, refreshPlayOptions} from "./play.j
 import {TEXTURE_SYSTEMS, WISHLIST_STORES, edicoesRetro, jogoDaEdicao, state, ui} from "./state.js";
 let returnFocus, returnIndex, returnGameKey;
 export function openGame(g, origin = document.activeElement) {
+  if (g.parent) g = g.parent;  // item de ranking de dentro de uma coleção abre a ficha da coleção
   returnFocus = origin; returnIndex = [...$("gallery").children].indexOf(returnFocus); state.selected = g;
   returnGameKey = origin?.dataset?.key;
   pushOverlay(gameRoute(g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`)));
@@ -47,7 +49,35 @@ export function openGame(g, origin = document.activeElement) {
   openPage($("details")); $("close").focus();
   if (g.wishlist) { $("play-actions").replaceChildren(); $("play-hint").textContent = `Na sua lista de desejos (${WISHLIST_STORES[g.wishlist]}). Comprou? Marque abaixo e ele entra na Biblioteca.`; }
   else refreshPlayOptions(g);
-  renderEdicoes(g);
+  renderEdicoes(g); renderColecao(g);
+  const tenho = g.tracking?.tenho_em || [];
+  $("tenho-em").textContent = tenho.length ? `Tenho: ${tenho.map(x => x.rotulo).join(" · ")}` : ""; $("tenho-em").hidden = !tenho.length;
+}
+// Coleção: cada jogo de dentro tem o próprio progresso (nota, finalizado, tempo), editado por ✎ e gravado em /api/colecao/progresso.
+const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).replace(".", ",")}` : "sem nota", p.finalizado ? "✓ finalizado" : p.iniciado ? "jogando" : "", p.tempo ? `⏱ ${p.tempo}` : ""].filter(Boolean).join(" · ");
+function renderColecao(g) {
+  const box = $("colecao-itens"), itens = g.id && !g.code && g.tracking?.tipo_card === "colecao" ? (g.tracking.edicoes || []).filter(e => e.tipo === "item") : [];
+  box.replaceChildren(...(itens.length ? [heading("Jogos da coleção")] : []), ...itens.map(e => {
+    const linha = row(`${e.nome}: ${progressoTexto(e.progresso)}`, button("✎ Editar", () => editarItem(g, e, linha)));
+    return linha;
+  }));
+  box.hidden = !itens.length;
+}
+function editarItem(g, e, linha) {
+  const p = {...(e.progresso || {})};
+  const painel = document.createElement("div"); painel.className = "actions";
+  const desenha = () => painel.replaceChildren(
+    button(`Nota: ${p.nota ?? "—"}`, () => openTextEntry(`Nota de ${e.nome} (0 a 11)`, p.nota ?? "", v => { p.nota = v === "" ? null : Number(String(v).replace(",", ".")); desenha(); })),
+    button(`Finalizado: ${p.finalizado ? "sim" : "não"}`, () => { p.finalizado = !p.finalizado; if (p.finalizado) p.iniciado = true; desenha(); }),
+    button(`Tempo: ${p.tempo || "—"}`, () => openTextEntry(`Tempo de ${e.nome} (hh:mm:ss)`, p.tempo || "", v => { p.tempo = v || null; desenha(); })),
+    button("Salvar", async () => {
+      try {
+        const r = await api("/api/colecao/progresso", {id: g.id, entrada: e.nome, campos: {nota: p.nota ?? null, finalizado: !!p.finalizado, iniciado: !!p.iniciado, tempo: p.tempo || null}});
+        e.progresso = r.progresso; renderColecao(g); report(`${e.nome}: progresso salvo.`, false, "detail-status");
+      } catch (err) { report(err.message, true, "detail-status"); }
+    }),
+    button("Cancelar", () => painel.remove()));
+  linha.after(painel); desenha(); painel.querySelector("button")?.focus();
 }
 function renderEdicoes(g) {
   const box = $("edicoes-actions"), itens = g.code ? [] : edicoesRetro(g).map(e => [e, jogoDaEdicao(state.items, g, e)]).filter(([, j]) => j);
