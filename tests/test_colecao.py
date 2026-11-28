@@ -45,6 +45,27 @@ class TestProgresso(unittest.TestCase):
         self.assertEqual(col.ranking([g]), [])
 
 
+class TestUnificar(unittest.TestCase):
+    def test_colecao_guarda_o_progresso_na_entrada_e_versao_no_card(self):
+        from core import edicoes
+        colec = lm._blank_game("N. Sane Trilogy", "PlayStation 4", "nst")
+        jogo = lm._blank_game("Crash Bandicoot", "PlayStation 4", "crash")
+        jogo.update(nota=8, finalizado=True, tempo="10:00:00")
+        lib = {"games": [colec, jogo]}
+        edicoes.unificar(lib, "nst", ["crash"], tipo="colecao")
+        self.assertIsNone(colec.get("nota"))
+        self.assertFalse(colec.get("finalizado"))
+        entrada = colec["edicoes"][0]
+        self.assertEqual((entrada["tipo"], entrada["progresso"]["nota"], entrada["progresso"]["finalizado"]), ("item", 8, True))
+        self.assertEqual([x["nome"] for x in col.ranking([colec])], ["Crash Bandicoot (N. Sane Trilogy)"])
+        versao = lm._blank_game("Hades", "Steam", "h1")
+        antigo = lm._blank_game("Hades Classic", "Xbox", "h2")
+        antigo.update(nota=7)
+        lib2 = {"games": [versao, antigo]}
+        edicoes.unificar(lib2, "h1", ["h2"], tipo="versao")
+        self.assertEqual(versao["nota"], 7)  # versão: uma nota só, no card
+
+
 class TestTenhos(unittest.TestCase):
     def test_lista_de_posse_de_varias_lojas(self):
         g = lm._blank_game("Celeste", "Nintendo Switch")
