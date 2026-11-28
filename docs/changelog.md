@@ -1,5 +1,10 @@
 # Changelog
 
+## 28/11/2026 — Mesmo jogo: 4 fusões aplicadas (Claude)
+
+- Com o "pode" do Victor: GTA V (Steam + Xbox 360), The Witcher 3 (Xbox One + Steam), Stardew Valley e Rogue Legacy (Xbox One + Switch) viraram um card cada, com
+  "Tenho: …" das duas lojas, ids e nomes antigos como alias. Retrato do banco antes em cópia privada. Celeste (card retrô GBA) e A Plague Tale ficaram de fora.
+
 ## 28/11/2026 — Mesmo jogo: detecção forte e situação por plataforma (Claude)
 
 - A prévia casa por id do IGDB ou nome sem sufixos de edição (Witcher 3, GTA V, Stardew, Rogue Legacy; Celeste aparece como aviso retrô). Cada plataforma tem situação própria:
