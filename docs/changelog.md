@@ -1,5 +1,12 @@
 # Changelog
 
+## 28/11/2026 — Adicionar jogo com preenchimento automático (Claude)
+
+- `core/adicionar.py` e rotas `/api/adicionar/{buscar,preparar,aplicar}`: nome + plataforma (Switch, Switch 2, PS4, Xbox Series S, PC com loja ou retrô)
+  + situação (joguei, tenho, quero) → até 5 candidatos do IGDB → prévia → card com capa, gênero, desenvolvedora, lançamento, `onde_roda` e sinopse
+  (Steam em português ou resumo do IGDB marcado `sinopse_lingua: "en"`), com `faltando` para a análise com IA. Duplicata oferece atualizar; versões
+  relacionadas oferecem unir (F2b). Tela no modo TV (Ferramentas e ⋯ Ações). Contrato para o Android no plano de 27/11. Testado com o IGDB real (Hades).
+
 ## 28/11/2026 — N9: a web antiga foi removida (Claude)
 
 - Apagados `gui/static/index.html`, `app.js` e `style.css` e a rota `/web` (agora 404). Ficam `/` → `/tv`, `/diagnostics`, `logic.js` e

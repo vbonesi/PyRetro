@@ -2806,6 +2806,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "library", "decompor"),
         ("api", "cover", "apply_url"),
         ("api", "wishlist", "remove"), ("api", "wishlist", "comprado"),
+        ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"),
         ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
@@ -3678,6 +3679,35 @@ class Handler(BaseHTTPRequestHandler):
                 alvo.write_text(onde_roda_mod.texto_faltam(loja, nomes), encoding="utf-8")
                 arquivos[loja] = {"arquivo": alvo.name, "total": len(nomes)}
             return self._json({"ok": True, "pasta": str(destino), "arquivos": arquivos})
+
+        if len(parts) == 3 and parts[:2] == ["api", "adicionar"]:
+            # Adicionar jogo com preenchimento automático (core/adicionar.py): buscar -> preparar (simula) -> aplicar.
+            from core import adicionar as adicionar_mod, igdb as igdb_mod
+            body = self._read_json_body()
+            cfg = load_config()
+            q = lambda endpoint, corpo: igdb_mod.com_cache(ROOT / "cache" / "igdb", "", endpoint, corpo)
+            try:
+                esc = adicionar_mod.escolha(str(body.get("plataforma") or ""), body.get("loja"))
+                nome = str(body.get("nome") or "").strip()
+                if parts[2] == "buscar":
+                    return self._json({"ok": True, "candidatos": adicionar_mod.buscar(nome, esc, q)})
+                library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+                igdb_id = int(body.get("igdb_id"))
+                situacao = str(body.get("situacao") or "")
+                if parts[2] == "preparar":
+                    library = library_mod.load_library(library_path)
+                    return self._json({"ok": True, **adicionar_mod.preparar(library, nome, esc, situacao, igdb_id, q, adicionar_mod.http_json)})
+                with _library_transaction(library_path):
+                    library = library_mod.load_library(library_path)
+                    prep = adicionar_mod.preparar(library, nome, esc, situacao, igdb_id, q, adicionar_mod.http_json)
+                    r = adicionar_mod.aplicar(library, prep, esc, str(body.get("modo") or "criar"), body.get("alvo_id"),
+                                              library_path.parent / "capas", adicionar_mod.baixar, (cfg.get("steamgriddb") or {}).get("api_key"))
+                    library_mod.save_library(library_path, library)
+                return self._json({"ok": True, **r})
+            except (ValueError, TypeError) as e:
+                return self._json({"error": str(e)}, 400)
+            except (OSError, RuntimeError) as e:
+                return self._json({"error": f"IGDB indisponível: {e}"}, 502)
 
         if len(parts) == 3 and parts[:2] == ["api", "onde-roda"]:
             # Onde o jogo roda e onde o Victor o tem (core/onde_roda.py, plano de 27/11/2026).
