@@ -167,7 +167,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, ::openGame)
                             else -> when (current) {
                                 Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
-                                Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod)
+                                Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
                                 Destination.DESEJADOS -> WishlistScreen(shell, { g -> wishKey = g.key }, ::openStatus, mod)
                                 Destination.BUSCA -> SearchScreen(shell, ::openGame, ::openStatus, mod)
                             }

@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,7 @@ private fun Hint(text: String) = Text(text, fontSize = 13.sp, color = MaterialTh
 fun ToolHost(flows: GameFlows, tool: Page.Tool, onOpenGame: (Game) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val env = remember(flows) { ToolEnv(flows) }
     when (tool.id) {
+        "adicionar" -> AdicionarTool(env, onBack, modifier)
         "apps" -> AppsTool(env, onBack, modifier)
         "trash" -> TrashTool(env, onBack, modifier)
         "pending" -> PendingTool(env, onOpenGame, onBack, modifier)
@@ -507,6 +510,107 @@ private fun read3dsId(env: ToolEnv, uri: android.net.Uri): String = env.flows.ac
             val buffer = java.nio.ByteBuffer.allocate(512); channel.position(offset)
             while (buffer.hasRemaining() && channel.read(buffer) > 0) { }
             require(!buffer.hasRemaining()) { "Cabeçalho truncado." }; buffer.array()
+        }
+    }
+}
+
+/** Adicionar jogo: nome, plataforma e situação → até 5 candidatos do IGDB → prévia do que será gravado → confirmação → criar, atualizar ou unir. */
+@Composable
+private fun AdicionarTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
+    val api = remember { AdicionarApi(env.store) }
+    var nome by rememberSaveable { mutableStateOf("") }
+    var plataforma by rememberSaveable { mutableStateOf("") }
+    var loja by rememberSaveable { mutableStateOf("") }
+    var situacao by rememberSaveable { mutableStateOf("tenho") }
+    var busy by remember { mutableStateOf("") }
+    var candidatos by remember { mutableStateOf<List<Candidato>?>(null) }
+    var escolhido by remember { mutableStateOf<Candidato?>(null) }
+    var previa by remember { mutableStateOf<Previa?>(null) }
+    var resultado by remember { mutableStateOf<Resultado?>(null) }
+    val capas = remember { mutableStateMapOf<String, androidx.compose.ui.graphics.ImageBitmap>() }
+    fun capa(url: String) { if (url.isNotBlank() && url !in capas) env.bg({ env.flows.extras.thumbnail(url) }) { r -> r.getOrNull()?.let { capas[url] = it.asImageBitmap() } } }
+    val corpo = { AdicionarRules.corpo(nome, plataforma, loja, situacao) }
+    BackHandler(enabled = previa != null || candidatos != null || resultado != null) {
+        when { resultado != null -> { resultado = null; previa = null; candidatos = null }; previa != null -> previa = null; else -> candidatos = null }
+    }
+    fun voltar() { when { resultado != null -> { resultado = null; previa = null; candidatos = null }; previa != null -> previa = null; candidatos != null -> candidatos = null; else -> onBack() } }
+    PageFrame("➕ Adicionar jogo", ::voltar, modifier) {
+        if (busy.isNotBlank()) Text(busy, fontSize = 14.sp)
+        val done = resultado
+        val pre = previa
+        val lista = candidatos
+        when {
+            done != null -> {
+                Text(if (done.criado) "✓ ${done.nome} entrou na Biblioteca." else "✓ ${done.nome} foi atualizado.", fontWeight = FontWeight.Bold)
+                if (done.unidos > 0) Text("${done.unidos} versão(ões) unida(s) ao card.", fontSize = 14.sp)
+                if (done.faltando.isNotEmpty()) Hint("Ainda falta: ${AdicionarRules.faltando(done.faltando)}. A análise completa depois.")
+                RingButton("Adicionar outro jogo", Modifier.fillMaxWidth(), primary = true) { resultado = null; previa = null; candidatos = null; nome = "" }
+                RingButton("Voltar", Modifier.fillMaxWidth()) { onBack() }
+            }
+            pre != null -> {
+                val c = escolhido
+                capas[pre.capaUrl]?.let { androidx.compose.foundation.Image(it, pre.nome, Modifier.height(220.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
+                Text(pre.nome, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Plataforma: ${pre.plataforma} · ${AdicionarRules.SITUACOES.firstOrNull { it.first == pre.situacao }?.second ?: pre.situacao}", fontSize = 14.sp)
+                pre.campos["genero"]?.let { Text("Gênero: $it", fontSize = 14.sp) }
+                pre.campos["desenvolvedora"]?.let { Text("Desenvolvedora: $it", fontSize = 14.sp) }
+                pre.campos["lancamento"]?.let { Text("Lançamento: $it", fontSize = 14.sp) }
+                if (pre.onde.isNotEmpty()) Text("Onde jogar: ${pre.onde.joinToString(" · ")}", fontSize = 14.sp)
+                pre.campos["sinopse"]?.let { Text(it + if (pre.sinopseLingua == "en") "\n(resumo em inglês; a tradução fica para depois)" else "", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (pre.faltando.isNotEmpty()) Hint("Não achei: ${AdicionarRules.faltando(pre.faltando)}.")
+                pre.mesmo?.let { Text("Já existe: ${it.nome}${if (it.detalhe.isNotBlank()) " · ${it.detalhe}" else ""}. Só dá para atualizar o que está vazio; o que você escreveu fica.", fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                if (pre.relacionados.isNotEmpty()) {
+                    Text("Versões relacionadas:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    pre.relacionados.forEach { Text("• ${it.nome}${if (it.detalhe.isNotBlank()) " · ${it.detalhe}" else ""}", fontSize = 14.sp) }
+                }
+                AdicionarRules.modos(pre).forEachIndexed { i, modo ->
+                    RingButton(AdicionarRules.rotuloModo(modo), Modifier.fillMaxWidth(), primary = i == 0) {
+                        val unidos = if (modo == "unir") "\nAs ${pre.relacionados.size} versão(ões) relacionada(s) viram edições deste card." else ""
+                        env.confirm(AdicionarRules.rotuloModo(modo), "${pre.nome} · ${pre.plataforma}$unidos\nO notebook grava agora.", "Confirmar", "Voltar") {
+                            busy = "Gravando…"
+                            env.bg({ api.aplicar(AdicionarRules.corpoAplicar(corpo(), c?.igdbId ?: 0, modo, pre.mesmo?.id)).also { runCatching { env.store.refresh() } } }) { r ->
+                                busy = ""
+                                r.onSuccess { resultado = it; env.flows.notifyChanged() }.onFailure(env::fail)
+                            }
+                        }
+                    }
+                }
+                RingButton("Voltar aos candidatos", Modifier.fillMaxWidth()) { previa = null }
+            }
+            lista != null -> {
+                if (lista.isEmpty()) Text("Nenhum candidato. Confira o nome (em inglês costuma achar mais) e a plataforma.")
+                else Hint("Escolha o jogo certo. A capa e o ano ajudam a conferir.")
+                lista.forEach { c ->
+                    LaunchedEffect(c.capa) { capa(c.capa) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        val bmp = capas[c.capa]
+                        if (bmp != null) androidx.compose.foundation.Image(bmp, c.nome, Modifier.height(72.dp).width(54.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        else Spacer(Modifier.height(72.dp).width(54.dp))
+                        RingButton(c.nome + (if (c.ano.isNotBlank()) " (${c.ano})" else "") + (if (c.plataformas.isNotEmpty()) "\n" + c.plataformas.take(4).joinToString(" · ") else ""), Modifier.weight(1f)) {
+                            escolhido = c; busy = "Preparando a prévia… nada é gravado ainda."
+                            env.bg({ api.preparar(corpo(), c.igdbId) }) { r -> busy = ""; r.onSuccess { capa(it.capaUrl); previa = it }.onFailure(env::fail) }
+                        }
+                    }
+                }
+                RingButton("Mudar a busca", Modifier.fillMaxWidth()) { candidatos = null }
+            }
+            else -> {
+                Hint("Escreva o nome, escolha a plataforma e a situação. O notebook procura no IGDB e preenche capa, gênero, desenvolvedora, lançamento e sinopse; você confere antes de gravar.")
+                OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nome do jogo") })
+                Text("Plataforma", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                ButtonFlow() { AdicionarRules.CONSOLES.forEach { (v, l) -> item { RingButton(l, selected = plataforma == v) { plataforma = v; situacao = AdicionarRules.corrigeSituacao(v, situacao) } } } }
+                ButtonFlow() { AdicionarRules.RETRO.forEach { v -> item { RingButton(v, selected = plataforma == v) { plataforma = v; situacao = AdicionarRules.corrigeSituacao(v, situacao) } } } }
+                if (plataforma == "pc") { Text("Loja", fontWeight = FontWeight.Bold, fontSize = 14.sp); ButtonFlow() { AdicionarRules.LOJAS.forEach { l -> item { RingButton(l, selected = loja == l) { loja = l } } } } }
+                Text("Situação", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                ButtonFlow() { (if (plataforma.isBlank()) AdicionarRules.SITUACOES else AdicionarRules.situacoes(plataforma)).forEach { (v, l) -> item { RingButton(l, selected = situacao == v) { situacao = v } } } }
+                RingButton("Buscar", Modifier.fillMaxWidth(), primary = true) {
+                    val erro = AdicionarRules.erro(nome, plataforma, loja, situacao)
+                    if (erro != null) { env.toast(erro); return@RingButton }
+                    if (!env.needsNotebook()) return@RingButton
+                    busy = "Buscando no IGDB…"
+                    env.bg({ api.buscar(corpo()) }) { r -> busy = ""; r.onSuccess { candidatos = it }.onFailure(env::fail) }
+                }
+            }
         }
     }
 }
