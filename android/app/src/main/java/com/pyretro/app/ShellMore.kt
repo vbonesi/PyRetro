@@ -110,7 +110,7 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
 
 /** Situação e opções (A4a): estado do notebook, do Drive, das pastas, da fila e a versão. Seletores de pasta e conta Google ainda abrem a tela antiga. */
 @Composable
-fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: () -> Unit, onSync: () -> Unit, onLegacy: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: () -> Unit, onSync: () -> Unit, onTool: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val i = data.info
     @Composable fun Section(title: String, text: String, vararg buttons: Pair<String, () -> Unit>) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -125,13 +125,13 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
             Text("Situação e opções", style = MaterialTheme.typography.headlineSmall)
             if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
             Section("🎮 Neste celular", SituationRules.local(i, date))
-            Section("🖥 Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf("Configurar endereço" to { onLegacy("options") }) else arrayOf("Testar conexão" to onTest)))
-            Section("☁ Conta Google (Drive)", SituationRules.drive(i), (if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google") to { onLegacy("options") })
+            Section("🖥 Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf("Configurar endereço" to { onTool("options") }) else arrayOf("Testar conexão" to onTest)))
+            Section("☁ Conta Google (Drive)", SituationRules.drive(i), (if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google") to { onTool("options") })
             Section("⏳ Biblioteca, progresso e tempo", SituationRules.tracking(i, date), "Sincronizar agora" to onSync)
-            Section("⬇ Downloads", SituationRules.downloads(i), "Abrir downloads" to { onLegacy("downloads") })
+            Section("⬇ Downloads", SituationRules.downloads(i), "Abrir downloads" to { onTool("downloads") })
             Section("📁 Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves): ${SituationRules.folder(i.retroarchFolder)}",
-                "Escolher pastas" to { onLegacy("options") }, "Saves na nuvem" to { onLegacy("cloud-saves") })
-            Section("⚙ Mais opções", "Pastas, endereço do notebook, conta Google, notificações e as telas que ainda são da versão anterior.", "Abrir opções" to { onLegacy("options") })
+                "Escolher pastas" to { onTool("options") }, "Saves na nuvem" to { onTool("cloud-saves") })
+            Section("⚙ Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", "Abrir opções" to { onTool("options") })
             Section("ℹ Versão", "PyRetro ${i.version}")
         }
     }
@@ -139,7 +139,7 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
 
 /** Opções (A4c): pastas, endereço do notebook, conta Google e notificações na casca; o resto ainda abre telas da versão anterior (A5). */
 @Composable
-fun OptionsScreen(data: ShellData, flows: GameFlows, onLegacy: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val i = data.info
     var address by remember { mutableStateOf(flows.store.base()) }
     @Composable fun Block(title: String, text: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -170,11 +170,11 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onLegacy: (String) -> Unit,
                 if (i.driveConnected) RingButton("Desconectar conta Google") { flows.disconnectGoogle() } else RingButton("Conectar conta Google") { flows.connectGoogle() }
             }
             if (!flows.notificationsAllowed()) Block("🔔 Notificações", "Sem permissão, o download em segundo plano não mostra o progresso.") { RingButton("Permitir notificações de download") { flows.notificationSettings() } }
-            Block("Telas da versão anterior", "Ainda não foram redesenhadas (A5); abrem em outra tela e voltam para cá.") {
+            Block("Ferramentas", "Espaço, lixeira, saves, organizar, texturas, índice do Drive, playlists, pastas e pendências.") {
                 listOf("Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
                     "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
                     "Apps instalados" to "apps", "Alterações pendentes" to "pending").chunked(2).forEach { pair ->
-                    ButtonFlow() { items(pair) { (l, id) -> RingButton(l) { onLegacy(id) } } }
+                    ButtonFlow() { items(pair) { (l, id) -> RingButton(l) { onTool(id) } } }
                 }
             }
             Text("PyRetro ${i.version}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

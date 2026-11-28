@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Casca nova (A1): barra inferior em retrato, lateral em paisagem ou com controle, navegação com pilha e o tema do modo TV.
- * Início, Biblioteca, Desejados, Busca, ficha e Situação/Opções são telas daqui; o que ainda depende de seletor de pasta ou diálogo grande abre a tela antiga.
+ * Início, Biblioteca, Desejados, Busca, ficha, Situação/Opções e todas as ferramentas (A5) são telas daqui; a MainActivity antiga foi apagada.
  */
 class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private lateinit var store: LibraryStore
@@ -40,7 +40,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private val flows by lazy {
         GameFlows(this, store, drive, actions, { games }, { data != null }, ::changed, { syncNow(force = true) },
             { intent, done -> onPicked = done; picker.launch(intent) },
-            { sender, done -> onPicked = done; senderPicker.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }) { g, a -> runLegacyAction(g, a) }.also { it.onRemovedLocally = ::removedLocally }
+            { sender, done -> onPicked = done; senderPicker.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }).also { it.onRemovedLocally = ::removedLocally }
     }
     private val drive by lazy { GoogleDrive(this, store.prefs) }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -155,12 +155,13 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                         val page = flows.page
                         when {
                             page != null -> when (page) {
-                                is Page.Downloads -> DownloadsScreen(store, ::openLegacy, { flows.page = null }, mod)
-                                is Page.Saves -> SavesScreen(flows, page.game, { flows.page = null }, mod)
+                                is Page.Downloads -> DownloadsScreen(flows, { flows.page = null }, mod)
+                                is Page.Saves -> SavesScreen(flows, page, { flows.page = null }, mod)
+                                is Page.Tool -> ToolHost(flows, page, { g -> flows.page = null; openGame(g) }, { flows.page = null }, mod)
                                 is Page.Cover -> CoverScreen(flows, page.game, page.target, { flows.page = null }, mod)
                                 is Page.Edit -> EditScreen(flows, page.game, { flows.page = null }, mod)
                             }
-                            showOptions -> OptionsScreen(shell, flows, ::openLegacy, { showOptions = false }, mod)
+                            showOptions -> OptionsScreen(shell, flows, ::openTool, { showOptions = false }, mod)
                             showStatus -> StatusScreen(shell, statusNote, ::date, ::testConnection, ::syncProgress, ::statusNavigate, { showStatus = false }, mod)
                             wish != null -> WishDetailScreen(shell, wish, ::leaveWish, { wishKey = null }, mod)
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, ::openGame)
@@ -177,15 +178,15 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         }
     }
 
-    /** Seletores de pasta, conta Google e opções avançadas ainda abrem a tela antiga (A4b/A4c). */
-    private fun openLegacy(screen: String) =
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_SCREEN, screen))
-    /** Botões da Situação: opções e downloads são daqui; o resto abre a tela da versão anterior. */
-    private fun statusNavigate(screen: String) = when (screen) {
-        "options" -> showOptions = true
-        "downloads" -> flows.page = Page.Downloads
-        else -> openLegacy(screen)
+    /** Ferramentas (A5): cada id vira uma página Compose; "cloud-saves" e "downloads" são páginas próprias. */
+    private fun openTool(id: String) {
+        flows.page = when (id) {
+            "downloads" -> Page.Downloads
+            "cloud-saves" -> Page.Saves(Game("", "overview", "Saves na nuvem", ""), "☁ Saves na nuvem", null, true)
+            else -> Page.Tool(id)
+        }
     }
+    private fun statusNavigate(screen: String) = if (screen == "options") showOptions = true else openTool(screen)
     /** Sorteia do grupo escolhido (jogos da Biblioteca ou desejados); grupo vazio avisa em vez de sortear outra coisa. */
     private fun drawGame(keys: List<String>) {
         val key = keys.randomOrNull()
@@ -228,10 +229,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         }
     }
     private fun openGame(game: Game) { openKey = game.key }
-    /** Jogar, baixar, saves, capa, editar e remover rodam aqui (GameFlows); o que depende de seletor de pasta/arquivo ou OAuth abre a tela antiga. */
+    /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP/3DS rodam aqui (GameFlows e ToolHost). */
     private fun runAction(game: Game, action: GameAction) = flows.run(game, action)
-    private fun runLegacyAction(game: Game, action: GameAction) =
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_GAME, game.key).putExtra(MainActivity.EXTRA_ACTION, action.id))
     private fun changed() { rev++; reload() }
 
     private fun factsOf(game: Game): GameFacts {

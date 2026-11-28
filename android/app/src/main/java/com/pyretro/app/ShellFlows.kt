@@ -77,7 +77,7 @@ fun FlowDialogs(flows: GameFlows) {
 }
 
 @Composable
-private fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack) { Text("‹ Voltar") } }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -87,13 +87,15 @@ private fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, con
     }
 }
 
-/** Fila de downloads: iniciar, pausar, tentar de novo e tirar da fila; reordenar e cópias parciais seguem na tela antiga. */
+/** Fila de downloads: iniciar, pausar, reordenar, tentar de novo, tirar da fila e cópias parciais (A5: nada mais abre a tela antiga). */
 @Composable
-fun DownloadsScreen(store: LibraryStore, onLegacy: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val store = flows.store
     var rows by remember { mutableStateOf(emptyList<QueuedDownload>()) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
+    var partials by remember { mutableStateOf<List<org.json.JSONObject>?>(null) }
     LaunchedEffect(tick) {
         while (true) {
             runCatching { withContext(Dispatchers.IO) { DownloadQueue.get(store).let { it.snapshot() to it.running } } }
@@ -102,15 +104,16 @@ fun DownloadsScreen(store: LibraryStore, onLegacy: (String) -> Unit, onBack: () 
         }
     }
     fun act(block: () -> Unit) { runCatching(block).onFailure { error = it.message ?: "Não foi possível alterar a fila." }; tick++ }
+    fun loadPartials() = flows.workExecute { val r = runCatching { DownloadStore(store).jobs() }; flows.runUi { r.onSuccess { partials = it }.onFailure { flows.toastText(it.message ?: "Não foi possível ler as cópias parciais.") } } }
     PageFrame("Downloads", onBack, modifier) {
-        Text("Um arquivo por vez, na ordem escolhida. Ao sair do app, a fila continua em segundo plano com uma notificação de progresso, que tem Pausar.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Um arquivo por vez, na ordem escolhida. Ao sair do app, a fila continua em segundo plano com uma notificação de progresso, que tem Pausar. Retirar um item não descarta o parcial; descartá-lo é uma ação separada. Se o Android encerrar o app, a fila não recomeça sozinha: abra Downloads e continue.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val active = rows.firstOrNull { it.state == DownloadState.RUNNING }
         Text(error ?: "${rows.count { it.state == DownloadState.WAITING }} aguardando · ${rows.count { it.state == DownloadState.PAUSED }} pausado(s) · ${rows.count { it.state == DownloadState.FAILED }} falha(s)" +
             (active?.let { " · baixando ${it.game.name}" } ?: ""))
         ButtonFlow() {
             item { RingButton("Iniciar / continuar fila") { act { DownloadQueue.get(store).start() } } }
             item { RingButton("Pausar fila") { act { DownloadQueue.get(store).pause(); DownloadStore.pause() } } }
-            item { RingButton("Reordenar e cópias parciais") { onLegacy("downloads") } }
+            item { RingButton("Cópias parciais") { loadPartials() } }
         }
         val open = rows.filter { it.state != DownloadState.DONE }
         if (open.isEmpty()) Text("Fila vazia.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -122,7 +125,24 @@ fun DownloadsScreen(store: LibraryStore, onLegacy: (String) -> Unit, onBack: () 
                 Text(state + percent + (if (row.state == DownloadState.FAILED && row.error.isNotBlank()) " · ${row.error}" else ""), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ButtonFlow() {
                     if (row.state == DownloadState.FAILED || row.state == DownloadState.PAUSED) item { RingButton("Tentar de novo") { act { DownloadQueue.get(store).retry(row.game.key) } } }
-                    if (row.state != DownloadState.RUNNING) item { RingButton("Tirar da fila") { act { DownloadQueue.get(store).remove(row.game.key) } } }
+                    if (row.state != DownloadState.RUNNING) {
+                        item { RingButton("↑ Antes") { act { DownloadQueue.get(store).move(row.game.key, -1) } } }
+                        item { RingButton("↓ Depois") { act { DownloadQueue.get(store).move(row.game.key, 1) } } }
+                        item { RingButton("Tirar da fila") { flows.notice = NoticeState("Retirar da fila?", "${row.game.name}\nA ROM local, a origem e qualquer cópia parcial serão preservadas.", "Retirar", "Cancelar") { act { DownloadQueue.get(store).remove(row.game.key) } } } }
+                    }
+                }
+            }
+        }
+        partials?.let { jobs ->
+            Text("Cópias parciais", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            if (jobs.isEmpty()) Text("Nenhuma cópia parcial.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            jobs.forEach { job ->
+                RingButton("${job.optString("title")} · ${job.getLong("bytes") / 1024 / 1024} MB", Modifier.fillMaxWidth()) {
+                    val game = flows.allGames().find { it.key == job.getString("key") } ?: Game("", job.getString("key"), job.getString("title"), store.folders[job.getString("code")] ?: "", job.getString("code"))
+                    flows.notice = NoticeState(game.name, "Continuar a cópia ou descartar somente o checkpoint deste download? O jogo existente e a origem não serão apagados.", "Adicionar à fila", "Voltar", "Descartar parcial",
+                        { flows.workExecute { val r = runCatching { DownloadQueue.get(store).remove(game.key); DownloadStore(store).discard(game.key) }; flows.runUi { r.onSuccess { flows.toastText("Cópia parcial descartada."); loadPartials() }.onFailure { flows.toastText(it.message ?: "Não foi possível descartar.") } } } }) {
+                        runCatching { DownloadFlow.enqueue(store, game) }.onSuccess { flows.toastText("⬇ ${game.name}: na fila."); tick++ }.onFailure { flows.toastText(it.message ?: "Não foi possível enfileirar.") }
+                    }
                 }
             }
         }
@@ -131,10 +151,11 @@ fun DownloadsScreen(store: LibraryStore, onLegacy: (String) -> Unit, onBack: () 
 
 /** Saves do jogo pela nuvem: nada é sobrescrito sem escolha; esquecer um save e resolver conflito pedem confirmação. */
 @Composable
-fun SavesScreen(flows: GameFlows, game: Game, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val model = remember(game.key) { flows.savesModel(game) }
-    LaunchedEffect(game.key) { model.load() }
-    PageFrame("💾 ${game.name}", onBack, modifier) {
+fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val game = page.game
+    val model = remember(page) { flows.savesModel(page) }
+    LaunchedEffect(page) { model.load() }
+    PageFrame(page.title ?: "💾 ${game.name}", onBack, modifier) {
         Text(model.info, fontSize = 14.sp)
         ButtonFlow() {
             item { RingButton("Comparar novamente") { if (!model.busy) model.load() } }

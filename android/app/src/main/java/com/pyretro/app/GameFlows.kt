@@ -17,7 +17,10 @@ class BusyState(val text: String, val cancelable: Boolean = true)
 
 sealed interface Page {
     object Downloads : Page
-    data class Saves(val game: Game) : Page
+    /** Saves pela nuvem de um jogo ou, com [custom], de um recorte (visão geral, PSP/3DS por ID, emulador inteiro); [filter] null = tudo. */
+    data class Saves(val game: Game, val title: String? = null, val filter: ((String, String) -> Boolean)? = null, val custom: Boolean = false) : Page
+    /** Telas de ferramentas que eram da MainActivity (A5): "space", "trash", "sync-files", "organize", "textures", "index", "playlists", "folders", "apps", "pending", "title-saves". */
+    data class Tool(val id: String, val game: Game? = null) : Page
     data class Cover(val game: Game, val target: CoverTarget) : Page
     data class Edit(val game: Game) : Page
 }
@@ -28,11 +31,10 @@ sealed interface Page {
  * Só o que depende de seletor de pasta/arquivo ou OAuth (pasta Jogos, outra ROM, arquivo no Drive, conta Google, texturas, adicionar à
  * Biblioteca e saves de PSP/3DS) ainda abre a tela antiga por [legacy].
  */
-class GameFlows(private val activity: ComponentActivity, val store: LibraryStore, private val drive: GoogleDrive, private val work: Executor,
+class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val drive: GoogleDrive, private val work: Executor,
     private val games: () -> List<Game>, private val isLoaded: () -> Boolean, private val changed: () -> Unit, private val syncNow: () -> Unit,
     private val pick: (android.content.Intent, (Int, android.content.Intent?) -> Unit) -> Unit,
-    private val pickSender: (android.content.IntentSender, (Int, android.content.Intent?) -> Unit) -> Unit,
-    private val legacy: (Game, GameAction) -> Unit) {
+    private val pickSender: (android.content.IntentSender, (Int, android.content.Intent?) -> Unit) -> Unit) {
     var notice by mutableStateOf<NoticeState?>(null)
     var choice by mutableStateOf<ChoiceState?>(null)
     var timePrompt by mutableStateOf<TimePrompt?>(null)
@@ -89,7 +91,8 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
             GameAction.OTHER_ROM -> pickRom(game, false)
             GameAction.DRIVE_SEARCH, GameAction.DRIVE_PICK -> driveSearch(game)
             GameAction.ADD_LIBRARY -> addToLibrary(game)
-            else -> legacy(game, action)               // Texturas HD e saves de PSP/3DS (A5)
+            GameAction.TEXTURES -> page = Page.Tool("textures", game)
+            else -> {}
         }
     }
 
@@ -225,7 +228,7 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
     fun saves(game: Game) {
         val sync = FileSync(store); val retro = game.code != "PSP" && game.code != "3DS"
         val wrong = sync.retroarchTree()?.let { SaveRules.retroarchFolderProblem(android.provider.DocumentsContract.getTreeDocumentId(it)) }
-        if (!retro) { legacy(game, GameAction.SAVES); return }                  // PSP/3DS pedem o ID do título (A5)
+        if (!retro) { page = Page.Tool("title-saves", game); return }           // PSP/3DS pedem o ID do título
         if (sync.tree("retro-saves") == null || wrong != null) {
             notice = NoticeState("Saves de ${game.name}", (wrong?.let { "$it\n\n" } ?: "") + "Escolha uma vez a pasta RetroArch do celular (a raiz, normalmente RetroArch no armazenamento interno; não entre em saves nem states).", "Escolher pasta") { pickSyncFolder("retroarch") }
             return
@@ -254,7 +257,7 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
             val uri = data?.data
             if (result == android.app.Activity.RESULT_OK && uri != null) {
                 persist(uri, data.flags and android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
-                store.saveTree(code, uri); changed(); after?.let { download(it) }
+                store.saveTree(code, uri); tick++; changed(); after?.let { download(it) }
             }
         }
     }
@@ -267,7 +270,7 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
             if (result == android.app.Activity.RESULT_OK && uri != null) runCatching {
                 require(data.flags and android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) { "A pasta precisa permitir leitura e escrita." }
                 activity.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                FileSync(store).setTree(group, uri); toast("Pasta de sincronização definida."); changed()
+                FileSync(store).setTree(group, uri); toast("Pasta de sincronização definida."); tick++; changed()
             }.onFailure(::failure)
         }
     }
@@ -389,7 +392,11 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
     }
 
     // modelos das páginas (a tela só desenha) ----------------------------------------------------------------------------------
-    fun savesModel(game: Game) = SavesModel(this, game)
+    fun savesModel(page: Page.Saves) = SavesModel(this, page.game, page.filter, page.custom)
+    fun allGames() = games()
+    /** Abre um seletor do sistema e devolve o resultado. */
+    fun launch(intent: android.content.Intent, done: (Int, android.content.Intent?) -> Unit) = pick(intent, done)
+    var tick by mutableIntStateOf(0)
     fun coverModel(game: Game, target: CoverTarget) = CoverModel(this, game, target)
     fun editModel(game: Game) = EditModel(this, game)
     internal fun workExecute(block: () -> Unit) = work.execute(block)
@@ -400,7 +407,7 @@ class GameFlows(private val activity: ComponentActivity, val store: LibraryStore
 }
 
 /** Saves de um jogo pela nuvem: compara, sincroniza o que é seguro e deixa os conflitos para o usuário decidir. */
-class SavesModel(private val flows: GameFlows, val game: Game) {
+class SavesModel(private val flows: GameFlows, val game: Game, private val custom: ((String, String) -> Boolean)? = null, private val useCustom: Boolean = false) {
     var info by mutableStateOf("Comparando com o Drive…")
     var result by mutableStateOf<Map<String, Result<List<CloudItem>>>>(emptyMap())
     var busy by mutableStateOf(false)
@@ -414,7 +421,7 @@ class SavesModel(private val flows: GameFlows, val game: Game) {
         flows.workExecute {
             val store = flows.store
             val label = SaveRules.label(game.localUri?.let { runCatching { store.displayName(it) }.getOrNull() } ?: game.romName.substringAfterLast('/').ifBlank { game.name }, store.extensionsFor(game.code))
-            val mine: (String, String) -> Boolean = { g, path -> g in setOf("retro-saves", "retro-states") && SaveRules.belongs(path, game.code, label) }
+            val mine: ((String, String) -> Boolean)? = if (useCustom) custom else { g, path -> g in setOf("retro-saves", "retro-states") && SaveRules.belongs(path, game.code, label) }
             val p = flows.phone(); val analysis = p.mapCatching { it.analyze(mine, showAll) }
             flows.runUi {
                 phone = p; filter = mine; busy = false

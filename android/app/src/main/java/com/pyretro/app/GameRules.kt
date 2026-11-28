@@ -13,7 +13,7 @@ data class GameFacts(
     val canDownload get() = rom && retro && (linked || downloadable)
 }
 
-/** Ações da ficha que a tela antiga (MainActivity) executa; o [id] viaja na intent. */
+/** Ações da ficha; o [id] é o nome estável da ação. */
 enum class GameAction(val id: String) {
     PLAY("play"), QUEUE("queue"), DOWNLOAD("download"), STREAM("stream"), MOONLIGHT("moonlight"), DRIVE_SEARCH("drive-search"),
     SAVES("saves"), ADD_LIBRARY("add-library"), DUCKSTATION("duckstation"), OTHER_ROM("other-rom"), DRIVE_PICK("drive-pick"),

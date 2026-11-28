@@ -105,7 +105,7 @@ Executado por outra sessão; cada item termina com testes verdes e um commit peq
   filtros; foco do controle com memória (G8/teclado de eventos `adb shell input gamepad keyevent`).
 - **A3 (L) — Ficha do jogo em Compose**, com as mesmas ações e nomes do PC.
 - **A4 (L) — Desejados, Stream, Situação/Opções em Compose**; remover as Views antigas da `MainActivity`.
-- **A5 (L) — Telas que ainda são da versão anterior (17/11).** A4c levou à casca as pastas, outra ROM, arquivo no Drive, conta Google, CUE/M3U, Adicionar à
+- **A5 (L) — Telas que ainda são da versão anterior (17/11). FEITO em 28/11 (Android 0.35.0): `MainActivity` apagada, tudo em Compose.** A4c levou à casca as pastas, outra ROM, arquivo no Drive, conta Google, CUE/M3U, Adicionar à
   Biblioteca, Opções, Estatísticas e Sortear. Sobraram, na `MainActivity` reduzida (sem lançador nem coleções, abre por `EXTRA_SCREEN`/`EXTRA_ACTION` e fecha
   sozinha): **Texturas HD**, **saves de PSP/3DS** (ID do título), **Espaço e jogos fixados**, **Lixeira de ROMs**, **Saves e estados · todos os jogos**, **Saves na nuvem**
   (visão geral), **Organizar ROMs novas**, **índice manual do Drive**, **playlists do RetroArch**, **pastas e permissões**, **apps instalados**, **alterações pendentes**
