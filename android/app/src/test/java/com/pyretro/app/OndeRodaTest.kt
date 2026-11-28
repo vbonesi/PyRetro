@@ -35,6 +35,33 @@ class OndeRodaTest {
         for (c in listOf("PS2", "NGC", "WII")) assertTrue(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["rom:$c"]}""")))
         assertFalse(OndeRoda.noGrupo(e, "SFC", JSONObject("""{"fontes":["rom:SFC"]}""")))
         assertFalse(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["wishlist:switch"]}""")))
-        assertEquals(listOf("RETRO", "ENTRE", "QUERO", "TENHO", "TODOS"), OndeRoda.Grupo.values().map { it.name })
+        assertEquals(listOf("RETRO", "CELULAR", "ENTRE", "QUERO", "TENHO", "TODOS"), OndeRoda.Grupo.values().map { it.name })
+    }
+
+    @Test fun consolesDoCardIncluemOndeExisteORetroEOsJogosDeDentro() {
+        val ondeRoda = org.json.JSONObject("""{"switch":{"existe":true},"ps4":{"existe":true},"xbox":{"existe":false}}""")
+        val colecao = org.json.JSONObject().put("onde_roda", ondeRoda).put("tipo_card", "colecao")
+            .put("edicoes", org.json.JSONArray().put(org.json.JSONObject().put("nome", "Advance Wars").put("plataforma", "GBA").put("rom", "rom:GBA"))
+                .put(org.json.JSONObject().put("nome", "Final Fantasy VI").put("plataforma", "SNES").put("rom", org.json.JSONObject.NULL)))
+        assertEquals(setOf("switch", "ps4", "GBA", "SFC"), OndeRoda.consoles("", colecao))
+        assertEquals(setOf("N64"), OndeRoda.consoles("N64", org.json.JSONObject()))
+        assertTrue(OndeRoda.consoles("PS", org.json.JSONObject()).isEmpty())   // PS1 saiu do retrô e do filtro
+    }
+    @Test fun grupoCelularSoSorteiaOQueAbre() {
+        val vazio = org.json.JSONObject()
+        assertTrue(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "GBA", vazio, true))
+        assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "GBA", vazio, false))
+        assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "", vazio))
+    }
+    @Test fun filtroPorConsoleCombinaComOFiltroRapido() {
+        val a = LibEntry("a", "Hades", consoles = setOf("switch", "pc"), started = true)
+        val b = LibEntry("b", "Zelda", consoles = setOf("switch"))
+        val c = LibEntry("c", "Tetris", consoles = setOf("GB"))
+        val todos = listOf(a, b, c)
+        assertEquals(listOf("a", "b"), LibraryRules.apply(todos, QuickFilter.TUDO, "switch"))
+        assertEquals(listOf("a"), LibraryRules.apply(todos, QuickFilter.JOGANDO, "switch"))
+        assertEquals(3, LibraryRules.apply(todos, QuickFilter.TUDO).size)
+        assertEquals(mapOf("switch" to 2, "pc" to 1, "GB" to 1), LibraryRules.consoleCounts(todos, QuickFilter.TUDO))
+        assertEquals(mapOf("switch" to 1, "pc" to 1), LibraryRules.consoleCounts(todos, QuickFilter.JOGANDO))
     }
 }
