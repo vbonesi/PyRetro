@@ -214,7 +214,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         items(OndeRoda.Grupo.values().toList()) { g ->
             PanelItem("🎲 Sortear: ${g.label}", initial = g == OndeRoda.Grupo.RETRO) {
                 panel = ""
-                val pool = (data.games + data.wish).filter { OndeRoda.noGrupo(g, it.code, it.tracking, it.downloadable || it.localUri != null) }
+                val pool = (data.games + data.wish).filter { OndeRoda.noGrupo(g, it.code, it.tracking, it.downloadable || it.localUri != null, it.platform) }
                 onDraw(if (g == OndeRoda.Grupo.TODOS) keys.ifEmpty { pool.map { it.key } } else pool.map { it.key })
             }
         }
