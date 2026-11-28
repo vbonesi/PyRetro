@@ -136,3 +136,14 @@ Ordem: N1 → N8, N10, A1 → A4 (com o V1 correndo em paralelo), V2, N9.
 3. FF VII duplicado: só depois da fusão no servidor.
 
 **Observações menores:** primeira tecla do controle na Biblioteca cai em "Situação"; ficha de PS1 ainda mostra Saves/Texturas HD; índice manual do Drive lista DS, 3DS, PS e PSP.
+
+## Pendências do app depois da 0.36.8 (28/11/2026, à noite) — pausadas a pedido do Victor
+
+**Feito:** sincronização do diário só baixa o segmento novo (0.36.7); card de versão unificada não herda "Neste celular" (0.36.8); FF VI de SNES apagado do celular com backup (`~/Games/PyRetro/Backups/Celular FF VI SNES 2026-11-28/`); nada do Rondo no celular (`Jogos/PCECD` vazio).
+
+**Falta:**
+1. **Toy Story Racer em "Continuar jogando"** (e o FF VI tinha o mesmo problema): o PC tem `iniciado: false` no diário; ver de onde o app tira "Jogando" (`iniciado` do diário, `played:` local ou estado local que vence o do PC), respeitar o do PC e zerar o estado local desse jogo (há "Zerar estatísticas" na ficha, mas ele zera só tempo/Recentes, não `iniciado`).
+2. **Rondo na busca:** continua aparecendo solto ("em Castlevania Requiem…") porque o índice do Drive do app não atualizou (o celular estava sem DNS); depois de atualizar o índice (`drive-index-at` = 0 e reabrir), ele deve sumir.
+3. **Capas:** 83 jogos da Biblioteca sem item em `capas/items` na nuvem (42 Switch, 27 3DS, 8 Epic…); reconferir depois que a sessão-mãe publicar as faltantes. Identidade = sha256 do id do jogo.
+4. **Diário:** o PC publicou o `add` de 2.255 jogos (`b53e46e`); conferir que `remote:pc` chega ao fim e a contagem do app contra os ~2.591 do PC; FF VII ainda aparece duas vezes (fusão do servidor pendente).
+5. Auditoria: fila e ranking com nota por jogo de coleção ficaram só parcialmente conferidos.
