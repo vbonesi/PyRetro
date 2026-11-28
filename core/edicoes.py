@@ -330,7 +330,8 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
         ed.append({**_entrada(fica, "atual"), "registro": None})
     for g in absorvidos:
         ed.append(_entrada(g, "item" if tipo == "colecao" else "edicao"))
-        _fundir_progresso(fica, g)
+        if tipo != "colecao":  # coleção: o progresso fica na entrada correspondente (core/colecao.py), não no card
+            _fundir_progresso(fica, g)
         alt = fica.setdefault("nomes_alt", [])
         for n in [g["nome"], *g.get("nomes_alt", [])]:
             if n != fica["nome"] and n not in alt:

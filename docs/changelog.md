@@ -1,5 +1,11 @@
 # Changelog
 
+## 28/11/2026 — Notas por jogo de coleção, "Tenho: …" e mesmo jogo em várias lojas (Claude)
+
+- Cada jogo de dentro de uma coleção tem progresso próprio (nota, finalizado, tempo), editado por ✎ na ficha; Ranking e Estatísticas contam cada entrada como um jogo
+  ("Crash Bandicoot 2 (N. Sane Trilogy)"). `unificar` de coleção deixa o progresso na entrada. `tracking.tenho_em` e selo "Tenho: Switch · Steam". `core/mesmo_jogo.py`
+  funde o mesmo jogo de lojas diferentes (só os claros). Prévia real: 2 casos claros (Stardew Valley, Rogue Legacy; Xbox One + Switch) e nenhum duvidoso; **fusão ainda não aplicada**.
+
 ## 28/11/2026 — Adicionar jogo com preenchimento automático (Claude)
 
 - `core/adicionar.py` e rotas `/api/adicionar/{buscar,preparar,aplicar}`: nome + plataforma (Switch, Switch 2, PS4, Xbox Series S, PC com loja ou retrô)

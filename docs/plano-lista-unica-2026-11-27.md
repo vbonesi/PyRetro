@@ -80,3 +80,18 @@ Corpo comum: `{nome, plataforma, loja?, situacao}`. `plataforma` = `switch`, `sw
   `fontes` vazio e `jogar = quero`. O card guarda `faltando` (`capa`, `genero`, `desenvolvedora`, `lancamento`, `sinopse`, `sinopse_pt`) para a
   análise com IA completar depois. Erros: 400 (dado inválido), 502 (IGDB fora do ar ou sem chave).
 
+## Coleções com nota por jogo, "Tenho: …" e mesmo jogo em várias lojas (28/11/2026)
+
+Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em `tests/test_colecao.py` e `tests/test_mesmo_jogo.py`; modo TV em `game.js`/`library.js`.
+
+- **Progresso por jogo de coleção.** Entrada de `edicoes` com `tipo: "item"` guarda `progresso` = `{nota (0–11), iniciado, finalizado, platinado, tempo "hh:mm:ss",
+  observacoes, data_final}`. `core/edicoes.unificar(tipo="colecao")` não funde mais o progresso no card: ele fica na entrada. Versão continua com uma nota no card;
+  `edicoes` de versão só guardam histórico.
+  `POST /api/colecao/progresso` `{id, entrada (nome do jogo), campos: {nota?, finalizado?, tempo?...}}` → `{ok, progresso}` (400 nota fora de 0–11 ou entrada que não
+  existe; 404 card desconhecido). `GET /api/estatisticas` soma as entradas (com_nota, nota_media, zerados, jogando, platinados, tempo). Ranking: no cliente, cada entrada com
+  nota é um item "Jogo (Coleção)" (`core/colecao.ranking()` tem a mesma regra para o servidor); o card da coleção só entra com nota própria.
+- **`tenho_em`.** `tracking.tenho_em` no `/api/tv/catalog` = `[{plataforma, loja, rotulo}]` (Switch, PS4, Xbox, PC com loja, Switch 2), derivado das fontes de posse e do `jogar`.
+  Ficha e cartão mostram "Tenho: Switch · Steam" (cartão só com 2+).
+- **Mesmo jogo em várias lojas.** `POST /api/mesmo-jogo/previa` → `{claros: [[card]], duvidosos: [{cards, motivos}]}`; `POST /api/mesmo-jogo/aplicar` funde só os claros
+  (nota = a maior, tempo somado, ids antigos em `ids_antigos`, nomes em `nomes_alt`). Duvidoso = Switch+Switch 2, coleção/versão, ids do IGDB diferentes ou nomes diferentes.
+
