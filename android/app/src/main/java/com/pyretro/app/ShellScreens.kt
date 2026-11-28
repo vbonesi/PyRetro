@@ -55,6 +55,8 @@ class ShellData(val store: LibraryStore, val games: List<Game>, val entries: Lis
     val statusLabel get() = SituationRules.buttonLabel(info)
     /** Montado uma vez: o card não procura o jogo na lista a cada recomposição. */
     val entryByKey: Map<String, LibEntry> by lazy { entries.associateBy { it.key } }
+    /** Entrada solta de ROM -> (card de coleção/versão que a contém, é coleção). */
+    val pais: Map<String, Pair<Game, Boolean>> by lazy { Edicoes.pais(games, wish) }
 }
 
 @Composable
@@ -106,16 +108,18 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     val favorite = data.entryByKey[game.key]?.favorite == true
+    // Jogo de dentro de uma coleção: capa e nome do card pai ("em <coleção>"); abrir leva à ficha da coleção.
+    val pai = data.pais[game.key]?.takeIf { it.second }?.first
     Column(
         modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
             .border(3.dp, focusRing(focused), shape)
             .onFocusChanged { focused = it.hasFocus; if (it.hasFocus && screen.isNotEmpty()) FocusMemory.set(screen, game.key) }
             .clickable { onOpen(game) },
     ) {
-        CoverBox(rememberCover(data.store, game), game.name)
+        CoverBox(rememberCover(data.store, pai ?: game), game.name)
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${game.platform} · ${whereLabel(game)}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (pai != null) "em ${pai.name}" else "${game.platform} · ${whereLabel(game)}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val selos = remember(game.key, game.tracking) { OndeRoda.selos(game.tracking) }
             if (selos.isNotEmpty()) Text(selos.joinToString(" · "), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
