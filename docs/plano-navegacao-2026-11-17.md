@@ -123,3 +123,16 @@ Ordem: N1 → N8, N10, A1 → A4 (com o V1 correndo em paralelo), V2, N9.
 - Reiniciar o `pyretro-gui` só com o modo TV fechado. `gui/static/*` não precisa de reinício.
 - Não ler `library.json` nem `config.toml`; nada de endereço local, auditoria ou acervo no repositório (público).
 - Registrar cada item no `docs/changelog.md` e marcar no Notion.
+
+## Pendências da auditoria do app (28/11/2026, 0.36.2) — pausada a pedido do Victor
+
+**Feito e commitado (sem push):** 0.35.0 (A5, `557b63e`), 0.36.0 Adicionar jogo (`e88f469`), 0.36.1 (`ea03633`: ROM fora do índice do Drive não baixa) e 0.36.2 (`55f7461`: "Onde jogar" da prévia). No aparelho está a 0.36.1; o APK da 0.36.2 está em `cache/artifacts/`.
+
+**Falta da auditoria:** fila de downloads em detalhe; resultado da comparação de Saves na nuvem; saves de PSP/3DS por ID; paisagem; Ranking, Estatísticas e Sortear contra o PC; `adb logcat` completo; Adicionar jogo de ponta a ponta (o notebook não responde pelo celular; só a leitura do JSON foi conferida no PC).
+
+**Falta das correções pedidas pelo Victor (nada começado):**
+1. Busca: entrada solta de coleção (Lunar, Advance Wars GBA, Rondo of Blood PCECD) sai sem capa. Usar a capa da entrada, senão a do card pai; mostrar "em <coleção>" e abrir a ficha da coleção; retrô unificado que virou card fantasma não aparece. Ideia: mapa (código, título da edição) → card da coleção/versão a partir de `Edicoes.lista`, aplicado nos cards de id vazio (`CloudCatalog` cria `drive:<código>:<id>`); capa vem de `capas/items` na nuvem.
+2. FF VI duplicado: sincronizar depois de `7a53d91` e conferir se sobra um só; se não, investigar cache/índice do app.
+3. FF VII duplicado: só depois da fusão no servidor.
+
+**Observações menores:** primeira tecla do controle na Biblioteca cai em "Situação"; ficha de PS1 ainda mostra Saves/Texturas HD; índice manual do Drive lista DS, 3DS, PS e PSP.
