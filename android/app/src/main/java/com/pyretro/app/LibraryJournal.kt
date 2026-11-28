@@ -163,10 +163,15 @@ class LibraryJournal(private val db:JournalDb,val device:String,private val now:
     fun pull(store:CloudStorage):Int {
         var applied=0
         val paths=store.list("journal").map { it.path }.filter { Regex("journal/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/[0-9]+-[0-9]+\\.json").matches(it) }.sorted()
+        val ranges=Regex("/([0-9]+)-([0-9]+)\\.json$")
         for(path in paths) {
             val who=path.split('/')[1];if(who==device)continue
+            // O nome do segmento já diz até onde ele vai: o que o recibo cobre não se baixa de novo (160 segmentos a cada sincronização
+            // deixavam as mudanças novas, que ficam no fim da fila, para depois do prazo da sincronização em segundo plano).
+            val named=ranges.find(path)?.groupValues
+            if(named!=null && named[2].toLong()<=((db.meta("remote:$who") as? Number)?.toLong() ?: 0))continue
             val segment=JSONObject(String(store.get(path),Charsets.UTF_8));val first=segment.getLong("from");val last=segment.getLong("to")
-            require(segment.getString("device")==who && first>0 && last>=first) { "Segmento inválido; recibo preservado." }
+            require(segment.getString("device")==who && first>0 && last>=first && (named==null || (named[1].toLong()==first && named[2].toLong()==last))) { "Segmento inválido; recibo preservado." }
             val rows=segment.getJSONArray("changes");require(rows.length()<=2000);val events=mutableListOf<JSONObject>();val sequences=mutableSetOf<Long>()
             for(i in 0 until rows.length()) {
                 val c=JournalRules.copy(rows.getJSONObject(i));if(c.optString("op") !in JournalRules.ops)continue
