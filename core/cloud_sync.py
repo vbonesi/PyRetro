@@ -108,6 +108,20 @@ def record_library_change(cfg, before, after):
         journal(cfg).record(before, after)
 
 
+def emitir_adds_faltantes(cfg):
+    """Anota no diário um `add` para cada jogo da Biblioteca que nunca teve `add` (os que vieram de edição direta do arquivo
+    ou de antes do diário): sem ele o celular recebe só `set` de campos e nunca cria o jogo. Só anota; quem chama publica."""
+    path = library_file(cfg)
+    diary = journal(cfg)
+    from core import library as library_mod
+    with file_lock.exclusive(path):
+        library = library_mod.load_library(path)
+        com_add = {r['game_id'] for r in diary.rows(0, origin='local') if r['op'] == 'add'}
+        sem = {g['id'] for g in library['games']} - com_add
+        antes = {**library, 'games': [g for g in library['games'] if g['id'] not in sem]}
+        return diary.record(antes, library)
+
+
 def instalar_diario(load_config=None):
     """Registra no processo atual o gancho que anota no diário cada gravação do library.json real.
 
