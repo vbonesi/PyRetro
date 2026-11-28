@@ -38,11 +38,12 @@ class OndeRodaTest {
         assertEquals(listOf("RETRO", "CELULAR", "ENTRE", "QUERO", "TENHO", "TODOS"), OndeRoda.Grupo.values().map { it.name })
     }
 
-    @Test fun consolesDoCardIncluemOndeExisteORetroEOsJogosDeDentro() {
+    @Test fun consolesDoCardSeguemOContratoDoServidor() {
         val ondeRoda = org.json.JSONObject("""{"switch":{"existe":true},"ps4":{"existe":true},"xbox":{"existe":false}}""")
-        val colecao = org.json.JSONObject().put("onde_roda", ondeRoda).put("tipo_card", "colecao")
-            .put("edicoes", org.json.JSONArray().put(org.json.JSONObject().put("nome", "Advance Wars").put("plataforma", "GBA").put("rom", "rom:GBA"))
-                .put(org.json.JSONObject().put("nome", "Final Fantasy VI").put("plataforma", "SNES").put("rom", org.json.JSONObject.NULL)))
+        fun ed(nome: String, tipo: String, rom: Any?) = org.json.JSONObject().put("nome", nome).put("tipo", tipo).put("plataforma", "x").put("rom", rom ?: org.json.JSONObject.NULL)
+        val colecao = org.json.JSONObject().put("onde_roda", ondeRoda).put("tipo_card", "colecao").put("fontes", org.json.JSONArray().put("rom:SFC").put("psn"))
+            .put("edicoes", org.json.JSONArray().put(ed("Advance Wars", "item", "rom:GBA")).put(ed("FF VI", "versao", "rom:N64")).put(ed("Lunar", "item", "rom:PS")).put(ed("Sem rom", "item", null)))
+        // GBA (item com rom), SFC (fonte rom:), switch e ps4 (onde_roda); a versão (N64) e o PS1 não contam
         assertEquals(setOf("switch", "ps4", "GBA", "SFC"), OndeRoda.consoles("", colecao))
         assertEquals(setOf("N64"), OndeRoda.consoles("N64", org.json.JSONObject()))
         assertTrue(OndeRoda.consoles("PS", org.json.JSONObject()).isEmpty())   // PS1 saiu do retrô e do filtro
@@ -52,6 +53,11 @@ class OndeRodaTest {
         assertTrue(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "GBA", vazio, true))
         assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "GBA", vazio, false))
         assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "", vazio))
+        assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "PS", vazio, true))                    // PS1 nunca, mesmo com arquivo
+        val posse = org.json.JSONObject().put("fontes", org.json.JSONArray().put("android"))
+        assertTrue(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "", posse, false, "Android"))             // Android nativo com posse
+        assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "", org.json.JSONObject().put("fontes", org.json.JSONArray().put("wishlist:android")), false, "Android"))
+        assertFalse(OndeRoda.noGrupo(OndeRoda.Grupo.CELULAR, "", posse.put("oculto", true), false, "Android"))
     }
     @Test fun filtroPorConsoleCombinaComOFiltroRapido() {
         val a = LibEntry("a", "Hades", consoles = setOf("switch", "pc"), started = true)

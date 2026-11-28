@@ -42,22 +42,33 @@ object OndeRoda {
     val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC",
         "ARCADE" to "Arcade", "FC" to "NES", "SFC" to "SNES", "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "GB" to "Game Boy",
         "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD")
-    /** Consoles de um card: onde ele existe, o próprio sistema retrô e o de cada jogo de dentro de uma coleção ou versão. */
+    /**
+     * Consoles de um card, igual a core/consoles.py: onde ele existe (`onde_roda`, tenho ou quero), o código da ROM, a fonte `rom:X` e as entradas de coleção
+     * (`edicoes` de tipo "item" com `rom: rom:X`). Entrada de versão e sistema fora do retrô (PS1, PS2…) não contam.
+     */
     fun consoles(code: String, tracking: JSONObject): Set<String> {
         val out = existe(tracking).map { it.first }.toMutableSet()
         if (retro(code)) out += code
-        Edicoes.lista(tracking).forEach { e -> e.codigoRetro?.let { out += it } }
+        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
+        Edicoes.lista(tracking).filter { it.tipo == "item" }.forEach { e -> e.rom?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
         return out
     }
+    /** Card Android nativo com posse (core/sortear._pool_celular): plataforma Android, não oculto, fora do que é só desejo. */
+    fun androidNativo(plataforma: String, tracking: JSONObject): Boolean {
+        if (!plataforma.trim().equals("Android", ignoreCase = true) || tracking.optBoolean("oculto")) return false
+        val fontes = tracking.optJSONArray("fontes") ?: return false
+        val lista = (0 until fontes.length()).map { fontes.optString(it) }
+        return lista.isNotEmpty() && !lista.all { it.startsWith("wishlist:") }
+    }
     /**
-     * [jogavel]: tem ROM retrô para baixar ou já no aparelho. O grupo "Dá para jogar no celular" só sorteia o que abre de fato:
-     * retrô com ROM, ou card de coleção/versão que tem um retrô de dentro com ROM.
+     * [jogavel]: tem ROM retrô para baixar ou já no aparelho. O grupo "Dá para jogar no celular" (S1, igual a core/sortear._pool_celular) só sorteia o que abre de fato:
+     * ROM retrô no Drive ou no aparelho (nunca PS1…Wii nem console moderno) e jogo Android nativo com posse.
      */
-    fun noGrupo(grupo: Grupo, code: String, tracking: JSONObject, jogavel: Boolean = false): Boolean {
+    fun noGrupo(grupo: Grupo, code: String, tracking: JSONObject, jogavel: Boolean = false, plataforma: String = ""): Boolean {
         val jogar = tracking.optJSONObject("jogar")
         return when (grupo) {
             Grupo.RETRO -> retro(code)
-            Grupo.CELULAR -> jogavel
+            Grupo.CELULAR -> (jogavel && retro(code)) || androidNativo(plataforma, tracking)
             Grupo.ENTRE -> entreGeracoes(code, tracking)
             Grupo.QUERO -> !retro(code) && jogar?.optString("estado") == "quero" && existe(tracking).any { it.first in setOf("switch", "ps4") }
             Grupo.TENHO -> !retro(code) && jogar?.optString("estado") == "tenho" && jogar.optString("plataforma") in setOf("ps4", "xbox", "pc")
