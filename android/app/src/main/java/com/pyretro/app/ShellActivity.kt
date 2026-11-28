@@ -244,10 +244,13 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             }
         }
     }
-    /** Das listas: jogo solto de coleção ou versão abre o card pai (que pode ser um desejado). */
+    /**
+     * Das listas: jogo solto de coleção ou versão abre o card pai. Se o pai é só um desejado (Castlevania Requiem), a ficha dele não tem como baixar a ROM de dentro
+     * (Rondo of Blood), então abre a própria entrada, que joga.
+     */
     private fun openGame(game: Game) {
-        val target = data?.pais?.get(game.key)?.first ?: game
-        if (target.key.startsWith("wish:")) wishKey = target.key else openKey = target.key
+        val parent = data?.pais?.get(game.key)?.first?.takeUnless { it.key.startsWith("wish:") } ?: game
+        openKey = parent.key
     }
     /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP/3DS rodam aqui (GameFlows e ToolHost). */
     private fun runAction(game: Game, action: GameAction) = flows.run(game, action)
