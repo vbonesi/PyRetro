@@ -93,7 +93,7 @@ Executado por outra sessão; cada item termina com testes verdes e um commit peq
     transmissão, e isso é esperado.
   - Pronto: os dois testados na janela nativa (`python3 gui/app.py`, com e sem `--windowed`): o botão de tela cheia alterna nos dois
     sentidos, o rótulo acompanha, e Fechar encerra só a janela. Testes JS para a decisão de mostrar o botão e para o rótulo.
-- **N9 (L) — Remover a web.** Depois do V1: apagar `index.html`, `app.js`, `style.css` e as rotas usadas só por
+- **N9 (L) — Remover a web. Feito em 28/11 (ver changelog).** Depois do V1: apagar `index.html`, `app.js`, `style.css` e as rotas usadas só por
   eles; adaptar testes. Mudança no setup (links/atalhos que apontem para `/`) vai para o setup-linux-bonesi.
 
 ### Android

@@ -1,5 +1,14 @@
 # Changelog
 
+## 28/11/2026 — N9: a web antiga foi removida (Claude)
+
+- Apagados `gui/static/index.html`, `app.js` e `style.css` e a rota `/web` (agora 404). Ficam `/` → `/tv`, `/diagnostics`, `logic.js` e
+  `platforms.js` (o modo TV usa). `tests/test_app.html` perdeu os 12 testes do `app.js` (67 restam; o iframe e o CSS da web saíram, o `abrirTV`
+  ficou); `tests/test_tv.py` agora espera 404 em `/web`. 539 Python; JS 66 de 67 (falha antiga do teste "console", sem relação).
+- As rotas `/api/*` ficaram todas: só nove deixaram de ter cliente (`cover/delete_save`, `cover/unflag`, `emu_saves/list`, `heavy/roms`,
+  `heavy/send`, `iniciados`, `ranking`, `search_library`, `texturas/fontes`) e têm testes de API; remover é limpeza futura.
+- `pyretro-gui` reiniciado com o modo TV fechado; `/tv` carrega sem recurso quebrado.
+
 ## 28/11/2026 — F5: ROMs fora do retrô para a lixeira do Drive (Claude)
 
 - Depois da revisão do Victor (V1) e da confirmação dele: **12.682 arquivos, 2.188 GB** (3DS 104, NDS 10, GameCube 23,5, Switch 1.651, PS 62,5,
