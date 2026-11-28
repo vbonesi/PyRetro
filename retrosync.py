@@ -1123,6 +1123,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    # Esta CLI roda fora do servidor: sem o gancho, o que ela grava na Biblioteca não entra no diário (e não chega ao celular).
+    from core import cloud_sync as cloud_sync_mod
+    cloud_sync_mod.instalar_diario()
 
     registry_commands = {"fetch-covers", "fetch-covers-cloud", "fetch-covers-fallback"}
     library_commands = {

@@ -108,6 +108,27 @@ def record_library_change(cfg, before, after):
         journal(cfg).record(before, after)
 
 
+def instalar_diario(load_config=None):
+    """Registra no processo atual o gancho que anota no diário cada gravação do library.json real.
+
+    O servidor faz isso sozinho; ferramentas e comandos da CLI (processos à parte) chamam esta função, senão a mudança
+    que gravam nunca entra no diário e o celular não a recebe. Idempotente: não duplica nem se o servidor já registrou."""
+    from core import library as library_mod
+    if any(getattr(h, 'pyretro_diario', False) for h in library_mod.AFTER_SAVE_DIFF):
+        return False
+    if load_config is None:
+        import retrosync
+        load_config = retrosync.load_config
+
+    def gancho(path, before, after):
+        cfg = load_config()
+        if Path(path).resolve() == library_file(cfg).resolve():
+            record_library_change(cfg, before, after)
+    gancho.pyretro_diario = True
+    library_mod.AFTER_SAVE_DIFF.append(gancho)
+    return True
+
+
 def publish_snapshots(cfg, store=None):
     """Envia as mudanças novas da Biblioteca (diário) e os arquivos novos dos Backups. O arquivo inteiro só
     vai como snapshot de compactação: o primeiro, a cada 24 h ou depois de muitas mudanças."""

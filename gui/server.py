@@ -2809,7 +2809,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "library", "decompor"),
         ("api", "cover", "apply_url"),
         ("api", "wishlist", "remove"), ("api", "wishlist", "comprado"),
-        ("api", "colecao", "progresso"), ("api", "mesmo-jogo", "aplicar"),
+        ("api", "colecao", "progresso"), ("api", "library", "zerar-estatisticas"), ("api", "mesmo-jogo", "aplicar"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"), ("api", "onde-roda", "joguei-em"),
         ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"), ("api", "onde-roda", "limpar-roms"), ("api", "onde-roda", "ajustar"),
@@ -3699,6 +3699,24 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._json({"error": str(e)}, 400)
             return self._json({"ok": True, "fundidos": feitos})
+
+        if parts == ["api", "library", "zerar-estatisticas"]:
+            # Zera sessões, tempo local e último jogado de um card (core/estatisticas.py); pela API para entrar no diário.
+            from core import estatisticas as estatisticas_mod
+            body = self._read_json_body()
+            cfg = load_config()
+            library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+            try:
+                with _library_transaction(library_path):
+                    library = library_mod.load_library(library_path)
+                    card = next((g for g in library["games"] if g["id"] == body.get("id")), None)
+                    if card is None:
+                        return self._json({"error": "jogo desconhecido"}, 404)
+                    achou = estatisticas_mod.zerar(card, LAST_PLAYED_PATH, PLAYTIME_PATH)
+                    library_mod.save_library(library_path, library)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            return self._json({"ok": True, **achou})
 
         if parts == ["api", "colecao", "progresso"]:
             # Progresso de um jogo de dentro de uma coleção (core/colecao.py): {id, entrada, campos: {nota, finalizado, tempo...}}.
