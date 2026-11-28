@@ -62,8 +62,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
 
     private fun wishGames(items: List<WishItem>) = items.map { Game(it.id, ExtrasRules.wishKey(it), it.name, ExtrasRules.STORES.getValue(it.source), cover = it.cover, genre = it.genre, tracking = it.tracking) }
     /**
-     * Jogo retrô solto que pertence a uma versão unificada (FF VI de SNES dentro do card do Switch) não aparece duas vezes: sai das listas e o estado dele
-     * (no celular, iniciado, finalizado, favorito, nota) passa ao card pai. Dentro de coleção ele fica, com a capa e o nome da coleção.
+     * Jogo retrô solto que pertence a uma versão unificada (FF VI de SNES dentro do card do Switch) não aparece duas vezes: sai das listas e o progresso dele
+     * (iniciado, finalizado, favorito, nota) passa ao card pai; "Neste celular" não passa: card de console moderno só fica pronto com ROM local de verdade. Dentro de coleção ele fica, com a capa e o nome da coleção.
      */
     private fun buildData(): ShellData {
         val wish = wishGames(wishItems); val pais = Edicoes.pais(games, wish)
@@ -72,7 +72,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         pais.filterKeys { it in hidden }.forEach { (childKey, p) ->
             val child = entries.firstOrNull { it.key == childKey } ?: return@forEach
             val parent = merged[p.first.key] ?: entries.firstOrNull { it.key == p.first.key } ?: return@forEach
-            merged[p.first.key] = parent.copy(onPhone = parent.onPhone || child.onPhone, started = parent.started || child.started, finished = parent.finished || child.finished,
+            merged[p.first.key] = parent.copy(started = parent.started || child.started, finished = parent.finished || child.finished,
                 favorite = parent.favorite || child.favorite, nota = parent.nota ?: child.nota)
         }
         val shown = entries.filter { it.key !in hidden }.map { merged[it.key] ?: it }
