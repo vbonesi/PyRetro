@@ -398,7 +398,7 @@ def aplicar_retro_moderno(library: dict, grupos: list[dict], aplicar: bool = Fal
             raise ValueError(f"grupo sem cards ou card repetido: {gr.get('fica') or (gr.get('novo') or {}).get('nome')}")
         for i in ids:
             g = next((x for x in alvo["games"] if x["id"] == i), None)
-            if g is None or not any(str(f).startswith("rom:") for f in g.get("fontes") or []):
+            if g is None or (not gr.get("sem_rom") and not any(str(f).startswith("rom:") for f in g.get("fontes") or [])):
                 raise ValueError(f"card retrô inválido: {i}")
         ja.update(ids)
         criado = False
