@@ -154,3 +154,29 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 5. O último filtro fica guardado por tela, e no celular o atalho padrão é "Jogar agora aqui".
 
 **Critério de pronto:** a mesma combinação de filtros dá a mesma contagem no PC e no celular. Sortear com um filtro ativo nunca traz um jogo fora dele. Os seis grupos antigos somem, ou viram atalhos. Testes Python, JS e JVM.
+
+### Contrato S3 para o Android (28/11/2026) — `core/filtro.py`, mesmo modelo no servidor e no modo TV
+
+**Filtro** (quatro seções; entre seções vale **E**, dentro de cada seção as opções marcadas valem **OU**). Parâmetros de rota (CSV) e nomes na tela:
+
+| Parâmetro | Valores | Regra |
+|---|---|---|
+| `onde` | `aqui`, `switch`, `ps4`, `xbox`, `pc`, `switch2`, `retro:ARCADE`, `retro:FC`, `retro:SFC`, `retro:MD`, `retro:SMS`, `retro:GG`, `retro:GB`, `retro:GBC`, `retro:GBA`, `retro:N64`, `retro:PCE`, `retro:PCECD` | Moderno: `onde_roda[p].existe == true` (tenho ou quero) ou `p` em `consoles`. `retro:X`: `X` em `consoles` do card (S2). `aqui`: ver abaixo. |
+| `situacao` | `tenho`, `quero`, `jogando`, `nao_comecei`, `finalizado` | `jogando`: `iniciado` e não `finalizado`. `nao_comecei`: nem `iniciado` nem `finalizado`. `finalizado`: `finalizado`. `tenho`: posse (`tracking.tenho_em`) ou retro com ROM (no Drive, baixada ou local). `quero`: `jogar.estado == "quero"`. **Se `onde` tem plataforma moderna, `tenho`/`quero` valem só nelas** ("Switch · Tenho" = posse no Switch; "PS4 · Quero" = desejo que existe no PS4). Sem plataforma moderna em `onde`, valem em qualquer uma. |
+| `genero` | nomes de gênero (`tracking.genero`) | igual ao nome. |
+| `q` | texto | contido no nome, sem acento nem caixa. |
+| `ordem` | `nome` (padrão), `nota`, `recente`, `tempo`, `tamanho`, `plataforma` | só ordena. `tamanho` = maior `onde_roda[p].gb`. No servidor `recente`/`tempo` caem em nome (tempo e último jogo moram no aparelho). |
+| `dispositivo` | `pc` (padrão), `celular` | muda só o `aqui`. |
+| `lista` | `biblioteca` (padrão), `desejados` | Desejados = cards só de desejo (todas as fontes `wishlist:*`), fora do catálogo. |
+
+- **`aqui`, no PC:** `local == true` (instalado ou ROM no PC). **No celular (`dispositivo=celular`; no Android, calcule do próprio aparelho):** ROM retrô baixada ou no Drive, ou card Android com posse. O PC devolve a mesma regra com `dispositivo=celular` para conferência.
+- **Contagens:** cada opção mostra quantos cards entrariam se ela fosse marcada **com as outras seções aplicadas e a própria seção solta** (assim dá para trocar de console vendo quanto viria). `total` = cards da seleção atual.
+- **Fichas** no topo: uma por opção marcada (`Switch · Tenho · RPG ✕`) e "Limpar". Atalhos só preenchem o filtro.
+
+**Rotas (todas GET; erro 400 com `{error}` para valor desconhecido):**
+- `/api/filtro?<filtro>` → `{filtro, total, onde: {opção: n}, situacao: {opção: n}, genero: {nome: n}}` (opções de `onde` sem jogo e não marcadas ficam fora).
+- `/api/filtro/sortear?<filtro>` → `{total, game}` com um **card** da seleção (item do catálogo, nunca entrada de coleção; 404 `{error, total: 0}` se vazia). Sortear nunca sai do filtro.
+- `/api/filtro/atalhos` → `{atalhos: [{id, rotulo, filtro, lista?}]}`: `aqui` "Jogar agora aqui" (`onde=aqui`, `situacao=jogando,nao_comecei`), `switch` "Algo no Switch hoje" (`onde=switch`, `situacao=tenho`), `desejos` "Da lista de desejos" (`lista=desejados`, `situacao=quero`; a tela deixa escolher a plataforma), `retro` "Retrô aleatório" (todos os `retro:*`), `continuar` "Continuar" (`situacao=jogando`).
+- **Compatibilidade:** `/api/sortear`, `/api/sortear/systems` e `/api/sortear/celular` (Android 0.37.x) continuam como estão; o modo TV deixou de usá-los. Só saem quando o Android migrar.
+
+**Guarda por tela:** o último filtro fica guardado por tela (`Biblioteca` e `Desejados`), cada uma com o seu; no celular o atalho padrão é "Jogar agora aqui".

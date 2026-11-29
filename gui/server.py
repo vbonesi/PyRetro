@@ -74,6 +74,7 @@ from core import sanitize as sanitize_mod
 from core import screenscraper as screenscraper_mod
 from core import serials as serials_mod
 from core import game_save_ids
+from core import filtro as filtro_mod
 from core import sortear as sortear_mod
 from core import storage as storage_mod
 from core import rename_links as rename_links_mod
@@ -2277,6 +2278,26 @@ class Handler(BaseHTTPRequestHandler):
             library = library_mod.load_library(library_path)
             generos = sortear_mod.generos_disponiveis(library)
             return self._json({"grupos": grupos, "sistemas": out, "generos": generos})
+
+        if parts in (["api", "filtro"], ["api", "filtro", "sortear"], ["api", "filtro", "atalhos"]):
+            # S3: filtro único (core/filtro.py). /api/filtro → total e contagens por opção; /sortear → um card da seleção; /atalhos → atalhos prontos.
+            if parts[-1] == "atalhos":
+                return self._json({"atalhos": filtro_mod.ATALHOS})
+            params = {k: v[0] for k, v in query.items()}
+            try:
+                f = filtro_mod.normalizar(params)
+                cfg = load_config()
+                lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+                itens = filtro_mod.lista(params.get("lista", ""), self._tv_catalog(), lib)
+            except ValueError as error:
+                return self._json({"error": str(error)}, 400)
+            if parts[-1] == "sortear":
+                total = len(filtro_mod.aplicar(itens, f))
+                escolhido = filtro_mod.sortear(itens, f)
+                if not escolhido:
+                    return self._json({"error": "nenhum jogo nesta seleção", "total": 0}, 404)
+                return self._json({"total": total, "game": escolhido})
+            return self._json({"filtro": f, **filtro_mod.contagens(itens, f)})
 
         if parts == ["api", "sortear", "celular"]:
             # S1: a regra do grupo "Dá para jogar no celular" para o Android usar igual (core/sortear._pool_celular).
