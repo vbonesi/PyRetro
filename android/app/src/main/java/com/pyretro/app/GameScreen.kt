@@ -43,7 +43,9 @@ internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: B
 @Composable
 fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAction: (GameAction) -> Unit, onChanged: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, openEdition: (Edicao) -> Game? = { null }, onOpenGame: (Game) -> Unit = {}, onResetStats: () -> Unit = {}) {
     val tracking = remember(game.key, rev) { store.tracking(game) }
-    val nota = remember(game.key, rev) { TrackingRules.value(tracking, "nota") as Double? }
+    // Nota otimista: a tela muda na hora e a gravação (que reescreve a Biblioteca inteira) corre em segundo plano; só no fim recarrega.
+    var nota by remember(game.key, rev) { mutableStateOf(TrackingRules.value(tracking, "nota") as Double?) }
+    fun gravaNota(novo: Double?) { nota = novo; NotaWriter.grava(store, game, novo, onChanged) }
     val minutes = remember(game.key, rev) { store.prefs.getLong("time:${game.key}", 0) / 60 }
     val sinopse = tracking.optString("sinopse").takeUnless { tracking.isNull("sinopse") }.orEmpty()
     val primary = GameRules.primary(facts)
@@ -101,9 +103,9 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                     Text("Nota (0–11): ${if (NotaRules.special(nota)) "✦ " else ""}${TrackingRules.label(nota)}", fontWeight = FontWeight.Bold)
                     ButtonFlow() {
                         items(listOf("−1" to -1.0, "−0,1" to -0.1, "+0,1" to 0.1, "+1" to 1.0)) { (label, delta) ->
-                            RingButton(label) { store.setNota(game, TrackingRules.adjust(nota, delta)); onChanged() }
+                            RingButton(label) { gravaNota(TrackingRules.adjust(nota, delta)) }
                         }
-                        if (nota != null) item { RingButton("Limpar") { store.setNota(game, null); onChanged() } }
+                        if (nota != null) item { RingButton("Limpar") { gravaNota(null) } }
                     }
                 }
                 val sessions = tracking.optJSONObject("_play_sessions")?.let { v -> v.keys().asSequence().sumOf { v.optLong(it) } } ?: 0L
@@ -144,5 +146,22 @@ private fun FichaCover(cover: androidx.compose.ui.graphics.ImageBitmap?, name: S
     if (cover != null) CoverBox(cover, name, modifier.clipToBounds())
     else Box(modifier.aspectRatio(3f / 4f).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
         Text(name.trim().take(1).uppercase(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Grava a nota fora da thread principal, em ordem, só a última por jogo; quando a fila esvazia chama [done] na thread principal. */
+object NotaWriter {
+    private class Valor(val v: Double?)
+    private val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val ultimo = java.util.concurrent.ConcurrentHashMap<String, Valor>()
+    private val pendentes = java.util.concurrent.atomic.AtomicInteger()
+    fun grava(store: LibraryStore, game: Game, nota: Double?, done: () -> Unit) {
+        val valor = Valor(nota); ultimo[game.key] = valor; pendentes.incrementAndGet()
+        exec.execute {
+            try { if (ultimo[game.key] === valor) runCatching { store.setNota(game, nota) } }
+            finally {
+                if (pendentes.decrementAndGet() == 0) android.os.Handler(android.os.Looper.getMainLooper()).post(done)
+            }
+        }
     }
 }
