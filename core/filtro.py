@@ -1,0 +1,204 @@
+"""Filtro único da Biblioteca e dos Desejados, e "sortear desta lista" (S3 do plano de 27/11/2026).
+
+Um modelo só para o servidor, o modo TV e o Android. Quatro seções combinadas por E; dentro de cada seção, as opções marcadas combinam por OU:
+
+- ``onde``: ``aqui`` (neste aparelho), ``switch ps4 xbox pc switch2`` e ``retro:CODE`` (``retro:SFC``…).
+- ``situacao``: ``tenho``, ``quero``, ``jogando``, ``nao_comecei``, ``finalizado``.
+- ``genero``: nomes de gênero. ``q``: texto no nome. ``ordem``: ``nome nota recente tempo tamanho plataforma`` (só ordena, não filtra).
+
+Quando ``onde`` tem plataformas modernas, ``tenho`` e ``quero`` valem *naquela* plataforma ("Switch · Tenho"). Sem plataforma moderna, valem em qualquer uma.
+"""
+from __future__ import annotations
+
+import random
+
+from core import consoles as consoles_mod
+from core import onde_roda as orr
+
+MODERNAS = orr.PLATAFORMAS
+RETRO = consoles_mod.RETRO_CODES
+SITUACOES = ("tenho", "quero", "jogando", "nao_comecei", "finalizado")
+ORDENS = ("nome", "nota", "recente", "tempo", "tamanho", "plataforma")
+DISPOSITIVOS = ("pc", "celular")
+
+
+def _csv(valor) -> list[str]:
+    if valor is None:
+        return []
+    partes = valor if isinstance(valor, (list, tuple)) else str(valor).split(",")
+    return [p.strip() for p in partes if str(p).strip()]
+
+
+def normalizar(params: dict) -> dict:
+    """Filtro canônico a partir dos parâmetros (listas ou CSV). Valor desconhecido de ``onde``/``situacao`` levanta ValueError."""
+    onde, situacao = _csv(params.get("onde")), _csv(params.get("situacao"))
+    for o in onde:
+        if o != "aqui" and o not in MODERNAS and not (o.startswith("retro:") and o[6:] in RETRO):
+            raise ValueError(f"onde desconhecido: {o}")
+    for s in situacao:
+        if s not in SITUACOES:
+            raise ValueError(f"situacao desconhecida: {s}")
+    ordem = str(params.get("ordem") or "nome")
+    if ordem not in ORDENS:
+        raise ValueError(f"ordem desconhecida: {ordem}")
+    dispositivo = str(params.get("dispositivo") or "pc")
+    if dispositivo not in DISPOSITIVOS:
+        raise ValueError(f"dispositivo desconhecido: {dispositivo}")
+    return {"onde": onde, "situacao": situacao, "genero": _csv(params.get("genero")), "q": str(params.get("q") or "").strip(),
+            "ordem": ordem, "dispositivo": dispositivo}
+
+
+def _t(g: dict) -> dict:
+    return g.get("tracking") or {}
+
+
+def _tenho_plataformas(g: dict) -> set[str]:
+    return {x.get("plataforma") for x in _t(g).get("tenho_em") or []}
+
+
+def _retro_com_rom(g: dict) -> bool:
+    return g.get("code") in RETRO and bool(g.get("local") or g.get("driveName") or g.get("downloadName"))
+
+
+def _quero_plataformas(g: dict) -> set[str]:
+    jogar = _t(g).get("jogar") or {}
+    if jogar.get("estado") != "quero":
+        return set()
+    return {p for p in MODERNAS if ((_t(g).get("onde_roda") or {}).get(p) or {}).get("existe") is True} or ({jogar["plataforma"]} if jogar.get("plataforma") else set())
+
+
+def _aqui(g: dict, dispositivo: str) -> bool:
+    if dispositivo == "celular":
+        return _retro_com_rom(g) and bool(g.get("driveName") or g.get("downloadName") or g.get("local")) or (
+            _t(g).get("plataforma") == "Android" and bool(_tenho_plataformas(g) or _t(g).get("fontes")))
+    return bool(g.get("local"))
+
+
+def _norm(s) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(s or "")) if unicodedata.category(c) != "Mn").lower()
+
+
+def casa_onde(g: dict, f: dict) -> bool:
+    if not f["onde"]:
+        return True
+    consoles = set(g.get("consoles") or []) | ({g["code"]} if g.get("code") in RETRO else set())
+    for o in f["onde"]:
+        if o == "aqui" and _aqui(g, f["dispositivo"]):
+            return True
+        if o in MODERNAS and (((_t(g).get("onde_roda") or {}).get(o) or {}).get("existe") is True or o in consoles):
+            return True
+        if o.startswith("retro:") and o[6:] in consoles:
+            return True
+    return False
+
+
+def casa_situacao(g: dict, f: dict) -> bool:
+    if not f["situacao"]:
+        return True
+    modernas = [o for o in f["onde"] if o in MODERNAS]
+    t = _t(g)
+    for s in f["situacao"]:
+        if s == "tenho":
+            tem = _tenho_plataformas(g)
+            if (tem & set(modernas) if modernas else (tem or _retro_com_rom(g))):
+                return True
+        elif s == "quero":
+            if (_quero_plataformas(g) & set(modernas)) if modernas else bool(_quero_plataformas(g)):
+                return True
+        elif s == "jogando" and t.get("iniciado") and not t.get("finalizado"):
+            return True
+        elif s == "nao_comecei" and not t.get("iniciado") and not t.get("finalizado"):
+            return True
+        elif s == "finalizado" and t.get("finalizado"):
+            return True
+    return False
+
+
+def casa_genero(g: dict, f: dict) -> bool:
+    return not f["genero"] or _t(g).get("genero") in f["genero"]
+
+
+def casa_q(g: dict, f: dict) -> bool:
+    return not f["q"] or _norm(f["q"]) in _norm(g.get("name"))
+
+
+_SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero}
+
+
+def aplicar(items: list[dict], f: dict, ignorar: str | None = None) -> list[dict]:
+    """Itens que passam por todas as seções (``ignorar`` pula uma seção: contagem de cada seção com as outras ativas)."""
+    testes = [fn for nome, fn in _SECOES.items() if nome != ignorar] + [casa_q]
+    return [g for g in items if all(t(g, f) for t in testes)]
+
+
+def _tamanho(g: dict) -> float:
+    return max([(e or {}).get("gb") or 0 for e in (_t(g).get("onde_roda") or {}).values()] or [0])
+
+
+def ordenar(items: list[dict], ordem: str) -> list[dict]:
+    nome = lambda g: (_norm(g.get("name")), str(g.get("platform") or ""))
+    chave = {"nome": nome, "plataforma": lambda g: (str(g.get("platform") or ""),) + nome(g),
+             "nota": lambda g: (-(_t(g).get("nota") if _t(g).get("nota") is not None else -1),) + nome(g),
+             "tempo": lambda g: (-((g.get("playtime") or {}).get("seconds") or 0),) + nome(g),
+             "tamanho": lambda g: (-_tamanho(g),) + nome(g)}.get(ordem, nome)
+    if ordem == "recente":   # mais recente primeiro; empate e sem data, por nome
+        return sorted(sorted(items, key=nome), key=lambda g: str(g.get("lastPlayed") or ""), reverse=True)
+    return sorted(items, key=chave)
+
+
+def contagens(items: list[dict], f: dict) -> dict:
+    """Total e contagem de cada opção, com as outras seções aplicadas (a seção da própria opção não restringe a si mesma)."""
+    out = {"total": len(aplicar(items, f)), "onde": {}, "situacao": {}, "genero": {}}
+    base = aplicar(items, f, "onde")
+    opcoes = ["aqui", *MODERNAS, *(f"retro:{c}" for c, _ in consoles_mod.RETRO)]
+    for o in opcoes:
+        n = len([g for g in base if casa_onde(g, {**f, "onde": [o]})])
+        if n or o in f["onde"]:
+            out["onde"][o] = n
+    base = aplicar(items, f, "situacao")
+    for s in SITUACOES:
+        out["situacao"][s] = len([g for g in base if casa_situacao(g, {**f, "situacao": [s]})])
+    base = aplicar(items, f, "genero")
+    for g in base:
+        nome = _t(g).get("genero")
+        if nome:
+            out["genero"][nome] = out["genero"].get(nome, 0) + 1
+    out["genero"] = dict(sorted(out["genero"].items(), key=lambda kv: _norm(kv[0])))
+    return out
+
+
+def sortear(items: list[dict], f: dict, rng=random) -> dict | None:
+    """Um card da seleção filtrada (nunca fora dela); itens de entrada de coleção não entram, só cards."""
+    pool = [g for g in aplicar(items, f) if not g.get("parent")]
+    return rng.choice(pool) if pool else None
+
+
+# Atalhos prontos da página Sortear: só preenchem o filtro.
+ATALHOS = [
+    {"id": "aqui", "rotulo": "Jogar agora aqui", "filtro": {"onde": ["aqui"], "situacao": ["jogando", "nao_comecei"]}},
+    {"id": "switch", "rotulo": "Algo no Switch hoje", "filtro": {"onde": ["switch"], "situacao": ["tenho"]}},
+    {"id": "desejos", "rotulo": "Da lista de desejos", "filtro": {"situacao": ["quero"]}, "lista": "desejados"},
+    {"id": "retro", "rotulo": "Retrô aleatório", "filtro": {"onde": [f"retro:{c}" for c, _ in consoles_mod.RETRO]}},
+    {"id": "continuar", "rotulo": "Continuar", "filtro": {"situacao": ["jogando"]}},
+]
+
+
+def desejados(lib: dict) -> list[dict]:
+    """Itens dos Desejados (cards só de desejo, fora do catálogo) no mesmo formato do catálogo, para o mesmo filtro."""
+    out = []
+    for g in lib.get("games", []):
+        fontes = g.get("fontes") or []
+        if g.get("oculto") or not fontes or not all(f.startswith("wishlist:") for f in fontes):
+            continue
+        out.append({"id": g["id"], "name": g["nome"], "platform": g.get("plataforma") or "", "tracking": {**g, "tenho_em": orr.tenhos(g)},
+                    "consoles": consoles_mod.de_card(g), "local": False})
+    return out
+
+
+def lista(nome: str, catalogo: list[dict], lib: dict) -> list[dict]:
+    if nome == "desejados":
+        return desejados(lib)
+    if nome in ("", "biblioteca"):
+        return catalogo
+    raise ValueError(f"lista desconhecida: {nome}")

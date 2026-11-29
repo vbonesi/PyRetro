@@ -1,0 +1,109 @@
+"""S3: filtro único (core/filtro.py), contagens, sorteio da lista filtrada e rotas."""
+import random
+import unittest
+
+from core import filtro as fl
+from core import library as lm
+from tests.test_api import BaseAPI
+
+
+def item(nome, plataforma="Nintendo Switch", tenho=(), quero=(), existe=(), genero=None, iniciado=False, finalizado=False, **extra):
+    onde = {p: {"existe": True} for p in set(existe) | set(tenho) | set(quero)}
+    t = {"genero": genero, "iniciado": iniciado, "finalizado": finalizado, "onde_roda": onde,
+         "tenho_em": [{"plataforma": p} for p in tenho], "jogar": {"estado": "quero" if quero else ("tenho" if tenho else None)}}
+    g = {"name": nome, "platform": plataforma, "tracking": t, "local": False, "consoles": [p for p in fl.MODERNAS if p in onde]}
+    g.update(extra); return g
+
+
+ITENS = [
+    item("Zelda", tenho=["switch"], genero="Aventura"),
+    item("Celeste", tenho=["switch", "pc"], genero="Plataforma", iniciado=True),
+    item("Hades", quero=["switch"], genero="Ação"),
+    item("Bloodborne", quero=["ps4"], genero="Ação"),
+    item("Chrono Trigger", plataforma="SNES", genero="RPG", code="SFC", consoles=["SFC"], driveName="ct.sfc", finalizado=True, iniciado=True),
+    item("Mario World", plataforma="SNES", genero="Plataforma", code="SFC", consoles=["SFC"], driveName="mw.sfc"),
+]
+
+
+class TestModelo(unittest.TestCase):
+    def nomes(self, **p):
+        return [g["name"] for g in fl.ordenar(fl.aplicar(ITENS, fl.normalizar(p)), "nome")]
+
+    def test_normalizar_recusa_valor_desconhecido(self):
+        for ruim in ({"onde": "wii"}, {"situacao": "x"}, {"ordem": "z"}, {"dispositivo": "tv"}, {"onde": "retro:XX"}):
+            with self.assertRaises(ValueError):
+                fl.normalizar(ruim)
+        self.assertEqual(fl.normalizar({"onde": "switch,retro:SFC"})["onde"], ["switch", "retro:SFC"])
+
+    def test_secoes_combinam_por_e_opcoes_por_ou(self):
+        self.assertEqual(self.nomes(onde="switch"), ["Celeste", "Hades", "Zelda"])
+        self.assertEqual(self.nomes(onde="switch,ps4"), ["Bloodborne", "Celeste", "Hades", "Zelda"])
+        self.assertEqual(self.nomes(onde="switch", situacao="tenho"), ["Celeste", "Zelda"])  # tenho no Switch
+        self.assertEqual(self.nomes(onde="ps4", situacao="tenho"), [])
+        self.assertEqual(self.nomes(onde="switch", situacao="quero"), ["Hades"])
+        self.assertEqual(self.nomes(situacao="quero"), ["Bloodborne", "Hades"])
+        self.assertEqual(self.nomes(onde="switch", situacao="tenho", genero="Aventura"), ["Zelda"])
+        self.assertEqual(self.nomes(onde="retro:SFC"), ["Chrono Trigger", "Mario World"])
+        self.assertEqual(self.nomes(onde="retro:SFC", situacao="finalizado"), ["Chrono Trigger"])
+        self.assertEqual(self.nomes(onde="retro:SFC", situacao="nao_comecei"), ["Mario World"])
+        self.assertEqual(self.nomes(situacao="jogando"), ["Celeste"])
+        self.assertEqual(self.nomes(q="chrono"), ["Chrono Trigger"])
+
+    def test_tenho_inclui_retro_com_rom(self):
+        self.assertIn("Mario World", self.nomes(situacao="tenho"))
+
+    def test_contagens_ignoram_a_propria_secao(self):
+        c = fl.contagens(ITENS, fl.normalizar({"onde": "switch"}))
+        self.assertEqual(c["total"], 3)
+        self.assertEqual(c["onde"]["ps4"], 1)      # trocar de console mostra o que viria
+        self.assertEqual(c["onde"]["retro:SFC"], 2)
+        self.assertEqual(c["situacao"]["tenho"], 2)
+        self.assertEqual(c["genero"]["Ação"], 1)
+        c2 = fl.contagens(ITENS, fl.normalizar({"genero": "Ação"}))
+        self.assertEqual(c2["genero"]["Ação"], 2)  # a própria seção não restringe a si
+
+    def test_sortear_nunca_sai_da_selecao(self):
+        f = fl.normalizar({"onde": "switch", "situacao": "tenho"})
+        for seed in range(30):
+            self.assertIn(fl.sortear(ITENS, f, random.Random(seed))["name"], {"Zelda", "Celeste"})
+        self.assertIsNone(fl.sortear(ITENS, fl.normalizar({"onde": "xbox"})))
+
+    def test_sortear_so_de_cards(self):
+        filho = item("Dentro", parent=ITENS[0])
+        self.assertIsNone(fl.sortear([filho], fl.normalizar({})))
+
+    def test_ordem_por_nota_e_tamanho(self):
+        a, b = item("A"), item("B"); a["tracking"]["nota"] = 5; b["tracking"]["nota"] = 9
+        self.assertEqual([g["name"] for g in fl.ordenar([a, b], "nota")], ["B", "A"])
+        a["tracking"]["onde_roda"]["switch"] = {"existe": True, "gb": 20}
+        self.assertEqual(fl.ordenar([b, a], "tamanho")[0]["name"], "A")
+
+    def test_atalhos_sao_filtros_validos(self):
+        for a in fl.ATALHOS:
+            fl.normalizar(a["filtro"])
+
+
+class TestRotas(BaseAPI):
+    def test_contagem_sorteio_e_desejados(self):
+        quero = lm._blank_game("Quero Muito", "Nintendo Switch", "q"); quero["fontes"] = ["wishlist:switch"]
+        quero["onde_roda"] = {"switch": {"existe": True, "gb": None, "manual": False}}; quero["jogar"] = {"estado": "quero", "plataforma": "switch", "loja": None}
+        tenho = lm._blank_game("Ja Tenho", "Nintendo Switch", "t"); tenho["fontes"] = ["switch"]
+        tenho["onde_roda"] = {"switch": {"existe": True, "gb": None, "manual": False}}; tenho["jogar"] = {"estado": "tenho", "plataforma": "switch", "loja": None}
+        self.gravar_biblioteca([quero, tenho])
+        status, d = self.pedir("/api/filtro?onde=switch&situacao=tenho")
+        self.assertEqual(status, 200)
+        self.assertEqual(d["filtro"]["onde"], ["switch"])
+        self.assertGreaterEqual(d["total"], 1)
+        status, d = self.pedir("/api/filtro/sortear?onde=switch&situacao=tenho")
+        self.assertEqual((status, d["game"]["name"]), (200, "Ja Tenho"))
+        status, d = self.pedir("/api/filtro/sortear?lista=desejados&situacao=quero")
+        self.assertEqual((status, d["game"]["name"], d["total"]), (200, "Quero Muito", 1))
+        self.assertEqual(self.pedir("/api/filtro?onde=wii")[0], 400)
+        self.assertEqual(self.pedir("/api/filtro?lista=x")[0], 400)
+        self.assertEqual(self.pedir("/api/filtro/sortear?onde=xbox")[0], 404)
+        status, d = self.pedir("/api/filtro/atalhos")
+        self.assertEqual(len(d["atalhos"]), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
