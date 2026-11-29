@@ -146,6 +146,77 @@ def estado(game: dict) -> dict:
     return game.get("jogar") or {"estado": None, "plataforma": None, "loja": None}
 
 
+def tem_posse_oficial(game: dict) -> bool:
+    """Fonte de posse em loja oficial (Steam, Xbox, PSN, Switch, Heroic = GOG/Epic/Amazon…): qualquer fonte que
+    não seja `wishlist:*` nem `rom:*`."""
+    return any(not f.startswith(("wishlist:", "rom:")) for f in game.get("fontes", []))
+
+
+def estado_regra(game: dict) -> tuple[str, str]:
+    """Regra do Victor (29/11/2026): ("tenho"|"quero", motivo).
+
+    tenho = (1) fonte de posse em loja oficial, (2) ROM (`rom:*`) ou (3) Jogando (iniciado e não finalizado).
+    quero = todo o resto (só `wishlist:*` ou nenhuma fonte), inclusive cards criados nas unificações."""
+    if tem_posse_oficial(game):
+        return "tenho", "loja oficial"
+    if any(f.startswith("rom:") for f in game.get("fontes", [])):
+        return "tenho", "ROM"
+    if game.get("iniciado") and not game.get("finalizado"):
+        return "tenho", "jogando"
+    return "quero", "sem posse, sem ROM e fora de Jogando"
+
+
+def plataforma_da_posse(game: dict) -> str | None:
+    """Plataforma moderna de um card que passa a ser "tenho" (fonte de posse; senão a do jogar/única existente)."""
+    for f in game.get("fontes", []):
+        if not f.startswith(("wishlist:", "rom:")):
+            plat = plataforma_da_fonte(f) or ("ps4" if f.startswith("psn") else None)
+            if plat:
+                return plat
+    j = game.get("jogar") or {}
+    if j.get("plataforma") in PLATAFORMAS:
+        return j["plataforma"]
+    ex = existentes(game)
+    return ex[0] if ex else None
+
+
+def mudanca_regra(game: dict) -> tuple[str, str] | None:
+    """(novo estado, motivo) se o card muda de lado pela regra; None se já está certo ou é retrô (sem `jogar`).
+    Marcação manual de "tenho" com plataforma e sem nenhuma prova fica como está (ex.: Mario Wonder, ganho de presente)."""
+    if eh_retro(game):
+        return None
+    novo, motivo = estado_regra(game)
+    atual = estado(game)["estado"]
+    if novo == atual:
+        return None
+    if novo == "quero" and atual == "tenho" and estado(game)["plataforma"]:
+        return None
+    if novo == "tenho" and plataforma_da_posse(game) is None:
+        return None
+    return novo, motivo
+
+
+def estado_efetivo(game: dict) -> str | None:
+    """Estado pela regra: o novo se o card muda de lado, senão o gravado."""
+    m = mudanca_regra(game)
+    return m[0] if m else estado(game)["estado"]
+
+
+def aplicar_regra(game: dict) -> str | None:
+    """Aplica `mudanca_regra` no card (usado pela migração); devolve o novo estado ou None."""
+    m = mudanca_regra(game)
+    if not m:
+        return None
+    novo = m[0]
+    if novo == "quero":
+        quero_jogar(game)
+    else:
+        plat = plataforma_da_posse(game)
+        posse = _fonte_de_posse(game)
+        tenho_em(game, plat, (posse[1] if posse and posse[0] == "pc" else None) or ("Steam" if plat == "pc" else None))
+    return novo
+
+
 def existentes(game: dict) -> list[str]:
     """Plataformas em que o jogo existe, na ordem de prioridade."""
     mapa = game.get("onde_roda") or {}

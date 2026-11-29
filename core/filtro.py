@@ -62,7 +62,10 @@ def _retro_com_rom(g: dict) -> bool:
 
 def _quero_plataformas(g: dict) -> set[str]:
     jogar = _t(g).get("jogar") or {}
-    if jogar.get("estado") != "quero":
+    t = _t(g)
+    # Regra de 29/11/2026 (onde_roda.estado_efetivo): sem loja oficial, sem ROM e fora de Jogando = quero.
+    efetivo = orr.estado_efetivo(t) if t.get("fontes") is not None else jogar.get("estado")
+    if efetivo != "quero":
         return set()
     return {p for p in MODERNAS if ((_t(g).get("onde_roda") or {}).get(p) or {}).get("existe") is True} or ({jogar["plataforma"]} if jogar.get("plataforma") else set())
 
