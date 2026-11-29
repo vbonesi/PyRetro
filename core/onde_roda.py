@@ -409,6 +409,28 @@ def migrar(library: dict, aplicar: bool = True) -> dict:
 LISTAS_PRECO = {"steam": ("pc", "wishlist:steam", ("steam",), "Steam"), "xbox": ("xbox", "wishlist:xbox", ("xbox",), "Xbox")}
 
 
+_PREFIXOS_RETRO = ("aca neo geo", "arcade archives")
+
+
+def _colecao_so_retro(g: dict) -> bool:
+    """Coleção (`tipo_card == "colecao"`) cujas entradas são todas de ROM (retrô ou sistemas antigos)."""
+    if g.get("tipo_card") != "colecao":
+        return False
+    itens = [e for e in g.get("edicoes") or [] if e.get("tipo") == "item"]
+    return bool(itens) and all(str(e.get("rom") or "").startswith("rom:") for e in itens)
+
+
+def fora_da_lista_moderna(g: dict) -> bool:
+    """Regra de 29/11/2026: "falta na wishlist" é só de jogo moderno. Fora: ACA Neo Geo / Arcade Archives,
+    cards com fonte `rom:*` (PS1, PS2, retrô…), coleções só de retrô e jogos que já existem no PS4 ou no Switch."""
+    if g.get("nome", "").lower().lstrip().startswith(_PREFIXOS_RETRO):
+        return True
+    if any(f.startswith("rom:") for f in g.get("fontes") or []) or _colecao_so_retro(g):
+        return True
+    onde = g.get("onde_roda") or {}
+    return any((onde.get(p) or {}).get("existe") is True for p in ("ps4", "switch"))
+
+
 def faltam_na_wishlist(library: dict, loja: str) -> list[str]:
     """Nomes dos cards que existem na plataforma da loja, ainda não são dele e não estão na wishlist dela."""
     if loja not in LISTAS_PRECO:
@@ -416,7 +438,7 @@ def faltam_na_wishlist(library: dict, loja: str) -> list[str]:
     plat, marca, posse, _ = LISTAS_PRECO[loja]
     nomes = []
     for g in library.get("games", []):
-        if g.get("oculto") or eh_retro(g):
+        if g.get("oculto") or eh_retro(g) or fora_da_lista_moderna(g):
             continue
         fontes = g.get("fontes") or []
         if marca in fontes or any(f in fontes for f in posse):

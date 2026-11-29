@@ -434,3 +434,22 @@ class TestRegraTenhoQuero(unittest.TestCase):
         self.assertEqual(o.mudanca_regra(manual)[0], "quero")
         self.assertEqual(o.estado_efetivo(manual), "quero")
         self.assertIsNone(o.mudanca_regra(self.g(["rom:SFC"])))
+
+
+class TestFaltamSoModernos(unittest.TestCase):
+    def test_regra_de_29_11(self):
+        def pc(g):
+            orr.pesquisa(g, "xbox", existe=True); return g
+        ok = pc(jogo("Moderno", "PC", fontes=["wishlist:psn"]))
+        aca = pc(jogo("ACA NEOGEO Metal Slug", "Nintendo Switch", fontes=["wishlist:psn"]))
+        aca2 = pc(jogo("Arcade Archives Ikari", "Nintendo Switch", fontes=["wishlist:psn"]))
+        aca3 = pc(jogo("ACA Neo Geo Fatal Fury", "PC", fontes=["wishlist:psn"]))
+        ps2 = pc(jogo("Velho de PS2", "PlayStation 2", fontes=["rom:PS2", "wishlist:psn"]))
+        colecao = pc(jogo("Coletânea", "PC", fontes=["wishlist:psn"], tipo_card="colecao",
+                          edicoes=[{"tipo": "item", "rom": "rom:SFC"}, {"tipo": "item", "rom": "rom:MD"}]))
+        mista = pc(jogo("Coletânea mista", "PC", fontes=["wishlist:psn"], tipo_card="colecao",
+                        edicoes=[{"tipo": "item", "rom": "rom:SFC"}, {"tipo": "item", "rom": None}]))
+        no_ps4 = pc(jogo("Existe no PS4", "PC", fontes=["wishlist:psn"])); orr.pesquisa(no_ps4, "ps4", existe=True)
+        no_switch = pc(jogo("Existe no Switch", "PC", fontes=["wishlist:psn"])); orr.pesquisa(no_switch, "switch", existe=True)
+        lib = {"games": [ok, aca, aca2, aca3, ps2, colecao, mista, no_ps4, no_switch]}
+        self.assertEqual(orr.faltam_na_wishlist(lib, "xbox"), ["Coletânea mista", "Moderno"])
