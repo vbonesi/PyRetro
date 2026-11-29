@@ -187,3 +187,11 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 - **"Neste aparelho" no celular** (`dispositivo=celular`): card com `id` e ROM retrô no Drive, baixada ou local, ou card Android com posse. Servidor: **1.027** (1.034 antes de tirar as 7 ROMs sem card do PC/Drive). Para achar a diferença com o app, `GET /api/filtro?onde=aqui&dispositivo=celular&ids=1` devolve `ids` (ordenados): compare com os ids do app.
 - **Chave de ROM sem extensão (28/11, noite):** `recent.rom_key` tratava ". 2" de "Super Mario Bros. 2" e "Show do Milhao - Vol. 2" como extensão, e `group_discs` fundia SMB/2/3, G.I. Joe 1/2 e Show do Milhão 1/2 num card só (os outros sumiam do catálogo). Agora só ".letras" (até 5) conta como extensão; as 5 ROMs voltaram ao catálogo e "aqui no celular" foi para **1.031**. Extensões do Android devem seguir o `config.toml` (MD `md bin smd gen`, SFC `sfc smc fig swc bs`).
 - **Card de coleção não conta como "aqui" pelas entradas** (ex.: Turrican Flashback, de Switch, com entradas SFC e MD): só a ROM própria do card (item com `code` retrô) conta; as ROMs das entradas já entram pelos seus cards.
+
+### Regra tenho × quero (29/11/2026) — `core/onde_roda.estado_regra`, usada por `core/filtro.py`
+
+Palavras do Victor: tudo que não está em loja oficial (Steam, Xbox, PSN, GOG, Amazon, Epic…), nem em ROM, nem em Jogando vai para **quero**.
+- **tenho** = (1) fonte de posse que não seja `wishlist:*` nem `rom:*` (`steam`, `xbox`, `psn`, `psn:fisico`, `switch`, `switch2`, `heroic:*`); (2) fonte `rom:*`; (3) `iniciado` e não `finalizado`.
+- **quero** = o resto, inclusive cards de unificação que só têm `wishlist:*` ou nenhuma fonte.
+- Marcação manual de "tenho" com plataforma e sem nenhuma prova (ex.: presente) é respeitada; retrô (`eh_retro`) não carrega `jogar`.
+- Filtro S3: `quero` e `tenho` seguem o estado **efetivo** (`onde_roda.estado_efetivo`: regra, senão o gravado). O Android deve calcular o mesmo a partir de `fontes`, `iniciado`, `finalizado` e `jogar` do card; `jogar` gravado passa a bater com a regra depois da migração.

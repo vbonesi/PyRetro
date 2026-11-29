@@ -398,3 +398,39 @@ class TestRetroModerno(unittest.TestCase):
         lib["games"][0]["fontes"] = ["steam"]
         with self.assertRaises(ValueError):
             edicoes.aplicar_retro_moderno(lib, [{"novo": {"nome": "X", "plataforma": "Steam"}, "entram": ["a"]}], aplicar=True)
+
+
+class TestRegraTenhoQuero(unittest.TestCase):
+    """Regra de 29/11/2026: tenho = loja oficial, ROM ou Jogando; quero = o resto."""
+
+    def g(self, fontes, **kw):
+        return {"nome": "X", "fontes": fontes, **kw}
+
+    def test_estado_regra(self):
+        from core import onde_roda as o
+        for f in ("steam", "xbox", "psn", "switch", "heroic:gog", "heroic:epic", "heroic:amazon", "psn:fisico"):
+            self.assertEqual(o.estado_regra(self.g([f]))[0], "tenho", f)
+        self.assertEqual(o.estado_regra(self.g(["rom:PS2"]))[0], "tenho")
+        self.assertEqual(o.estado_regra(self.g(["wishlist:steam"], iniciado=True))[0], "tenho")
+        self.assertEqual(o.estado_regra(self.g(["wishlist:steam"], iniciado=True, finalizado=True))[0], "quero")
+        self.assertEqual(o.estado_regra(self.g(["wishlist:switch"]))[0], "quero")
+        self.assertEqual(o.estado_regra(self.g([]))[0], "quero")
+
+    def test_mudanca_e_aplicacao(self):
+        from core import onde_roda as o
+        card = self.g(["wishlist:switch"], iniciado=True, jogar={"estado": "quero", "plataforma": None, "loja": None},
+                      onde_roda={"switch": {"existe": True, "gb": None, "manual": False}})
+        self.assertEqual(o.mudanca_regra(card)[0], "tenho")
+        self.assertEqual(o.aplicar_regra(card), "tenho")
+        self.assertEqual(card["jogar"]["plataforma"], "switch")
+        self.assertIsNone(o.mudanca_regra(card))
+        sem = self.g([])
+        self.assertEqual(o.aplicar_regra(sem), "quero")
+        self.assertEqual(sem["jogar"]["estado"], "quero")
+
+    def test_tenho_manual_sem_prova_e_retro_ficam(self):
+        from core import onde_roda as o
+        manual = self.g(["wishlist:switch"], jogar={"estado": "tenho", "plataforma": "switch", "loja": None})
+        self.assertIsNone(o.mudanca_regra(manual))
+        self.assertEqual(o.estado_efetivo(manual), "tenho")
+        self.assertIsNone(o.mudanca_regra(self.g(["rom:SFC"])))
