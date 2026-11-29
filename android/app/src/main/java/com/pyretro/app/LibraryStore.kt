@@ -36,8 +36,8 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD", "ARCADE" to "Arcade")
     private val extensions=mapOf("NDS" to setOf("nds","zip","7z"),"3DS" to setOf("3ds","cci","cxi","app"),
         "PS" to setOf("chd","pbp","cue","m3u"),"PSP" to setOf("iso","cso","chd","pbp"),
-        "FC" to setOf("nes","zip"),"SFC" to setOf("sfc","smc","zip"),"GB" to setOf("gb","zip"),
-        "GBC" to setOf("gbc","zip"),"GBA" to setOf("gba","zip"),"MD" to setOf("md","gen","zip"),
+        "FC" to setOf("nes","zip"),"SFC" to setOf("sfc","smc","swc","fig","zip"),"GB" to setOf("gb","zip"),
+        "GBC" to setOf("gbc","zip"),"GBA" to setOf("gba","zip"),"MD" to setOf("md","gen","smd","bin","zip"),
         "SMS" to setOf("sms","zip"),"GG" to setOf("gg","zip"),"N64" to setOf("n64","z64","v64","zip"),"PCE" to setOf("pce","zip"),"PCECD" to setOf("chd","cue","m3u"),"ARCADE" to setOf("zip","7z"))
     @Volatile var online=false
     private var csrf=""
