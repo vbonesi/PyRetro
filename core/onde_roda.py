@@ -409,7 +409,7 @@ def migrar(library: dict, aplicar: bool = True) -> dict:
 LISTAS_PRECO = {"steam": ("pc", "wishlist:steam", ("steam",), "Steam"), "xbox": ("xbox", "wishlist:xbox", ("xbox",), "Xbox")}
 
 
-_PREFIXOS_RETRO = ("aca neo geo", "arcade archives")
+_PREFIXOS_RETRO = ("acaneogeo", "arcadearchives")   # comparados sem espaço nem hífen
 
 
 def _colecao_so_retro(g: dict) -> bool:
@@ -423,7 +423,7 @@ def _colecao_so_retro(g: dict) -> bool:
 def fora_da_lista_moderna(g: dict) -> bool:
     """Regra de 29/11/2026: "falta na wishlist" é só de jogo moderno. Fora: ACA Neo Geo / Arcade Archives,
     cards com fonte `rom:*` (PS1, PS2, retrô…), coleções só de retrô e jogos que já existem no PS4 ou no Switch."""
-    if g.get("nome", "").lower().lstrip().startswith(_PREFIXOS_RETRO):
+    if "".join(c for c in g.get("nome", "").lower() if c.isalnum()).startswith(_PREFIXOS_RETRO):
         return True
     if any(f.startswith("rom:") for f in g.get("fontes") or []) or _colecao_so_retro(g):
         return True
