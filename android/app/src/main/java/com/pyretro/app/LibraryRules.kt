@@ -7,7 +7,8 @@ enum class QuickFilter(val label: String) {
 
 /** Um jogo visto pela Biblioteca: só o que filtros e Ranking precisam, sem Android. */
 data class LibEntry(val key: String, val name: String, val platform: String = "", val onPhone: Boolean = false, val started: Boolean = false,
-    val finished: Boolean = false, val favorite: Boolean = false, val nota: Double? = null, val genre: String = "", val inside: String = "", val consoles: Set<String> = emptySet())
+    val finished: Boolean = false, val favorite: Boolean = false, val nota: Double? = null, val genre: String = "", val inside: String = "", val consoles: Set<String> = emptySet(),
+    val tenhoEm: Set<String> = emptySet(), val queroEm: Set<String> = emptySet(), val aqui: Boolean = false, val retroRom: Boolean = false, val gb: Double = 0.0)
 
 object LibraryRules {
     private fun collator() = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR")).apply { strength = java.text.Collator.PRIMARY }

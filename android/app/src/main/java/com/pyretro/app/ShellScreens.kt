@@ -173,21 +173,24 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, onDraw: (List<String>) -> Unit, onStats: () -> Unit, modifier: Modifier = Modifier, onAdd: () -> Unit = {}) {
-    var filter by rememberSaveable { mutableStateOf(QuickFilter.TUDO) }
+    // S3: um filtro só (onde jogar, situação, gênero e ordem), com fichas e "Sortear desta lista"; o último fica guardado nesta tela.
+    var filtroTexto by rememberSaveable { mutableStateOf(FiltroMemory.get("biblioteca")) }
+    val filtro = remember(filtroTexto) { Filtro.decodifica(filtroTexto) }
+    fun muda(f: Filtro) { filtroTexto = f.codifica(); FiltroMemory.set("biblioteca", filtroTexto) }
     var panel by rememberSaveable { mutableStateOf("") } // "", "filtro" ou "acoes"
-    var console by rememberSaveable { mutableStateOf<String?>(null) }
-    val counts = remember(data.entries) { LibraryRules.counts(data.entries) }
-    val consoleCounts = remember(data.entries, filter) { LibraryRules.consoleCounts(data.entries, filter) }
+    val contagens = remember(data.entries, filtro) { FiltroRules.contagens(data.entries, filtro) }
     val byKey = remember(data.games) { data.games.associateBy { it.key } }
-    val keys = remember(data.entries, filter, console) { LibraryRules.apply(data.entries, filter, console) }
+    val keys = remember(data.entries, filtro) { FiltroRules.chaves(data.entries, filtro) }
+    val fora = remember(data.pais) { data.pais.filterValues { it.second }.keys }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("biblioteca", keys, gridState)
+    val sorteia = { onDraw(listOfNotNull(FiltroRules.sortear(data.entries, filtro, fora))) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { event ->
-        // LB/RB trocam o filtro rápido; X abre os filtros e Start as ações (N11), como no modo TV.
+        // LB/RB passam pela situação (tudo, jogando, não comecei, finalizado); X abre o filtro e Start as ações (N11), como no modo TV.
         if (event.type != KeyEventType.KeyDown || panel.isNotEmpty()) false
         else when (event.key) {
-            Key.ButtonL1 -> { filter = LibraryRules.step(filter, -1); true }
-            Key.ButtonR1 -> { filter = LibraryRules.step(filter, 1); true }
+            Key.ButtonL1 -> { muda(filtro.copy(situacao = FiltroRules.passoSituacao(filtro.situacao, -1))); true }
+            Key.ButtonR1 -> { muda(filtro.copy(situacao = FiltroRules.passoSituacao(filtro.situacao, 1))); true }
             Key.ButtonX -> { panel = "filtro"; true }
             Key.ButtonStart -> { panel = "acoes"; true }
             else -> false
@@ -195,8 +198,14 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     }) {
         ScreenHeader("Biblioteca", "${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RingButton("Filtro: ${console?.let { c -> (OndeRoda.CONSOLES.firstOrNull { it.first == c }?.second ?: c) + " · " } ?: ""}${filter.label} (${if (console == null) counts[filter] ?: 0 else keys.size}) ▾", Modifier.weight(1f)) { panel = "filtro" }
+            RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f)) { panel = "filtro" }
+            RingButton("🎲 Sortear") { sorteia() }
             RingButton("⋯ Ações") { panel = "acoes" }
+        }
+        val fichas = FiltroRules.fichas(filtro)
+        if (fichas.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(fichas) { (secao, valor) -> RingButton(FiltroRules.rotulo(secao, valor) + " ✕", selected = true) { muda(if (secao == "favoritos") filtro.copy(favoritos = false) else filtro.alterna(secao, valor)) } }
+            item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false)) } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(12.dp),
@@ -204,23 +213,45 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "biblioteca") } }
         }
     }
-    if (panel == "filtro") SidePanel("Filtro", { panel = "" }) {
-        items(QuickFilter.values().toList()) { f -> PanelItem("${f.label} (${counts[f] ?: 0})", f == filter, f == filter) { filter = f; panel = "" } }
-        item { Text("Console", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
-        item { PanelItem("Todos os consoles", console == null) { console = null; panel = "" } }
-        items(OndeRoda.CONSOLES.filter { it.first in consoleCounts }) { (id, label) -> PanelItem("$label (${consoleCounts[id]})", console == id) { console = id; panel = "" } }
+    if (panel == "filtro") SidePanel("Filtro (${contagens.total})", { panel = "" }) {
+        item { Text("Onde jogar", fontWeight = FontWeight.Bold) }
+        items(FiltroRules.OPCOES_ONDE.filter { it.first in contagens.onde }) { (id, label) -> PanelItem("$label (${contagens.onde[id]})", id in filtro.onde, id == "aqui") { muda(filtro.alterna("onde", id)) } }
+        item { Text("Situação", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(Filtro.SITUACOES) { (id, label) -> PanelItem("$label (${contagens.situacao[id] ?: 0})", id in filtro.situacao) { muda(filtro.alterna("situacao", id)) } }
+        item { PanelItem("Favoritos", filtro.favoritos) { muda(filtro.copy(favoritos = !filtro.favoritos)) } }
+        item { Text("Gênero", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(contagens.genero.entries.toList()) { (nome, n) -> PanelItem("$nome ($n)", nome in filtro.genero) { muda(filtro.alterna("genero", nome)) } }
+        item { Text("Ordem", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(Filtro.ORDENS) { (id, label) -> PanelItem(label, id == filtro.ordem) { muda(filtro.copy(ordem = id)) } }
+        item { PanelItem("Limpar filtro") { muda(Filtro(ordem = filtro.ordem)) } }
+        item { PanelItem("Fechar") { panel = "" } }
     }
     if (panel == "acoes") SidePanel("Ações", { panel = "" }) {
-        items(OndeRoda.Grupo.values().toList()) { g ->
-            PanelItem("🎲 Sortear: ${g.label}", initial = g == OndeRoda.Grupo.RETRO) {
+        items(FiltroRules.ATALHOS) { a ->
+            PanelItem("🎲 ${a.rotulo}", initial = a.id == "aqui") {
                 panel = ""
-                val pool = (data.games + data.wish).filter { OndeRoda.noGrupo(g, it.code, it.tracking, it.downloadable || it.localUri != null, it.platform) }
-                onDraw(if (g == OndeRoda.Grupo.TODOS) keys.ifEmpty { pool.map { it.key } } else pool.map { it.key })
+                muda(a.filtro.copy(ordem = filtro.ordem))
+                if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear(data.wish.map { wishEntry(it) }, a.filtro)))
+                else onDraw(listOfNotNull(FiltroRules.sortear(data.entries, a.filtro, fora)))
             }
         }
         item { PanelItem("➕ Adicionar jogo") { panel = ""; onAdd() } }
         item { PanelItem("📊 Estatísticas") { panel = ""; onStats() } }
     }
+}
+
+/** Último filtro de cada tela (guardado só na sessão do processo). */
+object FiltroMemory {
+    private val map = HashMap<String, String>()
+    fun get(screen: String): String = map[screen] ?: ""
+    fun set(screen: String, value: String) { map[screen] = value }
+}
+
+/** Card de Desejados no mesmo modelo de filtro (core/filtro.desejados): sem ROM, só onde existe e onde o desejo vale. */
+fun wishEntry(g: Game): LibEntry {
+    val t = g.tracking
+    return LibEntry(g.key, g.name, g.platform, genre = g.genre, consoles = OndeRoda.consoles(g.code, t), tenhoEm = OndeRoda.tenhoEm(t), queroEm = OndeRoda.queroEm(t).ifEmpty { OndeRoda.existe(t).map { it.first }.toSet() },
+        started = t.optBoolean("iniciado"), finished = t.optBoolean("finalizado"), gb = OndeRoda.maiorGb(t))
 }
 
 /**
