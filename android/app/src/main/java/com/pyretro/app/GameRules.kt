@@ -6,7 +6,12 @@ data class GameFacts(
     val onPhone: Boolean, val queued: Boolean, val linked: Boolean, val downloadable: Boolean, val pcLocal: Boolean, val drive: Boolean,
     val online: Boolean, val driveConnected: Boolean, val streamPackage: String?,
     val duckStation: Boolean = false, val coverTarget: Boolean = false, val pinned: Boolean = false, val favorite: Boolean = false,
+    /** "tenho", "quero" ou "" (contrato S3); [tenhoLabels] = consoles onde tem; [ondeLabels] = plataformas onde o jogo existe (`onde_roda`). */
+    val posse: String = "", val tenhoLabels: List<String> = emptyList(), val ondeLabels: List<String> = emptyList(),
 ) {
+    /** Jogo de PC: o único que o Moonlight abre (instalado no notebook ou plataforma PC). */
+    val pc get() = pcLocal || Regex("\\b(pc|windows|steam|epic|gog)\\b", RegexOption.IGNORE_CASE).containsMatchIn(platform)
+    val semRom get() = code.isEmpty() && !key.startsWith("local:")
     val waiting get() = rom && !onPhone && queued
     val retro get() = OndeRoda.retro(code)
     /** Fora do retrô o card não oferece download: mostra onde o jogo existe. */
@@ -30,9 +35,20 @@ object GameRules {
         f.waiting -> GameAction.QUEUE to "⬇ Na fila · ver downloads"
         f.canDownload -> GameAction.DOWNLOAD to "⬇ Baixar para este celular"
         f.streamPackage != null -> GameAction.STREAM to "📡 Transmitir do Xbox · XBXPlay"
-        f.code.isEmpty() && !f.key.startsWith("local:") -> GameAction.MOONLIGHT to "🖥 Jogar no notebook · Moonlight"
+        f.semRom && f.pc -> GameAction.MOONLIGHT to "🖥 Jogar no notebook · Moonlight"
+        f.semRom -> null // console: sem stream, só [hint]
         f.rom && f.retro -> GameAction.DRIVE_SEARCH to "Procurar a ROM no Drive"
         else -> null
+    }
+
+    /** Texto no lugar da ação principal em card de console (sem ROM, sem Moonlight): onde jogar (tenho) ou onde comprar/baixar (quero). */
+    fun hint(f: GameFacts): String? {
+        if (primary(f) != null || !f.semRom) return null
+        return when {
+            f.posse == "quero" -> "🛒 Onde comprar ou baixar: " + f.ondeLabels.joinToString(" · ").ifBlank { "plataforma ainda não definida" }
+            f.posse == "tenho" -> "🎮 Jogue no " + (f.tenhoLabels.firstOrNull() ?: f.platform.ifBlank { "console" })
+            else -> null
+        }
     }
 
     fun state(f: GameFacts): String = when {
@@ -47,6 +63,8 @@ object GameRules {
         f.streamPackage != null -> "Console · transmita do aparelho"
         f.pcLocal -> "Instalado no notebook"
         f.rom && !f.retro -> "Sem ROM no Drive · veja onde jogar"
+        f.posse == "quero" -> "Quero jogar"
+        f.posse == "tenho" -> "Tenho" + if (f.tenhoLabels.isNotEmpty()) " no " + f.tenhoLabels.joinToString(" · ") else ""
         else -> "Só no catálogo"
     }
 

@@ -1,5 +1,6 @@
 package com.pyretro.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -58,6 +59,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             Text(listOfNotNull(game.platform, GameRules.state(facts), GameRules.playedLabel(minutes)).joinToString(" · "), fontSize = 14.sp)
             nota?.let { Text(NotaRules.symbol(it) + " " + TrackingRules.label(it) + if (NotaRules.special(it)) " · jogo muito especial" else "",
                 color = NotaRules.color(it)?.let { c -> Color(c) } ?: MaterialTheme.colorScheme.onBackground, fontSize = 16.sp) }
+            OndeRoda.seloPosse(facts.posse)?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
             OndeRoda.selos(tracking).takeIf { it.isNotEmpty() }?.let { Text("Onde jogar: " + OndeRoda.detalhe(tracking).ifBlank { it.joinToString(" · ") }, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             val edicoes = Edicoes.lista(tracking)
             if (edicoes.isNotEmpty() && (Edicoes.colecao(tracking) || Edicoes.versao(tracking))) {
@@ -73,6 +75,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             // Coleção com jogos retrô de dentro: cada um abre a própria ficha; o botão principal ("Procurar a ROM no Drive") só confundiria.
             val colecaoRetro = Edicoes.colecao(tracking) && edicoes.any { openEdition(it) != null }
             primary?.takeUnless { colecaoRetro }?.let { (action, label) -> RingButton(label, Modifier.focusRequester(firstFocus), primary = true) { onAction(action) } }
+            if (!colecaoRetro) GameRules.hint(facts)?.let { Text(it, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             if (!colecaoRetro) GameRules.notes(facts).forEach { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Fileira secundária: favorito, fixar e as ações de uso comum.
             ButtonFlow() {
@@ -116,16 +119,30 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
         }
     }
 
+    FichaFrame(cover, game.name, onBack, modifier) { Info() }
+}
+
+/** Moldura da ficha (Biblioteca, Sortear e Desejados): capa ao lado em tela larga, em cima em tela estreita; sem capa, um placeholder pequeno. */
+@Composable
+fun FichaFrame(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack) { Text("‹ Voltar") } }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= 600.dp) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                CoverBox(cover, game.name, Modifier.width(220.dp).clipToBounds())
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) { Info() }
-            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CoverBox(cover, game.name, Modifier.fillMaxWidth(0.6f).align(androidx.compose.ui.Alignment.CenterHorizontally))
-                Info()
+                FichaCover(cover, name, Modifier.width(if (cover == null) 110.dp else 220.dp).padding(top = 6.dp))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 96.dp)) { content() }
+            } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FichaCover(cover, name, Modifier.fillMaxWidth(if (cover == null) 0.3f else 0.6f).align(androidx.compose.ui.Alignment.CenterHorizontally))
+                content()
             }
         }
+    }
+}
+
+@Composable
+private fun FichaCover(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, modifier: Modifier) {
+    if (cover != null) CoverBox(cover, name, modifier.clipToBounds())
+    else Box(modifier.aspectRatio(3f / 4f).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(name.trim().take(1).uppercase(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

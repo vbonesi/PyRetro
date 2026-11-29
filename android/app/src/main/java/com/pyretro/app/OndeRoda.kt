@@ -28,6 +28,15 @@ object OndeRoda {
         return if (lista.isEmpty() && jogar?.optString("estado") == "quero") listOf("♡ Quero jogar") else lista
     }
 
+    /** Posse do card (contrato S3, `situacao`): "tenho" (posse em alguma plataforma ou ROM retrô), "quero" (desejo) ou "". Tenho vence quero. */
+    fun posse(tracking: JSONObject, rom: Boolean = false, desejo: Boolean = false): String = when {
+        tenhoEm(tracking).isNotEmpty() || rom -> "tenho"
+        desejo || tracking.optJSONObject("jogar")?.optString("estado") == "quero" -> "quero"
+        else -> ""
+    }
+    fun seloPosse(posse: String): String? = when (posse) { "tenho" -> "Tenho"; "quero" -> "Quero ♡"; else -> null }
+    fun rotulos(ids: Collection<String>): List<String> = PLATAFORMAS.filter { it.first in ids }.map { it.second }
+
     /** Os quatro grupos do Sortear, iguais aos do PC (core/sortear.py): retrô; quero jogar no Switch/PS4; já tenho no PS4/Xbox/PC; todos. */
     enum class Grupo(val label: String) { RETRO("Jogos retrô"), CELULAR("Dá para jogar no celular"), ENTRE("Entre gerações"), QUERO("Quero jogar (Switch/PS4)"), TENHO("Já tenho (PS4/Xbox/PC)"), TODOS("Todos") }
     /** Sistemas entre o retrô e os modernos (mesma lista do PC). */

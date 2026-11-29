@@ -73,4 +73,13 @@ class OndeRodaTest {
         assertEquals(mapOf("switch" to 2, "pc" to 1, "GB" to 1), LibraryRules.consoleCounts(todos, QuickFilter.TUDO))
         assertEquals(mapOf("switch" to 1, "pc" to 1), LibraryRules.consoleCounts(todos, QuickFilter.JOGANDO))
     }
+    @Test fun `posse tenho vence quero e desejo e quero`() {
+        val quero = org.json.JSONObject("""{"jogar":{"estado":"quero"}}""")
+        assertEquals("quero", OndeRoda.posse(quero))
+        assertEquals("tenho", OndeRoda.posse(quero, rom = true))
+        assertEquals("quero", OndeRoda.posse(org.json.JSONObject(), desejo = true))
+        assertEquals("tenho", OndeRoda.posse(org.json.JSONObject("""{"jogar":{"estado":"tenho","plataforma":"switch"}}""")))
+        assertEquals("", OndeRoda.posse(org.json.JSONObject()))
+        assertEquals("Quero ♡", OndeRoda.seloPosse("quero"))
+    }
 }

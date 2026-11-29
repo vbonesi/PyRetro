@@ -53,7 +53,7 @@ fun SidePanel(title: String, onDismiss: () -> Unit, content: LazyListScope.() ->
             Surface(Modifier.fillMaxHeight().width(340.dp).clickable(enabled = false) {}, color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.padding(16.dp).statusBarsPadding().navigationBarsPadding()) {
                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-                    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+                    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 40.dp), content = content)
                 }
             }
         }
