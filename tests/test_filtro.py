@@ -128,3 +128,14 @@ class TestTrackingDeROM(BaseAPI):
         t = lm.rom_tracking_info(idx, "Chrono Trigger", "SFC")
         self.assertEqual(t["onde_roda"], g["onde_roda"])
         self.assertEqual(t["fontes"], ["rom:SFC"])
+
+
+class TestChaveDeROM(unittest.TestCase):
+    def test_numero_depois_de_ponto_nao_e_extensao(self):
+        from core import recent, tv
+        self.assertEqual(recent.rom_key("FC", "Super Mario Bros. 2"), "rom:FC:supermariobros2")
+        self.assertEqual(recent.rom_key("FC", "Super Mario Bros. 3.nes"), "rom:FC:supermariobros3")
+        self.assertEqual(recent.rom_key("MD", "Show do Milhao - Vol. 2"), "rom:MD:showmilhaovol2")
+        self.assertNotEqual(recent.rom_key("FC", "Super Mario Bros. 2"), recent.rom_key("FC", "Super Mario Bros."))
+        itens = [{"code": "FC", "romName": n, "name": n, "local": False} for n in ("Super Mario Bros.", "Super Mario Bros. 2", "Super Mario Bros. 3")]
+        self.assertEqual(len(tv.group_discs(itens)), 3)   # não são discos do mesmo jogo
