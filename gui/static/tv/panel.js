@@ -35,6 +35,24 @@ export function openChoicePanel(title, groups, current, pick, from) {
   }
   show(title, from); (focus || list.querySelector("button"))?.focus({preventScroll: true}); focus?.scrollIntoView({block: "center"});
 }
+// Painel de filtro com várias opções por seção (S3): cada botão liga/desliga sem fechar o painel; `build()` devolve
+// as seções atuais [{heading, secao, items: [[valor, texto, ligado]]}] e é chamado de novo a cada mudança (contagens).
+export function openFilterPanel(title, build, toggle, clear, from) {
+  const list = $("panel-list"); list.replaceChildren(); list.className = "panel-choices";
+  const draw = keep => {
+    list.replaceChildren();
+    for (const group of build()) {
+      list.append(heading(group.heading));
+      for (const [value, label, on] of group.items) {
+        const b = button(label, () => { toggle(group.secao, value); draw(`${group.secao}\u0000${value}`); }, on); b.dataset.value = value; b.dataset.secao = group.secao; list.append(b);
+      }
+    }
+    const limpar = button("Limpar filtros", () => { clear(); draw(""); }); limpar.dataset.limpar = "1"; list.append(limpar);
+    const alvo = [...list.querySelectorAll("button")].find(b => `${b.dataset.secao}\u0000${b.dataset.value}` === keep) || list.querySelector("button");
+    alvo?.focus({preventScroll: true});
+  };
+  show(title, from); draw("");
+}
 // ⋯ Ações: os botões reais (#tools) vêm para o painel enquanto ele está aberto, com os mesmos ids e ações.
 export function openActionsPanel(from) {
   const list = $("panel-list"); list.replaceChildren(); list.className = "panel-actions";

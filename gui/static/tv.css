@@ -453,6 +453,9 @@ body.page-open header,body.page-open main>:not(.page){display:none!important}
 /* Barra de filtros do cabeçalho (N11): botões-resumo que abrem o painel lateral; sem faixa com rolagem lateral. */
 .filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.25rem 0 .4rem;font-size:.75rem}
 .filterbar button{padding:.45rem .8rem;white-space:nowrap}
+.fichas{display:contents}
+.fichas .ficha{border-radius:999px;padding:.35rem .7rem}
+.fichas .ficha.limpar{background:transparent;border-style:dashed}
 #actions-open{margin-left:auto}
 #quick,.filterbar{overflow:visible}
 /* Painel lateral (gaveta à direita, tv/panel.js): lista vertical, item atual marcado e centralizado. */
