@@ -148,3 +148,21 @@ class TestAquiCelular(unittest.TestCase):
         f = fl.normalizar({"onde": "aqui", "dispositivo": "celular"})
         self.assertEqual([g["id"] for g in fl.aplicar([so_pc, no_drive], f)], ["ct"])
         self.assertEqual(len(fl.aplicar([so_pc, no_drive], fl.normalizar({"onde": "aqui"}))), 1)   # no PC, o local conta
+
+
+class TestCompradoViraTenho(unittest.TestCase):
+    def test_marcar_comprado_deixa_jogar_como_tenho(self):
+        from core import onde_roda as orr
+        g = lm._blank_game("FF VII Remake", "Xbox", "ff7"); g["fontes"] = ["wishlist:xbox"]
+        orr.quero_jogar(g)
+        self.assertEqual(lm.mark_wishlist_owned({"games": [g]}, "wishlist:xbox", "ff7")["fonte_posse"], "xbox")
+        self.assertEqual((g["jogar"]["estado"], g["jogar"]["plataforma"]), ("tenho", "xbox"))
+
+    def test_pc_pede_loja_e_desejo_de_outra_plataforma_fica(self):
+        from core import onde_roda as orr
+        g = lm._blank_game("Hades", "Steam", "h"); g["fontes"] = ["wishlist:steam"]; orr.quero_jogar(g)
+        lm.mark_wishlist_owned({"games": [g]}, "wishlist:steam", "h")
+        self.assertEqual((g["jogar"]["estado"], g["jogar"]["plataforma"], g["jogar"]["loja"]), ("tenho", "pc", "Steam"))
+        outro = lm._blank_game("X", "Xbox", "x"); outro["fontes"] = ["xbox", "wishlist:switch"]
+        outro["jogar"] = {"estado": "quero", "plataforma": "switch", "loja": None}
+        self.assertFalse(lm.alinhar_jogar_com_posse(outro))   # quer no Switch, tem no Xbox: continua quero

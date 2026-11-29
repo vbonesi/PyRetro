@@ -961,7 +961,22 @@ def mark_wishlist_owned(library: dict, fonte: str, game_id: str) -> dict | None:
     if (somente_desejos and alvo["plataforma"] in ("PSN", "Steam", "Xbox")) or (
             fonte == "wishlist:psn" and alvo["plataforma"] == "PSN"):
         alvo["plataforma"] = WISHLIST_PLATAFORMA_POSSE[fonte]
+    alinhar_jogar_com_posse(alvo)
     return {"fonte_posse": posse, "ja_tinha_posse": ja_tinha}
+
+
+def alinhar_jogar_com_posse(game: dict) -> bool:
+    """Quem tem fonte de posse não está mais em "quero": passa `jogar` para "tenho" na plataforma da posse
+    (só quando o desejo era genérico ou da mesma plataforma). Devolve True se mudou."""
+    from core import onde_roda as orr
+    j = game.get("jogar") or {}
+    if j.get("estado") != "quero":
+        return False
+    for t in orr.tenhos(game):
+        if j.get("plataforma") in (None, t["plataforma"]):
+            orr.tenho_em(game, t["plataforma"], t["loja"])
+            return True
+    return False
 
 
 # Mapeia plataforma (texto livre gravado em library.json - planilha ou
