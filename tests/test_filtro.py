@@ -139,3 +139,12 @@ class TestChaveDeROM(unittest.TestCase):
         self.assertNotEqual(recent.rom_key("FC", "Super Mario Bros. 2"), recent.rom_key("FC", "Super Mario Bros."))
         itens = [{"code": "FC", "romName": n, "name": n, "local": False} for n in ("Super Mario Bros.", "Super Mario Bros. 2", "Super Mario Bros. 3")]
         self.assertEqual(len(tv.group_discs(itens)), 3)   # não são discos do mesmo jogo
+
+
+class TestAquiCelular(unittest.TestCase):
+    def test_rom_so_no_pc_nao_esta_no_celular(self):
+        so_pc = {"id": "ff6", "name": "FF VI", "code": "SFC", "local": True, "tracking": {}, "consoles": ["SFC"]}
+        no_drive = dict(so_pc, id="ct", driveName="ct.sfc", local=False)
+        f = fl.normalizar({"onde": "aqui", "dispositivo": "celular"})
+        self.assertEqual([g["id"] for g in fl.aplicar([so_pc, no_drive], f)], ["ct"])
+        self.assertEqual(len(fl.aplicar([so_pc, no_drive], fl.normalizar({"onde": "aqui"}))), 1)   # no PC, o local conta
