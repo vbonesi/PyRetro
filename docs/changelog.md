@@ -5417,3 +5417,8 @@ filtros unificados).
 ## Android 0.37.3 — 28/11/2026
 - **Sincronização travada corrigida:** o `state` do diário (meta) chegou a 7 MB e `AndroidJournalDb.meta` falhava com "Row too big to fit into CursorWindow"; o app ficava em `remote:pc` 28011 (offline para o diário). Agora a leitura é em pedaços (`substr`). Depois do "Sincronizar agora": 28298.
 - Reverte a 0.37.2 (ignorar `onde_roda` em linhas de DS/PS2/PSP): o servidor só deixa sem consoles algumas dessas linhas (ex.: Dementium), outras trazem (Air, Bully); o app segue o diário.
+
+## Android 0.38.0 — 28/11/2026 (S3: filtro único e Sortear desta lista)
+- `Filtro.kt` espelha `core/filtro.py`: Onde jogar (Neste aparelho, Switch, Switch 2, PS4, Xbox, PC e cada retrô), Situação (tenho, quero, jogando, não comecei, finalizado), Gênero e Ordem (A–Z, nota, tamanho, plataforma); seções por E, opções por OU; "tenho"/"quero" valem na plataforma moderna marcada. Contagens por opção com as outras seções aplicadas. Favoritos ficou como chave só do app.
+- Biblioteca: botão "Filtro (N) ▾" com painel único, fichas dos filtros ativos (✕ e "Limpar"), **🎲 Sortear** em qualquer seleção (nunca sai do filtro, nunca entrada de coleção), atalhos em Ações (Jogar agora aqui, Algo no Switch hoje, Da lista de desejos, Retrô aleatório, Continuar) e último filtro guardado. LB/RB giram pela situação.
+- Os seis grupos antigos do Sortear saem da tela (a classe `Grupo` fica só nos testes antigos). `recente` e `tempo` não existem no app ainda; "Desejados" só pelo atalho. Não conferido no aparelho nem contra `/api/filtro` (sem `adb`).

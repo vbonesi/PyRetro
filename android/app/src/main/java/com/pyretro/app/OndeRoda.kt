@@ -76,6 +76,30 @@ object OndeRoda {
         }
     }
 
+    private val FONTE_PLATAFORMA = mapOf("wishlist:switch" to "switch", "switch" to "switch", "wishlist:psn" to "ps4", "psn" to "ps4", "wishlist:xbox" to "xbox", "xbox" to "xbox",
+        "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2")
+    fun plataformaDaFonte(fonte: String): String? = FONTE_PLATAFORMA[fonte] ?: if (fonte.startsWith("heroic:")) "pc" else null
+    /** Onde o Victor tem o jogo (core/onde_roda.tenhos): fontes de posse e o "tenho em…" marcado. */
+    fun tenhoEm(tracking: JSONObject): Set<String> {
+        val out = mutableSetOf<String>()
+        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeUnless { it.startsWith("wishlist:") || it.startsWith("rom:") }?.let { plataformaDaFonte(it)?.let(out::add) } }
+        val j = tracking.optJSONObject("jogar")
+        if (j?.optString("estado") == "tenho" && j.optString("plataforma") in PLATAFORMAS.map { it.first }) out += j.optString("plataforma")
+        return out
+    }
+    /** Onde o desejo vale (core/filtro._quero_plataformas): onde o jogo existe, ou a plataforma escolhida. */
+    fun queroEm(tracking: JSONObject): Set<String> {
+        val j = tracking.optJSONObject("jogar") ?: return emptySet()
+        if (j.optString("estado") != "quero") return emptySet()
+        val onde = existe(tracking).map { it.first }.toSet()
+        return onde.ifEmpty { j.optString("plataforma").takeIf { it.isNotEmpty() }?.let { setOf(it) } ?: emptySet() }
+    }
+    /** Maior tamanho (GB) entre as plataformas, para a ordem "tamanho". */
+    fun maiorGb(tracking: JSONObject): Double {
+        val m = tracking.optJSONObject("onde_roda") ?: return 0.0
+        return m.keys().asSequence().maxOfOrNull { m.optJSONObject(it)?.takeIf { e -> e.has("gb") && !e.isNull("gb") }?.optDouble("gb") ?: 0.0 } ?: 0.0
+    }
+
     /** Tamanhos aproximados (GB) por plataforma, para a ficha. */
     fun detalhe(tracking: JSONObject): String {
         val mapa = tracking.optJSONObject("onde_roda") ?: return ""
