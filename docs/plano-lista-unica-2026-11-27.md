@@ -126,3 +126,31 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
   PC Engine CD (`PCECD`). Escolher "PS4" lista todo card com `ps4` em `consoles`. No modo TV é o filtro "Console" do painel lateral (modern + "Quero jogar" + seção Retrô, sem consoles vazios).
   No Android ("Filtro ▾"): calcular `consoles` do card com a mesma regra a partir de `onde_roda`, `fontes` e `edicoes`.
 
+
+## S3 — Sortear e filtros num modelo só (proposta de 28/11/2026, noite, para o Victor aprovar)
+
+**Auditoria do que existe (`core/sortear.py`, `gui/static/tv/catalog.js`, Android `OndeRoda`):**
+- O Sortear tem seis grupos fixos (`retro`, `geracoes`, `quero`, `tenho`, `celular`, `todos`), cada um com uma regra própria, e um filtro de gênero à parte. Eles não conversam com os filtros da Biblioteca.
+- `tenho` só olha PS4, Xbox e PC: **o Switch ficou de fora**, embora agora seja o console principal. `quero` só olha Switch e PS4.
+- `retro` e `celular` sorteiam **arquivos de ROM**, não cards. O mesmo jogo pode sair por dois caminhos, e uma ROM sem card aparece sem dados.
+- `geracoes` depende de `rom:PS…` nas fontes. Depois do F5 quase nada disso tem arquivo, então ele sorteia jogo que não abre em lugar nenhum.
+- A Biblioteca tem filtros rápidos, um painel lateral (plataforma, gênero, ordem, onde roda) e o S2 (console). São três jeitos de dizer "onde".
+
+**Proposta: um filtro só, e o Sortear é "sortear desta lista".**
+1. **Filtro único** (modo TV, painel lateral; Android, "Filtro ▾"), em seções verticais, com contagem ao lado de cada opção:
+   - **Onde jogar** (várias): *Neste aparelho* (no celular: ROM retrô e Android nativo; no PC: retrô, emulados e jogos instalados), Switch, Switch 2, PS4, Xbox, PC e cada retrô.
+   - **Situação**: Tenho, Quero, Jogando, Não comecei, Finalizado.
+   - **Gênero** (várias).
+   - **Ordem**: A–Z, nota, recente, tempo e tamanho.
+   - Os filtros ativos aparecem como fichas no topo ("Switch · Tenho · RPG ✕"), e "Limpar" volta tudo.
+2. **🎲 Sortear** vira um botão em **qualquer lista filtrada** (Biblioteca, Desejados) que sorteia um card daquela seleção. Sem lista própria, sem regra própria.
+3. **Atalhos prontos** (a página Sortear vira uma grade de atalhos que só preenchem o filtro e sorteiam):
+   - "Jogar agora aqui": neste aparelho, Tenho ou retrô, não finalizado.
+   - "Algo no Switch hoje": Switch, Tenho, não finalizado.
+   - "Da lista de desejos": Quero, com escolha de plataforma.
+   - "Retrô aleatório": todos os retrô.
+   - "Continuar": Jogando.
+4. O sorteio é sempre de **cards**, que já trazem as entradas de coleção. ROM sem card não entra.
+5. O último filtro fica guardado por tela, e no celular o atalho padrão é "Jogar agora aqui".
+
+**Critério de pronto:** a mesma combinação de filtros dá a mesma contagem no PC e no celular. Sortear com um filtro ativo nunca traz um jogo fora dele. Os seis grupos antigos somem, ou viram atalhos. Testes Python, JS e JVM.
