@@ -115,18 +115,18 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
     // Jogo de dentro de uma coleção: capa e nome do card pai ("em <coleção>"); abrir leva à ficha da coleção.
     val pai = data.pais[game.key]?.takeIf { it.second }?.first
     Column(
-        modifier.clip(shape).background(MaterialTheme.colorScheme.surface)
+        modifier.focusMargin(12.dp).clip(shape).background(MaterialTheme.colorScheme.surface)
             .border(3.dp, focusRing(focused), shape)
             .onFocusChanged { focused = it.hasFocus; if (it.hasFocus && screen.isNotEmpty()) FocusMemory.set(screen, game.key) }
             .clickable { onOpen(game) },
     ) {
         CoverBox(rememberCover(data.store, pai ?: game), game.name)
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(if (pai != null) "em ${pai.name}" else "${game.platform} · ${whereLabel(game)}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val posse = OndeRoda.seloPosse(OndeRoda.posse(game.tracking, rom = data.entryByKey[game.key]?.retroRom == true || game.localUri != null || game.downloadable))
             val selos = remember(game.key, game.tracking, posse) { listOfNotNull(posse) + OndeRoda.selos(game.tracking).filter { posse == null || it != "♡ Quero jogar" } }
-            if (selos.isNotEmpty()) Text(selos.joinToString(" · "), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(selos.joinToString(" · ").ifEmpty { " " }, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -295,10 +295,10 @@ fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String
         itemsIndexed(keys, key = { _, k -> k }) { index, key ->
             byKey[key]?.let { g ->
                 val mine = if (memory >= 0) index == memory else index == 0
-                GameCard(data, g, onOpen, Modifier.width(132.dp).then(if (mine) Modifier.focusRequester(start) else Modifier)
+                GameCard(data, g, onOpen, Modifier.width(cardWidth()).then(if (mine) Modifier.focusRequester(start) else Modifier)
                     .onFocusChanged { if (it.hasFocus) { FocusMemory.set(screen, key); scope.launch { state.animateScrollToItem(index) } } }, screen = "")
             }
         }
-        item(key = "ver-tudo") { RingButton("Ver tudo →", Modifier.width(132.dp).padding(vertical = 40.dp)) { onSeeAll() } }
+        item(key = "ver-tudo") { RingButton("Ver tudo →", Modifier.width(cardWidth()).padding(vertical = 40.dp)) { onSeeAll() } }
     }
 }
