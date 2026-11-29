@@ -182,14 +182,12 @@ def plataforma_da_posse(game: dict) -> str | None:
 
 def mudanca_regra(game: dict) -> tuple[str, str] | None:
     """(novo estado, motivo) se o card muda de lado pela regra; None se já está certo ou é retrô (sem `jogar`).
-    Marcação manual de "tenho" com plataforma e sem nenhuma prova fica como está (ex.: Mario Wonder, ganho de presente)."""
+    Sem exceção manual: "tenho" sem loja oficial, ROM nem Jogando vira quero (decisão do Victor, 29/11/2026)."""
     if eh_retro(game):
         return None
     novo, motivo = estado_regra(game)
     atual = estado(game)["estado"]
     if novo == atual:
-        return None
-    if novo == "quero" and atual == "tenho" and estado(game)["plataforma"]:
         return None
     if novo == "tenho" and plataforma_da_posse(game) is None:
         return None

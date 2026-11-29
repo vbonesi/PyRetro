@@ -193,5 +193,5 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 Palavras do Victor: tudo que não está em loja oficial (Steam, Xbox, PSN, GOG, Amazon, Epic…), nem em ROM, nem em Jogando vai para **quero**.
 - **tenho** = (1) fonte de posse que não seja `wishlist:*` nem `rom:*` (`steam`, `xbox`, `psn`, `psn:fisico`, `switch`, `switch2`, `heroic:*`); (2) fonte `rom:*`; (3) `iniciado` e não `finalizado`.
 - **quero** = o resto, inclusive cards de unificação que só têm `wishlist:*` ou nenhuma fonte.
-- Marcação manual de "tenho" com plataforma e sem nenhuma prova (ex.: presente) é respeitada; retrô (`eh_retro`) não carrega `jogar`.
+- Sem exceção manual: "tenho" sem loja oficial, ROM nem Jogando vira quero (Jamboree, Hello Kitty, Wylde Flowers: ROM saiu do Drive depois de instalada no Switch); retrô (`eh_retro`) não carrega `jogar`.
 - Filtro S3: `quero` e `tenho` seguem o estado **efetivo** (`onde_roda.estado_efetivo`: regra, senão o gravado). O Android deve calcular o mesmo a partir de `fontes`, `iniciado`, `finalizado` e `jogar` do card; `jogar` gravado passa a bater com a regra depois da migração.
