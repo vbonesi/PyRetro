@@ -96,7 +96,7 @@ fun CoverBox(bitmap: ImageBitmap?, description: String, modifier: Modifier = Mod
 }
 
 private fun whereLabel(game: Game) = when {
-    game.key.startsWith("wish:") -> "♡ Quero jogar"
+    game.key.startsWith("wish:") -> ""
     game.localUri != null -> "▶ Neste celular"
     game.downloadable -> "⬇ Baixar"
     game.pcLocal -> "🖥 No notebook"
@@ -123,7 +123,7 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
         CoverBox(rememberCover(data.store, pai ?: game), game.name)
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (pai != null) "em ${pai.name}" else "${game.platform} · ${whereLabel(game)}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (pai != null) "em ${pai.name}" else listOf(game.platform, whereLabel(game)).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val posse = OndeRoda.seloPosse(OndeRoda.posse(game.tracking, rom = data.entryByKey[game.key]?.retroRom == true || game.localUri != null || game.downloadable))
             val selos = remember(game.key, game.tracking, posse) { listOfNotNull(posse) + OndeRoda.selos(game.tracking).filter { posse == null || it != "♡ Quero jogar" } }
             Text(selos.joinToString(" · ").ifEmpty { " " }, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
