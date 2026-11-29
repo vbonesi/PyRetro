@@ -47,8 +47,7 @@ object OndeRoda {
      * (`edicoes` de tipo "item" com `rom: rom:X`). Entrada de versão e sistema fora do retrô (PS1, PS2…) não contam.
      */
     fun consoles(code: String, tracking: JSONObject): Set<String> {
-        // Linha de ROM de DS/PS2/PSP… não leva `onde_roda` (o servidor a deixa sem consoles; o casamento do IGDB por nome ali pode ser de outro jogo).
-        val out = (if (code in ENTRE_GERACOES) emptyList() else existe(tracking)).map { it.first }.toMutableSet()
+        val out = existe(tracking).map { it.first }.toMutableSet()
         if (retro(code)) out += code
         tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
         Edicoes.lista(tracking).filter { it.tipo == "item" }.forEach { e -> e.rom?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
