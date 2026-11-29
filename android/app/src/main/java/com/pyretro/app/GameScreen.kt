@@ -25,11 +25,12 @@ import androidx.compose.ui.unit.sp
 
 /** Botão com anel de foco visível (controle e teclado). */
 @Composable
-internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false, selected: Boolean = false, onClick: () -> Unit) {
+internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false, selected: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val m = modifier.border(3.dp, focusRing(focused), RoundedCornerShape(50)).onFocusChanged { focused = it.hasFocus }
     when {
         primary -> Button(onClick, m.fillMaxWidth().heightIn(min = 56.dp)) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        compact -> OutlinedButton(onClick, m.heightIn(min = 40.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(label, fontSize = 14.sp, maxLines = 1) }
         selected -> FilledTonalButton(onClick, m) { Text(label) }
         else -> OutlinedButton(onClick, m) { Text(label) }
     }
