@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from core import onde_igdb as ig
 
-CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate")
+CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate", "fontes")
 _MODERNIDADE = {"Xbox Series S": 5, "PlayStation 4": 5, "Nintendo Switch 2": 5, "Nintendo Switch": 4, "Xbox One": 4,
                 "Xbox": 3, "Steam": 3, "Epic Games Store": 3, "GOG": 3}
 
@@ -444,7 +444,7 @@ def limpar_roms_ausentes(card: dict, presentes: dict[str, list[str]]) -> list[st
 
 
 AJUSTAVEIS = ("edicoes", "ids_antigos", "nomes_alt", "tipo_card", "nota", "finalizado", "iniciado", "platinado", "tempo",
-              "observacoes", "data_final", "savestate")
+              "observacoes", "data_final", "savestate", "fontes")
 
 
 def ajustar_card(card: dict, ajuste: dict) -> None:
