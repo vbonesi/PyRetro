@@ -428,9 +428,9 @@ class TestRegraTenhoQuero(unittest.TestCase):
         self.assertEqual(o.aplicar_regra(sem), "quero")
         self.assertEqual(sem["jogar"]["estado"], "quero")
 
-    def test_tenho_manual_sem_prova_e_retro_ficam(self):
+    def test_tenho_sem_prova_vira_quero_e_retro_fica(self):
         from core import onde_roda as o
         manual = self.g(["wishlist:switch"], jogar={"estado": "tenho", "plataforma": "switch", "loja": None})
-        self.assertIsNone(o.mudanca_regra(manual))
-        self.assertEqual(o.estado_efetivo(manual), "tenho")
+        self.assertEqual(o.mudanca_regra(manual)[0], "quero")
+        self.assertEqual(o.estado_efetivo(manual), "quero")
         self.assertIsNone(o.mudanca_regra(self.g(["rom:SFC"])))
