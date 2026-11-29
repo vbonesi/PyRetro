@@ -47,7 +47,7 @@ class OndeRodaTest {
         assertEquals(setOf("switch", "ps4", "GBA", "SFC"), OndeRoda.consoles("", colecao))
         assertEquals(setOf("N64"), OndeRoda.consoles("N64", org.json.JSONObject()))
         val ds = org.json.JSONObject("""{"onde_roda":{"pc":{"existe":true},"switch":{"existe":true}}}""")
-        assertTrue(OndeRoda.consoles("NDS", ds).isEmpty())                       // linha de ROM de DS não leva onde_roda (igual ao servidor)
+        assertEquals(setOf("pc", "switch"), OndeRoda.consoles("NDS", ds))
         assertEquals(setOf("pc", "switch"), OndeRoda.consoles("", ds))
         assertTrue(OndeRoda.consoles("PS", org.json.JSONObject()).isEmpty())   // PS1 saiu do retrô e do filtro
     }

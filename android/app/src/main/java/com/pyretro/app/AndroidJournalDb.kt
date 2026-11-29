@@ -9,6 +9,7 @@ import org.json.JSONObject
 
 /** Jogos e eventos em tabelas distintas; cada edição regrava apenas as linhas alteradas. */
 class AndroidJournalDb(context:Context,name:String):SQLiteOpenHelper(context,name,null,1),JournalDb {
+    private companion object { const val CHUNK=400_000 }
     init { setWriteAheadLoggingEnabled(true) }
     override fun onCreate(db:SQLiteDatabase) { db.execSQL("CREATE TABLE games(id TEXT PRIMARY KEY,data TEXT NOT NULL)");db.execSQL("CREATE TABLE meta(key TEXT PRIMARY KEY,data TEXT NOT NULL)");db.execSQL("CREATE TABLE changes(seq INTEGER PRIMARY KEY AUTOINCREMENT,origin TEXT NOT NULL,event TEXT NOT NULL)") }
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int)=Unit
@@ -29,7 +30,17 @@ class AndroidJournalDb(context:Context,name:String):SQLiteOpenHelper(context,nam
         for((id,game) in wanted) { val raw=game.toString();if(old[id]!=raw)check(db.insertWithOnConflict("games",null,ContentValues().apply { put("id",id);put("data",raw) },SQLiteDatabase.CONFLICT_REPLACE)!=-1L) { "Falha ao gravar jogo; transação cancelada." } }
         val metadata=JournalRules.copy(value).apply { remove("games") };putMeta("library_meta",metadata)
     }
-    override fun meta(key:String):Any?=readableDatabase.rawQuery("SELECT data FROM meta WHERE key=?",arrayOf(key)).use { if(it.moveToFirst())JSONArray(it.getString(0)).opt(0).takeUnless { v -> v==JSONObject.NULL } else null }
+    override fun meta(key:String):Any? {
+        // O `state` passa de 7 MB e a janela do cursor (2 MB) recusa a linha inteira: lê em pedaços (substr é por caractere).
+        val text=StringBuilder();var start=1
+        while(true) {
+            val part=readableDatabase.rawQuery("SELECT substr(data,?,?) FROM meta WHERE key=?",arrayOf(start.toString(),CHUNK.toString(),key)).use { if(it.moveToFirst())it.getString(0).orEmpty() else null } ?: return null
+            if(part.isEmpty())break
+            text.append(part);start+=part.length
+            if(part.length<CHUNK)break
+        }
+        return if(text.isEmpty())null else JSONArray(text.toString()).opt(0).takeUnless { v -> v==JSONObject.NULL }
+    }
     override fun putMeta(key:String,value:Any) { check(writableDatabase.insertWithOnConflict("meta",null,ContentValues().apply { put("key",key);put("data",JSONArray().put(value).toString()) },SQLiteDatabase.CONFLICT_REPLACE)!=-1L) { "Falha ao gravar recibo; transação cancelada." } }
     override fun append(event:JSONObject,origin:String):Long {
         val db=writableDatabase;val seq=db.insertOrThrow("changes",null,ContentValues().apply { put("origin",origin);put("event",event.toString()) })

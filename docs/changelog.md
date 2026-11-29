@@ -5406,5 +5406,6 @@ filtros unificados).
 - **Limpeza do diário (07/11):** 500 jogos de teste (`jogo-0-steam` … `jogo-499-steam`, "Jogo N") estavam no diário real da nuvem e chegaram ao celular (catálogo 3.184 → 2.684). Foram gravadas 500 remoções no diário e publicadas; o celular as recebeu. Backup do diário em `~/Games/PyRetro/Backups/diario-jogo-teste-2026-11-07/`. Mesma origem do caso do "A" (testes gravando no diário real; o gancho já protege desde 31/10, esses 500 vieram de antes).
 - **Plataformas normalizadas (07/11):** 12 jogos de nome antigo (Game Boy Advanced, Game Boy, Game Gear, Master System, Mega Drive, SNES, Arcade, PlayStation, PlayStation 2) foram para os nomes padrão; valores antigos em `Backups/plataformas-antes-2026-11-07.json`.
 
-## Android 0.37.2 — 28/11/2026
-- Filtro Console: linhas de ROM de DS/PS2/PSP… (código em `ENTRE_GERACOES`) não contam mais `onde_roda`, igual ao servidor (`/api/tv/catalog` as deixa sem consoles; o casamento do IGDB por nome ali era de outro jogo). Explica 16 entradas a mais em PC/Xbox/Switch/PS4 no app. O restante da diferença (Switch 2 e alguns retrô) vem de o app estar em `remote:pc` 28011 contra 28298 do servidor.
+## Android 0.37.3 — 28/11/2026
+- **Sincronização travada corrigida:** o `state` do diário (meta) chegou a 7 MB e `AndroidJournalDb.meta` falhava com "Row too big to fit into CursorWindow"; o app ficava em `remote:pc` 28011 (offline para o diário). Agora a leitura é em pedaços (`substr`). Depois do "Sincronizar agora": 28298.
+- Reverte a 0.37.2 (ignorar `onde_roda` em linhas de DS/PS2/PSP): o servidor só deixa sem consoles algumas dessas linhas (ex.: Dementium), outras trazem (Air, Bully); o app segue o diário.
