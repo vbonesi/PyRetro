@@ -69,7 +69,8 @@ def _quero_plataformas(g: dict) -> set[str]:
 
 def _aqui(g: dict, dispositivo: str) -> bool:
     if dispositivo == "celular":
-        return _retro_com_rom(g) and bool(g.get("driveName") or g.get("downloadName") or g.get("local")) or (
+        # ROM só no PC (`local` sem Drive) não está no celular: só conta o que o Drive tem.
+        return (g.get("code") in RETRO and bool(g.get("driveName") or g.get("downloadName"))) or (
             _t(g).get("plataforma") == "Android" and bool(_tenho_plataformas(g) or _t(g).get("fontes")))
     return bool(g.get("local"))
 
