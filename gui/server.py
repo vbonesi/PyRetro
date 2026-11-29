@@ -2297,7 +2297,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not escolhido:
                     return self._json({"error": "nenhum jogo nesta seleção", "total": 0}, 404)
                 return self._json({"total": total, "game": escolhido})
-            extra = {"ids": sorted(g["id"] for g in filtro_mod.aplicar(itens, f))} if params.get("ids") == "1" else {}   # para comparar com o app
+            extra = {"ids": sorted(g["id"] for g in filtro_mod.aplicar(itens, f) if g.get("id"))} if params.get("ids") == "1" else {}   # para comparar com o app
             return self._json({"filtro": f, **filtro_mod.contagens(itens, f), **extra})
 
         if parts == ["api", "sortear", "celular"]:
