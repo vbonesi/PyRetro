@@ -2,7 +2,8 @@
    (sistema, gênero, só local, ordem), estatísticas no cabeçalho e pulo por inicial. As antigas coleções
    (Neste PC, Favoritos, Jogando, Ranking, Sistemas, ROMs leves/pesadas, Pesquisa) são filtros daqui. */
 import {$, button, report} from "./dom.js";
-import {cardGames, itensDeColecao, rodaMatch, state} from "./state.js";
+import {cardGames, itensDeColecao, state} from "./state.js";
+import {aplicar} from "./filtro.js";
 
 export const QUICK = [
   ["all", "Tudo", () => true],
@@ -33,13 +34,13 @@ export function normalizeView(kind, code, view) {
   return {kind, code, view};
 }
 // Estado de filtros da Biblioteca como objeto (endereço, recarregar, voltar).
-export const viewOf = () => ({quick: state.quick, filter: state.filter, genre: state.genre, order: state.order, installed: state.installedOnly});
+export const viewOf = () => ({quick: state.quick, filter: state.filter, genre: state.f.genero.length === 1 ? state.f.genero[0] : "", order: state.order, installed: state.installedOnly});
 
 export function visibleItems() {
   const quick = QUICK.find(q => q[0] === state.quick)?.[2] || (() => true), q = norm(state.query);
   const base = state.quick === "ranking" ? [...state.items, ...itensDeColecao(state.items)] : state.items;
-  const items = base.filter(g => quick(g) && (!state.filter || g.platform === state.filter) && (!state.genre || g.tracking.genero === state.genre)
-    && (!q || norm(g.name).includes(q)) && (!state.installedOnly || g.local) && rodaMatch(g, state.roda));
+  const items = aplicar(base, state.f).filter(g => quick(g) && (!state.filter || g.platform === state.filter)
+    && (!q || norm(g.name).includes(q)) && (!state.installedOnly || g.local));
   return items.sort(SORTERS[currentOrder()] || byName);
 }
 export function libraryStats(items) {

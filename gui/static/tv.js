@@ -1,6 +1,6 @@
 /* Modo TV: cliente das mesmas APIs da GUI, sem acesso direto ao acervo. */
 import {api} from "./tv/api.js";
-import {collectionTabs, drawGame, findGameByKey, load, updateFilters} from "./tv/catalog.js";
+import {collectionTabs, drawFromList, findGameByKey, load, updateFilters} from "./tv/catalog.js";
 import {$, report} from "./tv/dom.js";
 import {viewOf} from "./tv/library.js";
 import {closeGame, hideGame, openGame} from "./tv/game.js";
@@ -65,4 +65,4 @@ api("/api/play/status").then(watchSession).catch(() => {});
 applyGlyphs(); updateFilters();
 
 // Ganchos para os testes (tests/test_app.html): o código em módulo não vaza nomes para o escopo global.
-Object.assign(window, {load, drawGame, watchSession, openLinkedGame, action, openTool, closeTool, openGame, closeGame, padFamily, stickScroll, scrollTarget, applyPreferences, toolCloudSaves, toolOrganize});
+Object.assign(window, {load, drawFromList, watchSession, openLinkedGame, action, openTool, closeTool, openGame, closeGame, padFamily, stickScroll, scrollTarget, applyPreferences, toolCloudSaves, toolOrganize});

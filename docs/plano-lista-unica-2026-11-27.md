@@ -127,7 +127,7 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
   No Android ("Filtro ▾"): calcular `consoles` do card com a mesma regra a partir de `onde_roda`, `fontes` e `edicoes`.
 
 
-## S3 — Sortear e filtros num modelo só (proposta de 28/11/2026, noite, para o Victor aprovar)
+## S3 — Sortear e filtros num modelo só (aprovado e feito em 28/11/2026 no servidor e no modo TV; Android pela sessão do celular)
 
 **Auditoria do que existe (`core/sortear.py`, `gui/static/tv/catalog.js`, Android `OndeRoda`):**
 - O Sortear tem seis grupos fixos (`retro`, `geracoes`, `quero`, `tenho`, `celular`, `todos`), cada um com uma regra própria, e um filtro de gênero à parte. Eles não conversam com os filtros da Biblioteca.

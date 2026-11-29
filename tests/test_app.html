@@ -49,6 +49,17 @@ function escolher(doc, botao, texto, exato = false) {
   if (!item) throw new Error(`painel ${botao} sem "${texto}"`);
   item.click();
 }
+// Painel Filtro (S3): abre, liga/desliga opções pelo texto (sem fechar) e fecha com B.
+function filtro(doc, app, ...textos) {
+  if (!doc.getElementById("panel").open) doc.getElementById("filtro-open").click();
+  for (const texto of textos) {
+    const item = [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent.startsWith(texto));
+    if (!item) throw new Error(`painel Filtro sem "${texto}": ${[...doc.querySelectorAll("#panel-list button")].map(b => b.textContent)}`);
+    item.click();
+  }
+  app.action("back");
+}
+const fichas = doc => [...doc.querySelectorAll("#fichas .ficha")].map(b => b.textContent);
 // Item do catálogo da TV (/api/tv/catalog) a partir de um registro da Biblioteca.
 const catalogo = g => ({id: g.id, key: `pc:${g.id}`, name: g.nome, platform: g.plataforma, cover: g.capa_url, tracking: g, local: false});
 const jogo = (extra = {}) => Object.assign({
@@ -219,6 +230,7 @@ async function abrirTV(rotas, hash = "") {
   frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
   document.body.append(frame);
   const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
+  try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro."))) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
   const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
   const app = frame.contentWindow, doc = app.document, posts = [];
   if (hash) app.location.hash = hash;  // carga inicial numa rota
@@ -605,10 +617,10 @@ teste("modo TV: filtros e ações em painel lateral, sem faixa com rolagem later
     verdade(!doc.getElementById("panel").open && doc.activeElement.id === "platform-open", "o foco deveria voltar ao botão");
     escolher(doc, "platform-open", "Todos os sistemas");
     // B fecha sem mudar
-    doc.getElementById("genre-open").click(); app.action("back");
+    doc.getElementById("filtro-open").click(); app.action("back");
     verdade(!doc.getElementById("panel").open); igual(nomes().length, 4);
     // ↑/↓ andam pela lista
-    doc.getElementById("genre-open").click(); const antes = doc.activeElement; app.action("down");
+    doc.getElementById("filtro-open").click(); const antes = doc.activeElement; app.action("down");
     verdade(doc.activeElement !== antes && doc.getElementById("panel-list").contains(doc.activeElement), "↓ deveria andar na lista");
     app.action("back");
     // X fora de uma capa abre Plataforma; sobre a capa continua favoritando (não abre painel)
@@ -693,12 +705,12 @@ teste("modo TV: selos de plataforma na ordem de prioridade e filtro Onde roda", 
   igual(rodaOf(a).map(([id]) => id), ["switch", "ps4", "pc"], "ordem de prioridade, não a de gravação");
   igual(rodaOf(b), [], "existe=false não é selo");
   verdade(rodaMatch(a, "pc") && !rodaMatch(a, "xbox") && rodaMatch(b, "quero") && !rodaMatch(a, "quero") && rodaMatch(a, ""));
-  const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [a, b] : undefined, "#/biblioteca");
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [a, b] : undefined, "#/biblioteca");
   try {
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "Biblioteca não carregou");
     const selos = [...doc.querySelector("#gallery .game .badges").children].map(e => e.textContent);
     igual(selos, ["Switch", "✓ PS4", "PC"], "selos do card");
-    escolher(doc, "roda-open", "Roda no Switch");
+    filtro(doc, app, "Switch (");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 1, "filtro não aplicou");
     verdade(doc.querySelector("#gallery .game").textContent.includes("Alfa"));
   } finally { frame.remove(); }
@@ -715,16 +727,20 @@ teste("modo TV: filtro Console lista PS4 (tenho ou quero) e cada retrô, inclusi
   const rom = {key: "rom:SFC:x", name: "Chrono", code: "SFC", platform: "SNES", local: false, consoles: ["SFC"], tracking: {}};
   verdade(rodaMatch(tenho, "ps4") && rodaMatch(quero, "ps4") && !rodaMatch(colecao, "ps4"));
   verdade(rodaMatch(colecao, "retro:GBA") && rodaMatch(colecao, "retro:GB") && !rodaMatch(colecao, "retro:SFC") && rodaMatch(rom, "retro:SFC"));
-  const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [tenho, quero, colecao, rom] : undefined, "#/biblioteca");
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [tenho, quero, colecao, rom] : undefined, "#/biblioteca");
   try {
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 4, "Biblioteca não carregou");
-    verdade(doc.getElementById("roda-open").textContent.startsWith("Console:"));
-    escolher(doc, "roda-open", "Roda no PS4");
+    verdade(doc.getElementById("filtro-open").textContent.startsWith("Filtro"));
+    filtro(doc, app, "PS4 (");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "filtro PS4 não aplicou");
-    escolher(doc, "roda-open", "Game Boy Advance");
+    igual(fichas(doc), ["PS4 ✕", "Limpar"]);
+    doc.getElementById("filtro-open").click();
+    verdade(![...doc.querySelectorAll("#panel-list button")].some(b => b.textContent.includes("Master System")), "console sem jogo não entra na lista");
+    [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent.startsWith("PS4 (")).click();   // tira PS4
+    [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent.startsWith("Game Boy Advance (")).click();
+    app.action("back");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 1, "filtro retrô não aplicou");
     verdade(doc.querySelector("#gallery .game").textContent.includes("Coleção Game Boy"), "a coleção aparece pelo retrô de dentro");
-    verdade(![...doc.querySelectorAll("#panel-list button")].some(b => b.textContent.includes("Master System")), "console sem jogo não entra na lista");
   } finally { frame.remove(); }
 });
 
@@ -1076,57 +1092,89 @@ teste("modo TV: baixar e jogar valida arquivos, abre sessão e não marca finali
   } finally { frame.remove(); }
 });
 
-teste("modo TV: sortear respeita grupo e gênero e abre o card sorteado", async () => {
-  const frame = document.createElement("iframe");
-  frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
-  document.body.append(frame);
-  const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
-  const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
-  const app = frame.contentWindow, doc = app.document;
-  // Iframes fora da tela não recebem rAF em alguns navegadores.
-  app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
-  const consultas = []; let falha = false;
-  app.fetch = async (url) => {
-    let data;
-    if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
-    else if (url === "/api/tv/catalog") data = [];
-    else if (url === "/api/csrf") data = {token: "tv-token"};
-    else if (url === "/api/play/status") data = {status: "idle"};
-    else if (url === "/api/heavy/systems") data = [{code: "PS2", nome: "PlayStation 2"}];
-    else if (url === "/api/systems") data = [];
-    else if (url === "/api/library") data = [{id: "sorteado", nome: "Sorteado", plataforma: "Steam"}];
-    else if (url.startsWith('/api/pc/options?')) data = {available: true, store: 'steam'};
-    else if (url === "/api/sortear/systems") data = {grupos: [{code: "biblioteca", label: "📚 Biblioteca (toda)"}], sistemas: [], generos: ["RPG"]};
-    else if (url.startsWith("/api/sortear?")) {
-      consultas.push(url);
-      if (falha) return {ok: false, json: async () => ({error: "nenhum jogo encontrado pra sortear"})};
-      data = {nome: "Sorteado", kind: "biblioteca", plataforma: "Steam", label: "Biblioteca"};
-    } else throw new Error(`requisição inesperada: ${url}`);
-    return {ok: true, json: async () => data};
-  };
-  const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
-  await new Promise(resolve => script.onload = resolve);
-  await app.load("library");
+// S3: filtro único, fichas, Limpar, memória por tela, 🎲 desta lista e atalhos (mesmas regras de core/filtro.py).
+const ontem = (nome, extra = {}) => ({id: nome, key: `pc:${nome}`, name: nome, platform: "Nintendo Switch", local: false, consoles: [], ...extra});
+const trk = (o = {}) => ({genero: null, iniciado: false, finalizado: false, onde_roda: {}, tenho_em: [], jogar: {}, ...o});
+const onde = (...ids) => Object.fromEntries(ids.map(id => [id, {existe: true}]));
+const CATALOGO_S3 = () => [
+  ontem("Zelda", {consoles: ["switch"], tracking: trk({genero: "Aventura", onde_roda: onde("switch"), tenho_em: [{plataforma: "switch"}], jogar: {estado: "tenho"}})}),
+  ontem("Celeste", {consoles: ["switch", "pc"], tracking: trk({genero: "Plataforma", iniciado: true, onde_roda: onde("switch", "pc"), tenho_em: [{plataforma: "switch"}, {plataforma: "pc"}], jogar: {estado: "tenho"}})}),
+  ontem("Hades", {consoles: ["switch"], tracking: trk({genero: "Ação", onde_roda: onde("switch"), jogar: {estado: "quero", plataforma: "switch"}})}),
+  ontem("Bloodborne", {consoles: ["ps4"], tracking: trk({genero: "Ação", onde_roda: onde("ps4"), jogar: {estado: "quero", plataforma: "ps4"}})}),
+  ontem("Chrono Trigger", {platform: "SNES", code: "SFC", consoles: ["SFC"], driveName: "ct.sfc", tracking: trk({genero: "RPG", iniciado: true, finalizado: true})}),
+  ontem("Mario World", {platform: "SNES", code: "SFC", consoles: ["SFC"], driveName: "mw.sfc", tracking: trk({genero: "Plataforma"})}),
+];
+teste("modo TV: filtro único combina seções, mostra fichas e Limpar, e guarda o último filtro por tela", async () => {
+  const {aplicar, contagens, vazio} = await import("/static/tv/filtro.js");
+  const itens = CATALOGO_S3(), nomes = f => aplicar(itens, {...vazio(), ...f}).map(g => g.name).sort();
+  igual(nomes({onde: ["switch"]}), ["Celeste", "Hades", "Zelda"]);
+  igual(nomes({onde: ["switch"], situacao: ["tenho"]}), ["Celeste", "Zelda"], "Tenho vale no Switch");
+  igual(nomes({onde: ["ps4"], situacao: ["tenho"]}), []);
+  igual(nomes({onde: ["switch"], situacao: ["quero"]}), ["Hades"]);
+  igual(nomes({situacao: ["quero"]}), ["Bloodborne", "Hades"]);
+  igual(nomes({onde: ["retro:SFC"], situacao: ["finalizado"]}), ["Chrono Trigger"]);
+  igual(nomes({onde: ["retro:SFC"], situacao: ["nao_comecei"]}), ["Mario World"]);
+  igual(nomes({situacao: ["jogando"]}), ["Celeste"]);
+  igual(nomes({onde: ["switch", "ps4"]}), ["Bloodborne", "Celeste", "Hades", "Zelda"], "opções da mesma seção valem OU");
+  igual(nomes({situacao: ["tenho"]}).includes("Mario World"), true, "retrô com ROM conta como tenho");
+  const c = contagens(itens, {...vazio(), onde: ["switch"]});
+  igual([c.total, c.onde.ps4, c.onde["retro:SFC"], c.situacao.tenho, c.genero["Ação"]], [3, 1, 2, 2, 1], "contagens com a própria seção solta");
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? CATALOGO_S3() : undefined, "#/biblioteca");
   try {
-    await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou");
-    await app.load("draw");
-    verdade(!doc.getElementById("genre-open").hidden && doc.getElementById("platform-open").textContent.startsWith("Grupo"), "grupo e gênero deveriam aparecer na aba Sortear");
-    escolher(doc, "platform-open", "Biblioteca");
-    escolher(doc, "genre-open", "RPG", true);
-    doc.querySelector("#gallery .draw").click();
-    await esperar(() => doc.querySelectorAll("#gallery .game").length === 1, "sorteio não mostrou o jogo");
-    igual(consultas, ["/api/sortear?system=biblioteca&genero=RPG"]);
-    verdade(doc.querySelectorAll("#gallery .game")[0].textContent.includes("Sorteado"));
-    await esperar(() => doc.getElementById('details').open && doc.activeElement.textContent.includes('Jogar neste PC · Steam'), 'sorteio não sugeriu jogar');
-    doc.getElementById('close').click();
-    verdade(doc.querySelector("#gallery .draw").textContent.includes("novamente"), "botão deveria virar Sortear novamente");
-    verdade(doc.querySelector(".draw-summary").textContent.includes("RPG"), "resumo do filtro ausente");
-    falha = true; doc.querySelector("#gallery .draw").click();
-    await esperar(() => doc.getElementById("message").textContent.includes("Não foi possível sortear"), "falha do sorteio ficou invisível");
-    await app.load("library");
-    verdade(doc.getElementById("platform-open").textContent.startsWith("Plataforma"), "o botão deveria voltar a Plataforma fora do sorteio");
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 6, "Biblioteca não carregou");
+    filtro(doc, app, "Switch (", "Tenho (");
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "filtro não aplicou");
+    igual(fichas(doc), ["Switch ✕", "Tenho ✕", "Limpar"]);
+    verdade(doc.getElementById("filtro-open").textContent.includes("(2)"));
+    doc.querySelector("#fichas .ficha").click();   // tira Switch
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 4, "ficha não tirou o filtro");   // Tenho sem console: Zelda, Celeste e os dois retrô com ROM
+    doc.getElementById("filtro-open").click(); app.action("back");
+    await app.load("wishlist"); await app.load("library");
+    igual(fichas(doc), ["Tenho ✕", "Limpar"], "o último filtro fica guardado na tela");
+    doc.querySelector("#fichas .limpar").click();
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 6 && !doc.querySelector("#fichas .ficha"), "Limpar não voltou tudo");
+    igual(JSON.parse(localStorage.getItem("pyretro.filtro.library")), vazio());
   } finally { frame.remove(); }
 });
+
+teste("modo TV: 🎲 Sortear desta lista nunca sai do filtro e a página Sortear é uma grade de atalhos", async () => {
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? CATALOGO_S3() : url === "/api/wishlist" ? {switch: [{id: "d1", nome: "Desejo A", plataforma: "Nintendo Switch", onde_roda: onde("switch"), jogar: {estado: "quero", plataforma: "switch"}, genero: "RPG"}], psn: [{id: "d2", nome: "Desejo B", plataforma: "PlayStation 4", onde_roda: onde("ps4"), jogar: {estado: "quero", plataforma: "ps4"}}]} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 6, "Biblioteca não carregou");
+    filtro(doc, app, "Switch (", "Tenho (");
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2);
+    verdade(doc.getElementById("draw-open").textContent.includes("desta lista") && !doc.getElementById("draw-open").hidden);
+    for (let i = 0; i < 8; i++) {
+      doc.getElementById("draw-open").click();
+      await esperar(() => doc.getElementById("details").open, "o sorteio não abriu o jogo");
+      verdade(["Zelda", "Celeste"].some(n => doc.getElementById("details").textContent.includes(n)), "sorteou fora do filtro");
+      doc.getElementById("close").click();
+    }
+    // lista vazia: avisa e não abre nada
+    doc.querySelector("#fichas .limpar").click(); filtro(doc, app, "PS4 (", "Jogando (");
+    await esperar(() => !doc.querySelector("#gallery .game"));
+    doc.getElementById("draw-open").click();
+    await esperar(() => doc.getElementById("message").textContent.includes("Nenhum jogo nesta seleção"), "lista vazia sem aviso");
+    verdade(!doc.getElementById("details").open);
+    // Página Sortear: cinco atalhos
+    await app.load("draw");
+    igual([...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho), ["aqui", "switch", "desejos", "retro", "continuar"]);
+    doc.querySelector('[data-atalho="switch"]').click();
+    await esperar(() => doc.getElementById("details").open, "atalho não sorteou");
+    igual(fichas(doc), ["Switch ✕", "Tenho ✕", "Limpar"], "o atalho só preenche o filtro");
+    verdade(["Zelda", "Celeste"].some(n => doc.getElementById("details").textContent.includes(n)));
+    doc.getElementById("close").click();
+    // Desejados: atalho com escolha de plataforma
+    await app.load("draw");
+    doc.querySelector('[data-atalho="desejos"]').click();
+    await esperar(() => doc.getElementById("panel").open, "faltou escolher a plataforma");
+    [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent === "PS4").click();
+    await esperar(() => doc.getElementById("details").open, "atalho de desejos não sorteou");
+    verdade(doc.getElementById("details").textContent.includes("Desejo B"), "só o desejo do PS4");
+    igual(state_kind(app), "wishlist");
+  } finally { frame.remove(); }
+});
+const state_kind = app => app.document.getElementById("title").textContent === "Desejados" ? "wishlist" : app.document.getElementById("title").textContent;
 
 teste("modo TV: jogo de PC instalado abre pela loja e não grava progresso", async () => {
   const frame = document.createElement("iframe");
@@ -1325,7 +1373,7 @@ teste("console: início, remotos, X favorito sem repetição, foco em Jogar e te
   } finally { frame.remove(); }
 });
 
-teste('TV: sorteio sugere PS4, preserva erros e abre link pela identidade', async () => {
+teste('TV: sorteio da lista sugere PS4, preserva erros e abre link pela identidade', async () => {
   const frame = document.createElement('iframe'); frame.style.cssText='width:1000px;height:750px;position:absolute;left:-9999px'; document.body.append(frame);
   const html=(await(await fetch('/tv')).text()).replace('<script type="module" src="/static/tv.js"></scr'+'ipt>','');
   const loaded=new Promise(resolve=>frame.onload=resolve); frame.srcdoc=html; await loaded;
@@ -1349,16 +1397,13 @@ teste('TV: sorteio sugere PS4, preserva erros e abre link pela identidade', asyn
   };
   const script=doc.createElement('script');script.type='module';script.src='/static/tv.js';doc.head.append(script);await new Promise(resolve=>script.onload=resolve);
   try{
-    await app.load('draw');await app.drawGame();
+    app.Math.random=()=>0;await app.load('library');await esperar(()=>doc.querySelectorAll('#gallery .game').length===2,'Biblioteca não carregou');await app.drawFromList();
     await esperar(()=>doc.activeElement.textContent==='Transmitir do Xbox','ação remota não recebeu foco');
     igual(posts.length,0,'sorteio abriu cliente automaticamente');doc.activeElement.click();
     await esperar(()=>doc.getElementById('detail-status').textContent.includes('falha de abertura'),'erro foi sobrescrito pela dica');
     igual(posts,[{id:'greenlight'}]);doc.getElementById('close').click();
     await app.openLinkedGame('pc:ps4');igual(doc.getElementById('game-platform').textContent,'PlayStation 4');
     doc.getElementById('close').click();
-    delayed=true;const drawing=app.drawGame();await esperar(()=>releaseDraw,'sorteio pendente não iniciou');
-    await app.load('home');releaseDraw();await drawing;
-    verdade(!doc.getElementById('details').open,'resposta antiga abriu modal fora do sorteio');
   }finally{frame.remove();}
 });
 
@@ -1769,6 +1814,7 @@ const saida = document.getElementById("saida");
     const div = document.createElement("div");
     div.className = "caso";
     try {
+      try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro."))) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
       await fn();
       ok++;
       div.innerHTML = `<span class="passou">${nome}</span>`;

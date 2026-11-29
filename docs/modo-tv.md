@@ -38,7 +38,7 @@ leves e pesadas, Switch) sem duplicar; filtros rápidos (LB/RB), painel de filtr
 ## Navegação sem rolagem lateral (desde 27/11/2026)
 
 O cabeçalho não tem mais faixas com rolagem lateral. Na Biblioteca ficam só os filtros rápidos (Tudo, Jogando… quebram de linha) e uma barra com
-`Plataforma: Todas ▾`, `Gênero: Qualquer ▾`, `Ordem: Nome ▾` e `⋯ Ações`; nos Desejados, plataforma (a loja) e gênero; no Sortear, grupo e gênero.
+`Plataforma: Todas ▾`, `Filtro ▾` (filtro único, abaixo), `Ordem: Nome ▾` e `⋯ Ações`; nos Desejados, plataforma (a loja) e Filtro.
 Cada botão abre um **painel lateral à direita** com uma lista vertical (↑/↓ move, A escolhe, B ou Esc fecha sem mudar; o item atual vem marcado e
 com o foco). Plataformas agrupadas (Sony, Nintendo, Sega, Arcade, PC e lojas, Outros) com a contagem de jogos. `⋯ Ações` reúne Atualizar, ➕ PS4/Xbox/
 Switch/Switch 2, 🔄 Steam, Estatísticas, Sortear e Só neste PC. Atalhos: **X** fora de uma capa abre o painel de plataformas (sobre a capa continua
@@ -110,14 +110,16 @@ o download: o acompanhamento fica na sessão da página. Se a conexão cair, con
 a coleção antes de tentar novamente. O modo TV permite um download por vez na página;
 outras abas e clientes continuam sujeitos às regras já existentes do backend.
 
-## Sortear
+## Filtro único e Sortear (S3, 28/11/2026)
 
-A aba **🎲 Sortear** tem uma fileira de grupos (Tudo, ROMs leves/pesadas, Biblioteca e
-seus subgrupos) e outra de gêneros. **Sortear** escolhe um jogo com o mesmo critério da
-interface antiga; o resultado abre os detalhes com foco em Jogar ou Transmitir,
-quando disponível. O card permanece na grade ao voltar. ROM pesada só no Drive
-oferece Baixar e jogar com confirmação. O sorteio apenas sugere; não inicia nada
-automaticamente. Feche os detalhes e use o botão novamente para outro sorteio.
+O **Filtro ▾** (Biblioteca e Desejados; regras em `core/filtro.py`, espelhadas em `gui/static/tv/filtro.js`) abre um painel com três seções e a contagem de
+cada opção: **Onde jogar** (Neste PC, Switch, PS4, Xbox, PC, Switch 2 e cada console retrô), **Situação** (Tenho, Quero, Jogando, Não comecei, Finalizado) e
+**Gênero**. Cada opção liga e desliga sem fechar o painel; entre seções vale E, dentro da seção OU, e com um console moderno marcado Tenho/Quero valem naquele
+console ("Switch · Tenho"). As opções ativas viram **fichas** no topo (clicar tira só aquela) e **Limpar** zera. O último filtro fica guardado por tela.
+**🎲 Sortear desta lista** (na barra de ações da Biblioteca e dos Desejados) sorteia um **card** da seleção atual (filtro, busca, plataforma e "só neste PC"),
+nunca de fora dela, e abre a ficha com foco em Jogar ou Transmitir, sem iniciar nada. A aba **🎲 Sortear** virou uma grade de cinco atalhos que só preenchem o
+filtro e sorteiam: Jogar agora aqui, Algo no Switch hoje, Da lista de desejos (escolhe a plataforma), Retrô aleatório e Continuar. Os seis grupos antigos
+(`/api/sortear*`) continuam no servidor só para o Android 0.37.x. O Sortear de ROM sem card saiu. Contrato: plano de 27/11, seção "Contrato S3".
 
 O resultado também oferece Jogar (inclusive seleção de disco),
 Transmitir do PS4/Xbox/Switch Lite ou abrir a loja quando o jogo não está instalado.

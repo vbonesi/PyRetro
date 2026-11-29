@@ -1,0 +1,65 @@
+/* Filtro único (S3 do plano de 27/11/2026): as mesmas regras de core/filtro.py, aplicadas ao catálogo já carregado.
+   Quatro seções combinadas por E (onde, situação, gênero, texto); dentro de cada seção, as opções marcadas valem OU.
+   Com plataforma moderna em "onde", Tenho/Quero valem naquela plataforma. O último filtro fica guardado por tela. */
+import {RETRO_CONSOLES, RODA, rodaMatch, state} from "./state.js";
+
+export const SITUACOES = [["tenho", "Tenho"], ["quero", "Quero"], ["jogando", "Jogando"], ["nao_comecei", "Não comecei"], ["finalizado", "Finalizado"]];
+export const ONDE = [["aqui", "Neste PC"], ...RODA, ...RETRO_CONSOLES.map(([id, label]) => [`retro:${id}`, label])];
+export const vazio = () => ({onde: [], situacao: [], genero: []});
+export const ativo = f => f.onde.length + f.situacao.length + f.genero.length > 0;
+const RETRO = RETRO_CONSOLES.map(([id]) => id), MODERNAS = RODA.map(([id]) => id);
+const t = g => g.tracking || {};
+const tenhoEm = g => new Set((t(g).tenho_em || []).map(x => x.plataforma));
+const retroComRom = g => RETRO.includes(g.code) && !!(g.local || g.driveName || g.downloadName);
+const queroEm = g => {
+  if (t(g).jogar?.estado !== "quero") return new Set();
+  const s = new Set(MODERNAS.filter(id => t(g).onde_roda?.[id]?.existe === true));
+  if (!s.size && t(g).jogar.plataforma) s.add(t(g).jogar.plataforma);
+  return s;
+};
+const cruza = (a, lista) => lista.some(x => a.has(x));
+export const casaOnde = (g, f) => !f.onde.length || f.onde.some(o => o === "aqui" ? !!g.local : rodaMatch(g, o));
+export function casaSituacao(g, f) {
+  if (!f.situacao.length) return true;
+  const modernas = f.onde.filter(o => MODERNAS.includes(o)), tr = t(g);
+  return f.situacao.some(s => s === "tenho" ? (modernas.length ? cruza(tenhoEm(g), modernas) : tenhoEm(g).size > 0 || retroComRom(g))
+    : s === "quero" ? (modernas.length ? cruza(queroEm(g), modernas) : queroEm(g).size > 0)
+    : s === "jogando" ? !!tr.iniciado && !tr.finalizado : s === "nao_comecei" ? !tr.iniciado && !tr.finalizado : !!tr.finalizado);
+}
+export const casaGenero = (g, f) => !f.genero.length || f.genero.includes(t(g).genero);
+const SECOES = {onde: casaOnde, situacao: casaSituacao, genero: casaGenero};
+export const aplicar = (items, f, ignorar) => items.filter(g => Object.entries(SECOES).every(([nome, fn]) => nome === ignorar || fn(g, f)));
+// Contagem de cada opção com as outras seções aplicadas e a própria seção solta (como em /api/filtro).
+export function contagens(items, f) {
+  const out = {total: aplicar(items, f).length, onde: {}, situacao: {}, genero: {}};
+  for (const [nome, ids] of [["onde", ONDE.map(([id]) => id)], ["situacao", SITUACOES.map(([id]) => id)]]) {
+    const base = aplicar(items, f, nome);
+    for (const id of ids) out[nome][id] = base.filter(g => SECOES[nome](g, {...f, [nome]: [id]})).length;
+  }
+  for (const g of aplicar(items, f, "genero")) { const n = t(g).genero; if (n) out.genero[n] = (out.genero[n] || 0) + 1; }
+  return out;
+}
+export const rotulo = (secao, id) => (secao === "onde" ? ONDE : secao === "situacao" ? SITUACOES : []).find(([x]) => x === id)?.[1] || id;
+export function alternar(f, secao, id) {
+  const lista = f[secao].includes(id) ? f[secao].filter(x => x !== id) : [...f[secao], id];
+  return {...f, [secao]: lista};
+}
+// Memória do último filtro por tela ("library", "wishlist").
+const chave = kind => `pyretro.filtro.${kind}`;
+export function guardado(kind) {
+  try {
+    const f = JSON.parse(localStorage.getItem(chave(kind)) || "null");
+    return f && ["onde", "situacao", "genero"].every(k => Array.isArray(f[k])) ? f : vazio();
+  } catch (_) { return vazio(); }
+}
+export function guardar(kind, f) { try { localStorage.setItem(chave(kind), JSON.stringify(f)); } catch (_) { /* sem memória: só esta sessão */ } }
+export const filtroOk = g => aplicar([g], state.f).length === 1;
+
+// Atalhos da página Sortear (iguais a /api/filtro/atalhos): só preenchem o filtro de uma tela.
+export const ATALHOS = [
+  {id: "aqui", icone: "▶", rotulo: "Jogar agora aqui", tela: "library", filtro: {onde: ["aqui"], situacao: ["jogando", "nao_comecei"], genero: []}},
+  {id: "switch", icone: "🎮", rotulo: "Algo no Switch hoje", tela: "library", filtro: {onde: ["switch"], situacao: ["tenho"], genero: []}},
+  {id: "desejos", icone: "♡", rotulo: "Da lista de desejos", tela: "wishlist", filtro: {onde: [], situacao: ["quero"], genero: []}, escolherPlataforma: true},
+  {id: "retro", icone: "🕹", rotulo: "Retrô aleatório", tela: "library", filtro: {onde: RETRO.map(id => `retro:${id}`), situacao: [], genero: []}},
+  {id: "continuar", icone: "⏯", rotulo: "Continuar", tela: "library", filtro: {onde: [], situacao: ["jogando"], genero: []}},
+];

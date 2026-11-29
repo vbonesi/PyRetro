@@ -1,5 +1,13 @@
 # Changelog
 
+## 28/11/2026 (noite) — S3: filtro único e Sortear desta lista (Claude)
+
+- `core/filtro.py`: um modelo de filtro (onde, situação, gênero, texto, ordem) para o servidor, o modo TV e o Android; rotas `GET /api/filtro` (total e contagens),
+  `/api/filtro/sortear` (um card da seleção, 404 se vazia) e `/api/filtro/atalhos`. Contrato no plano de 27/11 ("Contrato S3").
+- Modo TV: botão **Filtro ▾** com seções e contagens, fichas dos filtros ativos, **Limpar**, filtro guardado por tela, **🎲 Sortear desta lista** em Biblioteca e Desejados e
+  página Sortear como grade de cinco atalhos. Saíram os botões Gênero e Console e o sorteio por grupos/ROM sem card. `/api/sortear*` seguem só para o Android 0.37.x.
+- Testes: 590 Python e 72 de 73 JS (a falha é a antiga do teste "console").
+
 ## 28/11/2026 — S1 e S2: Sortear "dá para jogar no celular" e filtro por console (Claude)
 
 - Novo grupo do Sortear `celular` (ROM retrô no Drive e jogo Android nativo; rota `/api/sortear/celular` com a regra) e campo `consoles` em cada item do catálogo
