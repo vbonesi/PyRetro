@@ -4,6 +4,7 @@ Fica em cache/ (não no library.json sincronizado): é um detalhe deste PC e
 não precisa de campo novo no esquema da Biblioteca.
 """
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -14,7 +15,8 @@ from core import file_lock
 def rom_key(code, name):
     """Chave de uma ROM: sistema + nome normalizado do jogo (pasta ou arquivo sem extensão)."""
     first, _, rest = str(name).partition('/')
-    stem = first if rest else Path(first).stem
+    # Só tira extensão de verdade (".nes", ".iso"): "Super Mario Bros. 2" sem extensão não pode virar "Super Mario Bros".
+    stem = first if rest else (Path(first).stem if re.search(r'\.[A-Za-z][A-Za-z0-9]{0,4}$', first) else first)
     return f'rom:{code}:{covers_mod.normalize(stem)}'
 
 
