@@ -139,10 +139,11 @@ class TestRomTrackingInfo(unittest.TestCase):
                               iniciado=True, finalizado=True, platinado=False, nota=9.5,
                               genero="Plataforma", tempo="12:30:00", observacoes="Ótimo jogo")]}
         info = lm.rom_tracking_info(lm.index_by_rom_name(lib), "Celeste", "GBA")
-        self.assertEqual(info, {
-            "iniciado": True, "finalizado": True, "platinado": False, "nota": 9.5,
-            "genero": "Plataforma", "tempo": "12:30:00", "observacoes": "Ótimo jogo", "sinopse": None,
-        })
+        base = {"iniciado": True, "finalizado": True, "platinado": False, "nota": 9.5,
+                "genero": "Plataforma", "tempo": "12:30:00", "observacoes": "Ótimo jogo", "sinopse": None}
+        self.assertEqual({k: info[k] for k in base}, base)
+        for k in ("onde_roda", "jogar", "fontes"):   # S3: o filtro único lê estes campos das linhas de ROM
+            self.assertIn(k, info)
 
     def test_sem_registro_devolve_none(self):
         lib = {"games": []}

@@ -28,7 +28,8 @@ export function casaSituacao(g, f) {
 }
 export const casaGenero = (g, f) => !f.genero.length || f.genero.includes(t(g).genero);
 const SECOES = {onde: casaOnde, situacao: casaSituacao, genero: casaGenero};
-export const aplicar = (items, f, ignorar) => items.filter(g => Object.entries(SECOES).every(([nome, fn]) => nome === ignorar || fn(g, f)));
+// Com algum filtro ativo, ROM sem card (sem `id`) não entra: mesma regra de core/filtro.py.
+export const aplicar = (items, f, ignorar) => items.filter(g => (!ativo(f) || !!g.id) && Object.entries(SECOES).every(([nome, fn]) => nome === ignorar || fn(g, f)));
 // Contagem de cada opção com as outras seções aplicadas e a própria seção solta (como em /api/filtro).
 export function contagens(items, f) {
   const out = {total: aplicar(items, f).length, onde: {}, situacao: {}, genero: {}};
