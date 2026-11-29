@@ -3,6 +3,7 @@ package com.pyretro.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.composed
@@ -98,4 +99,12 @@ fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState): P
         if (i >= 0) { state.scrollToItem(i); delay(200); runCatching { fr.requestFocus() } }
     }
     return key to fr
+}
+
+/** Faixa "‹ Voltar" das páginas. Com [focus], pega o foco ao abrir: sem isso o controle fica preso na barra lateral e não alcança o conteúdo. */
+@Composable
+fun BackBar(onBack: () -> Unit, focus: Boolean = true) {
+    val fr = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack, Modifier.focusRequester(fr).focusMargin()) { Text("‹ Voltar") } }
 }

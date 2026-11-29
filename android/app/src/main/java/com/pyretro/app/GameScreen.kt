@@ -125,14 +125,14 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
         }
     }
 
-    FichaFrame(cover, game.name, onBack, modifier) { Info() }
+    FichaFrame(cover, game.name, onBack, modifier, focusBack = primary == null) { Info() }
 }
 
 /** Moldura da ficha (Biblioteca, Sortear e Desejados): capa ao lado em tela larga, em cima em tela estreita; sem capa, um placeholder pequeno. */
 @Composable
-fun FichaFrame(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun FichaFrame(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, onBack: () -> Unit, modifier: Modifier = Modifier, focusBack: Boolean = false, content: @Composable () -> Unit) {
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack) { Text("‹ Voltar") } }
+        BackBar(onBack, focus = focusBack)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= 600.dp) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 FichaCover(cover, name, Modifier.width(if (cover == null) 110.dp else 220.dp).padding(top = 6.dp))

@@ -42,6 +42,7 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
         ScreenHeader("Busca", if (query.isBlank()) "Nome, plataforma, gênero ou coletânea" else "${keys.size} resultado(s)", onStatus, data.statusLabel) {
             OutlinedTextField(
                 query, { query = it }, Modifier.weight(1.6f).fillMaxWidth()
+                    .onPreviewKeyEvent { e -> if (query.isEmpty() && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Right); true } else false }
                     .border(3.dp, focusRing(focused), RoundedCornerShape(8.dp)).onFocusChanged { focused = it.hasFocus },
                 singleLine = true, label = { Text("Buscar jogo") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
@@ -87,6 +88,8 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
 fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val item = data.wishItems[game.key]
     var confirm by remember { mutableStateOf<Boolean?>(null) }
+    val comprado = remember { FocusRequester() }
+    LaunchedEffect(item != null) { if (item != null) runCatching { comprado.requestFocus() } }
     FichaFrame(rememberCover(data.store, game), game.name, onBack, modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(game.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -94,7 +97,7 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
             if (item != null) {
                 Text(WishRules.subtitle(item), fontSize = 14.sp)
                 OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("🛒 Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
-                RingButton("✅ Comprado", Modifier.padding(top = 4.dp), primary = true) { confirm = true }
+                RingButton("✅ Comprado", Modifier.padding(top = 4.dp).focusRequester(comprado), primary = true) { confirm = true }
                 RingButton("🗑 Tirar da lista") { confirm = false }
             } else Text("Este desejo já saiu da lista.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -120,7 +123,7 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
         }
     }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack) { Text("‹ Voltar") } }
+        BackBar(onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Situação e opções", style = MaterialTheme.typography.headlineSmall)
             if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
@@ -150,7 +153,7 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
         }
     }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack) { Text("‹ Voltar") } }
+        BackBar(onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Opções", style = MaterialTheme.typography.headlineSmall)
             Block("📁 Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves e estados): ${SituationRules.folder(i.retroarchFolder)}\nROMs ficam em Jogos/<sistema>; saves e estados, por sistema na pasta RetroArch.") {
