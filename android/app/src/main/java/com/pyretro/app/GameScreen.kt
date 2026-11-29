@@ -45,7 +45,8 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     val tracking = remember(game.key, rev) { store.tracking(game) }
     // Nota otimista: a tela muda na hora e a gravação (que reescreve a Biblioteca inteira) corre em segundo plano; só no fim recarrega.
     var nota by remember(game.key, rev) { mutableStateOf(TrackingRules.value(tracking, "nota") as Double?) }
-    fun gravaNota(novo: Double?) { nota = novo; NotaWriter.grava(store, game, novo, onChanged) }
+    var prog by remember(game.key, rev) { mutableStateOf(listOf("iniciado", "finalizado", "platinado").associateWith { tracking.optBoolean(it) }) }
+    fun gravaNota(novo: Double?) { nota = novo; Gravador.grava("nota:${game.key}", { store.setNota(game, novo) }, onChanged) }
     val minutes = remember(game.key, rev) { store.prefs.getLong("time:${game.key}", 0) / 60 }
     val sinopse = tracking.optString("sinopse").takeUnless { tracking.isNull("sinopse") }.orEmpty()
     val primary = GameRules.primary(facts)
@@ -91,11 +92,13 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             if (progressOpen) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ButtonFlow() {
                     items(listOf("iniciado" to "Iniciado", "finalizado" to "Finalizado", "platinado" to "Platinado")) { (field, label) ->
-                        val on = tracking.optBoolean(field)
+                        val on = prog[field] == true
                         RingButton((if (on) "✓ " else "○ ") + label, selected = on) {
-                            store.setProgress(game, field, !on)
-                            val finished = store.tracking(game).optBoolean("finalizado")
-                            if (GameLogic.offerRemoval(tracking.optBoolean("finalizado"), finished, game.localUri != null) && !facts.pinned) onAction(GameAction.REMOVE) else onChanged()
+                            val antes = prog["finalizado"] == true
+                            val novo = prog.toMutableMap().also { m -> GameLogic.progress(field, !on).forEach { (n, st) -> m[n] = st } }
+                            prog = novo
+                            val oferta = GameLogic.offerRemoval(antes, novo["finalizado"] == true, game.localUri != null) && !facts.pinned
+                            Gravador.grava("prog:${game.key}:$field", { store.setProgress(game, field, !on) }) { if (oferta) onAction(GameAction.REMOVE) else onChanged() }
                         }
                     }
                 }
@@ -149,19 +152,16 @@ private fun FichaCover(cover: androidx.compose.ui.graphics.ImageBitmap?, name: S
     }
 }
 
-/** Grava a nota fora da thread principal, em ordem, só a última por jogo; quando a fila esvazia chama [done] na thread principal. */
-object NotaWriter {
-    private class Valor(val v: Double?)
+/** Grava fora da thread principal, em ordem, só a última por [tag]; quando a fila esvazia chama [done] na thread principal. A tela já mostrou o valor novo. */
+object Gravador {
     private val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private val ultimo = java.util.concurrent.ConcurrentHashMap<String, Valor>()
+    private val ultimo = java.util.concurrent.ConcurrentHashMap<String, Any>()
     private val pendentes = java.util.concurrent.atomic.AtomicInteger()
-    fun grava(store: LibraryStore, game: Game, nota: Double?, done: () -> Unit) {
-        val valor = Valor(nota); ultimo[game.key] = valor; pendentes.incrementAndGet()
+    fun grava(tag: String, tarefa: () -> Unit, done: () -> Unit) {
+        val marca = Any(); ultimo[tag] = marca; pendentes.incrementAndGet()
         exec.execute {
-            try { if (ultimo[game.key] === valor) runCatching { store.setNota(game, nota) } }
-            finally {
-                if (pendentes.decrementAndGet() == 0) android.os.Handler(android.os.Looper.getMainLooper()).post(done)
-            }
+            try { if (ultimo[tag] === marca) runCatching(tarefa) }
+            finally { if (pendentes.decrementAndGet() == 0) android.os.Handler(android.os.Looper.getMainLooper()).post(done) }
         }
     }
 }

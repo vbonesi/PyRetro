@@ -28,12 +28,23 @@ object OndeRoda {
         return if (lista.isEmpty() && jogar?.optString("estado") == "quero") listOf("♡ Quero jogar") else lista
     }
 
-    /** Posse do card (contrato S3, `situacao`): "tenho" (posse em alguma plataforma ou ROM retrô), "quero" (desejo) ou "". Tenho vence quero. */
-    fun posse(tracking: JSONObject, rom: Boolean = false, desejo: Boolean = false): String = when {
-        tenhoEm(tracking).isNotEmpty() || rom -> "tenho"
-        desejo || tracking.optJSONObject("jogar")?.optString("estado") == "quero" -> "quero"
-        else -> ""
+    private fun fontes(t: JSONObject): List<String> = t.optJSONArray("fontes")?.let { f -> (0 until f.length()).map { f.optString(it) } } ?: emptyList()
+    /** core/onde_roda.eh_retro: alguma fonte `rom:X` de sistema retrô. */
+    fun ehRetro(t: JSONObject) = fontes(t).any { it.startsWith("rom:") && it.removePrefix("rom:") in RETRO }
+    /** core/onde_roda.estado_regra (29/11/2026): tenho = fonte de posse oficial (nem `wishlist:*` nem `rom:*`), ROM (`rom:*`) ou iniciado e não finalizado; o resto é quero. Sem exceção manual. */
+    fun estadoRegra(t: JSONObject): String {
+        val f = fontes(t)
+        return when {
+            f.any { !it.startsWith("wishlist:") && !it.startsWith("rom:") } -> "tenho"
+            f.any { it.startsWith("rom:") } -> "tenho"
+            t.optBoolean("iniciado") && !t.optBoolean("finalizado") -> "tenho"
+            else -> "quero"
+        }
     }
+    /** core/onde_roda.estado_efetivo: a regra; retrô não carrega `jogar` e fica com o gravado (vazio). */
+    fun estadoEfetivo(t: JSONObject): String = if (ehRetro(t)) t.optJSONObject("jogar")?.optString("estado").orEmpty() else estadoRegra(t)
+    /** Posse do card (contrato S3, `situacao`): "tenho", "quero" ou "" (retrô sem ROM). Retrô com ROM no Drive, baixada ou local é tenho. */
+    fun posse(tracking: JSONObject, rom: Boolean = false): String = if (ehRetro(tracking)) (if (rom) "tenho" else "") else estadoRegra(tracking)
     fun seloPosse(posse: String): String? = when (posse) { "tenho" -> "Tenho"; "quero" -> "Quero ♡"; else -> null }
     fun rotulos(ids: Collection<String>): List<String> = PLATAFORMAS.filter { it.first in ids }.map { it.second }
 
@@ -98,10 +109,11 @@ object OndeRoda {
     }
     /** Onde o desejo vale (core/filtro._quero_plataformas): onde o jogo existe, ou a plataforma escolhida. */
     fun queroEm(tracking: JSONObject): Set<String> {
-        val j = tracking.optJSONObject("jogar") ?: return emptySet()
-        if (j.optString("estado") != "quero") return emptySet()
+        val j = tracking.optJSONObject("jogar")
+        val efetivo = if (tracking.has("fontes")) estadoEfetivo(tracking) else j?.optString("estado").orEmpty()
+        if (efetivo != "quero") return emptySet()
         val onde = existe(tracking).map { it.first }.toSet()
-        return onde.ifEmpty { j.optString("plataforma").takeIf { it.isNotEmpty() }?.let { setOf(it) } ?: emptySet() }
+        return onde.ifEmpty { j?.optString("plataforma")?.takeIf { it.isNotEmpty() }?.let { setOf(it) } ?: emptySet() }
     }
     /** Maior tamanho (GB) entre as plataformas, para a ordem "tamanho". */
     fun maiorGb(tracking: JSONObject): Double {

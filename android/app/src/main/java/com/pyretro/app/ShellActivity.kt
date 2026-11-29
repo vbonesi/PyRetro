@@ -266,7 +266,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val rom = game.code in store.folders
         val queued = runCatching { DownloadQueue.get(store).contains(game.key) }.getOrDefault(false)
         val t = store.tracking(game)
-        val posse = OndeRoda.posse(t, rom = shellRom(game), desejo = game.key.startsWith("wish:"))
+        val posse = OndeRoda.posse(t, rom = shellRom(game))
         return GameFacts(game.key, game.id, game.code, game.platform, rom, game.localUri != null, queued, store.prefs.contains("cloud:${game.key}"),
             game.downloadable, game.pcLocal, game.drive, store.online, drive.connected, GameLogic.remotePackage(game.platform),
             packageManager.getLaunchIntentForPackage("com.github.stenzek.duckstation") != null,
