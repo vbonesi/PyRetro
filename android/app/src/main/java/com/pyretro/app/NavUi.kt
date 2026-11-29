@@ -3,6 +3,12 @@ package com.pyretro.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,6 +65,19 @@ fun SidePanel(title: String, onDismiss: () -> Unit, content: LazyListScope.() ->
         }
     }
 }
+
+/** Ao focar, pede para rolar a área que contém o item com uma folga em volta, para a borda de foco não ficar cortada no limite da lista. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.focusMargin(margin: androidx.compose.ui.unit.Dp = 16.dp): Modifier = composed {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { margin.toPx() }
+    val scope = rememberCoroutineScope()
+    this.androidx_bringIntoView(requester).onSizeChanged { size = it }.onFocusChanged { st ->
+        if (st.hasFocus) scope.launch { requester.bringIntoView(androidx.compose.ui.geometry.Rect(-px, -px, size.width + px, size.height + px)) }
+    }
+}
+private fun Modifier.androidx_bringIntoView(r: androidx.compose.foundation.relocation.BringIntoViewRequester) = this.bringIntoViewRequester(r)
 
 /** Item do painel; o marcado como [initial] recebe o foco ao abrir. */
 @Composable
