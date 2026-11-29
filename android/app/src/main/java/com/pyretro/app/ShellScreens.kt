@@ -96,7 +96,7 @@ fun CoverBox(bitmap: ImageBitmap?, description: String, modifier: Modifier = Mod
 }
 
 private fun whereLabel(game: Game) = when {
-    game.key.startsWith("wish:") -> "♡ Desejado"
+    game.key.startsWith("wish:") -> "♡ Quero jogar"
     game.localUri != null -> "▶ Neste celular"
     game.downloadable -> "⬇ Baixar"
     game.pcLocal -> "🖥 No notebook"
@@ -120,7 +120,8 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
             Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(if (pai != null) "em ${pai.name}" else "${game.platform} · ${whereLabel(game)}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val selos = remember(game.key, game.tracking) { OndeRoda.selos(game.tracking) }
+            val posse = OndeRoda.seloPosse(OndeRoda.posse(game.tracking, rom = data.entryByKey[game.key]?.retroRom == true || game.localUri != null || game.downloadable, desejo = game.key.startsWith("wish:")))
+            val selos = remember(game.key, game.tracking, posse) { listOfNotNull(posse) + OndeRoda.selos(game.tracking).filter { posse == null || it != "♡ Quero jogar" } }
             if (selos.isNotEmpty()) Text(selos.joinToString(" · "), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }
@@ -149,7 +150,7 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
     val firstShelf = remember { FocusRequester() }
     Column(modifier.fillMaxSize().focusProperties { enter = { if (rows.firstOrNull()?.second?.any { byKey[it] != null } == true) firstShelf else FocusRequester.Default } }.focusGroup()) {
         ScreenHeader("Início", listOf("${data.games.size} jogos", data.status).filter { it.isNotBlank() }.joinToString(" · "), onStatus, data.statusLabel)
-        LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(top = 6.dp, bottom = 48.dp)) {
             if (rows.isEmpty()) item {
                 Text(if (data.loaded) "Escolha a pasta Jogos em Situação e opções ou carregue o catálogo. Jogos iniciados, abertos por aqui e favoritos aparecem em fileiras."
                     else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -196,7 +197,9 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             else -> false
         }
     }) {
-        ScreenHeader("Biblioteca", "${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel)
+        val tenhoN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "tenho" }
+        val queroN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "quero" }
+        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f)) { panel = "filtro" }
             RingButton("🎲 Sortear") { sorteia() }
@@ -208,7 +211,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false)) } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(12.dp),
+        LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "biblioteca") } }
         }

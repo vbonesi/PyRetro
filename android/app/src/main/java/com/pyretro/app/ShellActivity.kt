@@ -261,13 +261,17 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         }
     }
 
+    private fun shellRom(game: Game) = game.localUri != null || game.downloadable
     private fun factsOf(game: Game): GameFacts {
         val rom = game.code in store.folders
         val queued = runCatching { DownloadQueue.get(store).contains(game.key) }.getOrDefault(false)
+        val t = store.tracking(game)
+        val posse = OndeRoda.posse(t, rom = shellRom(game), desejo = game.key.startsWith("wish:"))
         return GameFacts(game.key, game.id, game.code, game.platform, rom, game.localUri != null, queued, store.prefs.contains("cloud:${game.key}"),
             game.downloadable, game.pcLocal, game.drive, store.online, drive.connected, GameLogic.remotePackage(game.platform),
             packageManager.getLaunchIntentForPackage("com.github.stenzek.duckstation") != null,
-            ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game))
+            ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game),
+            posse, OndeRoda.rotulos(OndeRoda.tenhoEm(t)), OndeRoda.existe(t).map { it.second })
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
