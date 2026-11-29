@@ -73,13 +73,26 @@ class OndeRodaTest {
         assertEquals(mapOf("switch" to 2, "pc" to 1, "GB" to 1), LibraryRules.consoleCounts(todos, QuickFilter.TUDO))
         assertEquals(mapOf("switch" to 1, "pc" to 1), LibraryRules.consoleCounts(todos, QuickFilter.JOGANDO))
     }
+    private fun t(json: String) = org.json.JSONObject(json)
+    @Test fun `regra tenho x quero espelha o servidor`() {
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["steam"]}""")))                       // loja oficial
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["psn:fisico"]}""")))
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:switch","heroic:gog"]}""")))
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:psn","rom:PS2"]}""")))      // ROM
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"iniciado":true}""")))  // Jogando
+        assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"iniciado":true,"finalizado":true}""")))
+        assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:switch"]}""")))
+        assertEquals("quero", OndeRoda.posse(t("""{"fontes":[]}""")))                              // unificação sem fonte
+        assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:switch"],"jogar":{"estado":"tenho","plataforma":"switch"}}"""))) // sem exceção manual
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["rom:SFC"]}"""), rom = true))          // retrô com ROM
+        assertEquals("", OndeRoda.posse(t("""{"fontes":["rom:SFC"]}"""), rom = false))
+    }
+    @Test fun `quero segue o estado efetivo`() {
+        assertEquals(setOf("switch"), OndeRoda.queroEm(t("""{"fontes":["wishlist:switch"],"jogar":{"estado":"tenho","plataforma":"switch"},"onde_roda":{"switch":{"existe":true}}}""")))
+        assertEquals(emptySet<String>(), OndeRoda.queroEm(t("""{"fontes":["switch"],"jogar":{"estado":"quero"},"onde_roda":{"switch":{"existe":true}}}""")))
+    }
     @Test fun `posse tenho vence quero e desejo e quero`() {
-        val quero = org.json.JSONObject("""{"jogar":{"estado":"quero"}}""")
-        assertEquals("quero", OndeRoda.posse(quero))
-        assertEquals("tenho", OndeRoda.posse(quero, rom = true))
-        assertEquals("quero", OndeRoda.posse(org.json.JSONObject(), desejo = true))
-        assertEquals("tenho", OndeRoda.posse(org.json.JSONObject("""{"jogar":{"estado":"tenho","plataforma":"switch"}}""")))
-        assertEquals("", OndeRoda.posse(org.json.JSONObject()))
         assertEquals("Quero ♡", OndeRoda.seloPosse("quero"))
+        assertEquals("Tenho", OndeRoda.seloPosse("tenho"))
     }
 }
