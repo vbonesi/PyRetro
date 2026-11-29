@@ -45,6 +45,17 @@ class TestInstalarDiario(unittest.TestCase):
         self.assertEqual(sorted(r["game_id"] for r in cs.journal(self.cfg).rows() if r["op"] == "add"), ["a", "b"])
         self.assertEqual(cs.emitir_adds_faltantes(self.cfg), 0)  # idempotente
 
+    def test_emitir_removes_faltantes_limpa_fantasmas_uma_vez(self):
+        caminho = self.raiz / "Biblioteca" / "library.json"
+        a, b = lm._blank_game("A", "Steam", "a"), lm._blank_game("B", "Steam", "b")
+        lm.save_library(caminho, {"games": [a, b]}, hooks=False)
+        cs.emitir_adds_faltantes(self.cfg)
+        lm.save_library(caminho, {"games": [a]}, hooks=False)       # b sumiu sem `remove` (limpeza antiga)
+        self.assertEqual(cs.emitir_removes_faltantes(self.cfg, conhecidos=["c"]), 2)   # b (diário) e c (celular)
+        rem = sorted(r["game_id"] for r in cs.journal(self.cfg).rows() if r["op"] == "remove")
+        self.assertEqual(rem, ["b", "c"])
+        self.assertEqual(cs.emitir_removes_faltantes(self.cfg, conhecidos=["c"]), 0)   # idempotente
+
     def test_outro_arquivo_nao_polui_o_diario(self):
         cs.instalar_diario(lambda: self.cfg)
         lm.save_library(self.raiz / "outra.json", {"games": [lm._blank_game("X", "Steam", "x")]})

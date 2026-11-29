@@ -122,6 +122,27 @@ def emitir_adds_faltantes(cfg):
         return diary.record(antes, library)
 
 
+def emitir_removes_faltantes(cfg, conhecidos=()):
+    """Anota um `remove` para cada jogo que o diário ainda dá como vivo (último `add` sem `remove`) ou que os aparelhos
+    reportam em `conhecidos`, mas que já não está na Biblioteca: fusões e limpezas feitas antes do gancho do diário deixaram
+    "fantasmas" no celular (cards que contam em filtros e no Sortear). Só anota; quem chama publica."""
+    path = library_file(cfg)
+    diary = journal(cfg)
+    from core import library as library_mod
+    with file_lock.exclusive(path):
+        library = library_mod.load_library(path)
+        vivos = {}
+        for r in diary.rows(0, origin='local'):
+            if r['op'] == 'add':
+                vivos[r['game_id']] = True
+            elif r['op'] == 'remove':
+                vivos[r['game_id']] = False
+        fantasmas = ({i for i, v in vivos.items() if v} | set(conhecidos)) - {g['id'] for g in library['games']}
+        fantasmas -= {i for i, v in vivos.items() if v is False}
+        depois = {**library, 'games': library['games'] + [{'id': i} for i in sorted(fantasmas)]}
+        return diary.record(depois, library)
+
+
 def instalar_diario(load_config=None):
     """Registra no processo atual o gancho que anota no diário cada gravação do library.json real.
 
