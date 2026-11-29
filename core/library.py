@@ -1105,7 +1105,8 @@ def rom_tracking_info(rom_index: dict, nome: str, code: str) -> dict | None:
     return {"iniciado": g["iniciado"], "finalizado": g["finalizado"],
             "platinado": g["platinado"], "nota": g["nota"], "genero": g.get("genero"),
             "tempo": g.get("tempo"), "observacoes": g.get("observacoes"), "sinopse": g.get("sinopse"),
-            **{k:g[k] for k in ('favorite','_play_sessions') if k in g}}
+            # S3: o filtro único e `consoles` leem estes campos também nas linhas de ROM (DS, PS2, PSP…).
+            **{k:g[k] for k in ('favorite','_play_sessions','onde_roda','jogar','fontes','edicoes','tipo_card','joguei_em','plataforma') if k in g}}
 
 
 def get_or_create_for_rom(library: dict, nome: str, code: str, plataforma: str, fonte: str) -> dict:

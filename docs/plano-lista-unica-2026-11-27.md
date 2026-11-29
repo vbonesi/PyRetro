@@ -180,3 +180,8 @@ Código: `core/colecao.py`, `core/mesmo_jogo.py`, `onde_roda.tenhos`; testes em 
 - **Compatibilidade:** `/api/sortear`, `/api/sortear/systems` e `/api/sortear/celular` (Android 0.37.x) continuam como estão; o modo TV deixou de usá-los. Só saem quando o Android migrar.
 
 **Guarda por tela:** o último filtro fica guardado por tela (`Biblioteca` e `Desejados`), cada uma com o seu; no celular o atalho padrão é "Jogar agora aqui".
+
+**Correções do S3 (28/11/2026, noite):**
+- **ROM sem card não entra (regra única).** Com algum filtro ativo (`onde`, `situacao` ou `genero`), item do catálogo **sem `id`** (ROM do Drive sem cadastro: Super Turrican, Mega Turrican, Advance Wars…) não conta nem é sorteado, no servidor, no modo TV e no Android. Sem filtro, a lista mostra tudo.
+- **Linhas de ROM trazem o registro.** `tracking` das linhas de ROM (DS, PS2, PSP, retrô) agora leva `onde_roda`, `jogar`, `fontes`, `edicoes`, `tipo_card`, `joguei_em`, `plataforma` (e `tenho_em` derivado), então `consoles` e o filtro enxergam Dementium & cia. no Switch/PS4/PC. O Android deve calcular `consoles` das linhas de ROM com o mesmo registro (não ignorar `onde_roda` delas).
+- **"Neste aparelho" no celular** (`dispositivo=celular`): card com `id` e ROM retrô no Drive, baixada ou local, ou card Android com posse. Servidor: **1.027** (1.034 antes de tirar as 7 ROMs sem card do PC/Drive). Para achar a diferença com o app, `GET /api/filtro?onde=aqui&dispositivo=celular&ids=1` devolve `ids` (ordenados): compare com os ids do app.

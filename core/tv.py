@@ -172,5 +172,8 @@ def catalog(cfg, lib, cached, arcade_names=None):
                     'tracking': {**g, 'tenho_em': onde_roda_mod.tenhos(g)}, 'local': g['id'] in pc_local, **rom})
     result = sorted(group_discs(out), key=lambda g: g['name'].lower())
     for g in result:
+        t = g.get('tracking') or {}
+        if t.get('fontes') and 'tenho_em' not in t:   # linhas de ROM (DS, PS2, PSP…) também dizem onde o Victor tem o jogo
+            g['tracking'] = t = {**t, 'tenho_em': onde_roda_mod.tenhos(t)}
         g['consoles'] = consoles_mod.de_card(g.get('tracking'), g.get('code'))
     return result

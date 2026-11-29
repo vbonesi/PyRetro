@@ -126,8 +126,15 @@ def casa_q(g: dict, f: dict) -> bool:
 _SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero}
 
 
+def ativo(f: dict) -> bool:
+    return bool(f["onde"] or f["situacao"] or f["genero"])
+
+
 def aplicar(items: list[dict], f: dict, ignorar: str | None = None) -> list[dict]:
-    """Itens que passam por todas as seções (``ignorar`` pula uma seção: contagem de cada seção com as outras ativas)."""
+    """Itens que passam por todas as seções (``ignorar`` pula uma seção: contagem de cada seção com as outras ativas).
+    Regra única (S3): com algum filtro ativo, **ROM sem card** (item sem ``id``) não entra, nem na contagem nem no sorteio."""
+    if ativo(f):
+        items = [g for g in items if g.get("id")]
     testes = [fn for nome, fn in _SECOES.items() if nome != ignorar] + [casa_q]
     return [g for g in items if all(t(g, f) for t in testes)]
 

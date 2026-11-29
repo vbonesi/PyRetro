@@ -12,7 +12,7 @@ def item(nome, plataforma="Nintendo Switch", tenho=(), quero=(), existe=(), gene
     t = {"genero": genero, "iniciado": iniciado, "finalizado": finalizado, "onde_roda": onde,
          "tenho_em": [{"plataforma": p} for p in tenho], "jogar": {"estado": "quero" if quero else ("tenho" if tenho else None)}}
     g = {"name": nome, "platform": plataforma, "tracking": t, "local": False, "consoles": [p for p in fl.MODERNAS if p in onde]}
-    g.update(extra); return g
+    g.update({"id": nome}); g.update(extra); return g
 
 
 ITENS = [
@@ -107,3 +107,24 @@ class TestRotas(BaseAPI):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRegraROMSemCard(unittest.TestCase):
+    def test_rom_sem_card_fica_fora_com_filtro_ativo(self):
+        solta = {"name": "Super Turrican", "platform": "SNES", "code": "SFC", "consoles": ["SFC"], "local": True, "driveName": "st.sfc", "tracking": {}}
+        card = dict(solta, id="x", name="Chrono")
+        itens = [solta, card]
+        self.assertEqual(len(fl.aplicar(itens, fl.normalizar({}))), 2)           # sem filtro, tudo aparece
+        self.assertEqual([g["name"] for g in fl.aplicar(itens, fl.normalizar({"onde": "retro:SFC"}))], ["Chrono"])
+        self.assertEqual([g["name"] for g in fl.aplicar(itens, fl.normalizar({"onde": "aqui"}))], ["Chrono"])
+        self.assertIsNone(fl.sortear([solta], fl.normalizar({"onde": "retro:SFC"})))
+
+
+class TestTrackingDeROM(BaseAPI):
+    def test_linha_de_rom_traz_onde_roda_e_consoles(self):
+        g = lm._blank_game("Chrono Trigger", "Super Nintendo", "ct"); g["fontes"] = ["rom:SFC"]
+        g["onde_roda"] = {"switch": {"existe": True, "gb": None, "manual": False}}
+        idx = lm.index_by_rom_name({"games": [g]})
+        t = lm.rom_tracking_info(idx, "Chrono Trigger", "SFC")
+        self.assertEqual(t["onde_roda"], g["onde_roda"])
+        self.assertEqual(t["fontes"], ["rom:SFC"])
