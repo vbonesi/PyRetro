@@ -103,6 +103,10 @@ private fun whereLabel(game: Game) = when {
     else -> "Catálogo"
 }
 
+/** Largura do card: em paisagem (tela baixa) um pouco menor, para caber mais de uma fileira inteira. */
+@Composable
+internal fun cardWidth() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) 108.dp else 132.dp
+
 @Composable
 fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modifier = Modifier, screen: String = "") {
     var focused by remember { mutableStateOf(false) }
@@ -127,14 +131,26 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
     }
 }
 
+/**
+ * Cabeçalho da tela. Em tela larga (paisagem) é uma linha só: título e contagem à esquerda, [actions] (Filtro, Sortear, Ações, busca…) e Situação à direita;
+ * em tela estreita o título fica em cima e as ações em uma segunda faixa.
+ */
 @Composable
-internal fun ScreenHeader(title: String, subtitle: String, onOptions: () -> Unit, optionsLabel: String = "Situação") {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun ScreenHeader(title: String, subtitle: String, onOptions: () -> Unit, optionsLabel: String = "Situação", actions: @Composable RowScope.() -> Unit = {}) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 560.dp
+        @Composable fun Titulo(m: Modifier) = Column(m) {
+            Text(title, style = if (wide) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 1)
+            Text(subtitle, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onOptions) { Text(optionsLabel) }
+        if (wide) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Titulo(Modifier.weight(1f)); actions(); TextButton(onOptions) { Text(optionsLabel) }
+        } else Column {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Titulo(Modifier.weight(1f)); TextButton(onOptions) { Text(optionsLabel) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+        }
     }
 }
 
@@ -199,11 +215,10 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     }) {
         val tenhoN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "tenho" }
         val queroN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "quero" }
-        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f)) { panel = "filtro" }
-            RingButton("🎲 Sortear") { sorteia() }
-            RingButton("⋯ Ações") { panel = "acoes" }
+        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel) {
+            RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false), compact = true) { panel = "filtro" }
+            RingButton("🎲 Sortear", compact = true) { sorteia() }
+            RingButton("⋯ Ações", compact = true) { panel = "acoes" }
         }
         val fichas = FiltroRules.fichas(filtro)
         if (fichas.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -211,7 +226,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false)) } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(132.dp), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "biblioteca") } }
         }
