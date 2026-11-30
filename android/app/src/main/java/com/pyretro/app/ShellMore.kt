@@ -42,7 +42,7 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
         ScreenHeader("Busca", if (query.isBlank()) "Nome, plataforma, gênero ou coletânea" else "${keys.size} resultado(s)", onStatus, data.statusLabel) {
             OutlinedTextField(
                 query, { query = it }, Modifier.weight(1.6f).fillMaxWidth().tecladoSoNoConfirmar()
-                    .onPreviewKeyEvent { e -> if (query.isEmpty() && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Right); true } else false }
+                    .onPreviewKeyEvent { e -> if (query.isEmpty() && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionRight || e.key == Key.DirectionLeft)) { focus.moveFocus(if (e.key == Key.DirectionRight) androidx.compose.ui.focus.FocusDirection.Right else androidx.compose.ui.focus.FocusDirection.Left); true } else false }
                     .border(3.dp, focusRing(focused), RoundedCornerShape(8.dp)).onFocusChanged { focused = it.hasFocus },
                 singleLine = true, label = { Text("Buscar jogo") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
