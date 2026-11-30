@@ -412,7 +412,10 @@ class TestRegraTenhoQuero(unittest.TestCase):
             self.assertEqual(o.estado_regra(self.g([f]))[0], "tenho", f)
         self.assertEqual(o.estado_regra(self.g(["rom:PS2"]))[0], "tenho")
         self.assertEqual(o.estado_regra(self.g(["wishlist:steam"], iniciado=True))[0], "tenho")
-        self.assertEqual(o.estado_regra(self.g(["wishlist:steam"], iniciado=True, finalizado=True))[0], "quero")
+        self.assertEqual(o.estado_regra(self.g(["wishlist:steam"], iniciado=True, finalizado=True))[0], "joguei")
+        self.assertEqual(o.estado_regra(self.g([], finalizado=True))[0], "joguei")
+        self.assertEqual(o.estado_regra(self.g(["steam"], finalizado=True))[0], "tenho")
+        self.assertEqual(o.estado_regra(self.g(["rom:PS2"], finalizado=True))[0], "tenho")
         self.assertEqual(o.estado_regra(self.g(["wishlist:switch"]))[0], "quero")
         self.assertEqual(o.estado_regra(self.g([]))[0], "quero")
 
@@ -464,3 +467,17 @@ class TestWishlistCasaPorNome(unittest.TestCase):
         self.assertEqual(len(lib["games"]), 1)
         self.assertEqual(sorted(lib["games"][0]["fontes"]), ["wishlist:steam", "wishlist:xbox"])
         self.assertEqual(r["adicionados"], 1)
+
+
+class TestJogueiSemTer(unittest.TestCase):
+    def test_aplicar_e_fora_dos_quero_e_desejados(self):
+        from core import filtro as fl
+        card = {"id": "j", "nome": "Emprestado", "fontes": ["wishlist:xbox"], "finalizado": True,
+                "jogar": {"estado": "quero", "plataforma": None, "loja": None}}
+        self.assertEqual(orr.aplicar_regra(card), "joguei")
+        self.assertEqual(card["jogar"]["estado"], "joguei")
+        self.assertIsNone(orr.mudanca_regra(card))
+        self.assertEqual(fl.desejados({"games": [card]}), [])
+        item = {"id": "j", "name": "Emprestado", "tracking": {**card, "tenho_em": []}, "consoles": [], "local": False}
+        self.assertEqual(fl.aplicar([item], fl.normalizar({"situacao": "quero"})), [])
+        self.assertEqual(len(fl.aplicar([item], fl.normalizar({"situacao": "finalizado"}))), 1)
