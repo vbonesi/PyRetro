@@ -479,6 +479,19 @@ class TestRomPrecisaDeArquivo(unittest.TestCase):
     def test_rom_antiga_sem_estado_nao_vira_desejo(self):
         self.assertIsNone(orr.mudanca_regra(self.g("Velho", "rom:NDS")))
 
+    def test_limpar_tira_fonte_so_de_quem_tem_estado(self):
+        tenho = self.g("Bully", "rom:PS2", jogar={"estado": "tenho", "plataforma": "ps4", "loja": None})
+        antigo = self.g("Velho", "rom:NDS")
+        fica = self.g("Guitar Hero III", "rom:PS2", jogar={"estado": "tenho", "plataforma": "ps4", "loja": None})
+        retro = self.g("Qualquer", "rom:SFC")
+        feitos = orr.limpar_roms_sem_arquivo({"games": [tenho, antigo, fica, retro]})
+        self.assertEqual([f["nome"] for f in feitos], ["Bully"])
+        self.assertEqual(tenho["fontes"], [])
+        self.assertEqual(tenho["jogar"]["estado"], "quero")
+        self.assertEqual(antigo["fontes"], ["rom:NDS"])
+        self.assertEqual(fica["fontes"], ["rom:PS2"])
+        self.assertEqual(orr.limpar_roms_sem_arquivo({"games": [tenho]}), [])  # idempotente
+
     def test_sem_indice_nao_inventa_falta(self):
         orr.usar_indice_roms(None)
         orr._INDICE_ROMS = None

@@ -2844,7 +2844,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "colecao", "progresso"), ("api", "library", "zerar-estatisticas"), ("api", "mesmo-jogo", "aplicar"),
         ("api", "adicionar", "buscar"), ("api", "adicionar", "preparar"), ("api", "adicionar", "aplicar"),
         ("api", "onde-roda", "set"), ("api", "onde-roda", "reset"), ("api", "onde-roda", "jogar"), ("api", "onde-roda", "joguei-em"),
-        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"), ("api", "onde-roda", "limpar-roms"), ("api", "onde-roda", "ajustar"),
+        ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"), ("api", "onde-roda", "limpar-roms"), ("api", "onde-roda", "rom-sem-arquivo"), ("api", "onde-roda", "ajustar"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
         ("api", "cover", "rename"), ("api", "heavy", "rename"),
     }
@@ -3868,6 +3868,15 @@ class Handler(BaseHTTPRequestHandler):
                                 raise ValueError(f"card desconhecido: {aj.get('id')}")
                             edicoes_mod.ajustar_card(por[aj["id"]], aj)
                             mudados.append({"card": por[aj["id"]]["nome"]})
+                    if aplicar and mudados:
+                        library_mod.save_library(library_path, library)
+                    return self._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
+                if acao == "rom-sem-arquivo":
+                    # 30/11/2026: ROM só é posse se o arquivo existe. Tira a fonte `rom:` (e a `rom` das edições) dos cards fora do
+                    # retrô sem arquivo no Drive/PC e reaplica a regra de situação. {"apply": bool}.
+                    aplicar = bool(body.get("apply"))
+                    alvo = library if aplicar else copy.deepcopy(library)
+                    mudados = onde_roda_mod.limpar_roms_sem_arquivo(alvo)
                     if aplicar and mudados:
                         library_mod.save_library(library_path, library)
                     return self._json({"ok": True, "aplicado": aplicar, "mudados": mudados})

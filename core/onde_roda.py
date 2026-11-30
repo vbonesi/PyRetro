@@ -225,6 +225,38 @@ def roms_sem_arquivo(game: dict, indice: dict | None = None) -> list[str]:
             and not (chaves & indice.get(f[4:], set()))]
 
 
+def limpar_roms_sem_arquivo(library: dict, indice: dict | None = None) -> list[dict]:
+    """Retira a fonte `rom:<sistema>` (e a `rom` das edições) de todo card fora do retrô cujo arquivo não existe,
+    e reaplica a regra de situação. Devolve [{"id","nome","de","para"}] dos cards mudados. Idempotente. Cards sem estado gravado ficam como estão."""
+    indice = indice if indice is not None else _carregar_indice()
+    feitos = []
+    if indice is None:
+        return feitos
+    for g in library.get("games", []):
+        if eh_retro(g) or estado(g)["estado"] is None:
+            continue  # sem estado gravado = ROM antiga fora de Biblioteca e Desejados: não mexer (virar quero inundaria os Desejados)
+        faltam = roms_sem_arquivo(g, indice)
+        edicoes_sem = []
+        for e in g.get("edicoes") or []:
+            rom = e.get("rom")
+            if rom and str(rom).startswith("rom:") and rom[4:] not in SISTEMAS_RETRO:
+                reg = e.get("registro") or {}
+                nomes = {n for n in [e.get("nome"), reg.get("nome"), *(reg.get("nomes_alt") or [])] if n}
+                from core import covers as covers_mod
+                if not ({covers_mod.normalize(n) for n in nomes} & indice.get(rom[4:], set())):
+                    edicoes_sem.append(e)
+        if not faltam and not edicoes_sem:
+            continue
+        de = estado(g)["estado"]
+        g["fontes"] = [f for f in g.get("fontes", []) if f not in faltam]
+        for e in edicoes_sem:
+            e["rom"] = None
+            e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:") or f[4:] in SISTEMAS_RETRO]
+        aplicar_regra(g)
+        feitos.append({"id": g.get("id"), "nome": g.get("nome"), "de": de, "para": estado(g)["estado"]})
+    return feitos
+
+
 def tem_rom_com_arquivo(game: dict) -> bool:
     """Alguma fonte `rom:*` que conta como posse: retrô, ou outro sistema com o arquivo no Drive/PC."""
     roms = [f for f in game.get("fontes", []) if f.startswith("rom:")]
