@@ -203,3 +203,7 @@ Palavras do Victor: tudo que não está em loja oficial (Steam, Xbox, PSN, GOG, 
 
 ### Terceira situação "joguei" (29/11/2026)
 Decisão do Victor: finalizado **sem posse e sem ROM** (emprestado, Game Pass…) não é tenho nem quero. `jogar.estado == "joguei"` (`onde_roda.estado_regra`): fora de "Quero", de "Da lista de desejos" e dos Desejados; aparece só no filtro **Finalizado** (e no Ranking, se tiver nota). Ordem da regra: loja oficial → tenho; ROM → tenho; iniciado e não finalizado → tenho; finalizado → joguei; resto → quero. Rota `/api/onde-roda/jogar` aceita `estado: "joguei"`. Android: mesmo cálculo a partir de `fontes`, `iniciado`, `finalizado`; não há opção nova de `situacao`.
+
+### Listas por situação (29/11/2026): Biblioteca = tenho + joguei; Desejados = todo quero
+- `lista=biblioteca` (padrão) **não traz** card "quero" (estado efetivo, `onde_roda.estado_efetivo`): tenho, jogando e finalizados/joguei. O filtro "Quero" não faz sentido nela (fica vazio).
+- `lista=desejados` traz **todo card quero**, com ou sem `wishlist:*` (Jamboree, Wylde Flowers etc.), um item por card; oculto e retrô ficam de fora. O filtro "Loja" (Todos, Steam, PS4, Xbox, Switch, "Sem loja") é da tela: use `fontes` do card (`wishlist:*`; "Sem loja" = nenhuma). `/api/wishlist` continua por fonte (legado).

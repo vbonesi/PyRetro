@@ -194,3 +194,16 @@ class TestCompradoViraTenho(unittest.TestCase):
         outro = lm._blank_game("X", "Xbox", "x"); outro["fontes"] = ["xbox", "wishlist:switch"]
         outro["jogar"] = {"estado": "quero", "plataforma": "switch", "loja": None}
         self.assertFalse(lm.alinhar_jogar_com_posse(outro))   # quer no Switch, tem no Xbox: continua quero
+
+
+class TestListasBibliotecaDesejados(unittest.TestCase):
+    def test_quero_so_nos_desejados(self):
+        def card(nome, fontes, **kw):
+            return {"id": nome, "nome": nome, "plataforma": "Nintendo Switch", "fontes": fontes, **kw}
+        lib = {"games": [card("Com lista", ["wishlist:switch"]), card("Sem lista", []), card("Tenho", ["switch"]),
+                         card("Joguei", [], finalizado=True), card("Jogando", ["wishlist:steam"], iniciado=True),
+                         card("Retro", ["rom:SFC"]), card("Oculto", [], oculto=True)]}
+        self.assertEqual(sorted(g["name"] for g in fl.desejados(lib)), ["Com lista", "Sem lista"])
+        catalogo = [{"id": g["id"], "name": g["nome"], "tracking": {**g, "tenho_em": []}, "consoles": []} for g in lib["games"]]
+        self.assertEqual(sorted(g["name"] for g in fl.lista("biblioteca", catalogo, lib)),
+                         ["Jogando", "Joguei", "Retro", "Tenho"])
