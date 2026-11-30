@@ -482,8 +482,8 @@ html{scroll-padding-top:1rem}
   header{padding:.5rem 3vw .3rem}
   .heading{min-height:0}
   #gallery{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem}
-  .game strong{padding:.4rem .5rem;font-size:.8rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .game small{padding:0 .5rem .3rem;font-size:.65rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .game strong{padding:.4rem .5rem 0;margin-bottom:.3rem;font-size:.8rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .game small{padding:0 .5rem;margin-bottom:.3rem;font-size:.65rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .game>.badges{padding:0 .5rem .5rem;flex-wrap:nowrap;overflow:hidden;font-size:.6rem}
   .shelf .game{flex-basis:clamp(125px,11.5vw,160px)}
   .shelf::after{flex-basis:max(1rem,calc(100% - clamp(125px,11.5vw,160px) - 1.35rem))}
@@ -492,6 +492,8 @@ html{scroll-padding-top:1rem}
   body[data-input=mouse] .shelf-controls{display:flex}
   .home-section h3{margin:.3rem 0 .1rem}
   .shelf{padding:.5rem .35rem .6rem}
+  #quick button,.filterbar button,#tools button{min-height:40px;padding:.3rem .8rem}
+  #quick{margin:.2rem 0}#title{display:none}#message{min-height:0;margin:.3rem 0}#library-stats{margin:.2rem 0;font-size:.7rem}
   .system-card{min-height:130px}.system-symbol{min-height:70px}
   .home-screen #spotlight{min-height:100px}
   .home-screen .spotlight-content{padding:.6rem 1.1rem}
