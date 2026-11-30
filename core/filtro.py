@@ -206,23 +206,29 @@ ATALHOS = [
 ]
 
 
+def _eh_quero(g: dict) -> bool:
+    return orr.estado_efetivo(g) == "quero"
+
+
 def desejados(lib: dict) -> list[dict]:
-    """Itens dos Desejados (cards só de desejo, fora do catálogo) no mesmo formato do catálogo, para o mesmo filtro."""
+    """Desejados = **todo** card "quero" (regra de 29/11/2026), tenha ou não `wishlist:*`, no mesmo formato do catálogo, para o mesmo filtro."""
     out = []
     for g in lib.get("games", []):
-        fontes = g.get("fontes") or []
-        if g.get("oculto") or not fontes or not all(f.startswith("wishlist:") for f in fontes):
-            continue
-        if orr.estado_efetivo(g) == "joguei":   # finalizado sem posse nem ROM: fora dos Desejados
+        if g.get("oculto") or orr.eh_retro(g) or not _eh_quero(g):
             continue
         out.append({"id": g["id"], "name": g["nome"], "platform": g.get("plataforma") or "", "tracking": {**g, "tenho_em": orr.tenhos(g)},
                     "consoles": consoles_mod.de_card(g), "local": False})
     return out
 
 
+def _quero_no_catalogo(g: dict) -> bool:
+    t = _t(g)
+    return bool(g.get("id")) and t.get("fontes") is not None and not g.get("code") in RETRO and orr.estado_efetivo(t) == "quero"
+
+
 def lista(nome: str, catalogo: list[dict], lib: dict) -> list[dict]:
     if nome == "desejados":
         return desejados(lib)
-    if nome in ("", "biblioteca"):
-        return catalogo
+    if nome in ("", "biblioteca"):   # Biblioteca = tenho + joguei: o que é "quero" mora só nos Desejados
+        return [g for g in catalogo if not _quero_no_catalogo(g)]
     raise ValueError(f"lista desconhecida: {nome}")
