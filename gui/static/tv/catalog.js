@@ -22,7 +22,7 @@ export function updateFilters() {
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
   $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
   $("app-title").textContent = TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable;
-  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length;
+  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (kind === "wishlist" && state.filter ? 1 : 0);
   $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
   $("filterbar").hidden = !(filterable && (n || state.query));
   applyGlyphs();
@@ -31,10 +31,12 @@ export function updateFilters() {
 // Fichas dos filtros ativos (cada uma tira a sua opção) e "Limpar".
 function renderFichas() {
   const box = $("fichas"); box.replaceChildren();
-  if (!["library", "wishlist"].includes(state.kind) || !ativo(state.f)) return;
+  const loja = state.kind === "wishlist" && state.filter;
+  if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !loja)) return;
+  if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ✕`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   for (const secao of ["onde", "situacao", "genero"])
     for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ✕`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  const limpar = button("Limpar", () => { setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
+  const limpar = button("Limpar", () => { state.filter = ""; setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
 }
 function setFiltro(f) { state.f = f; guardar(state.kind, f); filtersChanged(); }
 // Um filtro da Biblioteca mudou: redesenha o cabeçalho e a seleção, e atualiza o endereço sem empilhar histórico.
@@ -44,20 +46,25 @@ export function filtersChanged() {
 }
 const drawChanged = () => { platformTabs(); render(); };
 // Seções do painel Filtro: Onde jogar, Situação e Gênero, com a contagem de cada opção (core/filtro.contagens).
+const lojaContagem = id => state.items.filter(g => id === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(id)).length;
 function filtroSecoes() {
   const c = contagens(state.items, state.f), f = state.f;
   const generos = [...new Set([...Object.keys(c.genero), ...f.genero])].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const ordem = state.kind === "library" ? [{heading: "Ordem", secao: "ordem", items: ORDERS.map(([id, l]) => [id, l, currentOrder() === id])}] : [];
+  const biblioteca = state.kind === "library", desejados = state.kind === "wishlist";
+  const lojas = desejados ? [{heading: "Loja", secao: "loja", items: [...Object.entries(WISHLIST_STORES), ["sem", "Sem loja"]].map(([id, l]) => [id, `${l} (${lojaContagem(id)})`, state.filter === id])}] : [];
+  const situacoes = desejados ? [] : SITUACOES.filter(([id]) => !(biblioteca && id === "quero"));
   return [
+    ...lojas,
     {heading: "Onde jogar", secao: "onde", items: ONDE.filter(([id]) => c.onde[id] > 0 || f.onde.includes(id)).map(([id, l]) => [id, `${l} (${c.onde[id]})`, f.onde.includes(id)])},
-    {heading: "Situação", secao: "situacao", items: SITUACOES.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])},
+    ...(situacoes.length ? [{heading: "Situação", secao: "situacao", items: situacoes.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])}] : []),
     {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
     ...ordem];
 }
 // Abre o painel de um filtro (plataforma, gênero, ordem) a partir do botão do cabeçalho ou do atalho X.
 export function openFilter(which, from) {
   if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false;
-  if (which === "filtro") { openFilterPanel("Filtro", filtroSecoes, (secao, id) => { if (secao === "ordem") { state.order = id; filtersChanged(); } else setFiltro(alternar(state.f, secao, id)); }, () => setFiltro(vazio()), from || $("filtro-open")); return true; }
+  if (which === "filtro") { openFilterPanel("Filtro", filtroSecoes, (secao, id) => { if (secao === "ordem") { state.order = id; filtersChanged(); } else if (secao === "loja") { state.filter = state.filter === id ? "" : id; filtersChanged(); } else setFiltro(alternar(state.f, secao, id)); }, () => { state.filter = ""; setFiltro(vazio()); }, from || $("filtro-open")); return true; }
   return false;
 }
 export function openActions(from) { if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false; openActionsPanel(from || $("actions-open")); return true; }
@@ -112,6 +119,9 @@ export async function load(kind = state.kind, code = "", view) {
   if (view?.query !== undefined) state.query = view.query; else if (kind !== state.kind) state.query = "";
     state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || "";
   state.f = !["library", "wishlist"].includes(kind) ? vazio() : view?.genre ? {...vazio(), genero: [view.genre]} : guardado(kind);
+  // Biblioteca não tem "Quero" e os Desejados já são todo quero: filtros guardados com essa situação não valem mais.
+  if (kind === "library") state.f = {...state.f, situacao: state.f.situacao.filter(x => x !== "quero")};
+  if (kind === "wishlist") state.f = {...state.f, situacao: []};
   state.order = view?.order || ""; state.system = view?.system || "";
   if (view && view.installed !== undefined) state.installedOnly = !!view.installed;
   syncRoute(routeFor(kind, state.code, state.query, viewOf()));
@@ -130,18 +140,23 @@ export async function load(kind = state.kind, code = "", view) {
       state.home = home; applyPreferences(home.preferences || state.preferences); items = [];
     } else if (kind === "library") {
       // Um só catálogo: PC, ROMs leves e pesadas e Switch, cada jogo uma vez (a chave do catálogo é a chave canônica das rotas).
-      items = await api("/api/tv/catalog");
+      // Biblioteca = tenho + joguei: o que é "quero" (estado efetivo, calculado no servidor) mora só nos Desejados.
+      const [catalogo, quero] = await Promise.all([api("/api/tv/catalog"), api("/api/filtro?lista=desejados&ids=1").catch(() => ({ids: []}))]);
+      const ids = new Set(quero.ids || []);
+      items = catalogo.filter(g => !(g.id && ids.has(g.id)));
       if (state.system && !state.filter) state.filter = items.find(g => g.code === state.system)?.platform || "";
     } else if (kind === "apps") {
       items = await api("/api/tv/apps");
     } else if (kind === "wishlist") {
-      // Desejados: as lojas juntas; a loja vira a "plataforma" para filtrar.
-      const lists = await api("/api/wishlist");
-      // Um card só por jogo, mesmo que esteja em mais de uma lista (a primeira loja dá o rótulo e a rota de "Comprado").
-      const seen = new Set();
-      items = Object.entries(WISHLIST_STORES).flatMap(([source, label]) => (lists[source] || []).map(g => ({...libraryItem(g), platform: label, wishlist: source})))
-        .filter(g => !seen.has(g.id) && seen.add(g.id))
-        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      // Desejados = todo card "quero" (o servidor decide, /api/filtro?lista=desejados), com ou sem loja. A "Loja" vem das fontes
+      // `wishlist:*` do card (Steam, PS4, Xbox, Switch, Switch 2); sem nenhuma é "Sem loja".
+      const [lists, quero, catalogo] = await Promise.all([api("/api/wishlist"), api("/api/filtro?lista=desejados&ids=1"), api("/api/tv/catalog")]);
+      const ids = new Set(quero.ids || []), vistos = new Set(), lojasDe = fontes => (fontes || []).filter(f => f.startsWith("wishlist:")).map(f => f.slice(9));
+      items = [];
+      for (const g of catalogo) if (g.id && ids.has(g.id) && !vistos.has(g.id)) { vistos.add(g.id); items.push({...g, lojas: lojasDe(g.tracking?.fontes)}); }
+      for (const [source, label] of Object.entries(WISHLIST_STORES))
+        for (const g of lists[source] || []) if (ids.has(g.id) && !vistos.has(g.id)) { vistos.add(g.id); items.push({...libraryItem(g), platform: label, wishlist: source, lojas: lojasDe(g.fontes)}); }
+      items.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     } else if (kind === "stats") {
       const [stats, library, wishlist] = await Promise.all([api("/api/estatisticas"), api("/api/library"), api("/api/wishlist")]);
       if (request !== state.request) return;
@@ -204,7 +219,7 @@ function podium(ranked) {
 // Lista que a tela mostra agora (filtro único, busca, plataforma do card e "só neste PC"): é dela que o 🎲 sorteia.
 function listItems() {
   if (state.kind === "library") return visibleItems();
-  return aplicar(state.items, state.f).filter(g => (!state.filter || g.platform === state.filter) && (!state.query || norm(g.name).includes(norm(state.query))));
+  return aplicar(state.items, state.f).filter(g => (!state.filter || (state.kind === "wishlist" ? (state.filter === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(state.filter)) : g.platform === state.filter)) && (!state.query || norm(g.name).includes(norm(state.query))));
 }
 // 🎲 Sortear desta lista: um card da seleção atual (nunca fora dela; entradas de coleção do Ranking não entram, só cards).
 export async function drawFromList() {
