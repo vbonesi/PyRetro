@@ -213,9 +213,9 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             else -> false
         }
     }) {
-        val tenhoN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "tenho" }
-        val queroN = keys.count { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } == "quero" }
-        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel) {
+        val posses = keys.mapNotNull { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } }
+        val tenhoN = posses.count { it == "tenho" }; val queroN = posses.count { it == "quero" }; val joguei = posses.count { it == "joguei" }
+        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN" + (if (joguei > 0) " · Joguei $joguei" else "") + " · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel) {
             RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false), compact = true) { panel = "filtro" }
             RingButton("🎲 Sortear", compact = true) { sorteia() }
             RingButton("⋯ Ações", compact = true) { panel = "acoes" }

@@ -61,6 +61,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onInputDeviceChanged(deviceId: Int) { gamepad = gamepadPresent() }
 
     /** Um card por jogo (mesmo id), mesmo em várias lojas; a chave é a do primeiro item e as lojas vão juntas na plataforma. */
+    /** Finalizado sem posse nem ROM não é mais desejo (regra de 29/11/2026): sai dos Desejados e fica só em Finalizados. */
+    private fun queroItens(items: List<WishItem>) = items.filter { OndeRoda.estadoRegra(it.tracking) != "joguei" }
     private fun wishGames(items: List<WishItem>) = WishRules.groups(items).map { g -> val it = g.first()
         Game(it.id, ExtrasRules.wishKey(it), it.name, WishRules.storesLabel(g), cover = it.cover, genre = it.genre, tracking = it.tracking) }
     /**
@@ -103,11 +105,11 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             val ent = list.map(store::entryOf)
             val wishes = runCatching { extras.wishlist(false) }.getOrDefault(emptyList())
             val inf = runCatching { readInfo(loaded?.problems ?: emptyList(), list) }.getOrDefault(StatusInfo())
-            runOnUiThread { if (!isDestroyed && gate.isCurrent(generation)) { games = list; entries = ent; wishItems = wishes; info = inf; status = statusLine(list.isEmpty()); data = buildData(); flows.deliverSession() } }
+            runOnUiThread { if (!isDestroyed && gate.isCurrent(generation)) { games = list; entries = ent; wishItems = queroItens(wishes); info = inf; status = statusLine(list.isEmpty()); data = buildData(); flows.deliverSession() } }
         }
         if (store.online) work.execute {
             runCatching { extras.wishlist(true) }.onSuccess { fresh ->
-                runOnUiThread { if (!isDestroyed && fresh != wishItems) { wishItems = fresh; data = buildData() } }
+                runOnUiThread { if (!isDestroyed && queroItens(fresh) != wishItems) { wishItems = queroItens(fresh); data = buildData() } }
             }
         }
     }
