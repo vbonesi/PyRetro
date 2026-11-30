@@ -247,7 +247,7 @@ header{padding:1rem 3vw .5rem}
 .brand-mark{display:grid;place-items:center;background:var(--accent);color:#102b30;border-radius:50%;width:2.1rem;height:2.1rem}
 .brand h1{margin:0;font-size:1.35rem;letter-spacing:-.04em}
 .console-status{font-size:.8rem;color:var(--text)}
-#settings-open{padding:.4rem .65rem;border-radius:50%;font-size:1rem}
+#settings-open{border-radius:.6rem}
 #quick{margin-top:.5rem;font-size:.8rem;flex-wrap:wrap;overflow:visible}
 #quick button{border-radius:2rem;padding:.55rem 1rem}
 #tools{margin:.25rem 0 .4rem;font-size:.75rem;gap:.5rem}
@@ -497,3 +497,12 @@ html{scroll-padding-top:1rem}
   :root[data-tight] #settings-dialog{max-height:calc(100vh - 1.5rem);overflow:auto}
 /* Biblioteca com milhares de cards: o que está fora da tela não entra em layout/pintura (mede ~2× mais quadros/s). */
 #gallery>.game{content-visibility:auto;contain-intrinsic-size:auto calc(330px*var(--u,1))}
+
+/* Cabeçalho de uma linha na Biblioteca e nos Desejados: título e contagem à esquerda, ações à direita (como no Android). */
+.head-count{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.brand{min-width:0}
+.console-status{flex-wrap:nowrap;gap:.5rem}
+.console-status button{white-space:nowrap;padding:.5rem .8rem;font-size:.8rem}
+.filterbar{margin:.1rem 0 .3rem}
+.console-status #settings-open{padding:.5rem .8rem;font-size:.8rem}
+@media(max-width:700px){.heading{flex-wrap:wrap}.console-status{flex-wrap:wrap;justify-content:flex-end;gap:.4rem}.head-count{display:none}}

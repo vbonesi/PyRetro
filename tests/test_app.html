@@ -49,6 +49,13 @@ function escolher(doc, botao, texto, exato = false) {
   if (!item) throw new Error(`painel ${botao} sem "${texto}"`);
   item.click();
 }
+// Ordem mora no painel Filtro (seção "Ordem"): abre, escolhe pelo texto e fecha.
+function ordenar(doc, texto) {
+  doc.getElementById("filtro-open").click();
+  const item = [...doc.querySelectorAll("#panel-list button")].find(b => b.dataset.secao === "ordem" && b.textContent.includes(texto));
+  if (!item) throw new Error(`ordem sem "${texto}"`);
+  item.click(); doc.getElementById("panel").dispatchEvent(new Event("cancel", {cancelable: true}));
+}
 // Painel Filtro (S3): abre, liga/desliga opções pelo texto (sem fechar) e fecha com B.
 function filtro(doc, app, ...textos) {
   if (!doc.getElementById("panel").open) doc.getElementById("filtro-open").click();
@@ -457,8 +464,8 @@ teste("modo TV: Biblioteca única filtra, ordena e pula por letra", async () => 
     app.action("quick-next"); igual(doc.querySelector("#quick [aria-pressed=true]").dataset.quick, "playing");
     app.action("quick-prev"); app.action("quick-prev"); igual(doc.querySelector("#quick [aria-pressed=true]").dataset.quick, "finished", "gira para trás a partir de Tudo");
     rapido("all").click();
-    escolher(doc, "order-open", "Nota"); igual(nomes()[0], "Zeta");
-    escolher(doc, "order-open", "Nome");
+    ordenar(doc, "Nota"); igual(nomes()[0], "Zeta");
+    ordenar(doc, "Nome");
     // pulo por letra: A (Abacaxi, Água) -> B -> Z, e de volta
     doc.querySelector("#gallery .game").focus();
     app.action("letter-next"); igual(atual(), "Beta");
@@ -638,16 +645,7 @@ teste("modo TV: filtros e ações em painel lateral, sem faixa com rolagem later
     const nomes = () => [...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent);
     for (const id of ["platforms", "genres", "orders"]) verdade(!doc.getElementById(id), `faixa #${id} não deveria existir`);
     for (const nav of doc.querySelectorAll("header nav")) verdade(getComputedStyle(nav).overflowX !== "auto" && getComputedStyle(nav).overflowX !== "scroll", "faixa com rolagem lateral no cabeçalho");
-    verdade(doc.getElementById("platform-open").textContent.includes("Todas"), "resumo de plataforma");
-    // plataformas agrupadas, com contagem; escolher filtra e o botão mostra a escolha
-    doc.getElementById("platform-open").click();
-    igual([...doc.querySelectorAll("#panel-list h4")].map(h => h.textContent), ["Sony", "Nintendo", "Arcade", "PC e lojas"]);
-    verdade(doc.getElementById("panel").open && doc.activeElement.closest("#panel-list"), "foco deveria entrar no painel");
-    verdade(doc.activeElement.getAttribute("aria-pressed") === "true", "item atual deveria ter o foco");
-    escolher(doc, "platform-open", "Nintendo Switch (1)"); igual(nomes(), ["Beta"]);
-    verdade(doc.getElementById("platform-open").textContent.includes("Nintendo Switch"));
-    verdade(!doc.getElementById("panel").open && doc.activeElement.id === "platform-open", "o foco deveria voltar ao botão");
-    escolher(doc, "platform-open", "Todos os sistemas");
+    verdade(!doc.getElementById("platform-open") && !doc.getElementById("order-open"), "Plataforma e Ordem moram no painel Filtro");
     // B fecha sem mudar
     doc.getElementById("filtro-open").click(); app.action("back");
     verdade(!doc.getElementById("panel").open); igual(nomes().length, 4);
@@ -655,9 +653,9 @@ teste("modo TV: filtros e ações em painel lateral, sem faixa com rolagem later
     doc.getElementById("filtro-open").click(); const antes = doc.activeElement; app.action("down");
     verdade(doc.activeElement !== antes && doc.getElementById("panel-list").contains(doc.activeElement), "↓ deveria andar na lista");
     app.action("back");
-    // X fora de uma capa abre Plataforma; sobre a capa continua favoritando (não abre painel)
+    // X fora de uma capa abre o Filtro; sobre a capa continua favoritando (não abre painel)
     doc.querySelector("#quick button").focus(); app.action("erase");
-    verdade(doc.getElementById("panel").open && doc.getElementById("panel-title").textContent === "Plataforma", "X deveria abrir o painel de plataformas");
+    verdade(doc.getElementById("panel").open && doc.getElementById("panel-title").textContent === "Filtro", "X deveria abrir o painel Filtro");
     app.action("back");
     // Ações: os botões reais vêm para o painel e voltam ao fechar
     doc.getElementById("actions-open").click();
@@ -667,7 +665,7 @@ teste("modo TV: filtros e ações em painel lateral, sem faixa com rolagem later
     verdade(!doc.getElementById("panel").open && doc.getElementById("tools").contains(doc.getElementById("installed-only")), "painel deveria fechar e devolver os botões");
     doc.getElementById("installed-only").click();
     // Ordem
-    escolher(doc, "order-open", "Plataforma"); verdade(doc.getElementById("order-open").textContent.includes("Plataforma"));
+    ordenar(doc, "Plataforma");
     igual(nomes(), ["Delta", "Beta", "Gama", "Alfa"].filter(n => n), "ordem por plataforma");
   } finally { frame.remove(); }
 });
@@ -691,7 +689,7 @@ teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", 
     await esperar(() => Math.abs(fileira.scrollLeft - alvoDe(cards[4])) < 2, "← não realinhou a fileira");
     // fim da fileira: Ver tudo abre a Biblioteca ordenada como a fileira
     ultimo.focus(); ultimo.click();
-    await esperar(() => doc.getElementById("order-open") && !doc.getElementById("order-open").hidden && doc.getElementById("order-open").textContent.includes("Jogados recentemente"), "Ver tudo não abriu a Biblioteca ordenada");
+    await esperar(() => /[?&]o=recent/.test(app.location.hash), "Ver tudo não abriu a Biblioteca ordenada");
   } finally { frame.remove(); }
 });
 
@@ -1175,7 +1173,7 @@ teste("modo TV: 🎲 Sortear desta lista nunca sai do filtro e a página Sortear
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 6, "Biblioteca não carregou");
     filtro(doc, app, "Switch (", "Tenho (");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2);
-    verdade(doc.getElementById("draw-open").textContent.includes("desta lista") && !doc.getElementById("draw-open").hidden);
+    verdade(doc.getElementById("draw-open").textContent.includes("Sortear") && !doc.getElementById("draw-open").hidden);
     for (let i = 0; i < 8; i++) {
       doc.getElementById("draw-open").click();
       await esperar(() => doc.getElementById("details").open, "o sorteio não abriu o jogo");
@@ -1526,10 +1524,6 @@ teste("modo TV: Desejados filtra por loja e Comprado pede confirmação; Estatí
   });
   try {
     await app.load("wishlist");
-    doc.getElementById("platform-open").click();
-    igual([...doc.querySelectorAll("#panel-list button")].map(b => b.textContent), ["Todos os sistemas (2)", "PS4 (1)", "Steam (1)"]);
-    igual([...doc.querySelectorAll("#panel-list h4")].map(h => h.textContent), ["Sony", "PC e lojas"], "plataformas agrupadas");
-    app.action("back"); verdade(!doc.getElementById("panel").open, "B deveria fechar o painel");
     doc.querySelector("#gallery .game").click();
     verdade(!doc.getElementById("wishlist-actions").hidden && doc.getElementById("favorite").hidden, "ficha de desejado errada");
     doc.getElementById("wishlist-bought").click();
@@ -1765,7 +1759,7 @@ teste('modo TV: pódio ordena empates, filtros recolhem e glifos mudam sem troca
     await app.load('ranking');
     igual([...doc.querySelectorAll('.podium-place strong')].map(x=>x.textContent),['Zeta','Água','Beta']);
     verdade(doc.querySelector('.podium-note').textContent.includes('Empate'));
-    doc.getElementById('platform-open').click();verdade(doc.getElementById('panel').open);app.action('back');verdade(!doc.getElementById('panel').open);
+    doc.getElementById('filtro-open').click();verdade(doc.getElementById('panel').open);app.action('back');verdade(!doc.getElementById('panel').open);
     const glyphs=doc.getElementById('glyphs-cycle');
     for(let i=0;i<3 && glyphs.textContent!=='Botões: Xbox';i++)glyphs.click();
     verdade(doc.getElementById('hints-extra').textContent.includes('X Favoritar'),'glifos Xbox não aplicaram');
