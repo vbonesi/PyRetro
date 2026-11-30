@@ -249,6 +249,7 @@ async function abrirTV(rotas, hash = "") {
       if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
       else if (url === "/api/csrf") data = {token: "tv-token"};
       else if (url === "/api/play/status") data = {status: "idle"};
+      else if (url.startsWith("/api/filtro")) data = {ids: Object.values(rotas("/api/wishlist") || {}).flat().map(g => g.id)};  // Desejados = o que a lista mock traz
       else if (["/api/tv/catalog", "/api/systems", "/api/heavy/systems", "/api/library"].includes(url)) data = [];
       else throw new Error(`requisição inesperada: ${url}`);
     }
@@ -345,6 +346,28 @@ teste("modo TV: tamanho da interface escolhe a escala pela altura da janela e pe
   verdade(calcularEscala(1080, 1920, "compact").u < calcularEscala(1080, 1920, "normal").u, "compacto mostra mais conteúdo");
   igual(calcularEscala(800, 400, "large"), {u: 1, tight: false, logica: 800}, "celular em pé não escala");
   igual(Object.keys(ESCALAS), ["auto", "compact", "normal", "large"]);
+});
+teste("modo TV: Biblioteca sem 'quero' e Desejados com todo quero, filtráveis por Loja e 'Sem loja'", async () => {
+  const card = (id, fontes) => ({key: `pc:${id}`, id, name: id, platform: "Steam", tracking: {fontes, jogar: {estado: "quero"}}, local: false});
+  const catalogo = [card("tenho1", []), card("quero-loja", ["wishlist:steam"]), card("quero-sem-loja", [])];
+  const rotas = url => url === "/api/tv/catalog" ? catalogo : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
+    : url.startsWith("/api/filtro") ? {ids: ["quero-loja", "quero-sem-loja"]} : undefined;
+  const {frame, app, doc} = await abrirTV(rotas, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelector("#gallery .game"), "Biblioteca não carregou");
+    igual([...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent), ["tenho1"], "Biblioteca não traz quero");
+    doc.getElementById("filtro-open").click();
+    const itens = [...doc.querySelectorAll("#panel-list button")].filter(b => b.dataset.secao === "situacao").map(b => b.dataset.value);
+    verdade(itens.includes("tenho") && !itens.includes("quero"), "Filtro da Biblioteca não deveria ter Quero");
+    app.action("back");
+    await app.load("wishlist");
+    igual([...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent).sort(), ["quero-loja", "quero-sem-loja"], "Desejados traz todo quero");
+    doc.getElementById("filtro-open").click();
+    const lojas = [...doc.querySelectorAll("#panel-list button")].filter(b => b.dataset.secao === "loja");
+    verdade(lojas.some(b => b.dataset.value === "sem") && lojas.some(b => b.dataset.value === "steam"), "faltam Loja e Sem loja");
+    lojas.find(b => b.dataset.value === "sem").click();
+    igual([...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent), ["quero-sem-loja"]);
+  } finally { frame.remove(); }
 });
 // Modo de entrada: mouse, teclado e controle trocam body[data-input] e a barra de dicas sem recarregar.
 teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
