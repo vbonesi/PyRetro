@@ -80,7 +80,7 @@ class OndeRodaTest {
         assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:switch","heroic:gog"]}""")))
         assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:psn","rom:PS2"]}""")))      // ROM
         assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"iniciado":true}""")))  // Jogando
-        assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"iniciado":true,"finalizado":true}""")))
+        assertEquals("joguei", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"iniciado":true,"finalizado":true}""")))
         assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:switch"]}""")))
         assertEquals("quero", OndeRoda.posse(t("""{"fontes":[]}""")))                              // unificação sem fonte
         assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:switch"],"jogar":{"estado":"tenho","plataforma":"switch"}}"""))) // sem exceção manual
@@ -94,5 +94,17 @@ class OndeRodaTest {
     @Test fun `posse tenho vence quero e desejo e quero`() {
         assertEquals("Quero ♡", OndeRoda.seloPosse("quero"))
         assertEquals("Tenho", OndeRoda.seloPosse("tenho"))
+    }
+    @Test fun `finalizado sem posse nem ROM deixa de ser quero e vira joguei`() {
+        fun t(j: String) = org.json.JSONObject(j)
+        assertEquals("joguei", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"],"finalizado":true}""")))
+        assertEquals("joguei", OndeRoda.posse(t("""{"fontes":[],"iniciado":true,"finalizado":true}""")))
+        assertEquals("Joguei ✓", OndeRoda.seloPosse("joguei"))
+        // com posse em loja ou ROM continua tenho, mesmo finalizado
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["steam"],"finalizado":true}""")))
+        assertEquals("tenho", OndeRoda.posse(t("""{"fontes":["rom:PS2"],"finalizado":true}""")))
+        // e não entra em Quero (filtro nem atalho "Da lista de desejos")
+        assertEquals(emptySet<String>(), OndeRoda.queroEm(t("""{"fontes":["wishlist:xbox"],"finalizado":true,"jogar":{"estado":"quero"},"onde_roda":{"xbox":{"existe":true}}}""")))
+        assertEquals("quero", OndeRoda.posse(t("""{"fontes":["wishlist:xbox"]}""")))
     }
 }

@@ -31,13 +31,15 @@ object OndeRoda {
     private fun fontes(t: JSONObject): List<String> = t.optJSONArray("fontes")?.let { f -> (0 until f.length()).map { f.optString(it) } } ?: emptyList()
     /** core/onde_roda.eh_retro: alguma fonte `rom:X` de sistema retrô. */
     fun ehRetro(t: JSONObject) = fontes(t).any { it.startsWith("rom:") && it.removePrefix("rom:") in RETRO }
-    /** core/onde_roda.estado_regra (29/11/2026): tenho = fonte de posse oficial (nem `wishlist:*` nem `rom:*`), ROM (`rom:*`) ou iniciado e não finalizado; o resto é quero. Sem exceção manual. */
+    /** core/onde_roda.estado_regra (29/11/2026): "tenho", "quero" ou "joguei" (finalizado sem posse nem ROM). tenho = fonte de posse oficial (nem `wishlist:*` nem `rom:*`), ROM (`rom:*`) ou iniciado e não finalizado; o resto é quero. Sem exceção manual. */
     fun estadoRegra(t: JSONObject): String {
         val f = fontes(t)
         return when {
             f.any { !it.startsWith("wishlist:") && !it.startsWith("rom:") } -> "tenho"
             f.any { it.startsWith("rom:") } -> "tenho"
             t.optBoolean("iniciado") && !t.optBoolean("finalizado") -> "tenho"
+            // Regra de 29/11/2026 (tarde): finalizado sem posse e sem ROM deixa de ser "quero"; fica só em Finalizados.
+            t.optBoolean("finalizado") -> "joguei"
             else -> "quero"
         }
     }
@@ -45,7 +47,7 @@ object OndeRoda {
     fun estadoEfetivo(t: JSONObject): String = if (ehRetro(t)) t.optJSONObject("jogar")?.optString("estado").orEmpty() else estadoRegra(t)
     /** Posse do card (contrato S3, `situacao`): "tenho", "quero" ou "" (retrô sem ROM). Retrô com ROM no Drive, baixada ou local é tenho. */
     fun posse(tracking: JSONObject, rom: Boolean = false): String = if (ehRetro(tracking)) (if (rom) "tenho" else "") else estadoRegra(tracking)
-    fun seloPosse(posse: String): String? = when (posse) { "tenho" -> "Tenho"; "quero" -> "Quero ♡"; else -> null }
+    fun seloPosse(posse: String): String? = when (posse) { "tenho" -> "Tenho"; "quero" -> "Quero ♡"; "joguei" -> "Joguei ✓"; else -> null }
     fun rotulos(ids: Collection<String>): List<String> = PLATAFORMAS.filter { it.first in ids }.map { it.second }
 
     /** Os quatro grupos do Sortear, iguais aos do PC (core/sortear.py): retrô; quero jogar no Switch/PS4; já tenho no PS4/Xbox/PC; todos. */
