@@ -217,6 +217,8 @@ export async function drawFromList() {
   const pool = listItems().filter(g => !g.parent);
   if (!pool.length) return report("Nenhum jogo nesta seleção para sortear.", true);
   const game = pool[Math.floor(Math.random() * pool.length)];
+  // Vindo do painel Ações, ele só fecha (e devolve o foco ao botão do topo) depois do clique: espera para o card sorteado ficar com o foco.
+  if (modalOpen()) await new Promise(resolve => setTimeout(resolve, 0));
   const card = [...$("gallery").querySelectorAll(".game")].find(c => cardGames.get(c) === game);
   card?.scrollIntoView({block: "center"}); card?.focus();
   report(`Sorteado entre ${pool.length} ${pool.length === 1 ? "jogo" : "jogos"} desta lista: ${game.name}.`);

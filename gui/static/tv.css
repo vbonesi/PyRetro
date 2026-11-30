@@ -505,3 +505,5 @@ html{scroll-padding-top:1rem}
   #keyboard button{padding:.3rem .1rem;min-height:40px}
   #settings-dialog{max-height:calc(100vh - 1.5rem);overflow:auto}
 }
+/* Biblioteca com milhares de cards: o que está fora da tela não entra em layout/pintura (mede ~2× mais quadros/s). */
+#gallery>.game{content-visibility:auto;contain-intrinsic-size:auto 330px}
