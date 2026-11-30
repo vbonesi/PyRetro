@@ -1722,7 +1722,7 @@ teste("TV: fileiras têm setas, roda horizontal sem prender página/zoom e alvos
     const end = row.scrollLeft; controls[0].click();
     await esperar(() => row.scrollLeft < end, 'seta não moveu fileira');
     igual(posts.length,0,'rolagem acionou jogo ou gravou preferências');
-    frame.style.width='390px'; await new Promise(resolve=>app.requestAnimationFrame(resolve));
+    frame.style.width='390px'; app.dispatchEvent(new Event('resize')); await new Promise(resolve=>app.requestAnimationFrame(resolve));
     verdade(doc.documentElement.scrollWidth<=390,'fileira transbordou no celular');
     for (const b of doc.querySelectorAll('#destinations button')) verdade(b.scrollWidth<=b.clientWidth,'nome da coleção sobrepôs o botão seguinte');
     for(const b of controls) { const rect=b.getBoundingClientRect(); verdade(rect.width>=48 && rect.height>=48,'alvo pequeno'); }

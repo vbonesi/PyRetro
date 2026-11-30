@@ -19,6 +19,7 @@ import "./tv/game-textures.js";
 import "./tv/wishlist.js";
 import "./tv/onde.js";
 import "./tv/panel.js";
+import "./tv/escala.js";
 if (window.ResizeObserver) new ResizeObserver(entries => {
   document.documentElement.style.setProperty("--footer-height", `${entries[0].target.getBoundingClientRect().height}px`);
 }).observe(document.querySelector("footer"));
