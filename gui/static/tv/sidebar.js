@@ -2,7 +2,7 @@
    trilho de ícones e abre com rótulos quando recebe o foco (View/Select, M, ← na borda esquerda, ou o mouse). */
 import {load} from "./catalog.js";
 import {$, button} from "./dom.js";
-import {rememberFocus} from "./focus.js";
+import {focusable, rememberFocus} from "./focus.js";
 import {closeAllPages} from "./pages.js";
 import {state} from "./state.js";
 // Ícones SVG de traço único (currentColor, 24×24, mesmo peso): no lugar de emoji coloridos misturados com glifos de texto.
@@ -47,4 +47,8 @@ export function stepDestination(delta) {
   go(DESTINATIONS[(index + delta + DESTINATIONS.length) % DESTINATIONS.length][0]);
 }
 export function goDestination(number) { const d = DESTINATIONS[number - 1]; if (d) go(d[0]); }
-function go(kind) { closeAllPages(); return load(kind); }
+// Trocar de destino pelo LT/RT ou Alt+N destrói o botão focado: sem isso o foco cai no <body> e a próxima seta vai à barra.
+async function go(kind) {
+  const fromBar = inSidebar(); closeAllPages(); await load(kind);
+  if (!fromBar && !focusable().includes(document.activeElement)) focusContent();
+}

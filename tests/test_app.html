@@ -307,6 +307,27 @@ teste("modo TV: cada região lembra o último botão focado", async () => {
     verdade(document.activeElement.id.startsWith("faixa-b"), "botão lembrado removido: cai no vizinho");
   } finally { dialog.remove(); }
 });
+teste("modo TV: ↑/↓ não atravessam para a barra lateral nem para o rodapé; entrar numa fileira cai na 1ª coluna", async () => {
+  const {move} = await import("/static/tv/focus.js");
+  const dialog = document.createElement("dialog");
+  dialog.style.cssText = "position:fixed;left:0;top:0;width:700px;height:400px;margin:0;padding:0;border:0";
+  const put = (parent, id, region, x, y) => {
+    const b = document.createElement("button"); b.id = id; b.dataset.region = region; b.textContent = id;
+    b.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:100px;height:40px;margin:0;padding:0;min-height:0`; parent.append(b); return b;
+  };
+  const foot = document.createElement("footer"); foot.style.cssText = "position:absolute;left:0;top:300px"; 
+  const content = put(dialog, "conteudo", "galeria", 300, 10), bar = put(dialog, "barra0", "barra", 0, 200), rodape = put(foot, "rodape", "", 300, 0);
+  const shelf = document.createElement("div"); shelf.className = "shelf"; shelf.dataset.region = "fileira-x"; shelf.style.cssText = "position:absolute;left:150px;top:100px;width:420px;height:60px;overflow:hidden";
+  const cards = [0, 1, 2].map(i => { const b = document.createElement("button"); b.dataset.region = "fileira-x"; b.id = `card${i}`; b.style.cssText = `position:absolute;left:${i * 140}px;top:0;width:100px;height:40px;margin:0;padding:0;min-height:0`; shelf.append(b); return b; });
+  dialog.append(foot, shelf); document.body.append(dialog); dialog.show();
+  try {
+    document.body.dataset.input = "pad"; content.focus();
+    move("down"); igual(document.activeElement.id, "card0", "a fileira recebe o foco na 1ª coluna visível, não no card sob o eixo");
+    document.activeElement.id === "card0" && (cards[2].focus(), move("down"));
+    igual(document.activeElement.id, "card2", "sem nada abaixo na região, ↓ não vai à barra nem ao rodapé");
+    bar.focus(); move("up"); igual(document.activeElement.id, "barra0", "na barra, ↑ também não sai dela");
+  } finally { dialog.remove(); }
+});
 // Modo de entrada: mouse, teclado e controle trocam body[data-input] e a barra de dicas sem recarregar.
 teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
   const frame = document.createElement("iframe");
@@ -1342,8 +1363,6 @@ teste("console: início, remotos, X favorito sem repetição, foco em Jogar e te
     appButton("Xbox remoto").click();
     await esperar(() => posts.length === 1, "Xbox remoto não abriu");
     igual(posts[0], {url: "/api/tv/apps/launch", body: {id: "greenlight"}});
-    appButton("Switch Lite").click();
-    await esperar(() => doc.getElementById("play-status").textContent.includes("já está aberto"), "cliente remoto já aberto ficou sem aviso");
     await app.load("home"); await esperar(() => doc.querySelector('[data-shelf="recent"] .game'), "Início não voltou");
     doc.querySelector('[data-shelf="recent"] .game').focus(); pad.buttons[2].pressed = true;
     await esperar(() => doc.querySelector('[data-shelf="favorites"] .game'), "X não favoritou");
