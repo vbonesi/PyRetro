@@ -3876,7 +3876,7 @@ class Handler(BaseHTTPRequestHandler):
                     # retrô sem arquivo no Drive/PC e reaplica a regra de situação. {"apply": bool}.
                     aplicar = bool(body.get("apply"))
                     alvo = library if aplicar else copy.deepcopy(library)
-                    mudados = onde_roda_mod.limpar_roms_sem_arquivo(alvo)
+                    mudados = onde_roda_mod.limpar_roms_sem_arquivo(alvo, incluir_sem_estado=bool(body.get("incluir_sem_estado")))
                     if aplicar and mudados:
                         library_mod.save_library(library_path, library)
                     return self._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
