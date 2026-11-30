@@ -6,19 +6,19 @@ package com.pyretro.app
  * `favoritos` é só do app (sem equivalente no servidor).
  */
 data class Filtro(val onde: Set<String> = emptySet(), val situacao: Set<String> = emptySet(), val genero: Set<String> = emptySet(), val q: String = "",
-    val ordem: String = "nome", val favoritos: Boolean = false) {
+    val ordem: String = "nome", val favoritos: Boolean = false, val semOutra: Boolean = false) {
     val vazio get() = onde.isEmpty() && situacao.isEmpty() && genero.isEmpty() && q.isBlank() && !favoritos
     fun alterna(secao: String, valor: String): Filtro = when (secao) {
         "onde" -> copy(onde = onde.toggle(valor)); "situacao" -> copy(situacao = situacao.toggle(valor)); "genero" -> copy(genero = genero.toggle(valor)); else -> this
     }
     private fun Set<String>.toggle(v: String) = if (v in this) this - v else this + v
     /** Texto para guardar (rememberSaveable e preferências). */
-    fun codifica(): String = listOf(onde.joinToString(","), situacao.joinToString(","), genero.joinToString("|"), q, ordem, if (favoritos) "1" else "0").joinToString("\u0001")
+    fun codifica(): String = listOf(onde.joinToString(","), situacao.joinToString(","), genero.joinToString("|"), q, ordem, if (favoritos) "1" else "0", if (semOutra) "1" else "0").joinToString("\u0001")
     companion object {
         fun decodifica(texto: String?): Filtro {
-            val p = (texto ?: return Filtro()).split("\u0001"); if (p.size != 6) return Filtro()
+            val p = (texto ?: return Filtro()).split("\u0001"); if (p.size != 6 && p.size != 7) return Filtro()
             fun set(s: String, sep: String) = s.split(sep).filter { it.isNotEmpty() }.toSet()
-            return Filtro(set(p[0], ","), set(p[1], ","), set(p[2], "|"), p[3], p[4].takeIf { it in ORDENS.map { o -> o.first } } ?: "nome", p[5] == "1")
+            return Filtro(set(p[0], ","), set(p[1], ","), set(p[2], "|"), p[3], p[4].takeIf { it in ORDENS.map { o -> o.first } } ?: "nome", p[5] == "1", p.getOrNull(6) == "1")
         }
         val ORDENS = listOf("nome" to "A–Z", "nota" to "Nota", "tamanho" to "Tamanho", "plataforma" to "Plataforma")
         val SITUACOES = listOf("tenho" to "Tenho", "quero" to "Quero", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
@@ -51,12 +51,17 @@ object FiltroRules {
             }
         }
     }
+    /** core/filtro.casa_sem_outra: com plataforma moderna em `onde`, tira o card que já tenho em outra plataforma moderna ("Algo no PS4" não traz o que já tenho na Steam). */
+    fun casaSemOutra(e: LibEntry, f: Filtro): Boolean {
+        val modernas = f.onde.filter { it in Filtro.MODERNAS }.toSet()
+        return !(f.semOutra && modernas.isNotEmpty() && (e.tenhoEm - modernas).isNotEmpty())
+    }
     fun casaGenero(e: LibEntry, genero: Set<String>) = genero.isEmpty() || e.genre in genero
     fun casaQ(e: LibEntry, q: String) = q.isBlank() || norm(e.name).contains(norm(q))
 
     /** [ignorar] solta uma seção ("onde", "situacao" ou "genero"): é como cada seção conta as suas opções. */
     fun aplicar(entries: List<LibEntry>, f: Filtro, ignorar: String? = null): List<LibEntry> = entries.filter { e ->
-        (ignorar == "onde" || casaOnde(e, f.onde)) && (ignorar == "situacao" || casaSituacao(e, f)) && (ignorar == "genero" || casaGenero(e, f.genero)) &&
+        (ignorar == "onde" || casaOnde(e, f.onde)) && (ignorar == "situacao" || casaSituacao(e, f)) && (ignorar == "genero" || casaGenero(e, f.genero)) && casaSemOutra(e, f) &&
             casaQ(e, f.q) && (!f.favoritos || e.favorite)
     }
 
@@ -98,16 +103,20 @@ object FiltroRules {
     fun rotulo(secao: String, valor: String): String = when (secao) {
         "onde" -> OPCOES_ONDE.firstOrNull { it.first == valor }?.second ?: valor
         "situacao" -> Filtro.SITUACOES.firstOrNull { it.first == valor }?.second ?: valor
+        "sem_outra" -> "Sem o que já tenho em outro"
         else -> valor
     }
     fun fichas(f: Filtro): List<Pair<String, String>> =
-        f.onde.map { "onde" to it } + f.situacao.map { "situacao" to it } + f.genero.map { "genero" to it } + (if (f.favoritos) listOf("favoritos" to "favoritos") else emptyList())
+        f.onde.map { "onde" to it } + f.situacao.map { "situacao" to it } + f.genero.map { "genero" to it } + (if (f.favoritos) listOf("favoritos" to "favoritos") else emptyList()) + (if (f.semOutra) listOf("sem_outra" to "sem_outra") else emptyList())
 
     class Atalho(val id: String, val rotulo: String, val filtro: Filtro, val desejados: Boolean = false)
     /** Iguais a core/filtro.ATALHOS. */
     val ATALHOS = listOf(
         Atalho("aqui", "Jogar agora aqui", Filtro(onde = setOf("aqui"), situacao = setOf("jogando", "nao_comecei"))),
-        Atalho("switch", "Algo no Switch hoje", Filtro(onde = setOf("switch"), situacao = setOf("tenho"))),
+        Atalho("switch", "Algo no Switch hoje", Filtro(onde = setOf("switch"), semOutra = true)),
+        Atalho("ps4", "Algo no PS4", Filtro(onde = setOf("ps4"), semOutra = true)),
+        Atalho("xbox", "Algo no Xbox", Filtro(onde = setOf("xbox"), situacao = setOf("tenho"))),
+        Atalho("pc", "Algo no PC", Filtro(onde = setOf("pc"), situacao = setOf("tenho"))),
         Atalho("desejos", "Da lista de desejos", Filtro(situacao = setOf("quero")), desejados = true),
         Atalho("retro", "Retrô aleatório", Filtro(onde = OndeRoda.CONSOLES.map { it.first }.filter { it !in Filtro.MODERNAS }.map { "retro:$it" }.toSet())),
         Atalho("continuar", "Continuar", Filtro(situacao = setOf("jogando"))))
