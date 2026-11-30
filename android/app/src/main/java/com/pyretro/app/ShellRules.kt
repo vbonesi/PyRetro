@@ -10,6 +10,8 @@ object WishRules {
     fun storesLabel(group: List<WishItem>) = group.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) }.joinToString(" · ") { ExtrasRules.STORES.getValue(it.source) }
     /** Itens por jogo (mesmo id), na ordem em que os jogos aparecem; dentro do grupo, na ordem das lojas. */
     fun groups(items: List<WishItem>): List<List<WishItem>> = items.groupBy { it.id }.values.map { g -> g.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) } }
+    /** A busca dos Desejados filtra a própria lista (nome sem acento nem caixa). */
+    fun busca(lista: List<Game>, q: String): List<Game> = if (q.isBlank()) lista else lista.filter { GameLogic.normalized(it.name).contains(GameLogic.normalized(q)) }
     /** "Sem loja": card quero sem nenhuma fonte `wishlist:*` (Jamboree, Wylde Flowers…). */
     const val SEM_LOJA = "none"
     fun lojaLabel(s: String) = if (s == SEM_LOJA) "Sem loja" else ExtrasRules.STORES.getValue(s)

@@ -9,6 +9,11 @@ import org.json.JSONObject
 object OndeRoda {
     val PLATAFORMAS = listOf("switch" to "Switch", "ps4" to "PS4", "xbox" to "Xbox", "pc" to "PC", "switch2" to "Switch 2")
 
+    /** Valor do campo `plataforma` do card ao escolher a plataforma preferida (igual ao que o servidor grava em cada uma). */
+    val NOME_PLATAFORMA = mapOf("switch" to "Nintendo Switch", "switch2" to "Nintendo Switch 2", "ps4" to "PlayStation 4", "xbox" to "Xbox Series S", "pc" to "PC")
+    /** Plataforma preferida atual do card, ou null se o campo não bate com nenhuma. */
+    fun preferida(plataforma: String): String? = NOME_PLATAFORMA.entries.firstOrNull { it.value.equals(plataforma.trim(), ignoreCase = true) }?.key
+
     /** Sistemas que continuam no Drive e que o celular baixa (core/onde_roda.py: SISTEMAS_RETRO). */
     val RETRO = setOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE")
     fun retro(code: String) = code in RETRO

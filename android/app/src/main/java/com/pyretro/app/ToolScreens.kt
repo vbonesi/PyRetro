@@ -519,7 +519,7 @@ private fun read3dsId(env: ToolEnv, uri: android.net.Uri): String = env.flows.ac
 private fun AdicionarTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
     val api = remember { AdicionarApi(env.store) }
     var nome by rememberSaveable { mutableStateOf("") }
-    var plataforma by rememberSaveable { mutableStateOf("") }
+    var plataforma by rememberSaveable { mutableStateOf(AdicionarRules.PADRAO) }
     var loja by rememberSaveable { mutableStateOf("") }
     var situacao by rememberSaveable { mutableStateOf("tenho") }
     var busy by remember { mutableStateOf("") }
