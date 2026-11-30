@@ -64,7 +64,7 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
     var panel by rememberSaveable { mutableStateOf(false) }
     val items = remember(data.wishItems) { data.wishItems.values.toList() }
     val stores = remember(items) { WishRules.stores(items) }
-    val visible = remember(items, store, data.wish) { val keys = WishRules.filter(items, store).map(ExtrasRules::wishKey).toSet(); data.wish.filter { it.key in keys } }
+    val visible = remember(items, store, data.wish) { val ids = WishRules.idsOf(items, store); data.wish.filter { it.id in ids } }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("desejados", visible.map { it.key }, gridState)
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && stores.size > 1 && !panel) { panel = true; true } else false }) {
@@ -86,29 +86,32 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
 /** Ficha de um desejo: Comprado (vai para a Biblioteca) ou Tirar da lista, sempre com confirmação. */
 @Composable
 fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val item = data.wishItems[game.key]
-    var confirm by remember { mutableStateOf<Boolean?>(null) }
+    // Um jogo em várias lojas é um card só; Comprado/Tirar valem por loja.
+    val group = remember(data.wishItems, game.id) { WishRules.groups(data.wishItems.values.filter { it.id == game.id }).firstOrNull().orEmpty() }
+    var confirm by remember { mutableStateOf<Pair<WishItem, Boolean>?>(null) }
     val comprado = remember { FocusRequester() }
-    LaunchedEffect(item != null) { if (item != null) runCatching { comprado.requestFocus() } }
+    LaunchedEffect(group.isNotEmpty()) { if (group.isNotEmpty()) runCatching { comprado.requestFocus() } }
     FichaFrame(rememberCover(data.store, game), game.name, onBack, modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(game.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Quero ♡", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            if (item != null) {
-                Text(WishRules.subtitle(item), fontSize = 14.sp)
+            if (group.isNotEmpty()) {
+                Text(WishRules.subtitle(group), fontSize = 14.sp)
                 OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("🛒 Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
-                RingButton("✅ Comprado", Modifier.padding(top = 4.dp).focusRequester(comprado), primary = true) { confirm = true }
-                RingButton("🗑 Tirar da lista") { confirm = false }
+                group.forEachIndexed { i, item ->
+                    val loja = if (group.size > 1) " · " + ExtrasRules.STORES.getValue(item.source) else ""
+                    RingButton("✅ Comprado$loja", Modifier.padding(top = 4.dp).then(if (i == 0) Modifier.focusRequester(comprado) else Modifier), primary = true) { confirm = item to true }
+                    RingButton(if (group.size > 1) "🗑 Tirar da lista · ${ExtrasRules.STORES.getValue(item.source)}" else "🗑 Tirar da lista") { confirm = item to false }
+                }
             } else Text("Este desejo já saiu da lista.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    val bought = confirm
-    if (bought != null && item != null) AlertDialog(
+    confirm?.let { (item, bought) -> AlertDialog(
         onDismissRequest = { confirm = null },
-        text = { Text(if (bought) "Marcar \"${item.name}\" como comprado? Sai dos Desejados e entra na Biblioteca." else "Tirar \"${item.name}\" da lista de desejos?") },
+        text = { Text(if (bought) "Marcar \"${item.name}\" como comprado (${ExtrasRules.STORES.getValue(item.source)})? Sai dos Desejados e entra na Biblioteca." else "Tirar \"${item.name}\" da lista de desejos (${ExtrasRules.STORES.getValue(item.source)})?") },
         confirmButton = { TextButton({ confirm = null; onLeave(item, bought) }) { Text(if (bought) "Comprado" else "Tirar") } },
         dismissButton = { TextButton({ confirm = null }) { Text("Voltar") } },
-    )
+    ) }
 }
 
 /** Situação e opções (A4a): estado do notebook, do Drive, das pastas, da fila e a versão. Seletores de pasta e conta Google ainda abrem a tela antiga. */

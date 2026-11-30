@@ -60,7 +60,9 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onInputDeviceRemoved(deviceId: Int) { gamepad = gamepadPresent() }
     override fun onInputDeviceChanged(deviceId: Int) { gamepad = gamepadPresent() }
 
-    private fun wishGames(items: List<WishItem>) = items.map { Game(it.id, ExtrasRules.wishKey(it), it.name, ExtrasRules.STORES.getValue(it.source), cover = it.cover, genre = it.genre, tracking = it.tracking) }
+    /** Um card por jogo (mesmo id), mesmo em várias lojas; a chave é a do primeiro item e as lojas vão juntas na plataforma. */
+    private fun wishGames(items: List<WishItem>) = WishRules.groups(items).map { g -> val it = g.first()
+        Game(it.id, ExtrasRules.wishKey(it), it.name, WishRules.storesLabel(g), cover = it.cover, genre = it.genre, tracking = it.tracking) }
     /**
      * Jogo retrô solto que pertence a uma versão unificada (FF VI de SNES dentro do card do Switch) não aparece duas vezes: sai das listas e o progresso dele
      * (iniciado, finalizado, favorito, nota) passa ao card pai; "Neste celular" não passa: card de console moderno só fica pronto com ROM local de verdade. Dentro de coleção ele fica, com a capa e o nome da coleção.
