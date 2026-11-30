@@ -24,3 +24,18 @@ class ShellNavTest {
         assertEquals(listOf("Início", "Biblioteca", "Desejados", "Busca"), Destination.values().map { it.label })
     }
 }
+
+class OverlaysTest {
+    @Test fun `tocar num destino com pagina aberta fecha tudo`() {
+        val tudo = Overlays(page = true, options = true, wish = true, status = true, open = true)
+        assertTrue(tudo.any)
+        assertEquals(Overlays(), tudo.afterSelect())
+        assertFalse(Overlays(status = true).afterSelect().any)
+    }
+    @Test fun `voltar fecha so a camada de cima`() {
+        val o = Overlays(page = true, options = true, status = true)
+        assertEquals(Overlays(options = true, status = true), o.afterBack())
+        assertEquals(Overlays(status = true), o.afterBack().afterBack())
+        assertEquals(Overlays(), o.afterBack().afterBack().afterBack())
+    }
+}

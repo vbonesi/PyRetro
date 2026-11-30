@@ -145,7 +145,12 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 var current by remember { mutableStateOf(nav.current) }
                 val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val layout = navLayout(landscape, gamepad)
-                fun select(d: Destination) { nav.select(d); current = nav.current }
+                fun select(d: Destination) {
+                    // Com uma página aberta, tocar num destino fecha a página e vai ao destino (antes só trocava o destino por baixo dela).
+                    val o = Overlays(flows.page != null, showOptions, wishKey != null, showStatus, openKey != null).afterSelect()
+                    if (!o.page) flows.page = null; if (!o.options) showOptions = false; if (!o.wish) wishKey = null; if (!o.status) showStatus = false; if (!o.open) openKey = null
+                    nav.select(d); current = nav.current
+                }
                 BackHandler(enabled = flows.page != null || showOptions || wishKey != null || showStatus || openKey != null || current != Destination.INICIO) {
                     when { flows.page != null -> flows.page = null; showOptions -> showOptions = false; wishKey != null -> wishKey = null; showStatus -> showStatus = false; openKey != null -> openKey = null; else -> { nav.back(); current = nav.current } }
                 }
