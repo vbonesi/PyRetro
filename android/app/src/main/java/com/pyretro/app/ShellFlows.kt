@@ -225,7 +225,7 @@ fun EditScreen(flows: GameFlows, game: Game, onBack: () -> Unit, modifier: Modif
                     if (genreMenu) AlertDialog(onDismissRequest = { genreMenu = false }, title = { Text("Gênero") },
                         text = { Column(Modifier.verticalScroll(rememberScrollState())) { model.genres.forEach { g -> TextButton({ model.values["genero"] = g; genreMenu = false }, Modifier.fillMaxWidth()) { Text(g.ifBlank { "Sem gênero" }) } } } },
                         confirmButton = {}, dismissButton = { TextButton({ genreMenu = false }) { Text("Voltar") } })
-                } else OutlinedTextField(model.values[field].orEmpty(), { model.values[field] = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), label = { Text(label) }, minLines = if (field == "observacoes" || field == "sinopse") 3 else 1)
+                } else OutlinedTextField(model.values[field].orEmpty(), { model.values[field] = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(vertical = false), label = { Text(label) }, minLines = if (field == "observacoes" || field == "sinopse") 3 else 1)
             }
             RingButton("Salvar", primary = true) { model.save(onBack) }
         }
