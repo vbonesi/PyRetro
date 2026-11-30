@@ -51,7 +51,7 @@ import kotlinx.coroutines.withContext
 
 /** Tudo o que as telas em Compose leem; os jogos vêm do mesmo `LibraryStore` da tela antiga. */
 class ShellData(val store: LibraryStore, val games: List<Game>, val entries: List<LibEntry>, val loaded: Boolean, val status: String = "",
-    val wish: List<Game> = emptyList(), val wishItems: Map<String, WishItem> = emptyMap(), val info: StatusInfo = StatusInfo()) {
+    val wish: List<Game> = emptyList(), val wishItems: Map<String, WishItem> = emptyMap(), val info: StatusInfo = StatusInfo(), val quero: List<Game> = emptyList()) {
     val statusLabel get() = SituationRules.buttonLabel(info)
     /** Montado uma vez: o card não procura o jogo na lista a cada recomposição. */
     val entryByKey: Map<String, LibEntry> by lazy { entries.associateBy { it.key } }
@@ -192,16 +192,18 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
 fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, onDraw: (List<String>) -> Unit, onStats: () -> Unit, modifier: Modifier = Modifier, onAdd: () -> Unit = {}) {
     // S3: um filtro só (onde jogar, situação, gênero e ordem), com fichas e "Sortear desta lista"; o último fica guardado nesta tela.
     var filtroTexto by rememberSaveable { mutableStateOf(FiltroMemory.get("biblioteca")) }
-    val filtro = remember(filtroTexto) { Filtro.decodifica(filtroTexto) }
+    // Biblioteca = tenho + joguei (sem "Quero"): o que é quero mora só nos Desejados; um filtro guardado com "quero" perde essa opção.
+    val filtro = remember(filtroTexto) { Filtro.decodifica(filtroTexto).let { it.copy(situacao = it.situacao - "quero") } }
+    val entradas = remember(data.entries) { FiltroRules.biblioteca(data.entries) }
     fun muda(f: Filtro) { filtroTexto = f.codifica(); FiltroMemory.set("biblioteca", filtroTexto) }
     var panel by rememberSaveable { mutableStateOf("") } // "", "filtro" ou "acoes"
-    val contagens = remember(data.entries, filtro) { FiltroRules.contagens(data.entries, filtro) }
+    val contagens = remember(entradas, filtro) { FiltroRules.contagens(entradas, filtro) }
     val byKey = remember(data.games) { data.games.associateBy { it.key } }
-    val keys = remember(data.entries, filtro) { FiltroRules.chaves(data.entries, filtro) }
+    val keys = remember(entradas, filtro) { FiltroRules.chaves(entradas, filtro) }
     val fora = remember(data.pais) { data.pais.filterValues { it.second }.keys }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("biblioteca", keys, gridState)
-    val sorteia = { onDraw(listOfNotNull(FiltroRules.sortear(data.entries, filtro, fora))) }
+    val sorteia = { onDraw(listOfNotNull(FiltroRules.sortear(entradas, filtro, fora))) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { event ->
         // LB/RB passam pela situação (tudo, jogando, não comecei, finalizado); X abre o filtro e Start as ações (N11), como no modo TV.
         if (event.type != KeyEventType.KeyDown || panel.isNotEmpty()) false
@@ -214,8 +216,8 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         }
     }) {
         val posses = keys.mapNotNull { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } }
-        val tenhoN = posses.count { it == "tenho" }; val queroN = posses.count { it == "quero" }; val joguei = posses.count { it == "joguei" }
-        ScreenHeader("Biblioteca", "Tenho $tenhoN · Quero $queroN" + (if (joguei > 0) " · Joguei $joguei" else "") + " · ${keys.size} de ${data.games.size} jogos", onStatus, data.statusLabel) {
+        val tenhoN = posses.count { it == "tenho" }; val joguei = posses.count { it == "joguei" }
+        ScreenHeader("Biblioteca", "Tenho $tenhoN · Joguei $joguei · ${keys.size} jogos", onStatus, data.statusLabel) {
             RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false), compact = true) { panel = "filtro" }
             RingButton("🎲 Sortear", compact = true) { sorteia() }
             RingButton("⋯ Ações", compact = true) { panel = "acoes" }
@@ -235,7 +237,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         item { Text("Onde jogar", fontWeight = FontWeight.Bold) }
         items(FiltroRules.OPCOES_ONDE.filter { it.first in contagens.onde }) { (id, label) -> PanelItem("$label (${contagens.onde[id]})", id in filtro.onde, id == "aqui") { muda(filtro.alterna("onde", id)) } }
         item { Text("Situação", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
-        items(Filtro.SITUACOES) { (id, label) -> PanelItem("$label (${contagens.situacao[id] ?: 0})", id in filtro.situacao) { muda(filtro.alterna("situacao", id)) } }
+        items(Filtro.SITUACOES_BIBLIOTECA) { (id, label) -> PanelItem("$label (${contagens.situacao[id] ?: 0})", id in filtro.situacao) { muda(filtro.alterna("situacao", id)) } }
         item { PanelItem("Favoritos", filtro.favoritos) { muda(filtro.copy(favoritos = !filtro.favoritos)) } }
         item { Text("Gênero", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
         items(contagens.genero.entries.toList()) { (nome, n) -> PanelItem("$nome ($n)", nome in filtro.genero) { muda(filtro.alterna("genero", nome)) } }
@@ -249,8 +251,8 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             PanelItem("🎲 ${a.rotulo}", initial = a.id == "aqui") {
                 panel = ""
                 muda(a.filtro.copy(ordem = filtro.ordem))
-                if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear(data.wish.map { wishEntry(it) }, a.filtro)))
-                else onDraw(listOfNotNull(FiltroRules.sortear(data.entries, a.filtro, fora)))
+                if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear((data.wish + data.quero).map { wishEntry(it) }, a.filtro)))
+                else onDraw(listOfNotNull(FiltroRules.sortear(entradas, a.filtro, fora)))
             }
         }
         item { PanelItem("➕ Adicionar jogo") { panel = ""; onAdd() } }

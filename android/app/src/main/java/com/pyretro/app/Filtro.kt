@@ -21,6 +21,8 @@ data class Filtro(val onde: Set<String> = emptySet(), val situacao: Set<String> 
             return Filtro(set(p[0], ","), set(p[1], ","), set(p[2], "|"), p[3], p[4].takeIf { it in ORDENS.map { o -> o.first } } ?: "nome", p[5] == "1", p.getOrNull(6) == "1")
         }
         val ORDENS = listOf("nome" to "A–Z", "nota" to "Nota", "tamanho" to "Tamanho", "plataforma" to "Plataforma")
+        /** A Biblioteca não tem "Quero": o que é quero mora só nos Desejados (contrato S3, 29/11/2026). */
+        val SITUACOES_BIBLIOTECA = listOf("tenho" to "Tenho", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
         val SITUACOES = listOf("tenho" to "Tenho", "quero" to "Quero", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
         val MODERNAS = OndeRoda.PLATAFORMAS.map { it.first }.toSet()
     }
@@ -56,6 +58,8 @@ object FiltroRules {
         val modernas = f.onde.filter { it in Filtro.MODERNAS }.toSet()
         return !(f.semOutra && modernas.isNotEmpty() && (e.tenhoEm - modernas).isNotEmpty())
     }
+    /** Biblioteca = tenho + joguei: card "quero" fica só nos Desejados (contrato S3, listas por situação). */
+    fun biblioteca(entries: List<LibEntry>) = entries.filter { it.posse != "quero" }
     fun casaGenero(e: LibEntry, genero: Set<String>) = genero.isEmpty() || e.genre in genero
     fun casaQ(e: LibEntry, q: String) = q.isBlank() || norm(e.name).contains(norm(q))
 
