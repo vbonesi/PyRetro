@@ -222,8 +222,8 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         }
         val fichas = FiltroRules.fichas(filtro)
         if (fichas.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(fichas) { (secao, valor) -> RingButton(FiltroRules.rotulo(secao, valor) + " ✕", selected = true) { muda(if (secao == "favoritos") filtro.copy(favoritos = false) else filtro.alterna(secao, valor)) } }
-            item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false)) } }
+            items(fichas) { (secao, valor) -> RingButton(FiltroRules.rotulo(secao, valor) + " ✕", selected = true) { muda(when (secao) { "favoritos" -> filtro.copy(favoritos = false); "sem_outra" -> filtro.copy(semOutra = false); else -> filtro.alterna(secao, valor) }) } }
+            item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false, semOutra = false)) } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
