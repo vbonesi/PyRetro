@@ -225,15 +225,15 @@ def roms_sem_arquivo(game: dict, indice: dict | None = None) -> list[str]:
             and not (chaves & indice.get(f[4:], set()))]
 
 
-def limpar_roms_sem_arquivo(library: dict, indice: dict | None = None) -> list[dict]:
+def limpar_roms_sem_arquivo(library: dict, indice: dict | None = None, incluir_sem_estado: bool = False) -> list[dict]:
     """Retira a fonte `rom:<sistema>` (e a `rom` das edições) de todo card fora do retrô cujo arquivo não existe,
-    e reaplica a regra de situação. Devolve [{"id","nome","de","para"}] dos cards mudados. Idempotente. Cards sem estado gravado ficam como estão."""
+    e reaplica a regra de situação. Devolve [{"id","nome","de","para"}] dos cards mudados. Idempotente. Cards sem estado gravado ficam como estão, salvo `incluir_sem_estado` (decisão do Victor, 30/11/2026: viram quero)."""
     indice = indice if indice is not None else _carregar_indice()
     feitos = []
     if indice is None:
         return feitos
     for g in library.get("games", []):
-        if eh_retro(g) or estado(g)["estado"] is None:
+        if eh_retro(g) or (estado(g)["estado"] is None and not incluir_sem_estado):
             continue  # sem estado gravado = ROM antiga fora de Biblioteca e Desejados: não mexer (virar quero inundaria os Desejados)
         faltam = roms_sem_arquivo(g, indice)
         edicoes_sem = []

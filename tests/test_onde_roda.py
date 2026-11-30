@@ -492,6 +492,13 @@ class TestRomPrecisaDeArquivo(unittest.TestCase):
         self.assertEqual(fica["fontes"], ["rom:PS2"])
         self.assertEqual(orr.limpar_roms_sem_arquivo({"games": [tenho]}), [])  # idempotente
 
+    def test_limpar_incluindo_sem_estado_vira_quero(self):
+        antigo = self.g("Velho", "rom:NDS")
+        ini = self.g("Jogando", "rom:PS2", iniciado=True)
+        orr.limpar_roms_sem_arquivo({"games": [antigo, ini]}, incluir_sem_estado=True)
+        self.assertEqual((antigo["fontes"], antigo["jogar"]["estado"]), ([], "quero"))
+        self.assertEqual(orr.estado_regra(ini)[0], "tenho")  # Jogando: nunca vira quero
+
     def test_sem_indice_nao_inventa_falta(self):
         orr.usar_indice_roms(None)
         orr._INDICE_ROMS = None
