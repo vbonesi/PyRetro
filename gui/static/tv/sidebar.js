@@ -50,5 +50,9 @@ export function goDestination(number) { const d = DESTINATIONS[number - 1]; if (
 // Trocar de destino pelo LT/RT ou Alt+N destrói o botão focado: sem isso o foco cai no <body> e a próxima seta vai à barra.
 async function go(kind) {
   const fromBar = inSidebar(); closeAllPages(); await load(kind);
-  if (!fromBar && !focusable().includes(document.activeElement)) focusContent();
+  // A Biblioteca com milhares de jogos demora a desenhar: tenta de novo até o conteúdo existir (ou o usuário focar algo).
+  for (let i = 0; i < 80 && !fromBar && !focusable().includes(document.activeElement); i++) {
+    focusContent(); if (focusable().includes(document.activeElement)) break;
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
 }

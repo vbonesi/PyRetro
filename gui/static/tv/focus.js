@@ -32,7 +32,9 @@ export function focusable() {
 function galleryMove(direction, current) {
   // Na grade: esquerda/direita seguem a ordem dos cards (quebrando de linha); no fim da lista ficam onde estão em vez de subir aos menus.
   const gallery = $("gallery"); if (!gallery || state.kind === "home" || !gallery.contains(current)) return false;
-  const cards = [...gallery.querySelectorAll("button")].filter(e => !e.hidden && e.getClientRects().length);
+  // O pódio do Ranking (3 capas em ordem visual 2º-1º-3º) fica fora da grade: ali vale a geometria.
+  if (current.closest(".podium")) return false;
+  const cards = [...gallery.querySelectorAll("button")].filter(e => !e.hidden && e.getClientRects().length && !e.closest(".podium"));
   const index = cards.indexOf(current); if (index < 0) return false;
   const top = cards[0].getBoundingClientRect().top;
   const columns = Math.max(1, cards.filter(e => Math.abs(e.getBoundingClientRect().top - top) < 5).length);
