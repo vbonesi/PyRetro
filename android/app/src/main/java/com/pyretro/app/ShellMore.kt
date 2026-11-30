@@ -63,13 +63,13 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
     var store by rememberSaveable { mutableStateOf("") }
     var panel by rememberSaveable { mutableStateOf(false) }
     val items = remember(data.wishItems) { data.wishItems.values.toList() }
-    val stores = remember(items) { WishRules.stores(items) }
-    val visible = remember(items, store, data.wish) { val ids = WishRules.idsOf(items, store); data.wish.filter { it.id in ids } }
+    val stores = remember(items, data.quero) { WishRules.lojas(items, data.quero) }
+    val visible = remember(items, store, data.wish, data.quero) { WishRules.desejados(data.wish, data.quero, items, store) }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("desejados", visible.map { it.key }, gridState)
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && stores.size > 1 && !panel) { panel = true; true } else false }) {
         ScreenHeader("Desejados", "${visible.size} jogo(s) na lista", onStatus, data.statusLabel) {
-            if (stores.size > 1) RingButton("Loja: ${if (store.isBlank()) "Todos" else ExtrasRules.STORES.getValue(store)} ▾", compact = true) { panel = true }
+            if (stores.size > 1) RingButton("Loja: ${if (store.isBlank()) "Todos" else WishRules.lojaLabel(store)} ▾", compact = true) { panel = true }
         }
         if (visible.isEmpty()) Text(if (data.loaded) "Nenhum jogo na lista de desejos. Para adicionar, use o modo TV ou a interface do notebook." else "Carregando…",
             Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -79,7 +79,7 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
         }
     }
     if (panel) SidePanel("Loja", { panel = false }) {
-        items(listOf("") + stores) { s -> PanelItem(if (s.isBlank()) "Todos" else ExtrasRules.STORES.getValue(s), s == store, s == store) { store = s; panel = false } }
+        items(listOf("") + stores) { s -> PanelItem(if (s.isBlank()) "Todos" else WishRules.lojaLabel(s), s == store, s == store) { store = s; panel = false } }
     }
 }
 

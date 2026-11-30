@@ -62,7 +62,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
 
     /** Um card por jogo (mesmo id), mesmo em várias lojas; a chave é a do primeiro item e as lojas vão juntas na plataforma. */
     /** Finalizado sem posse nem ROM não é mais desejo (regra de 29/11/2026): sai dos Desejados e fica só em Finalizados. */
-    private fun queroItens(items: List<WishItem>) = items.filter { OndeRoda.estadoRegra(it.tracking) != "joguei" }
+    private fun queroItens(items: List<WishItem>) = items.filter { OndeRoda.estadoRegra(it.tracking) == "quero" }
     private fun wishGames(items: List<WishItem>) = WishRules.groups(items).map { g -> val it = g.first()
         Game(it.id, ExtrasRules.wishKey(it), it.name, WishRules.storesLabel(g), cover = it.cover, genre = it.genre, tracking = it.tracking) }
     /**
@@ -80,7 +80,10 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 favorite = parent.favorite || child.favorite, nota = parent.nota ?: child.nota)
         }
         val shown = entries.filter { it.key !in hidden }.map { merged[it.key] ?: it }
-        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info)
+        // Desejados = todo quero: os de wishlist (cards "wish:") e os quero do catálogo sem wishlist ("Sem loja").
+        val wishIds = wish.map { it.id }.toSet(); val queroKeys = shown.filter { it.posse == "quero" }.map { it.key }.toSet()
+        val semLoja = games.filter { it.key in queroKeys && (it.id.isBlank() || it.id !in wishIds) }.sortedBy { it.name.lowercase() }
+        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info, semLoja)
     }
     private fun date(t: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
@@ -193,7 +196,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             else -> when (current) {
                                 Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
                                 Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
-                                Destination.DESEJADOS -> WishlistScreen(shell, { g -> wishKey = g.key }, ::openStatus, mod)
+                                Destination.DESEJADOS -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
                                 Destination.BUSCA -> SearchScreen(shell, ::openGame, ::openStatus, mod)
                             }
                         }

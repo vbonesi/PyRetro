@@ -10,6 +10,17 @@ object WishRules {
     fun storesLabel(group: List<WishItem>) = group.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) }.joinToString(" · ") { ExtrasRules.STORES.getValue(it.source) }
     /** Itens por jogo (mesmo id), na ordem em que os jogos aparecem; dentro do grupo, na ordem das lojas. */
     fun groups(items: List<WishItem>): List<List<WishItem>> = items.groupBy { it.id }.values.map { g -> g.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) } }
+    /** "Sem loja": card quero sem nenhuma fonte `wishlist:*` (Jamboree, Wylde Flowers…). */
+    const val SEM_LOJA = "none"
+    fun lojaLabel(s: String) = if (s == SEM_LOJA) "Sem loja" else ExtrasRules.STORES.getValue(s)
+    /** Lojas do painel: as que têm jogo, mais "Sem loja" quando há quero sem wishlist. */
+    fun lojas(items: List<WishItem>, semLoja: List<Game>): List<String> = stores(items) + (if (semLoja.isNotEmpty()) listOf(SEM_LOJA) else emptyList())
+    /** Cards dos Desejados (todo quero): jogos com wishlist (um por jogo) e quero sem wishlist, por nome; o filtro "Sem loja" fica só com estes. */
+    fun desejados(wish: List<Game>, semLoja: List<Game>, items: List<WishItem>, store: String): List<Game> = when (store) {
+        "" -> (wish + semLoja).sortedBy { it.name.lowercase() }
+        SEM_LOJA -> semLoja
+        else -> { val ids = idsOf(items, store); wish.filter { it.id in ids } }
+    }
     /** Ids dos jogos que passam no filtro de loja ("" = todas). */
     fun idsOf(items: List<WishItem>, source: String): Set<String> = filter(items, source).map { it.id }.toSet()
 }
