@@ -331,7 +331,7 @@ private fun TexturesTool(env: ToolEnv, game: Game?, onBack: () -> Unit, modifier
         Hint("PSP e 3DS: instalar nas pastas compartilhadas escolhidas. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
         if (game?.code == "PS") Hint("DuckStation guarda texturas em Android/data. No aparelho atual, a instalação exige o gerenciador do notebook via USB; o seletor Android não libera essa pasta.")
         ButtonFlow() { listOf("PSP", "3DS").forEach { code -> item { RingButton(code, selected = system == code) { system = code } } } }
-        OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("ID: ULUS10279 ou title ID de 16 hexadecimais") })
+        OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("ID: ULUS10279 ou title ID de 16 hexadecimais") })
         RingButton("Escolher pacote local ZIP / 7z / RAR", Modifier.fillMaxWidth()) {
             val title = id.trim().uppercase()
             if (!(if (system == "PSP") Regex("[A-Z]{4}[0-9]{5}") else Regex("[0-9A-F]{16}")).matches(title)) { env.toast("Informe o ID exato do jogo/região antes de importar."); return@RingButton }
@@ -494,7 +494,7 @@ private fun TitleSavesTool(env: ToolEnv, game: Game, onBack: () -> Unit, modifie
         (0 until cand.length()).map { cand.getJSONObject(it) }.filter { SaveIdRules.valid(game.code, it.optString("titleId")) }.forEach { c ->
             RingButton("${c.optString("name")} · ${c.optString("titleId")}", Modifier.fillMaxWidth()) { choose(c.optString("titleId")) }
         }
-        OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(if (game.code == "PSP") "Serial da região, ex.: ULUS12345" else "Program ID: 00040000xxxxxxxx") })
+        OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text(if (game.code == "PSP") "Serial da região, ex.: ULUS12345" else "Program ID: 00040000xxxxxxxx") })
         RingButton("Usar este ID", Modifier.fillMaxWidth()) {
             val id = typed.trim().let { if (game.code == "PSP") it.uppercase() else it.lowercase() }
             if (!SaveIdRules.valid(game.code, id)) env.toast("ID inválido; confira a região do jogo.") else choose(id)
@@ -596,7 +596,7 @@ private fun AdicionarTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
             }
             else -> {
                 Hint("Escreva o nome, escolha a plataforma e a situação. O notebook procura no IGDB e preenche capa, gênero, desenvolvedora, lançamento e sinopse; você confere antes de gravar.")
-                OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nome do jogo") })
+                OutlinedTextField(nome, { nome = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("Nome do jogo") })
                 Text("Plataforma", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 ButtonFlow() { AdicionarRules.CONSOLES.forEach { (v, l) -> item { RingButton(l, selected = plataforma == v) { plataforma = v; situacao = AdicionarRules.corrigeSituacao(v, situacao) } } } }
                 ButtonFlow() { AdicionarRules.RETRO.forEach { v -> item { RingButton(v, selected = plataforma == v) { plataforma = v; situacao = AdicionarRules.corrigeSituacao(v, situacao) } } } }

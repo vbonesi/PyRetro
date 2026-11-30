@@ -185,7 +185,7 @@ fun CoverScreen(flows: GameFlows, game: Game, target: CoverTarget, onBack: () ->
     val model = remember(game.key) { flows.coverModel(game, target) }
     LaunchedEffect(game.key) { model.search() }
     PageFrame("🖼 Capa de ${game.name}", onBack, modifier) {
-        OutlinedTextField(model.query, { model.query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Buscar") })
+        OutlinedTextField(model.query, { model.query = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("Buscar") })
         RingButton("Buscar no SteamGridDB") { model.search() }
         if (model.status.isNotBlank()) Text(model.status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // Grade simples (a página já rola): três por linha.
@@ -225,7 +225,7 @@ fun EditScreen(flows: GameFlows, game: Game, onBack: () -> Unit, modifier: Modif
                     if (genreMenu) AlertDialog(onDismissRequest = { genreMenu = false }, title = { Text("Gênero") },
                         text = { Column(Modifier.verticalScroll(rememberScrollState())) { model.genres.forEach { g -> TextButton({ model.values["genero"] = g; genreMenu = false }, Modifier.fillMaxWidth()) { Text(g.ifBlank { "Sem gênero" }) } } } },
                         confirmButton = {}, dismissButton = { TextButton({ genreMenu = false }) { Text("Voltar") } })
-                } else OutlinedTextField(model.values[field].orEmpty(), { model.values[field] = it }, Modifier.fillMaxWidth(), label = { Text(label) }, minLines = if (field == "observacoes" || field == "sinopse") 3 else 1)
+                } else OutlinedTextField(model.values[field].orEmpty(), { model.values[field] = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), label = { Text(label) }, minLines = if (field == "observacoes" || field == "sinopse") 3 else 1)
             }
             RingButton("Salvar", primary = true) { model.save(onBack) }
         }

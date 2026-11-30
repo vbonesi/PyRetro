@@ -108,3 +108,14 @@ fun BackBar(onBack: () -> Unit, focus: Boolean = true) {
     if (focus) LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) { TextButton(onBack, Modifier.focusRequester(fr).focusMargin()) { Text("‹ Voltar") } }
 }
+
+/**
+ * Campo de texto no controle: o foco por D-pad/teclado não abre o teclado na tela sozinho (ele escondia a página); A/OK/Enter abrem. Toque abre como sempre.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun Modifier.tecladoSoNoConfirmar(): Modifier = composed {
+    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val modo = androidx.compose.ui.platform.LocalInputModeManager.current
+    this.onFocusChanged { if (it.isFocused && modo.inputMode == androidx.compose.ui.input.InputMode.Keyboard) kb?.hide() }
+        .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyUp && (e.key == Key.ButtonA || e.key == Key.DirectionCenter || e.key == Key.Enter)) { kb?.show(); false } else false }
+}

@@ -41,7 +41,7 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Busca", if (query.isBlank()) "Nome, plataforma, gênero ou coletânea" else "${keys.size} resultado(s)", onStatus, data.statusLabel) {
             OutlinedTextField(
-                query, { query = it }, Modifier.weight(1.6f).fillMaxWidth()
+                query, { query = it }, Modifier.weight(1.6f).fillMaxWidth().tecladoSoNoConfirmar()
                     .onPreviewKeyEvent { e -> if (query.isEmpty() && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Right); true } else false }
                     .border(3.dp, focusRing(focused), RoundedCornerShape(8.dp)).onFocusChanged { focused = it.hasFocus },
                 singleLine = true, label = { Text("Buscar jogo") },
@@ -163,7 +163,7 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
                 }
             }
             Block("🖥 Notebook", SituationRules.notebook(i)) {
-                OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("https://endereço-do-pyretro") })
+                OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("https://endereço-do-pyretro") })
                 ButtonFlow() {
                     item { RingButton("Salvar endereço") { flows.saveServer(address) } }
                     item { RingButton("Atualizar Biblioteca e catálogo") { flows.refreshCatalog() } }
