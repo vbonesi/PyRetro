@@ -23,3 +23,12 @@ class NavStack(private val start: Destination = Destination.INICIO) {
     }
     fun back(): Boolean { if (!canGoBack) return false; stack.removeAt(stack.lastIndex); return true }
 }
+
+/** Páginas sobrepostas ao destino atual (Situação, opções, ficha, desejo e Ferramentas). */
+data class Overlays(val page: Boolean = false, val options: Boolean = false, val wish: Boolean = false, val status: Boolean = false, val open: Boolean = false) {
+    val any get() = page || options || wish || status || open
+    /** Tocar num destino (barra inferior, lateral ou controle) fecha tudo o que está por cima e vai ao destino. */
+    fun afterSelect() = Overlays()
+    /** Voltar fecha só a camada de cima, na ordem em que a casca as empilha. */
+    fun afterBack() = when { page -> copy(page = false); options -> copy(options = false); wish -> copy(wish = false); status -> copy(status = false); open -> copy(open = false); else -> this }
+}
