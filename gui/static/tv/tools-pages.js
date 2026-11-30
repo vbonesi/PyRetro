@@ -269,31 +269,13 @@ export async function toolSettings(body) {
   draw();
 }
 
-// F4: o que falta nas wishlists de preço. Não há API para escrever wishlist: aqui só se lê e se exporta.
-export async function toolListasPreco(body) {
-  body.replaceChildren(hint("Lendo a lista…"));
-  const listas = await api("/api/onde-roda/faltam");
-  const nomes = {steam: "Steam (IsThereAnyDeal acompanha o preço)", xbox: "Xbox"};
-  body.replaceChildren(hint("Jogos que existem na plataforma, ainda não são seus e não estão na wishlist da loja. Adicione à mão na Steam e no Xbox para acompanhar o preço."),
-    actions(confirmButton("📄 Salvar TXT em Downloads", "Confirmar: gravar em Downloads", async () => {
-      try { const r = await api("/api/onde-roda/faltam-txt", {}); toolStatus(`Gravado em ${r.pasta}: ${Object.values(r.arquivos).map(a => `${a.arquivo} (${a.total})`).join(", ")}`); }
-      catch (e) { toolStatus(e.message, true); }
-    })));
-  for (const [loja, titulo] of Object.entries(nomes)) {
-    const lista = listas[loja] || [];
-    body.append(heading(`${titulo}: ${lista.length}`));
-    if (!lista.length) body.append(hint("Nada faltando."));
-    else { const ul = document.createElement("ul"); ul.append(...lista.map(n => Object.assign(document.createElement("li"), {textContent: n}))); body.append(ul); }
-  }
-}
-
 // ➕ Adicionar jogo: nome, plataforma e situação -> busca no IGDB -> escolher -> prévia (capa, gênero, onde roda, duplicata) -> adicionar.
 // Contrato das rotas em docs/plano-lista-unica-2026-11-27.md (/api/adicionar/{buscar,preparar,aplicar}).
-export const ADD_PLATAFORMAS = [["switch", "Switch"], ["switch2", "Switch 2"], ["ps4", "PS4"], ["xbox", "Xbox Series S"], ["pc", "PC"], ["retro", "Retrô"]];
+export const ADD_PLATAFORMAS = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox Series S"], ["pc", "PC"], ["switch2", "Switch 2"], ["retro", "Retrô"]];  // prioridade do Victor: Switch, depois PS4
 export const ADD_RETRO = ["FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD"].map(c => [c, c]);
 export const ADD_SITUACOES = [["quero", "Quero jogar"], ["tenho", "Tenho"], ["joguei", "Joguei"]];
 export async function toolAdicionar(body) {
-  const f = {nome: "", plataforma: "ps4", loja: "Steam", retro: "GBA", situacao: "quero"};
+  const f = {nome: "", plataforma: "switch", loja: "Steam", retro: "GBA", situacao: "quero"};
   const chave = () => f.plataforma === "retro" ? f.retro : f.plataforma;
   const dados = extra => ({nome: f.nome, plataforma: chave(), loja: f.plataforma === "pc" ? f.loja : undefined, situacao: f.situacao, ...extra});
   const drawForm = () => {

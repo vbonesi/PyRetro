@@ -369,6 +369,29 @@ teste("modo TV: Biblioteca sem 'quero' e Desejados com todo quero, filtráveis p
     igual([...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent), ["quero-sem-loja"]);
   } finally { frame.remove(); }
 });
+teste("modo TV: pesquisar nos Desejados filtra os Desejados e 'preferir esta plataforma' grava só a plataforma", async () => {
+  const onde = (...ids) => Object.fromEntries(ids.map(id => [id, {existe: true}]));
+  const quero = (id, nome) => ({key: `pc:${id}`, id, name: nome, platform: "PlayStation 4", tracking: {fontes: [], plataforma: "PlayStation 4", jogar: {estado: "quero"}, onde_roda: onde("switch", "ps4")}, local: false});
+  const catalogo = [quero("grime", "Grime"), quero("outro", "Outro Jogo")];
+  const rotas = (url, init) => url === "/api/tv/catalog" ? catalogo : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
+    : url.startsWith("/api/filtro") ? {ids: ["grime", "outro"]} : url === "/api/library/edit" ? {ok: true} : undefined;
+  const {frame, app, doc, posts} = await abrirTV(rotas, "#/desejados");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "Desejados não carregaram");
+    doc.getElementById("search-open").click(); doc.getElementById("search-input").value = "gri";
+    doc.getElementById("search-apply").click();
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 1, "a busca não filtrou os Desejados");
+    verdade(app.location.hash.startsWith("#/desejados"), "a busca não deveria sair dos Desejados");
+    doc.querySelector("#gallery .game").click();
+    await esperar(() => doc.getElementById("details").open, "ficha não abriu");
+    doc.getElementById("onde-jogar").click();
+    const pref = [...doc.querySelectorAll("#panel-list button")].filter(b => /Preferir/.test(b.textContent));
+    igual(pref.slice(0, 2).map(b => b.textContent), ["Preferir Switch", "● Preferir PS4"], "plataforma preferida marcada");
+    pref[0].click();
+    await esperar(() => posts.some(p => p.url === "/api/library/edit"), "não gravou a plataforma");
+    igual(posts.find(p => p.url === "/api/library/edit").body, {id: "grime", campos: {plataforma: "Nintendo Switch"}});
+  } finally { frame.remove(); }
+});
 // Modo de entrada: mouse, teclado e controle trocam body[data-input] e a barra de dicas sem recarregar.
 teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
   const frame = document.createElement("iframe");
@@ -712,7 +735,9 @@ teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", 
     await esperar(() => Math.abs(fileira.scrollLeft - alvoDe(cards[4])) < 2, "← não realinhou a fileira");
     // fim da fileira: Ver tudo abre a Biblioteca ordenada como a fileira
     ultimo.focus(); ultimo.click();
-    await esperar(() => /[?&]o=recent/.test(app.location.hash), "Ver tudo não abriu a Biblioteca ordenada");
+    await esperar(() => doc.getElementById("app-title").textContent === "Biblioteca" && !doc.getElementById("filtro-open").hidden, "Ver tudo não abriu a Biblioteca");
+    doc.getElementById("filtro-open").click();
+    verdade([...doc.querySelectorAll("#panel-list button")].some(b => b.dataset.secao === "ordem" && b.getAttribute("aria-pressed") === "true" && b.textContent.includes("Jogados recentemente")), "Biblioteca não veio ordenada como a fileira");
   } finally { frame.remove(); }
 });
 
@@ -1117,7 +1142,8 @@ teste("modo TV: baixar e jogar valida arquivos, abre sessão e não marca finali
       igual(init.headers["X-PyRetro-CSRF"], "tv-token");
       if (failure) return {ok: false, json: async () => ({error: "emulador indisponível"})};
       data = {status: "running", name: "Teste.iso", session: starts};
-    } else { mutations.push(url); throw new Error(`requisição inesperada: ${url}`); }
+    } else if (url.startsWith("/api/filtro")) data = {ids: []};
+    else { mutations.push(url); throw new Error(`requisição inesperada: ${url}`); }
     return {ok: true, json: async () => data};
   };
   app.EventSource = class { constructor() { events = this; } close() {} };

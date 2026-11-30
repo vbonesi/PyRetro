@@ -31,7 +31,8 @@ export function closeSearch() { $("search-dialog").close(); textEntry = null; (s
 export async function applySearch() {
   if (textEntry) { const apply = textEntry, value = $("search-input").value.trim(); closeSearch(); return apply(value); }
   state.query = $("search-input").value.trim(); closeSearch();
-  if (state.kind !== "library") await load("library", "", {query: state.query}); else filtersChanged();
+  // Nos Desejados a busca filtra os próprios Desejados; fora das duas listas ela abre a Biblioteca.
+  if (!["library", "wishlist"].includes(state.kind)) await load("library", "", {query: state.query}); else filtersChanged();
   $("gallery").querySelector("button")?.focus();
 }
 let keyboardLower = false;
