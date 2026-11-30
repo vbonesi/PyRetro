@@ -328,6 +328,17 @@ teste("modo TV: ↑/↓ não atravessam para a barra lateral nem para o rodapé;
     bar.focus(); move("up"); igual(document.activeElement.id, "barra0", "na barra, ↑ também não sai dela");
   } finally { dialog.remove(); }
 });
+teste("modo TV: tamanho da interface escolhe a escala pela altura da janela e pela opção", async () => {
+  const {calcularEscala, ESCALAS} = await import("/static/tv/escala.js");
+  igual(calcularEscala(720, 1280, "auto"), {u: 1, tight: true, logica: 720}, "720p automático = desenho de referência, denso");
+  igual(calcularEscala(1080, 1920, "auto").u, 1.125, "1080p automático fica mais denso que o normal escalado (1,5)");
+  igual(calcularEscala(1080, 1920, "auto").tight, false);
+  verdade(calcularEscala(2160, 3840, "auto").u > calcularEscala(1080, 1920, "auto").u, "4K automático tem escala maior que 1080p");
+  igual(calcularEscala(1080, 1920, "normal").u, 1.5); igual(calcularEscala(1080, 1920, "large").u, 2);
+  verdade(calcularEscala(1080, 1920, "compact").u < calcularEscala(1080, 1920, "normal").u, "compacto mostra mais conteúdo");
+  igual(calcularEscala(800, 400, "large"), {u: 1, tight: false, logica: 800}, "celular em pé não escala");
+  igual(Object.keys(ESCALAS), ["auto", "compact", "normal", "large"]);
+});
 // Modo de entrada: mouse, teclado e controle trocam body[data-input] e a barra de dicas sem recarregar.
 teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
   const frame = document.createElement("iframe");

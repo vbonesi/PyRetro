@@ -453,3 +453,14 @@ class TestFaltamSoModernos(unittest.TestCase):
         no_switch = pc(jogo("Existe no Switch", "PC", fontes=["wishlist:psn"])); orr.pesquisa(no_switch, "switch", existe=True)
         lib = {"games": [ok, aca, aca2, aca3, ps2, colecao, mista, no_ps4, no_switch]}
         self.assertEqual(orr.faltam_na_wishlist(lib, "xbox"), ["Coletânea mista", "Moderno"])
+
+
+class TestWishlistCasaPorNome(unittest.TestCase):
+    def test_sem_marca_nem_standard_edition_casa_com_card_de_outra_plataforma(self):
+        from core import library as lm
+        lib = {"games": [lm._blank_game("Hades II®", "Steam", "h")]}
+        lib["games"][0]["fontes"] = ["wishlist:steam"]
+        r = lm.add_to_wishlist(lib, "wishlist:xbox", "Xbox", ["Hades II Standard Edition"])
+        self.assertEqual(len(lib["games"]), 1)
+        self.assertEqual(sorted(lib["games"][0]["fontes"]), ["wishlist:steam", "wishlist:xbox"])
+        self.assertEqual(r["adicionados"], 1)

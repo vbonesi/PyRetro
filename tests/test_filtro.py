@@ -83,6 +83,34 @@ class TestModelo(unittest.TestCase):
             fl.normalizar(a["filtro"])
 
 
+class TestAtalhosConsoles(unittest.TestCase):
+    ITENS = [
+        item("So PS4 quero", plataforma="PlayStation 4", quero=["ps4"]),
+        item("PS4 tenho", plataforma="PlayStation 4", tenho=["ps4"]),
+        item("PS4 e Switch (tenho no Switch)", tenho=["switch"], existe=["ps4"]),
+        item("PS4 e Steam (tenho na Steam)", tenho=["pc"], existe=["ps4"]),
+        item("Switch quero", quero=["switch"]),
+        item("Xbox tenho", tenho=["xbox"]),
+        item("Xbox quero", quero=["xbox"]),
+        item("PC tenho", tenho=["pc"]),
+        item("PC quero", quero=["pc"]),
+    ]
+
+    def nomes(self, atalho):
+        a = next(a for a in fl.ATALHOS if a["id"] == atalho)
+        return sorted(g["name"] for g in fl.aplicar(self.ITENS, fl.normalizar(a["filtro"])))
+
+    def test_ps4_tudo_menos_o_que_tem_em_outra(self):
+        self.assertEqual(self.nomes("ps4"), ["PS4 tenho", "So PS4 quero"])
+
+    def test_switch_tudo_menos_o_que_tem_em_outra(self):
+        self.assertEqual(self.nomes("switch"), ["PS4 e Switch (tenho no Switch)", "Switch quero"])
+
+    def test_xbox_e_pc_so_tenho(self):
+        self.assertEqual(self.nomes("xbox"), ["Xbox tenho"])
+        self.assertEqual(self.nomes("pc"), ["PC tenho", "PS4 e Steam (tenho na Steam)"])
+
+
 class TestRotas(BaseAPI):
     def test_contagem_sorteio_e_desejados(self):
         quero = lm._blank_game("Quero Muito", "Nintendo Switch", "q"); quero["fontes"] = ["wishlist:switch"]
@@ -102,7 +130,7 @@ class TestRotas(BaseAPI):
         self.assertEqual(self.pedir("/api/filtro?lista=x")[0], 400)
         self.assertEqual(self.pedir("/api/filtro/sortear?onde=xbox")[0], 404)
         status, d = self.pedir("/api/filtro/atalhos")
-        self.assertEqual(len(d["atalhos"]), 5)
+        self.assertEqual([a["id"] for a in d["atalhos"]], ["aqui", "switch", "ps4", "xbox", "pc", "desejos", "retro", "continuar"])
 
 
 if __name__ == "__main__":
