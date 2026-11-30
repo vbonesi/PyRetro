@@ -27,7 +27,7 @@ export function focusable() {
   const root = document.querySelector("dialog[open]") || document;
   // As setas ‹ › das fileiras são só do mouse: controle e teclado correm a fileira pelo próprio foco.
   const mouse = document.body.dataset.input === "mouse";
-  return [...root.querySelectorAll("button:not(:disabled),a[href],input")].filter(e => !e.hidden && e.getClientRects().length && (mouse || !e.closest(".shelf-controls")));
+  return [...root.querySelectorAll("button:not(:disabled),a[href],input")].filter(e => !e.hidden && e.getClientRects().length && (mouse || !e.closest(".shelf-controls, footer")));
 }
 function galleryMove(direction, current) {
   // Na grade: esquerda/direita seguem a ordem dos cards (quebrando de linha); no fim da lista ficam onde estão em vez de subir aos menus.
@@ -66,11 +66,20 @@ export function regionOf(el) { return el.closest?.("[data-region]")?.dataset.reg
 document.addEventListener("focusin", e => { if (e.target instanceof HTMLElement) memory.set(regionOf(e.target), e.target); });
 export function rememberFocus(el) { memory.set(regionOf(el), el); }
 export function recallFocus(region, nodes) { const el = memory.get(region); return el && el.isConnected && nodes.includes(el) ? el : null; }
+// Entrando numa fileira por cima ou por baixo sem memória: o card da 1ª coluna visível, não o que calha sob o eixo x.
+function firstInShelf(el, nodes) {
+  const row = el.closest?.(".shelf"); if (!row) return null;
+  const left = row.getBoundingClientRect().left;
+  const cards = nodes.filter(e => row.contains(e) && e.getBoundingClientRect().left >= left - 2);
+  return cards.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0] || null;
+}
 export function move(direction) {
   const nodes = focusable(); const current = document.activeElement;
   if (!nodes.includes(current)) { (recallFocus(regionOf(current), nodes) || nodes[0])?.focus(); return; }
   if (galleryMove(direction, current)) return;
-  const others = nodes.filter(e => e !== current);
+  // ↑/↓ não atravessam entre a barra lateral e o conteúdo (a barra fica ao lado, não abaixo da ficha).
+  const inBar = regionOf(current) === "barra", vertical = direction === "up" || direction === "down";
+  const others = nodes.filter(e => e !== current && !(vertical && (regionOf(e) === "barra") !== inBar));
   // ← sem vizinho à esquerda na própria região (destaque, cabeçalho, filtros, galeria, fileiras): vai à barra lateral.
   if (direction === "left" && regionOf(current) !== "barra") {
     const region = regionOf(current), same = others.filter(e => regionOf(e) === region);
@@ -80,8 +89,10 @@ export function move(direction) {
     }
   }
   let best = others[pickNeighbor(current.getBoundingClientRect(), others.map(e => e.getBoundingClientRect()), direction)];
-  if (best && regionOf(best) !== regionOf(current)) best = recallFocus(regionOf(best), nodes) || best;
+  if (best && regionOf(best) !== regionOf(current)) best = recallFocus(regionOf(best), nodes) || firstInShelf(best, nodes) || best;
   if (best) { best.focus({preventScroll: true}); if (best.closest(".shelf")) alignShelf(best); else best.scrollIntoView({block: "nearest", inline: "nearest"}); }
+  // Sem botão para onde ir: ↑/↓ rolam a página (texto longo, lista de TXT) em vez de ficarem mortos; a cruz é o único controle da TV.
+  else if (vertical && !inBar) scrollTarget(current).scrollBy({top: (direction === "down" ? 1 : -1) * innerHeight * .5, behavior: reduced() ? "instant" : "smooth"});
 }
 // Home/End: primeiro e último botão da região em foco (ou da página inteira).
 export function jumpEdge(last) {

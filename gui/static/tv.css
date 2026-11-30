@@ -287,7 +287,7 @@ header{padding:1rem 3vw .5rem}
 #game-title{margin:.2rem 0;font-size:1.5rem;line-height:1.15}
 #game-platform{margin:.5rem 0}
 #favorite{font-size:.8rem;padding:.45rem .75rem}
-#progress-toggle{font-size:.85rem}
+#progress-toggle{font-size:inherit}
 #progress-fields{padding:0 .8rem .8rem;border-left:2px solid var(--accent);margin:1rem 0}
 #play-actions .primary{font-size:1.2rem;min-width:180px}
 :root[data-theme=light]{color-scheme:light;background:#e9edf0;color:#192b3e;--accent:#007a70;--panel:#fff;--text:#192b3e;--muted:#54697c;--edge:#173b5928;--badge:#006b5d}
@@ -466,3 +466,40 @@ body.page-open header,body.page-open main>:not(.page){display:none!important}
 #panel-list button[aria-pressed=true]{box-shadow:inset 4px 0 0 var(--accent)}
 #panel-list h4{margin:.9rem 0 .2rem;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 :root[data-theme=light] #panel{background:#f4f8fb;color:#192b3e}
+
+/* 720p (Switch por streaming, 1280×720): rodapé de uma linha, cards menores e diálogos que cabem sem rolar.
+   Vale para qualquer janela baixa e larga; o celular em pé tem as regras próprias acima. */
+html{scroll-padding-top:1rem}
+@media(max-height:800px) and (min-width:701px){
+  footer{padding:.35rem 3vw;gap:.2rem .8rem;flex-wrap:wrap;font-size:.65rem}
+  #play-status:empty,#download-status:empty{display:none}
+  #hints{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #controller{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
+  #hints-more{min-height:32px;padding:.1rem .6rem;flex:none}
+  #hints-extra{flex-basis:100%;white-space:normal}
+  #hints-extra[hidden]{display:none}
+  main{padding-top:.2rem}
+  header{padding:.5rem 3vw .3rem}
+  .heading{min-height:0}
+  #gallery{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.9rem}
+  .game strong{padding:.4rem .5rem;font-size:.8rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .game small{padding:0 .5rem .3rem;font-size:.65rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .game>.badges{padding:0 .5rem .5rem;flex-wrap:nowrap;overflow:hidden;font-size:.6rem}
+  .shelf .game{flex-basis:clamp(125px,11.5vw,160px)}
+  .shelf::after{flex-basis:max(1rem,calc(100% - clamp(125px,11.5vw,160px) - 1.35rem))}
+  .shelf-heading{min-height:0}
+  .shelf-controls{display:none}
+  body[data-input=mouse] .shelf-controls{display:flex}
+  .home-section h3{margin:.3rem 0 .1rem}
+  .shelf{padding:.5rem .35rem .6rem}
+  .system-card{min-height:130px}.system-symbol{min-height:70px}
+  .home-screen #spotlight{min-height:100px}
+  .home-screen .spotlight-content{padding:.6rem 1.1rem}
+  .home-screen #spotlight-meta{margin:.1rem 0 .2rem}
+  #search-dialog{padding:.8rem 1.2rem}
+  #search-dialog h2{margin:.2rem 0}
+  #search-dialog #search-hint{display:none}
+  #keyboard{margin-top:.5rem;gap:.3rem}
+  #keyboard button{padding:.3rem .1rem;min-height:40px}
+  #settings-dialog{max-height:calc(100vh - 1.5rem);overflow:auto}
+}
