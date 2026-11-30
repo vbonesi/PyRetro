@@ -15,7 +15,7 @@ from __future__ import annotations
 # Ordem de prioridade do card: Switch e PS4 primeiro.
 PLATAFORMAS = ("switch", "ps4", "xbox", "pc", "switch2")
 ROTULOS = {"switch": "Switch", "ps4": "PS4", "xbox": "Xbox Series S", "pc": "PC", "switch2": "Switch 2"}
-ESTADOS = ("quero", "tenho")
+ESTADOS = ("quero", "tenho", "joguei")
 
 # Fonte do registro -> plataforma em que ela prova que o jogo existe.
 _FONTE_PLATAFORMA = {
@@ -153,9 +153,10 @@ def tem_posse_oficial(game: dict) -> bool:
 
 
 def estado_regra(game: dict) -> tuple[str, str]:
-    """Regra do Victor (29/11/2026): ("tenho"|"quero", motivo).
+    """Regra do Victor (29/11/2026): ("tenho"|"quero"|"joguei", motivo).
 
     tenho = (1) fonte de posse em loja oficial, (2) ROM (`rom:*`) ou (3) Jogando (iniciado e não finalizado).
+    joguei = finalizado sem posse e sem ROM: situação própria, fora de "Quero" e dos Desejados; aparece só em "Finalizado".
     quero = todo o resto (só `wishlist:*` ou nenhuma fonte), inclusive cards criados nas unificações."""
     if tem_posse_oficial(game):
         return "tenho", "loja oficial"
@@ -163,6 +164,8 @@ def estado_regra(game: dict) -> tuple[str, str]:
         return "tenho", "ROM"
     if game.get("iniciado") and not game.get("finalizado"):
         return "tenho", "jogando"
+    if game.get("finalizado"):
+        return "joguei", "finalizado sem posse e sem ROM (emprestado, Game Pass…): nem tenho nem quero"
     return "quero", "sem posse, sem ROM e fora de Jogando"
 
 
@@ -208,6 +211,8 @@ def aplicar_regra(game: dict) -> str | None:
     novo = m[0]
     if novo == "quero":
         quero_jogar(game)
+    elif novo == "joguei":
+        game["jogar"] = {"estado": "joguei", "plataforma": None, "loja": None}
     else:
         plat = plataforma_da_posse(game)
         posse = _fonte_de_posse(game)

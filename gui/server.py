@@ -3917,8 +3917,10 @@ class Handler(BaseHTTPRequestHandler):
                         r = onde_roda_mod.quero_jogar(alvo)
                     elif estado == "tenho":
                         r = onde_roda_mod.tenho_em(alvo, body.get("plataforma"), body.get("loja"))
+                    elif estado == "joguei":
+                        r = alvo["jogar"] = {"estado": "joguei", "plataforma": None, "loja": None}
                     else:
-                        return self._json({"error": "estado deve ser quero ou tenho"}, 400)
+                        return self._json({"error": "estado deve ser quero, tenho ou joguei"}, 400)
                 elif acao == "joguei-em":
                     # "Joguei em…" sem ter o jogo ali: empréstimo, assinatura (Game Pass, PS Plus, Switch Online) ou demo.
                     if body.get("remover"):

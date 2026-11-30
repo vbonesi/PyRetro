@@ -213,6 +213,8 @@ def desejados(lib: dict) -> list[dict]:
         fontes = g.get("fontes") or []
         if g.get("oculto") or not fontes or not all(f.startswith("wishlist:") for f in fontes):
             continue
+        if orr.estado_efetivo(g) == "joguei":   # finalizado sem posse nem ROM: fora dos Desejados
+            continue
         out.append({"id": g["id"], "name": g["nome"], "platform": g.get("plataforma") or "", "tracking": {**g, "tenho_em": orr.tenhos(g)},
                     "consoles": consoles_mod.de_card(g), "local": False})
     return out
