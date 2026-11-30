@@ -848,7 +848,8 @@ WISHLIST_SO_DA_PLATAFORMA = {"wishlist:switch", "wishlist:switch2"}
 def _wishlist_key(nome: str) -> str:
     # NFKD transforma ™ em "TM"; retirar os símbolos antes evita
     # duplicar um desejo entre lojas. Edições e números são mantidos.
-    return _normalize(nome.replace("™", "").replace("®", ""))
+    # "Standard Edition" também não distingue o jogo (a Steam e o Xbox escrevem diferente): sai do fim do nome.
+    return re.sub(r"\s+standard edition$", "", _normalize(nome.replace("™", "").replace("®", "")))
 
 
 def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> dict:

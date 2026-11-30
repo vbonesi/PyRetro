@@ -195,3 +195,8 @@ Palavras do Victor: tudo que não está em loja oficial (Steam, Xbox, PSN, GOG, 
 - **quero** = o resto, inclusive cards de unificação que só têm `wishlist:*` ou nenhuma fonte.
 - Sem exceção manual: "tenho" sem loja oficial, ROM nem Jogando vira quero (Jamboree, Hello Kitty, Wylde Flowers: ROM saiu do Drive depois de instalada no Switch); retrô (`eh_retro`) não carrega `jogar`.
 - Filtro S3: `quero` e `tenho` seguem o estado **efetivo** (`onde_roda.estado_efetivo`: regra, senão o gravado). O Android deve calcular o mesmo a partir de `fontes`, `iniciado`, `finalizado` e `jogar` do card; `jogar` gravado passa a bater com a regra depois da migração.
+
+### Atalhos de console e filtro `sem_outra` (29/11/2026)
+- Novo parâmetro de filtro `sem_outra=1` (`core/filtro.casa_sem_outra`): com plataforma moderna em `onde`, tira o card que o Victor já **tem** em outra plataforma moderna (tenho em Steam/Xbox/PC etc.). Android: igual (`tenho_em` do card ∖ plataformas de `onde` vazio).
+- `/api/filtro/atalhos` agora devolve 8 atalhos: `aqui`, `switch` ("Algo no Switch hoje": `onde=switch&sem_outra=1`, tenho ou quero), `ps4` ("Algo no PS4": `onde=ps4&sem_outra=1`), `xbox` ("Algo no Xbox": `onde=xbox&situacao=tenho`), `pc` ("Algo no PC": `onde=pc&situacao=tenho`), `desejos`, `retro`, `continuar`.
+- Desejados: um card pode estar em várias listas (`wishlist:steam` + `wishlist:xbox`); `GET /api/wishlist` devolve o mesmo card em cada lista e `filtro?lista=desejados` devolve **uma vez**. A tela deve mostrar um card só com as listas como selos. Adicionar/sincronizar casa pelo nome sem ®, ™ nem "Standard Edition" e acrescenta a fonte em vez de criar card.

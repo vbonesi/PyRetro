@@ -44,8 +44,9 @@ def normalizar(params: dict) -> dict:
     dispositivo = str(params.get("dispositivo") or "pc")
     if dispositivo not in DISPOSITIVOS:
         raise ValueError(f"dispositivo desconhecido: {dispositivo}")
+    sem_outra = str(params.get("sem_outra") or "").lower() in ("1", "true", "sim") or params.get("sem_outra") is True
     return {"onde": onde, "situacao": situacao, "genero": _csv(params.get("genero")), "q": str(params.get("q") or "").strip(),
-            "ordem": ordem, "dispositivo": dispositivo}
+            "ordem": ordem, "dispositivo": dispositivo, "sem_outra": sem_outra}
 
 
 def _t(g: dict) -> dict:
@@ -119,6 +120,13 @@ def casa_situacao(g: dict, f: dict) -> bool:
     return False
 
 
+def casa_sem_outra(g: dict, f: dict) -> bool:
+    """`sem_outra`: tira o card que o Victor já tem (posse) em plataforma moderna fora das de `onde` ("Algo no PS4" não traz
+    o que ele já tem na Steam ou no Switch). Sem plataforma moderna em `onde` não filtra."""
+    modernas = {o for o in f["onde"] if o in MODERNAS}
+    return not (f.get("sem_outra") and modernas and (_tenho_plataformas(g) - modernas))
+
+
 def casa_genero(g: dict, f: dict) -> bool:
     return not f["genero"] or _t(g).get("genero") in f["genero"]
 
@@ -127,7 +135,7 @@ def casa_q(g: dict, f: dict) -> bool:
     return not f["q"] or _norm(f["q"]) in _norm(g.get("name"))
 
 
-_SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero}
+_SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero, "sem_outra": casa_sem_outra}
 
 
 def ativo(f: dict) -> bool:
@@ -188,7 +196,10 @@ def sortear(items: list[dict], f: dict, rng=random) -> dict | None:
 # Atalhos prontos da página Sortear: só preenchem o filtro.
 ATALHOS = [
     {"id": "aqui", "rotulo": "Jogar agora aqui", "filtro": {"onde": ["aqui"], "situacao": ["jogando", "nao_comecei"]}},
-    {"id": "switch", "rotulo": "Algo no Switch hoje", "filtro": {"onde": ["switch"], "situacao": ["tenho"]}},
+    {"id": "switch", "rotulo": "Algo no Switch hoje", "filtro": {"onde": ["switch"], "sem_outra": True}},
+    {"id": "ps4", "rotulo": "Algo no PS4", "filtro": {"onde": ["ps4"], "sem_outra": True}},
+    {"id": "xbox", "rotulo": "Algo no Xbox", "filtro": {"onde": ["xbox"], "situacao": ["tenho"]}},
+    {"id": "pc", "rotulo": "Algo no PC", "filtro": {"onde": ["pc"], "situacao": ["tenho"]}},
     {"id": "desejos", "rotulo": "Da lista de desejos", "filtro": {"situacao": ["quero"]}, "lista": "desejados"},
     {"id": "retro", "rotulo": "Retrô aleatório", "filtro": {"onde": [f"retro:{c}" for c, _ in consoles_mod.RETRO]}},
     {"id": "continuar", "rotulo": "Continuar", "filtro": {"situacao": ["jogando"]}},
