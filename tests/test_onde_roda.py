@@ -406,6 +406,13 @@ class TestRegraTenhoQuero(unittest.TestCase):
     def g(self, fontes, **kw):
         return {"nome": "X", "fontes": fontes, **kw}
 
+    def setUp(self):
+        from core import covers
+        orr.usar_indice_roms({"PS2": {covers.normalize("X")}})  # o arquivo de X existe no Drive
+
+    def tearDown(self):
+        orr.usar_indice_roms(None)
+
     def test_estado_regra(self):
         from core import onde_roda as o
         for f in ("steam", "xbox", "psn", "switch", "heroic:gog", "heroic:epic", "heroic:amazon", "psn:fisico"):
@@ -437,6 +444,45 @@ class TestRegraTenhoQuero(unittest.TestCase):
         self.assertEqual(o.mudanca_regra(manual)[0], "quero")
         self.assertEqual(o.estado_efetivo(manual), "quero")
         self.assertIsNone(o.mudanca_regra(self.g(["rom:SFC"])))
+
+
+class TestRomPrecisaDeArquivo(unittest.TestCase):
+    """Regra de 30/11/2026: ROM só é posse se o arquivo existe no Drive (catálogo) ou no PC."""
+
+    def setUp(self):
+        idx = orr.indice_de_roms({"PS2": [{"name": "Guitar Hero III.iso", "is_dir": False}]}, {"PSP": ["Patapon 2.chd"]})
+        orr.usar_indice_roms(idx)
+
+    def tearDown(self):
+        orr.usar_indice_roms(None)
+
+    def g(self, nome, rom, **kw):
+        return {"nome": nome, "fontes": [rom], **kw}
+
+    def test_com_arquivo_no_drive_ou_no_pc_continua_tenho(self):
+        self.assertEqual(orr.estado_regra(self.g("Guitar Hero III", "rom:PS2"))[0], "tenho")
+        self.assertEqual(orr.estado_regra(self.g("Patapon 2", "rom:PSP"))[0], "tenho")
+        self.assertEqual(orr.estado_regra(self.g("Outro", "rom:PS2", nomes_alt=["Guitar Hero III"]))[0], "tenho")
+
+    def test_sem_arquivo_cai_para_joguei_jogando_ou_quero(self):
+        marcado = {"jogar": {"estado": "tenho", "plataforma": "ps4", "loja": None}}
+        self.assertEqual(orr.estado_regra(self.g("Bully", "rom:PS2", finalizado=True))[0], "joguei")
+        self.assertEqual(orr.estado_regra(self.g("Bully", "rom:PS2", iniciado=True))[0], "tenho")
+        self.assertEqual(orr.estado_regra(self.g("Bully", "rom:PS2"))[0], "quero")
+        self.assertEqual(orr.estado_efetivo(self.g("Bully", "rom:PS2", **marcado)), "quero")
+        self.assertEqual(orr.roms_sem_arquivo(self.g("Bully", "rom:PS2")), ["rom:PS2"])
+
+    def test_retro_nao_depende_do_indice(self):
+        self.assertEqual(orr.roms_sem_arquivo(self.g("Qualquer", "rom:SFC")), [])
+        self.assertIsNone(orr.mudanca_regra(self.g("Qualquer", "rom:SFC")))
+
+    def test_rom_antiga_sem_estado_nao_vira_desejo(self):
+        self.assertIsNone(orr.mudanca_regra(self.g("Velho", "rom:NDS")))
+
+    def test_sem_indice_nao_inventa_falta(self):
+        orr.usar_indice_roms(None)
+        orr._INDICE_ROMS = None
+        self.assertEqual(orr.roms_sem_arquivo(self.g("X", "rom:PS2"), indice={}), ["rom:PS2"])
 
 
 class TestFaltamSoModernos(unittest.TestCase):

@@ -152,16 +152,95 @@ def tem_posse_oficial(game: dict) -> bool:
     return any(not f.startswith(("wishlist:", "rom:")) for f in game.get("fontes", []))
 
 
+# --- ROM só conta como posse se o arquivo existe (30/11/2026) ----------------------------------------------
+# Índice {código do sistema: {chaves normalizadas}} do que existe no Drive (cache/heavy_catalog.json) e no PC
+# (roms_root/<sistema>). `None` = ainda não carregado; carregado sob demanda e renovado quando os arquivos mudam.
+_INDICE_ROMS: dict | None = None
+_INDICE_ASSINATURA: tuple | None = None
+
+
+def indice_de_roms(catalogo: dict, locais: dict[str, list[str]] | None = None) -> dict[str, set[str]]:
+    """Monta o índice a partir do catálogo do Drive ({código: [{"name","is_dir"}]}) e de nomes locais ({código: [arquivos]})."""
+    from pathlib import Path
+    from core import library as library_mod
+    idx: dict[str, set[str]] = {}
+    for code, itens in (catalogo or {}).items():
+        for i in itens:
+            stem = i["name"] if i.get("is_dir") else Path(i["name"]).stem
+            idx.setdefault(code, set()).update(library_mod.rom_name_keys(stem, code))
+    for code, nomes in (locais or {}).items():
+        for n in nomes:
+            idx.setdefault(code, set()).update(library_mod.rom_name_keys(Path(n).stem, code))
+    return idx
+
+
+def usar_indice_roms(indice: dict | None) -> None:
+    """Fixa o índice (testes e jobs que já o têm). `None` volta ao carregamento sob demanda."""
+    global _INDICE_ROMS, _INDICE_ASSINATURA
+    _INDICE_ROMS, _INDICE_ASSINATURA = indice, None
+
+
+def _carregar_indice() -> dict | None:
+    """Índice real (catálogo do Drive + ROMs do PC); None se não der para saber (sem catálogo): aí todas contam como presentes."""
+    global _INDICE_ROMS, _INDICE_ASSINATURA
+    from pathlib import Path
+    if _INDICE_ROMS is not None and _INDICE_ASSINATURA is None:
+        return _INDICE_ROMS  # índice fixado por `usar_indice_roms`
+    cat = Path(__file__).parent.parent / "cache" / "heavy_catalog.json"
+    try:
+        import retrosync
+        from core import heavy_roms as heavy_mod, playlist as playlist_mod, sortear as sortear_mod
+        cfg = retrosync.load_config()
+        raiz = Path(cfg["pc"]["roms_root"]).expanduser()
+        assinatura = (cat.stat().st_mtime_ns, tuple(sorted((d.name, d.stat().st_mtime_ns) for d in raiz.iterdir() if d.is_dir())))
+        if _INDICE_ROMS is not None and _INDICE_ASSINATURA == assinatura:
+            return _INDICE_ROMS
+        locais = {c: playlist_mod.list_local_names(c, raiz, i.get("exts", [])) for c, i in cfg["systems"].items()}
+        for c, i in heavy_mod.load_heavy_systems(cfg).items():
+            locais.setdefault(c, playlist_mod.list_local_names(c, raiz, i.get("exts", [])))
+        _INDICE_ROMS = indice_de_roms(sortear_mod.load_heavy_catalog(cat), locais)
+        _INDICE_ASSINATURA = assinatura
+        return _INDICE_ROMS
+    except Exception:
+        return _INDICE_ROMS
+
+
+def _chaves_do_card(game: dict) -> set[str]:
+    from core import covers as covers_mod
+    nomes = [game.get("nome"), *(game.get("nomes_alt") or [])]
+    for e in game.get("edicoes") or []:
+        reg = e.get("registro") or {}
+        nomes += [e.get("nome"), reg.get("nome"), *(reg.get("nomes_alt") or [])]
+    return {covers_mod.normalize(n) for n in nomes if n}
+
+
+def roms_sem_arquivo(game: dict, indice: dict | None = None) -> list[str]:
+    """Fontes `rom:<sistema>` de sistema **fora do retrô** cujo arquivo não existe no Drive nem no PC.
+    Retrô nunca entra aqui (fica no Drive). Sem índice disponível devolve [] (não dá para provar a falta)."""
+    indice = indice if indice is not None else _carregar_indice()
+    if indice is None:
+        return []
+    chaves = _chaves_do_card(game)
+    return [f for f in game.get("fontes", []) if f.startswith("rom:") and f[4:] not in SISTEMAS_RETRO
+            and not (chaves & indice.get(f[4:], set()))]
+
+
+def tem_rom_com_arquivo(game: dict) -> bool:
+    """Alguma fonte `rom:*` que conta como posse: retrô, ou outro sistema com o arquivo no Drive/PC."""
+    roms = [f for f in game.get("fontes", []) if f.startswith("rom:")]
+    return bool(roms) and len(roms_sem_arquivo(game)) < len(roms)
+
+
 def estado_regra(game: dict) -> tuple[str, str]:
     """Regra do Victor (29/11/2026): ("tenho"|"quero"|"joguei", motivo).
 
-    tenho = (1) fonte de posse em loja oficial, (2) ROM (`rom:*`) ou (3) Jogando (iniciado e não finalizado).
+    tenho = (1) fonte de posse em loja oficial, (2) ROM (`rom:*`) **com o arquivo existindo** no Drive ou no PC, ou (3) Jogando (iniciado e não finalizado).
     joguei = finalizado sem posse e sem ROM: situação própria, fora de "Quero" e dos Desejados; aparece só em "Finalizado".
     quero = todo o resto (só `wishlist:*` ou nenhuma fonte), inclusive cards criados nas unificações."""
     if tem_posse_oficial(game):
         return "tenho", "loja oficial"
-    if any(f.startswith("rom:") for f in game.get("fontes", [])):
-        return "tenho", "ROM"
+    if tem_rom_com_arquivo(game):
+        return "tenho", "ROM (arquivo no Drive ou no PC)"
     if game.get("iniciado") and not game.get("finalizado"):
         return "tenho", "jogando"
     if game.get("finalizado"):
@@ -192,6 +271,8 @@ def mudanca_regra(game: dict) -> tuple[str, str] | None:
     atual = estado(game)["estado"]
     if novo == atual:
         return None
+    if atual is None and novo == "quero" and roms_sem_arquivo(game) and all(f.startswith("rom:") for f in game.get("fontes", [])):
+        return None  # ROM antiga sem arquivo e sem estado gravado (nunca esteve em Biblioteca nem Desejados): não vira desejo sozinha
     if novo == "tenho" and plataforma_da_posse(game) is None:
         return None
     return novo, motivo
