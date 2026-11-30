@@ -4,7 +4,14 @@ package com.pyretro.app
 object WishRules {
     fun stores(items: List<WishItem>) = ExtrasRules.STORES.keys.filter { s -> items.any { it.source == s } }
     fun filter(items: List<WishItem>, source: String) = if (source.isBlank()) items else items.filter { it.source == source }
-    fun subtitle(item: WishItem) = (listOf(ExtrasRules.STORES.getValue(item.source), item.genre).filter { it.isNotBlank() }.joinToString(" · ")) + " · na sua lista de desejos"
+    fun subtitle(item: WishItem) = subtitle(listOf(item))
+    /** Um jogo em mais de uma loja (Steam e Xbox) é um card só: as lojas vão juntas, na ordem fixa das lojas. */
+    fun subtitle(group: List<WishItem>) = (listOf(storesLabel(group), group.firstOrNull()?.genre.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")) + " · na sua lista de desejos"
+    fun storesLabel(group: List<WishItem>) = group.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) }.joinToString(" · ") { ExtrasRules.STORES.getValue(it.source) }
+    /** Itens por jogo (mesmo id), na ordem em que os jogos aparecem; dentro do grupo, na ordem das lojas. */
+    fun groups(items: List<WishItem>): List<List<WishItem>> = items.groupBy { it.id }.values.map { g -> g.sortedBy { ExtrasRules.STORES.keys.indexOf(it.source) } }
+    /** Ids dos jogos que passam no filtro de loja ("" = todas). */
+    fun idsOf(items: List<WishItem>, source: String): Set<String> = filter(items, source).map { it.id }.toSet()
 }
 
 /** Tudo o que a tela Situação e opções mostra, já lido (fora da thread principal). */
