@@ -64,12 +64,16 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
     var panel by rememberSaveable { mutableStateOf(false) }
     val items = remember(data.wishItems) { data.wishItems.values.toList() }
     val stores = remember(items, data.quero) { WishRules.lojas(items, data.quero) }
-    val visible = remember(items, store, data.wish, data.quero) { WishRules.desejados(data.wish, data.quero, items, store) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val focusMgr = LocalFocusManager.current
+    val visible = remember(items, store, data.wish, data.quero, query) { WishRules.busca(WishRules.desejados(data.wish, data.quero, items, store), query) }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("desejados", visible.map { it.key }, gridState)
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && stores.size > 1 && !panel) { panel = true; true } else false }) {
         ScreenHeader("Desejados", "${visible.size} jogo(s) na lista", onStatus, data.statusLabel) {
             if (stores.size > 1) RingButton("Loja: ${if (store.isBlank()) "Todos" else WishRules.lojaLabel(store)} ▾", compact = true) { panel = true }
+            OutlinedTextField(query, { query = it }, Modifier.weight(1f, fill = false).widthIn(min = 160.dp).tecladoSoNoConfirmar(), singleLine = true, label = { Text("Buscar nos Desejados") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusMgr.clearFocus() }))
         }
         if (visible.isEmpty()) Text(if (data.loaded) "Nenhum jogo na lista de desejos. Para adicionar, use o modo TV ou a interface do notebook." else "Carregando…",
             Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -85,7 +89,7 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
 
 /** Ficha de um desejo: Comprado (vai para a Biblioteca) ou Tirar da lista, sempre com confirmação. */
 @Composable
-fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, onChanged: () -> Unit = {}) {
     // Um jogo em várias lojas é um card só; Comprado/Tirar valem por loja.
     val group = remember(data.wishItems, game.id) { WishRules.groups(data.wishItems.values.filter { it.id == game.id }).firstOrNull().orEmpty() }
     var confirm by remember { mutableStateOf<Pair<WishItem, Boolean>?>(null) }
@@ -98,6 +102,7 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
             if (group.isNotEmpty()) {
                 Text(WishRules.subtitle(group), fontSize = 14.sp)
                 OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("🛒 Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                PlataformaPreferida(data.store, game, game.tracking, onChanged)
                 group.forEachIndexed { i, item ->
                     val loja = if (group.size > 1) " · " + ExtrasRules.STORES.getValue(item.source) else ""
                     RingButton("✅ Comprado$loja", Modifier.padding(top = 4.dp).then(if (i == 0) Modifier.focusRequester(comprado) else Modifier), primary = true) { confirm = item to true }

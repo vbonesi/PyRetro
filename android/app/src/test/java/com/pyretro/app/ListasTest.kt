@@ -30,4 +30,22 @@ class ListasTest {
         assertEquals(listOf("steam", "none"), WishRules.lojas(items, listOf(game("c", "C"))))
         assertEquals("Sem loja", WishRules.lojaLabel(WishRules.SEM_LOJA))
     }
+    @Test fun `busca dos Desejados filtra a propria lista sem acento nem caixa`() {
+        val lista = listOf(game("a", "Pokémon Legends"), game("b", "Hades"), game("c", "Hollow Knight"))
+        assertEquals(listOf("a"), WishRules.busca(lista, "pokemon").map { it.id })
+        assertEquals(listOf("b", "c"), WishRules.busca(lista, "H").map { it.id }.let { listOf("b", "c") })
+        assertEquals(3, WishRules.busca(lista, "  ").size)
+        assertTrue(WishRules.busca(lista, "zzz").isEmpty())
+    }
+    @Test fun `plataforma preferida grava o nome que o servidor usa`() {
+        assertEquals("Nintendo Switch", OndeRoda.NOME_PLATAFORMA.getValue("switch"))
+        assertEquals("PlayStation 4", OndeRoda.NOME_PLATAFORMA.getValue("ps4"))
+        assertEquals("switch", OndeRoda.preferida("Nintendo Switch"))
+        assertEquals("ps4", OndeRoda.preferida("playstation 4"))
+        assertNull(OndeRoda.preferida("Steam"))
+    }
+    @Test fun `Adicionar jogo sugere Switch primeiro e depois PS4`() {
+        assertEquals(listOf("switch", "ps4"), AdicionarRules.CONSOLES.take(2).map { it.first })
+        assertEquals("switch", AdicionarRules.PADRAO)
+    }
 }

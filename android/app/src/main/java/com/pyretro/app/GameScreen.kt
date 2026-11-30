@@ -80,6 +80,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             val colecaoRetro = Edicoes.colecao(tracking) && edicoes.any { openEdition(it) != null }
             primary?.takeUnless { colecaoRetro }?.let { (action, label) -> RingButton(label, Modifier.focusRequester(firstFocus), primary = true) { onAction(action) } }
             if (!colecaoRetro) GameRules.hint(facts)?.let { Text(it, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            if (facts.posse == "quero" && !colecaoRetro) PlataformaPreferida(store, game, tracking, onChanged)
             if (!colecaoRetro) GameRules.notes(facts).forEach { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Fileira secundária: favorito, fixar e as ações de uso comum.
             ButtonFlow() {
@@ -163,6 +164,27 @@ object Gravador {
         exec.execute {
             try { if (ultimo[tag] === marca) runCatching(tarefa) }
             finally { if (pendentes.decrementAndGet() == 0) android.os.Handler(android.os.Looper.getMainLooper()).post(done) }
+        }
+    }
+}
+
+/**
+ * Plataforma preferida de um card "quero" (ex.: Switch em vez de PS4): um botão por plataforma onde o jogo existe. Grava o campo `plataforma` pelo diário (mesma via da nota)
+ * em segundo plano; a tela marca na hora.
+ */
+@Composable
+fun PlataformaPreferida(store: LibraryStore, game: Game, tracking: org.json.JSONObject, onChanged: () -> Unit) {
+    val existe = remember(tracking) { OndeRoda.existe(tracking) }
+    if (existe.size < 2 || game.id.isBlank()) return
+    var escolhida by remember(game.key) { mutableStateOf(OndeRoda.preferida(tracking.optString("plataforma").ifBlank { game.platform })) }
+    Text("Plataforma preferida", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    ButtonFlow() {
+        items(existe) { (id, label) ->
+            RingButton(label, selected = escolhida == id) {
+                escolhida = id
+                val nome = OndeRoda.NOME_PLATAFORMA.getValue(id)
+                Gravador.grava("plat:${game.id}", { store.cloudLibrary.edit(game, org.json.JSONObject().put("plataforma", nome)) }, onChanged)
+            }
         }
     }
 }

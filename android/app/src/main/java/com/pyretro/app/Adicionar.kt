@@ -11,7 +11,9 @@ data class Previa(val nome: String, val plataforma: String, val situacao: String
 data class Resultado(val id: String, val nome: String, val criado: Boolean, val faltando: List<String>, val unidos: Int, val jogar: String)
 
 object AdicionarRules {
-    val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox", "pc" to "PC")
+    /** Ordem de sugestão do Victor: Switch primeiro, depois PS4. */
+    val CONSOLES = listOf("switch" to "Switch", "ps4" to "PS4", "switch2" to "Switch 2", "xbox" to "Xbox", "pc" to "PC")
+    const val PADRAO = "switch"
     val RETRO = listOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD")
     val LOJAS = listOf("Steam", "Epic", "GOG", "Amazon")
     val SITUACOES = listOf("quero" to "Quero jogar", "tenho" to "Tenho", "joguei" to "Já joguei")
