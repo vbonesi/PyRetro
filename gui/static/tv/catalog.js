@@ -3,7 +3,7 @@ import {gameCard} from "./cards.js";
 import {$, button, formatHours, report} from "./dom.js";
 import {openGame} from "./game.js";
 import {renderHome} from "./home.js";
-import {glifos} from "./input.js";
+import {applyGlyphs, glifos} from "./input.js";
 import {applyPreferences} from "./settings.js";
 import {RODA, WISHLIST_STORES, cardGames, collections, state} from "./state.js";
 import {ATALHOS, ONDE, SITUACOES, alternar, aplicar, ativo, contagens, guardado, guardar, rotulo, vazio} from "./filtro.js";
@@ -16,16 +16,16 @@ import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
 // Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
 // mostra um botão-resumo de cada, sem faixa com rolagem lateral.
-const ORDER_LABELS = Object.fromEntries(ORDERS);
+const TITULOS = {library: "Biblioteca", wishlist: "Desejados"};
 export function updateFilters() {
   const kind = state.kind, filterable = ["library", "wishlist"].includes(kind);
-  $("filterbar").hidden = !(filterable || kind === "apps");
-  $("platform-open").hidden = $("filtro-open").hidden = !filterable;
+  // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
+  $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
+  $("app-title").textContent = TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable;
   const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length;
   $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
-  $("order-open").hidden = kind !== "library";
-  $("platform-open").textContent = `Plataforma: ${state.filter || "Todas"} ▾`;
-  $("order-open").textContent = `Ordem: ${ORDER_LABELS[currentOrder()] || "Nome"} ▾`;
+  $("filterbar").hidden = !(filterable && (n || state.query));
+  applyGlyphs();
   renderFichas();
 }
 // Fichas dos filtros ativos (cada uma tira a sua opção) e "Limpar".
@@ -43,30 +43,24 @@ export function filtersChanged() {
   if (state.kind === "library") replaceView(routeFor("library", "", state.query, viewOf()));
 }
 const drawChanged = () => { platformTabs(); render(); };
-function platformChoices() {
-  const counts = new Map(); for (const g of state.items) counts.set(g.platform, (counts.get(g.platform) || 0) + 1);
-  const groups = groupPlatforms([...counts.keys()]).map(group => ({heading: group.heading, items: group.items.map(p => [p, `${p} (${counts.get(p)})`, plataformaIcone(plataformaInfo(p))])}));
-  return {title: "Plataforma", groups: [{items: [["", `Todos os sistemas (${state.items.length})`]]}, ...groups], current: state.filter, pick: v => { state.filter = v; filtersChanged(); }};
-}
 // Seções do painel Filtro: Onde jogar, Situação e Gênero, com a contagem de cada opção (core/filtro.contagens).
 function filtroSecoes() {
   const c = contagens(state.items, state.f), f = state.f;
   const generos = [...new Set([...Object.keys(c.genero), ...f.genero])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const ordem = state.kind === "library" ? [{heading: "Ordem", secao: "ordem", items: ORDERS.map(([id, l]) => [id, l, currentOrder() === id])}] : [];
   return [
     {heading: "Onde jogar", secao: "onde", items: ONDE.filter(([id]) => c.onde[id] > 0 || f.onde.includes(id)).map(([id, l]) => [id, `${l} (${c.onde[id]})`, f.onde.includes(id)])},
     {heading: "Situação", secao: "situacao", items: SITUACOES.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])},
-    {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])}];
+    {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
+    ...ordem];
 }
-const orderChoices = () => ({title: "Ordem", groups: [{items: ORDERS}], current: currentOrder(), pick: v => { state.order = v; filtersChanged(); }});
 // Abre o painel de um filtro (plataforma, gênero, ordem) a partir do botão do cabeçalho ou do atalho X.
 export function openFilter(which, from) {
-  if ($("filterbar").hidden || modalOpen() || pageOpen()) return false;
-  if ($(`${which}-open`).hidden) return false;
-  if (which === "filtro") { openFilterPanel("Filtro", filtroSecoes, (secao, id) => setFiltro(alternar(state.f, secao, id)), () => setFiltro(vazio()), from || $("filtro-open")); return true; }
-  const c = {platform: platformChoices, order: orderChoices}[which]?.(); if (!c) return false;
-  openChoicePanel(c.title, c.groups, c.current, c.pick, from || $(`${which}-open`)); return true;
+  if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false;
+  if (which === "filtro") { openFilterPanel("Filtro", filtroSecoes, (secao, id) => { if (secao === "ordem") { state.order = id; filtersChanged(); } else setFiltro(alternar(state.f, secao, id)); }, () => setFiltro(vazio()), from || $("filtro-open")); return true; }
+  return false;
 }
-export function openActions(from) { if ($("filterbar").hidden || modalOpen() || pageOpen()) return false; openActionsPanel(from || $("actions-open")); return true; }
+export function openActions(from) { if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false; openActionsPanel(from || $("actions-open")); return true; }
 function platformTabs() {
   updateFilters();
   const library = state.kind === "library";
@@ -183,6 +177,7 @@ export function render() {
   const library = state.kind === "library";
   if (state.kind === "draw") return renderDraw();
   const items = listItems();
+  $("head-count").textContent = `· ${items.length.toLocaleString("pt-BR")} ${items.length === 1 ? "jogo" : "jogos"}`;
   const gallery = $("gallery"); gallery.replaceChildren();
   if (library) { $("library-stats").hidden = false; $("library-stats").textContent = statsLine(state.items); }
   if (library && state.quick === "ranking" && currentOrder() === "nota" && items.length) {
@@ -303,5 +298,5 @@ $("stats-open").onclick = () => load("stats");
 $("draw-open").onclick = () => drawFromList();
 $("add-open").onclick = () => openToolById("adicionar");
 $("refresh").onclick = () => reloadSelection($("refresh"));
-for (const which of ["platform", "filtro", "order"]) $(`${which}-open`).onclick = () => openFilter(which);
+$("filtro-open").onclick = () => openFilter("filtro");
 $("actions-open").onclick = () => openActions();

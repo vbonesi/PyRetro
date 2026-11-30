@@ -39,10 +39,11 @@ export function applyGlyphs() {
   const g = glifos(), mode = inputMode();
   $("hints").textContent = mode === "keys" ? "↑↓←→ Navegar · Enter Escolher · Esc Voltar · Digite ou Ctrl+K para pesquisar"
     : mode === "mouse" ? "Clique Escolher · Botão direito Opções do jogo · Botão voltar do mouse Voltar"
+    : ["library", "wishlist"].includes(state.kind) ? `✚ Navegar · ${g.A} Escolher · ${g.B} Voltar · ${g.X} Filtro · Start Ações · ${g.Y} Pesquisar`
     : `✚ Navegar · ${g.A} Escolher · ${g.B} Voltar · ☰ Opções`;
   $("hints-extra").textContent = mode === "keys" ? "Backspace Voltar · Home/End Início/fim · PgUp/PgDn Página · [ ] Letra · Alt+1…5 Destinos · Tab também navega"
     : mode === "mouse" ? "Roda do mouse corre as fileiras · Digite ou Ctrl+K pesquisa · Teclado e controle seguem funcionando"
-    : `${g.X} Favoritar (ou Plataformas) · Start Ações · ${g.Y} Pesquisar · ${g.L}/${g.R} Página · ${g.LT}/${g.RT} Destino · Mouse: botão direito abre as opções do jogo`;
+    : `${g.X} Favoritar (sobre um jogo) ou Filtro · Start Ações · ${g.Y} Pesquisar · ${g.L}/${g.R} Página · ${g.LT}/${g.RT} Destino · Mouse: botão direito abre as opções do jogo`;
   $("search-open").textContent = mode === "pad" ? `${g.Y} · Pesquisar` : "Pesquisar";
   $("glyphs-cycle").textContent = `Botões: ${GLIFO_NOMES[glifoPref]}`;
 }
@@ -64,7 +65,7 @@ export function action(key) {
   else if (key === "erase") {
     if ($("search-dialog").open) $("search-input").value = $("search-input").value.slice(0, -1);
     // Na Biblioteca/Desejados o X fora de uma capa abre o painel de plataformas; sobre uma capa continua favoritando.
-    else if (!modalOpen() && !pageOpen() && ["library", "wishlist"].includes(state.kind) && !document.activeElement.closest?.(".game")) openFilter("platform");
+    else if (!modalOpen() && !pageOpen() && ["library", "wishlist"].includes(state.kind) && !document.activeElement.closest?.(".game")) openFilter("filtro");
     else if (!modalOpen()) toggleFavorite();
   }
   else if (key === "submit") { if ($("search-dialog").open) applySearch(); else if (!modalOpen() && !pageOpen() && ["library", "wishlist"].includes(state.kind)) openActions(); else if (!panelOpen()) openSettings(); }

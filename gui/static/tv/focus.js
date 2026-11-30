@@ -90,7 +90,11 @@ export function move(direction) {
       if (bar) { bar.focus({preventScroll: true}); return; }
     }
   }
-  let best = others[pickNeighbor(current.getBoundingClientRect(), others.map(e => e.getBoundingClientRect()), direction)];
+  // Nas faixas do cabeçalho (ações, filtros rápidos) ←/→ ficam na própria faixa enquanto houver botão naquele lado.
+  const faixa = ["cabecalho", "rapidos", "filtros"].includes(regionOf(current)) && (direction === "left" || direction === "right")
+    ? others.filter(e => regionOf(e) === regionOf(current)) : null;
+  const dentro = faixa ? faixa[pickNeighbor(current.getBoundingClientRect(), faixa.map(e => e.getBoundingClientRect()), direction)] : null;
+  let best = dentro || others[pickNeighbor(current.getBoundingClientRect(), others.map(e => e.getBoundingClientRect()), direction)];
   if (best && regionOf(best) !== regionOf(current)) best = recallFocus(regionOf(best), nodes) || firstInShelf(best, nodes) || best;
   if (best) { best.focus({preventScroll: true}); if (best.closest(".shelf")) alignShelf(best); else best.scrollIntoView({block: "nearest", inline: "nearest"}); }
   // Sem botão para onde ir: ↑/↓ rolam a página (texto longo, lista de TXT) em vez de ficarem mortos; a cruz é o único controle da TV.
