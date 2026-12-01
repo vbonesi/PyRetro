@@ -71,3 +71,20 @@ class TestAppImages(unittest.TestCase):
             apps = tv_apps.entries({}, home)
             self.assertEqual(apps['fritchii']['comando'], [str(app)])
             self.assertNotIn('lichii', apps)
+
+
+class TestEmulatorsOpenedFromApps(unittest.TestCase):
+    def test_launched_emulator_is_tracked_listed_and_stopped_with_its_children(self):
+        import os, subprocess, time
+        proc = subprocess.Popen(['sh', '-c', 'sleep 60 & wait'], start_new_session=True)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        with patch.dict(tv_apps._emulators, {'fritchii': (proc, 'Fritchii (Switch 2)', '')}, clear=True):
+            self.assertEqual(tv_apps.running(), [{'id': 'fritchii', 'name': 'Fritchii (Switch 2)'}])
+            self.assertEqual(tv_apps.stop(grace=3), [])
+            self.assertIsNotNone(proc.poll())
+            self.assertEqual(tv_apps.running(), [])
+
+    def test_flatpak_app_id_comes_from_the_command(self):
+        self.assertEqual(tv_apps._flatpak_id(['flatpak', 'run', 'net.pcsx2.PCSX2', '-bigpicture']), 'net.pcsx2.PCSX2')
+        self.assertEqual(tv_apps._flatpak_id(['/home/x/AppImages/fritchii.appimage']), '')
+

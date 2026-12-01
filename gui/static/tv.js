@@ -8,7 +8,7 @@ import {scrollTarget, stickScroll} from "./tv/focus.js";
 import {action, applyGlyphs, padFamily, pollGamepad} from "./tv/input.js";
 import {applyPreferences} from "./tv/settings.js";
 import {toolCloudSaves, toolOrganize} from "./tv/tools-pages.js";
-import {watchSession} from "./tv/play.js";
+import {openGameDialog, watchSession} from "./tv/play.js";
 import {state} from "./tv/state.js";
 import {closeTool, hideTool, isToolRouted, openTool, openToolById} from "./tv/tools.js";
 import {overlayOrigin, onRouteChange, parseRoute, replaceRoute, routeFor} from "./tv/router.js";
@@ -61,7 +61,8 @@ async function init() {
 }
 onRouteChange(applyRoute);
 requestAnimationFrame(pollGamepad); init();
-api("/api/play/status").then(watchSession).catch(() => {});
+// Abrir o PyRetro (Guide) com um jogo ainda aberto: já oferece voltar ou encerrar.
+api("/api/play/status").then(session => { watchSession(session); if (document.hasFocus()) openGameDialog(); }).catch(() => {});
 
 applyGlyphs(); updateFilters();
 

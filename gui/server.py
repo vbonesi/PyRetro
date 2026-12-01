@@ -1870,7 +1870,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({'error':'Protocolo de saves encerrado. Atualize o app e use Saves na nuvem.'},410)
 
         if parts == ["api", "play", "status"]:
-            return self._json(PLAY_SESSIONS.status())
+            return self._json({**PLAY_SESSIONS.status(), 'apps': tv_apps_mod.running()})
 
         if parts == ['api', 'setup', 'status']:
             return self._json(firstrun_mod.status(CONFIG_PATH, EXAMPLE_CONFIG_PATH))
@@ -3033,6 +3033,20 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, ValueError) as e:
                 return self._json({"error": str(e)}, 400)
             return self._json({"ok": True, **result})
+
+        if parts == ["api", "play", "stop"]:
+            # Fecha o jogo aberto (sessão do PyRetro e emuladores da tela de Apps): botão "Encerrar jogo" do
+            # modo TV e atalho do Guide. Sem nada aberto responde normalmente (idempotente).
+            session = PLAY_SESSIONS.stop()
+            failed = tv_apps_mod.stop()
+            if session.get('stopError') or failed:
+                return self._json({**session, 'apps': tv_apps_mod.running(),
+                                   'error': 'o emulador não respondeu ao pedido para fechar'}, 500)
+            return self._json({**session, 'apps': tv_apps_mod.running()})
+
+        if parts == ["api", "play", "focus"]:
+            play_mod.focus_emulator()
+            return self._json({'ok': True})
 
         if parts == ["api", "play", "start"]:
             body = self._read_json_body()

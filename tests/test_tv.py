@@ -82,6 +82,32 @@ class TestTV(BaseAPI):
         status, _ = self.pedir('/api/play/options?code=PS2&name=../fora.iso')
         self.assertEqual(status, 400)
 
+    def test_play_stop_closes_session_and_apps_and_reports_failure(self):
+        from unittest.mock import patch
+        server = __import__('server')
+        with patch.object(server.PLAY_SESSIONS, 'stop', return_value={'status': 'finished', 'stopped': True}) as stop, \
+             patch.object(server.tv_apps_mod, 'stop', return_value=[]) as apps, \
+             patch.object(server.tv_apps_mod, 'running', return_value=[]):
+            status, data = self.pedir('/api/play/stop', {})
+            self.assertEqual((status, data['status'], data['apps']), (200, 'finished', []))
+            stop.assert_called_once(); apps.assert_called_once()
+        with patch.object(server.PLAY_SESSIONS, 'stop', return_value={'status': 'running', 'stopError': 'x'}), \
+             patch.object(server.tv_apps_mod, 'stop', return_value=[]), patch.object(server.tv_apps_mod, 'running', return_value=[]):
+            self.assertEqual(self.pedir('/api/play/stop', {})[0], 500)
+        import urllib.error
+        req = urllib.request.Request(self.url + '/api/play/stop', data=b'{}', headers={'Content-Type': 'application/json'})
+        with self.assertRaises(urllib.error.HTTPError) as response:
+            urllib.request.urlopen(req)
+        self.assertEqual(response.exception.code, 403)  # sem CSRF ninguém fecha o jogo
+        response.exception.close()
+
+    def test_play_status_lists_emulators_opened_from_the_apps_screen(self):
+        from unittest.mock import patch
+        server = __import__('server')
+        with patch.object(server.tv_apps_mod, 'running', return_value=[{'id': 'fritchii', 'name': 'Fritchii (Switch 2)'}]):
+            status, data = self.pedir('/api/play/status')
+        self.assertEqual((status, data['apps']), (200, [{'id': 'fritchii', 'name': 'Fritchii (Switch 2)'}]))
+
     def test_play_start_uses_csrf_and_only_starts_validated_request(self):
         from unittest.mock import patch
         with patch.object(__import__('server').PLAY_SESSIONS, 'start', return_value={'status': 'running'}) as start:

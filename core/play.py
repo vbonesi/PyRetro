@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import threading
 import time
@@ -34,6 +35,13 @@ def emulators(code):
         if (CORE_ROOT / (key + '_libretro.so')).is_file()]]
 
 
+# Aplicativo Flatpak de cada sistema aberto pelo `bonisarch-emulator`. O Flatpak pode manter o emulador vivo
+# mesmo depois de o lançador morrer; por isso o encerramento também pede `flatpak kill` deste ID.
+FLATPAK_APPS = {
+    'PS2': 'net.pcsx2.PCSX2', 'PSP': 'org.ppsspp.PPSSPP', 'NGC': 'org.DolphinEmu.dolphin-emu',
+    'WII': 'org.DolphinEmu.dolphin-emu', '3DS': 'org.azahar_emu.Azahar',
+}
+RETROARCH_APP = 'org.libretro.RetroArch'
 EMULATOR_CLASSES = ('retroarch', 'pcsx2', 'ppsspp', 'duckstation', 'dolphin', 'azahar', 'lichii')
 
 
@@ -54,6 +62,55 @@ def restore_tv_focus():
         for pattern in ('pyretro-tv', 'chrome-127.0.0.1__tv'):
             try:
                 subprocess.Popen([str(helper), pattern, '2'], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                pass
+
+
+def flatpak_app(code, emulator=''):
+    """ID do Flatpak que o sistema usa, ou '' (AppImage do Switch 2)."""
+    if code == 'NSW2':
+        return ''
+    return RETROARCH_APP if emulator or code not in FLATPAK_APPS else FLATPAK_APPS[code]
+
+
+def terminate_tree(process, app='', grace=4.0, kill=None):
+    """Encerra o lançador e tudo o que ele abriu (powerprofilesctl, flatpak, AppImage).
+
+    O lançador roda em sessão própria (`start_new_session`), então o grupo de processos é só dele.
+    SIGTERM primeiro, para o emulador fechar direito; SIGKILL se passar do prazo. Devolve True se
+    o processo morreu. Nunca levanta: a tela precisa saber o resultado, não receber um traceback."""
+    def signal_group(sig):
+        try:
+            os.killpg(process.pid, sig)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
+
+    signal_group(signal.SIGTERM)
+    deadline = time.monotonic() + grace
+    while time.monotonic() < deadline and process.poll() is None:
+        time.sleep(.1)
+    if process.poll() is None:
+        signal_group(signal.SIGKILL)
+        for _ in range(30):
+            if process.poll() is not None:
+                break
+            time.sleep(.1)
+    if app:
+        try:
+            (kill or subprocess.run)(['flatpak', 'kill', app], stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return process.poll() is not None
+
+
+def focus_emulator():
+    """Traz de volta a janela do emulador (o botão "Voltar ao jogo")."""
+    helper = Path(__file__).resolve().parent.parent / 'tools/raise-window.sh'
+    if os.environ.get('DBUS_SESSION_BUS_ADDRESS') and helper.is_file():
+        for pattern in EMULATOR_CLASSES:
+            try:
+                subprocess.Popen([str(helper), pattern, '1'], stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             except OSError:
                 pass
@@ -203,12 +260,18 @@ class Sessions:
         self.state = {'status': 'idle'}
         self.record = record
         self.started = None
+        self.app = ''
+        self.stopping = False
 
     def _poll(self):
         if self.process is not None:
             code = self.process.poll()
             if code is not None:
-                self.state.update(status='finished' if code == 0 else 'error', returncode=code)
+                # Fechado a pedido do Victor (SIGTERM/SIGKILL): é fim normal de sessão, não erro do emulador.
+                self.state.update(status='finished' if code == 0 or self.stopping else 'error', returncode=code)
+                if self.stopping:
+                    self.state['stopped'] = True
+                self.stopping = False
                 self.process = None
                 if self.record:
                     try:
@@ -240,14 +303,35 @@ class Sessions:
                 self._safe(self.before, cfg, code, name)
             # Sem shell e sem herdar stdin; os erros do lançador vão para o journal.
             raise_emulator_window()
-            process = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, close_fds=True, env=session_env())
+            # Sessão própria: encerrar o jogo derruba o lançador e os filhos (terminate_tree), nunca o PyRetro.
+            process = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, close_fds=True, env=session_env(),
+                                       start_new_session=True)
             self.process = process
+            self.app = flatpak_app(code, emulator)
             self.started = time.monotonic()
             self.state = {'status': 'running', 'code': code, 'name': name,
                           'session': time.time_ns()}
             if self.record:
                 threading.Thread(target=self._watch, args=(process,), daemon=True).start()
             return dict(self.state)
+
+    def stop(self, grace=4.0):
+        """Fecha o jogo aberto pelo PyRetro. O tempo jogado e o envio dos saves seguem o caminho normal
+        do fim de sessão (`_poll`). Sem jogo aberto, devolve o estado atual sem erro."""
+        with self.lock:
+            process = self.process
+            if process is None or self._poll()['status'] != 'running':
+                return dict(self.state)
+            self.stopping = True
+            app = self.app
+            # O lock fica solto durante a espera: o status da tela continua respondendo.
+        ended = terminate_tree(process, app, grace)
+        with self.lock:
+            state = self._poll()
+            if state['status'] == 'running' or not ended:
+                self.stopping = False
+                state['stopError'] = 'o emulador não respondeu ao pedido para fechar'
+            return state
 
     def _watch(self, process):
         while True:

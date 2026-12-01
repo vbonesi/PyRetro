@@ -429,6 +429,46 @@ teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
 });
 
 // Barra lateral: cinco destinos, a 2 passos do Início (LT/RT giram), ← da borda esquerda entra nela.
+teste("modo TV: jogo aberto tem atalho na barra e o controle pode voltar a ele ou encerrá-lo", async () => {
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px"; document.body.append(frame);
+  const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
+  const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
+  const app = frame.contentWindow, doc = app.document, chamadas = [];
+  app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
+  app.fetch = async (url, opcoes) => {
+    chamadas.push((opcoes?.method || "GET") + " " + url);
+    const data = url === "/api/tv/home" ? {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}}
+      : url === "/api/systems" || url === "/api/heavy/systems" || url === "/api/tv/catalog" || url === "/api/library" || url === "/api/tv/apps" || url === "/api/iniciados" || url === "/api/ranking" ? []
+      : url === "/api/play/status" ? {status: "idle", apps: []} : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
+      : url === "/api/csrf" ? {token: "t"} : url === "/api/play/stop" ? {status: "finished", stopped: true, apps: []} : url === "/api/play/focus" ? {ok: true} : null;
+    if (data === null) throw new Error("requisição inesperada: " + url);
+    return {ok: true, json: async () => data};
+  };
+  const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
+  await new Promise(resolve => script.onload = resolve);
+  try {
+    await esperar(() => doc.getElementById("home") && app.watchSession, "Início não carregou");
+    verdade(!doc.getElementById("game-indicator"), "atalho do jogo apareceu sem jogo aberto");
+    app.watchSession({status: "running", code: "PS2", name: "Gran Turismo 4", apps: []});
+    const atalho = doc.getElementById("game-indicator");
+    verdade(atalho && atalho.textContent.includes("Gran Turismo 4"), "sem atalho para o jogo aberto");
+    igual([...doc.querySelectorAll("#destinations [data-destination]")].length, 5, "o atalho não pode ocupar o lugar de um destino");
+    atalho.click();
+    verdade(doc.getElementById("game-dialog").open && doc.activeElement.id === "game-back", "A deveria cair em Voltar ao jogo (o seguro)");
+    app.action("back"); verdade(!doc.getElementById("game-dialog").open, "B não fechou o aviso");
+    atalho.click(); doc.getElementById("game-stop").click();
+    verdade(!chamadas.includes("POST /api/play/stop"), "encerrou no primeiro toque, sem confirmar");
+    doc.getElementById("game-stop").click();
+    await esperar(() => chamadas.includes("POST /api/play/stop"), "segundo toque não encerrou o jogo");
+    await esperar(() => !doc.getElementById("game-indicator"), "atalho continuou depois de encerrar");
+    // Emulador aberto pela tela de Apps também conta como jogo aberto
+    app.watchSession({status: "idle", apps: [{id: "fritchii", name: "Fritchii (Switch 2)"}]});
+    verdade(doc.getElementById("game-indicator")?.textContent.includes("Fritchii"), "emulador dos Apps sem atalho");
+    app.watchSession({status: "idle", apps: []});
+    verdade(!doc.getElementById("game-indicator"), "atalho ficou depois de o emulador fechar");
+  } finally { frame.remove(); }
+});
 teste("modo TV: barra lateral tem cinco destinos e leva a cada um em até dois passos", async () => {
   const frame = document.createElement("iframe");
   frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px"; document.body.append(frame);
@@ -554,7 +594,7 @@ teste("modo TV: ficha e ferramenta são páginas, não diálogos", async () => {
   });
   try {
     await app.load("library");
-    igual([...doc.querySelectorAll("dialog")].map(d => d.id).sort(), ["panel", "search-dialog", "settings-dialog"], "só painel lateral, busca e opções continuam diálogos");
+    igual([...doc.querySelectorAll("dialog")].map(d => d.id).sort(), ["game-dialog", "panel", "search-dialog", "settings-dialog"], "só jogo aberto, painel lateral, busca e opções continuam diálogos");
     verdade(!doc.body.classList.contains("page-open"));
     doc.querySelector("#gallery .game").click();
     verdade(doc.body.classList.contains("page-open") && doc.getElementById("details").open && doc.getElementById("details").tagName === "SECTION");

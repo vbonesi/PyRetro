@@ -1,5 +1,20 @@
 # Changelog
 
+## 01/12/2026 — Encerrar o jogo aberto pelo modo TV, com o controle (Claude)
+
+- **Problema:** com um emulador aberto (PS2, Switch 2…), voltar ao PyRetro pelo botão Guide deixava o controle morto (o modo TV ignorava o pad enquanto `emulatorRunning`) e
+  não havia como fechar o jogo por ali; o PyRetro também não sabia de emuladores abertos pela tela de Apps.
+- `core/play.py`: o lançador roda em sessão própria (`start_new_session`) e `Sessions.stop()` encerra o grupo inteiro (SIGTERM, SIGKILL depois de 4 s) mais `flatpak kill` do app do
+  sistema (`FLATPAK_APPS`; Switch 2 é AppImage e não usa). Fechar a pedido conta como fim normal da sessão (tempo e saves seguem o caminho de sempre), não como erro.
+  `focus_emulator()` traz a janela do emulador de volta.
+- `core/tv_apps.py`: emuladores abertos pela tela de Apps (`EMULATOR_KEYS`) passam a ser rastreados (`running()`, `stop()`); só vale enquanto o `pyretro-gui` não reinicia.
+- Rotas: `POST /api/play/stop` (sessão e apps, com CSRF), `POST /api/play/focus`; `GET /api/play/status` ganhou `apps`.
+- Modo TV: atalho fixo **Em jogo: …** na barra lateral e aviso "Jogo aberto" com **Voltar ao jogo** (foco inicial, o seguro), **Encerrar jogo** (dois toques) e **Ficar no PyRetro**;
+  o aviso abre sozinho quando a janela do PyRetro volta ao foco com jogo aberto (depois de 8 s da abertura) e ao abrir o PyRetro com jogo já rodando. O pad deixou de ser
+  bloqueado por `emulatorRunning` (continua parado sem foco, pelo `blur`).
+- Testes: 3 + 2 + 2 Python novos (processo real com filho, SIGTERM ignorado, rota e CSRF) e 1 JS novo (atalho, aviso, confirmação, apps). **Precisa reiniciar o `pyretro-gui`** (e recarregar o modo TV).
+  Atalho de segurar o Guide para encerrar o jogo fica como proposta (`pyretro-guide` é do setup).
+
 ## 28/11/2026 (noite) — S3: filtro único e Sortear desta lista (Claude)
 
 - `core/filtro.py`: um modelo de filtro (onde, situação, gênero, texto, ordem) para o servidor, o modo TV e o Android; rotas `GET /api/filtro` (total e contagens),

@@ -2,8 +2,9 @@ import {api} from "./api.js";
 import {launchApp, render} from "./catalog.js";
 import {$, button, formatTime, report} from "./dom.js";
 import {downloadGame} from "./game.js";
+import {setGameIndicator} from "./sidebar.js";
 import {state, ui} from "./state.js";
-let playRequest = 0, sessionTimer, sessionGame;
+let playRequest = 0, sessionTimer, sessionGame, launchedAt = 0, openName = "";
 // Opções de jogo de um item; um jogo multidisco (g.discs) junta as opções de todos os discos que estão no PC.
 async function playOptions(g) {
   const ask = name => api(`/api/play/options?code=${encodeURIComponent(g.code)}&name=${encodeURIComponent(name)}`);
@@ -93,7 +94,7 @@ async function startGame(g, name) {
   report(waiting, false, "play-status"); if (state.selected === g) report(waiting, false, "detail-status");
   try {
     const session = await api("/api/play/start", {code: g.code, name, ...(g.emulator ? {emulator: g.emulator} : {})});
-    sessionGame = g; report(`Em jogo: ${g.name}. Ao sair, volte aqui para registrar progresso e nota.`, false, "play-status");
+    sessionGame = g; launchedAt = Date.now(); report(`Em jogo: ${g.name}. Ao sair, volte aqui para registrar progresso e nota.`, false, "play-status");
     if (state.selected === g) report("Emulador iniciado. Sair dele encerra a sessão; finalizar o jogo é uma escolha sua.", false, "detail-status");
     watchSession(session);
     refreshHomeAfterPlay();
@@ -125,13 +126,13 @@ export async function playDownloaded(g) {
 }
 export function watchSession(session) {
   clearTimeout(sessionTimer);
-  ui.emulatorRunning = session.status === "running";
-  if (session.status === "running") {
+  // Jogo aberto pelo PyRetro (sessão) ou emulador aberto pela tela de Apps: os dois contam como "em jogo".
+  const apps = session.apps || [], playing = session.status === "running";
+  ui.emulatorRunning = playing || apps.length > 0;
+  openName = playing ? (sessionGame?.name || session.name || "") : (apps[0]?.name || "");
+  setGameIndicator(ui.emulatorRunning ? openName || "emulador" : null, openGameDialog);
+  if (playing) {
     if (!sessionGame) report(`Em jogo: ${session.name}`, false, "play-status");
-    sessionTimer = setTimeout(async () => {
-      try { watchSession(await api("/api/play/status")); }
-      catch (e) { report(`Não foi possível acompanhar o emulador: ${e.message}. Recarregue para conferir a sessão.`, true, "play-status"); }
-    }, 2000);
   } else if (session.status === "finished" || session.status === "error") {
     const error = session.status === "error";
     report(error ? `O emulador encerrou com erro (${session.returncode}). Consulte o log do serviço.` : "Sessão encerrada. Você pode marcar o progresso e dar uma nota.", error, "play-status");
@@ -144,5 +145,47 @@ export function watchSession(session) {
     if (session.timeError) report(`Sessão encerrada, mas o tempo não foi salvo: ${session.timeError}`,true,'play-status');
     refreshHomeAfterPlay();
   }
+  if (ui.emulatorRunning) {
+    sessionTimer = setTimeout(async () => {
+      try { watchSession(await api("/api/play/status")); }
+      catch (e) { report(`Não foi possível acompanhar o emulador: ${e.message}. Recarregue para conferir a sessão.`, true, "play-status"); }
+    }, 2000);
+  } else if ($("game-dialog").open) closeGameDialog();
 }
 
+// --- Jogo aberto: voltar ao emulador ou encerrá-lo pelo controle ---
+// Antes, com o emulador aberto o PyRetro ignorava o controle por completo e não havia como fechar o jogo
+// por aqui (só pelo menu do emulador, que o controle nem sempre alcança).
+let stopArmed = false;
+const resetStop = () => { stopArmed = false; $("game-stop").textContent = "⏹ Encerrar jogo"; };
+export function openGameDialog() {
+  if (!ui.emulatorRunning || $("game-dialog").open) return;
+  resetStop(); $("game-dialog-status").textContent = ""; $("game-dialog-status").classList.remove("error");
+  $("game-dialog-name").textContent = openName ? `Em jogo: ${openName}` : "Emulador aberto";
+  for (const id of ["game-back", "game-stop", "game-stay"]) $(id).disabled = false;
+  $("game-dialog").showModal(); $("game-back").focus();
+}
+export function closeGameDialog() { if ($("game-dialog").open) $("game-dialog").close(); resetStop(); }
+$("game-dialog").addEventListener("close", resetStop);
+$("game-stay").onclick = closeGameDialog;
+$("game-back").onclick = async () => {
+  closeGameDialog();
+  try { await api("/api/play/focus", {}); } catch (e) { report(`Não foi possível voltar ao jogo: ${e.message}`, true, "play-status"); }
+};
+$("game-stop").onclick = async () => {
+  const status = $("game-dialog-status");
+  if (!stopArmed) { stopArmed = true; $("game-stop").textContent = "Encerrar mesmo? Aperte A de novo"; status.textContent = "O que não foi salvo dentro do jogo se perde."; return; }
+  for (const id of ["game-back", "game-stop", "game-stay"]) $(id).disabled = true;
+  status.classList.remove("error"); status.textContent = "Fechando o emulador…";
+  try {
+    watchSession(await api("/api/play/stop", {}));
+    closeGameDialog(); report("Jogo encerrado.", false, "play-status");
+  } catch (e) {
+    status.classList.add("error"); status.textContent = `Não foi possível encerrar: ${e.message}`;
+    for (const id of ["game-back", "game-stop", "game-stay"]) $(id).disabled = false; resetStop();
+    api("/api/play/status").then(watchSession).catch(() => {});
+  }
+};
+// Voltar ao PyRetro com o jogo ainda aberto (botão Guide/Home): oferece voltar ou encerrar. Logo depois de
+// abrir o jogo a janela ainda não perdeu o foco, então o aviso não aparece nesses primeiros segundos.
+window.addEventListener("focus", () => { if (ui.emulatorRunning && Date.now() - launchedAt > 8000) openGameDialog(); });

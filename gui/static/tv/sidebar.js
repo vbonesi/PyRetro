@@ -11,6 +11,7 @@ const ICONS = {
   library: "M4 4h4.5v16H4zM10.5 4H15v16h-4.5zM16.6 5.4l4.2-1.1 3 14.3-4.2 1.1z",
   wishlist: "M12 20.5s-8-4.9-8-10.7A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.8c0 5.8-8 10.7-8 10.7z",
   apps: "M3 7h18v11H3zM8 3.5 12 7l4-3.5M8.5 21h7",
+  game: "M7 8h10a4 4 0 0 1 4 4v1.5a2.5 2.5 0 0 1-4.3 1.7L15.5 14h-7l-1.2 1.2A2.5 2.5 0 0 1 3 13.5V12a4 4 0 0 1 4-4zM8 10v3M6.5 11.5h3M16 11h.01M18 12.5h.01",
   tools: "M14.5 6.2a4.2 4.2 0 0 0-5.4 5.3L3.5 17.1 6.9 20.5l5.6-5.6a4.2 4.2 0 0 0 5.3-5.4l-2.7 2.7-2.6-.7-.7-2.6z",
 };
 function icon(kind) {
@@ -25,13 +26,24 @@ const OWN = new Set(["home", "wishlist", "apps", "tools"]);
 export const destinationOf = kind => OWN.has(kind) ? kind : "library";
 export function renderSidebar() {
   const nav = $("destinations");
-  if (!nav.children.length) nav.replaceChildren(...DESTINATIONS.map(([kind, , label], i) => {
+  if (!nav.querySelector("[data-destination]")) nav.prepend(...DESTINATIONS.map(([kind, , label], i) => {
     const b = button("", () => go(kind)); b.dataset.destination = kind; b.setAttribute("aria-label", `${label} (${i + 1})`);
     b.append(icon(kind), Object.assign(document.createElement("span"), {className: "dest-label", textContent: label}));
     return b;
   }));
   const current = destinationOf(state.kind);
   for (const b of nav.children) { if (b.dataset.destination === current) { b.setAttribute("aria-current", "page"); rememberFocus(b); } else b.removeAttribute("aria-current"); }
+}
+// Atalho fixo para o jogo aberto (emulador em segundo plano): sempre alcançável pelo controle, em qualquer tela.
+export function setGameIndicator(name, open) {
+  let b = $("game-indicator");
+  if (!name) { b?.remove(); return; }
+  if (!b) {
+    b = button("", () => open()); b.id = "game-indicator";
+    b.append(icon("game"), Object.assign(document.createElement("span"), {className: "dest-label"}));
+  }
+  b.querySelector(".dest-label").textContent = `Em jogo: ${name}`; b.setAttribute("aria-label", `Jogo aberto: ${name}. Voltar ou encerrar`);
+  if (!b.isConnected) $("destinations").append(b);
 }
 export const inSidebar = () => $("sidebar").contains(document.activeElement);
 export function focusSidebar() { ($("destinations").querySelector('[aria-current="page"]') || $("destinations").querySelector("button"))?.focus(); }

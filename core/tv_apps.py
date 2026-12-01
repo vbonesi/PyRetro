@@ -6,11 +6,16 @@ import shutil
 import json
 import threading
 
+from core import play as play_mod
 from core.desktop_env import session_env
 
 REMOTE_IDS = {'greenlight'}
 _launch_lock = threading.Lock()
 _remote_processes = {}
+# Emuladores abertos pela tela de Apps: o PyRetro passa a saber que estão abertos e consegue fechá-los
+# (antes só o botão do próprio emulador servia, e sem ele o controle ficava preso fora do PyRetro).
+EMULATOR_KEYS = {'retroarch', 'pcsx2', 'dolphin', 'ppsspp', 'azahar', 'fritchii', 'lichii'}
+_emulators = {}
 
 # Argumentos para abrir cada app na interface de controle/tela cheia. Só flags conferidas no
 # --help ou no pacote de cada app (29/10/2026); Dolphin e Azahar não têm modo sem jogo.
@@ -98,4 +103,30 @@ def launch(cfg, key):
                                    env=session_env())
         if key in REMOTE_IDS:
             _remote_processes[identity] = process
+        if key in EMULATOR_KEYS:
+            _emulators[key] = (process, apps[key].get('nome', key), _flatpak_id(command))
         return {'already_running': False}
+
+
+def _flatpak_id(command):
+    """ID do Flatpak de um comando `flatpak run <app> ...`; vazio para AppImage."""
+    return command[2] if command[:2] == ['flatpak', 'run'] and len(command) >= 3 else ''
+
+
+def running():
+    """Emuladores abertos por aqui que ainda estão vivos: [{id, name}]."""
+    with _launch_lock:
+        for key in [k for k, (p, _, _) in _emulators.items() if p.poll() is not None]:
+            del _emulators[key]
+        return [{'id': key, 'name': name} for key, (_, name, _) in _emulators.items()]
+
+
+def stop(grace=4.0):
+    """Fecha os emuladores abertos pela tela de Apps. Devolve os nomes que não responderam."""
+    with _launch_lock:
+        items = list(_emulators.items())
+    failed = []
+    for key, (process, name, app) in items:
+        if process.poll() is None and not play_mod.terminate_tree(process, app, grace):
+            failed.append(name)
+    return failed

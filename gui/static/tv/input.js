@@ -13,6 +13,7 @@ import {state, ui} from "./state.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {closePanel, panelOpen} from "./panel.js";
 import {closeTool} from "./tools.js";
+import {closeGameDialog} from "./play.js";
 // --- glifos do controle: Xbox (A/B/X/Y), PlayStation (✕/○/□/△) ou automático pelo controle conectado ---
 const GLIFOS = {xbox: {A: "A", B: "B", X: "X", Y: "Y", L: "LB", R: "RB", LT: "LT", RT: "RT"}, ps: {A: "✕", B: "○", X: "□", Y: "△", L: "L1", R: "R1", LT: "L2", RT: "R2"}};
 const GLIFO_NOMES = {auto: "Automático", xbox: "Xbox", ps: "PlayStation"};
@@ -59,7 +60,7 @@ export function action(key) {
   if (state.busy) return;
   if (["left", "right", "up", "down"].includes(key)) move(key);
   else if (key === "accept") { if (!focusable().includes(document.activeElement)) focusable()[0]?.focus(); else document.activeElement.click(); }
-  else if (key === "back") { if (panelOpen()) closePanel(); else if ($("search-dialog").open) closeSearch(); else if ($("tool-dialog").open) closeTool(); else if ($("settings-dialog").open) closeSettings(); else if ($("details").open) closeGame(); else if (inSidebar()) focusContent(); else if (["stats", "draw"].includes(state.kind)) load("library"); else if (state.kind !== "home") load("home"); else focusSidebar(); }
+  else if (key === "back") { if ($("game-dialog").open) closeGameDialog(); else if (panelOpen()) closePanel(); else if ($("search-dialog").open) closeSearch(); else if ($("tool-dialog").open) closeTool(); else if ($("settings-dialog").open) closeSettings(); else if ($("details").open) closeGame(); else if (inSidebar()) focusContent(); else if (["stats", "draw"].includes(state.kind)) load("library"); else if (state.kind !== "home") load("home"); else focusSidebar(); }
   else if (key === "sidebar" && !modalOpen()) { if (inSidebar()) focusContent(); else focusSidebar(); }
   else if (key === "search") openSearch();
   else if (key === "erase") {
@@ -135,7 +136,7 @@ export function pollGamepad(now) {
     if (pressed(4)) keys.add(state.kind === "library" ? "quick-prev" : "page-up"); if (pressed(5)) keys.add(state.kind === "library" ? "quick-next" : "page-down");
     if (pressed(6)) keys.add("previous"); if (pressed(7)) keys.add("next");
     if (pressed(9)) keys.add("submit"); if (pressed(8)) keys.add("sidebar");
-    if (!foreground || document.hidden || ui.emulatorRunning) { held.clear(); awaitNeutral = true; requestAnimationFrame(pollGamepad); return; }
+    if (!foreground || document.hidden) { held.clear(); awaitNeutral = true; requestAnimationFrame(pollGamepad); return; }
     const frame = lastPadFrame == null ? 16 : now - lastPadFrame; lastPadFrame = now;
     // Biblioteca: o analógico direito para os lados pula de inicial em inicial (a rolagem fina continua no eixo vertical).
     const stickX = pad.axes[raw ? 3 : 2] || 0, jumping = state.kind === "library" && $("gallery").contains(document.activeElement);

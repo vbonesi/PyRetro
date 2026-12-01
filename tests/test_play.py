@@ -66,6 +66,52 @@ class TestPlay(unittest.TestCase):
             self.assertEqual(sessions.status()['status'], 'finished')
             self.assertEqual(sessions.status()['returncode'], 0)
 
+    def test_stop_closes_launcher_and_its_children_and_is_not_an_error(self):
+        """O lançador (powerprofilesctl/flatpak/AppImage) tem filhos: fechar o jogo derruba o grupo todo."""
+        import os, signal, time
+        pidfile = self.root / 'filho.pid'
+        self.launcher.write_text(f'#!/bin/sh\nsleep 60 &\necho $! > "{pidfile}"\nwait\n')
+        rom = self.file('PS2/Jogo.iso')
+        sessions = play.Sessions()
+        self.assertEqual(sessions.start(self.cfg, 'PS2', rom.name)['status'], 'running')
+        for _ in range(100):
+            if pidfile.is_file() and pidfile.read_text().strip(): break
+            time.sleep(.02)
+        child = int(pidfile.read_text())
+        os.kill(child, 0)  # o filho existe
+        with patch.object(play, 'restore_tv_focus'), patch.object(subprocess, 'run') as kill:
+            state = sessions.stop(grace=3)
+        self.assertEqual(state['status'], 'finished')   # fechar a pedido não é erro do emulador
+        self.assertTrue(state['stopped'])
+        self.assertEqual(kill.call_args.args[0], ['flatpak', 'kill', 'net.pcsx2.PCSX2'])
+        for _ in range(100):
+            try: os.kill(child, 0)
+            except ProcessLookupError: break
+            time.sleep(.02)
+        else:
+            os.kill(child, signal.SIGKILL); self.fail('o filho do lançador continuou vivo')
+        self.assertEqual(sessions.status()['status'], 'finished')
+
+    def test_stop_escalates_to_sigkill_and_without_a_game_is_a_no_op(self):
+        import time
+        self.launcher.write_text('#!/bin/sh\ntrap "" TERM\nwhile :; do sleep 1; done\n')  # ignora o SIGTERM
+        rom = self.file('NSW2/Jogo.nsp')
+        self.cfg['heavy_systems']['NSW2'] = {'exts': ['nsp']}
+        sessions = play.Sessions()
+        self.assertEqual(sessions.stop()['status'], 'idle')
+        sessions.start(self.cfg, 'NSW2', rom.name)
+        time.sleep(.3)
+        with patch.object(play, 'restore_tv_focus'), patch.object(subprocess, 'run') as kill:
+            state = sessions.stop(grace=.5)
+        self.assertEqual(state['status'], 'finished')
+        kill.assert_not_called()   # Switch 2 é AppImage: nada de flatpak kill
+
+    def test_flatpak_app_per_system(self):
+        self.assertEqual(play.flatpak_app('PS2'), 'net.pcsx2.PCSX2')
+        self.assertEqual(play.flatpak_app('SFC'), 'org.libretro.RetroArch')
+        self.assertEqual(play.flatpak_app('NSW2'), '')
+        self.assertEqual(play.flatpak_app('MD', 'picodrive'), 'org.libretro.RetroArch')
+
     def test_failure_to_start_does_not_leave_session_running(self):
         self.file('PS2/Jogo.iso')
         sessions = play.Sessions()
