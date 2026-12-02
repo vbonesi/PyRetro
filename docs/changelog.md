@@ -13,6 +13,9 @@
   zerados dela, nos Life is Strange e no ACNH; "os dois" em Mario Kart 8 DX, Wonder (Mario Bros.), Jamboree, Crash N. Sane, Yoshi, Graveyard Keeper, Stardew e nos de visita da fila.
 - **E4:** card quero de Nintendo Switch Sports (Switch); Overcooked AYCE, Unravel Two e Rayman Legends já tinham card (tenho em PC/Xbox/Switch), então ganharam só `onde_roda.ps4` =
   existe. Fila por console: sem modelo, anotado no Notion.
+- **Ajuste do Victor (02/12, tarde):** Crash N. Sane agora é só PS4 (`jogar` = ps4, fonte `psn`; a fonte `switch` antiga continua no card porque nenhuma rotina a retira); Kirby's Return to
+  Dream Land Deluxe = ambos; E4 trocado: cards quero de PS4 já existiam (Ghost of Tsushima, God of War, Uncharted 4, Until Dawn, Sackboy), criado LittleBigPlanet 3; Overcooked/Unravel/Rayman
+  sem card novo (só `onde_roda.ps4`).
 - Testes: 623 Python e 78 JS verdes.
 
 ## 01/12/2026 — Encerrar o jogo aberto pelo modo TV, com o controle (Claude)
