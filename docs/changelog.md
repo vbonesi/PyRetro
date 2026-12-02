@@ -1,5 +1,10 @@
 # Changelog
 
+## 02/12/2026 — Switch Lite: fila instalada pelo DBI e conferência de saves (Claude)
+- **Instalação:** 12 jogos (Final Fantasy VI, Dredge, Jamestown Plus, Machinarium, Metroid Dread, Dragon Quest III HD-2D, Graveyard Keeper, Hades II, os dois Ori, Nine Sols, Inscryption) com base, update e DLCs enviados pelo DBI em modo MTP responder (35 arquivos, ~32 GB, ~1h20, sem falha) para "Instalação no cartão SD". Conferidos em `InstalledApplications.csv` do DBI: todos presentes na versão do update. DQ III: só o update v131072 (o v65536 é antigo); a pasta `SWITCH/` é mod do Atmosphère, não foi instalada. O KDE (kio) segura o aparelho: `kioclient copy` para o MTP funciona, `mtp-detect` não.
+- **Saves:** o Lite só tinha saves de Portal 2, Valiant Hearts e Esquadrão 51; os três idênticos (hash) à última cópia do NPShop no Drive. Os jogos novos ainda não têm save. Nada foi sobrescrito; cópias dos dois lados em `Backups/Saves Switch Lite 2026-12-02/` (`NPShop-antes`, `Lite-antes`).
+- **OLED:** `Para-OLED/` no mesmo backup traz passo a passo (BoTW precisa do update 1.6.0 + 2 DLCs antes de abrir o save) e lista dos saves mais recentes do NPShop.
+
 ## 02/12/2026 — Consoles a 85%: posse dos instalados, "quem joga" e fila (E1, E2, E4; Claude)
 
 - **E1 (dados, pela API):** PS4 marcado como tenho no **mesmo card** (sem duplicar; `adicionar` modo `atualizar` grava a fonte `psn` e `jogar` = ps4; o Switch continua em
