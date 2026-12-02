@@ -6,7 +6,7 @@ import {renderHome} from "./home.js";
 import {applyGlyphs, glifos} from "./input.js";
 import {applyPreferences} from "./settings.js";
 import {RODA, WISHLIST_STORES, cardGames, collections, state} from "./state.js";
-import {ATALHOS, ONDE, SITUACOES, alternar, aplicar, ativo, contagens, guardado, guardar, rotulo, vazio} from "./filtro.js";
+import {ATALHOS, ONDE, QUEM, SITUACOES, alternar, aplicar, ativo, contagens, guardado, guardar, rotulo, vazio} from "./filtro.js";
 import {rememberFocus} from "./focus.js";
 import {destinationOf, inSidebar, renderSidebar} from "./sidebar.js";
 import {openToolById, renderTools} from "./tools.js";
@@ -22,7 +22,7 @@ export function updateFilters() {
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
   $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
   $("app-title").textContent = TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable;
-  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (kind === "wishlist" && state.filter ? 1 : 0);
+  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (state.f.quem || []).length + (kind === "wishlist" && state.filter ? 1 : 0);
   $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
   $("filterbar").hidden = !(filterable && (n || state.query));
   applyGlyphs();
@@ -34,7 +34,7 @@ function renderFichas() {
   const loja = state.kind === "wishlist" && state.filter;
   if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !loja)) return;
   if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ✕`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  for (const secao of ["onde", "situacao", "genero"])
+  for (const secao of ["onde", "situacao", "genero", "quem"])
     for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ✕`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   const limpar = button("Limpar", () => { state.filter = ""; setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
 }
@@ -58,6 +58,7 @@ function filtroSecoes() {
     ...lojas,
     {heading: "Onde jogar", secao: "onde", items: ONDE.filter(([id]) => c.onde[id] > 0 || f.onde.includes(id)).map(([id, l]) => [id, `${l} (${c.onde[id]})`, f.onde.includes(id)])},
     ...(situacoes.length ? [{heading: "Situação", secao: "situacao", items: situacoes.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])}] : []),
+    {heading: "Quem joga", secao: "quem", items: QUEM.map(([id, l]) => [id, `${l} (${c.quem[id] || 0})`, (f.quem || []).includes(id)])},
     {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
     ...ordem];
 }

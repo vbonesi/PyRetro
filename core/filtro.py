@@ -4,6 +4,7 @@ Um modelo só para o servidor, o modo TV e o Android. Quatro seções combinadas
 
 - ``onde``: ``aqui`` (neste aparelho), ``switch ps4 xbox pc switch2`` e ``retro:CODE`` (``retro:SFC``…).
 - ``situacao``: ``tenho``, ``quero``, ``jogando``, ``nao_comecei``, ``finalizado``.
+- ``quem``: quem joga (``victor``, ``thici``, ``ambos``). "victor" e "thici" incluem os marcados como ``ambos``.
 - ``genero``: nomes de gênero. ``q``: texto no nome. ``ordem``: ``nome nota recente tempo tamanho plataforma`` (só ordena, não filtra).
 
 Quando ``onde`` tem plataformas modernas, ``tenho`` e ``quero`` valem *naquela* plataforma ("Switch · Tenho"). Sem plataforma moderna, valem em qualquer uma.
@@ -44,8 +45,12 @@ def normalizar(params: dict) -> dict:
     dispositivo = str(params.get("dispositivo") or "pc")
     if dispositivo not in DISPOSITIVOS:
         raise ValueError(f"dispositivo desconhecido: {dispositivo}")
+    quem = _csv(params.get("quem"))
+    for q in quem:
+        if q not in ("victor", "thici", "ambos"):
+            raise ValueError(f"quem desconhecido: {q}")
     sem_outra = str(params.get("sem_outra") or "").lower() in ("1", "true", "sim") or params.get("sem_outra") is True
-    return {"onde": onde, "situacao": situacao, "genero": _csv(params.get("genero")), "q": str(params.get("q") or "").strip(),
+    return {"onde": onde, "situacao": situacao, "genero": _csv(params.get("genero")), "quem": quem, "q": str(params.get("q") or "").strip(),
             "ordem": ordem, "dispositivo": dispositivo, "sem_outra": sem_outra}
 
 
@@ -131,15 +136,22 @@ def casa_genero(g: dict, f: dict) -> bool:
     return not f["genero"] or _t(g).get("genero") in f["genero"]
 
 
+def casa_quem(g: dict, f: dict) -> bool:
+    if not f["quem"]:
+        return True
+    marca = _t(g).get("quem")
+    return bool(marca) and any(q == marca or (marca == "ambos" and q in ("victor", "thici")) for q in f["quem"])
+
+
 def casa_q(g: dict, f: dict) -> bool:
     return not f["q"] or _norm(f["q"]) in _norm(g.get("name"))
 
 
-_SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero, "sem_outra": casa_sem_outra}
+_SECOES = {"onde": casa_onde, "situacao": casa_situacao, "genero": casa_genero, "quem": casa_quem, "sem_outra": casa_sem_outra}
 
 
 def ativo(f: dict) -> bool:
-    return bool(f["onde"] or f["situacao"] or f["genero"])
+    return bool(f["onde"] or f["situacao"] or f["genero"] or f["quem"])
 
 
 def aplicar(items: list[dict], f: dict, ignorar: str | None = None) -> list[dict]:
@@ -168,7 +180,7 @@ def ordenar(items: list[dict], ordem: str) -> list[dict]:
 
 def contagens(items: list[dict], f: dict) -> dict:
     """Total e contagem de cada opção, com as outras seções aplicadas (a seção da própria opção não restringe a si mesma)."""
-    out = {"total": len(aplicar(items, f)), "onde": {}, "situacao": {}, "genero": {}}
+    out = {"total": len(aplicar(items, f)), "onde": {}, "situacao": {}, "genero": {}, "quem": {}}
     base = aplicar(items, f, "onde")
     opcoes = ["aqui", *MODERNAS, *(f"retro:{c}" for c, _ in consoles_mod.RETRO)]
     for o in opcoes:
@@ -183,6 +195,9 @@ def contagens(items: list[dict], f: dict) -> dict:
         nome = _t(g).get("genero")
         if nome:
             out["genero"][nome] = out["genero"].get(nome, 0) + 1
+    base = aplicar(items, f, "quem")
+    for q in ("victor", "thici", "ambos"):
+        out["quem"][q] = len([g for g in base if casa_quem(g, {**f, "quem": [q]})])
     out["genero"] = dict(sorted(out["genero"].items(), key=lambda kv: _norm(kv[0])))
     return out
 

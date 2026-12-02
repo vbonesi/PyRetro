@@ -83,6 +83,32 @@ class TestModelo(unittest.TestCase):
             fl.normalizar(a["filtro"])
 
 
+class TestQuemJoga(unittest.TestCase):
+    """E2 (02/12/2026): campo `quem` por card e filtro; victor/thici incluem os marcados como ambos."""
+
+    def test_update_game_valida_quem(self):
+        lib = {"games": [{"id": "a", "nome": "A", "plataforma": "Nintendo Switch", "fontes": []}]}
+        self.assertTrue(lm.update_game(lib, "a", "quem", "Thici"))
+        self.assertEqual(lib["games"][0]["quem"], "thici")
+        with self.assertRaises(ValueError):
+            lm.update_game(lib, "a", "quem", "todos")
+        lm.update_game(lib, "a", "quem", "")
+        self.assertIsNone(lib["games"][0]["quem"])
+
+    def test_filtro_por_quem(self):
+        itens = [item("Lake", quem="thici"), item("Zelda", quem="victor"), item("Mario Kart", quem="ambos"), item("Sem marca")]
+        for g in itens:
+            g["tracking"]["quem"] = g.pop("quem", None)
+        nomes = lambda **p: sorted(g["name"] for g in fl.aplicar(itens, fl.normalizar(p)))
+        self.assertEqual(nomes(quem="thici"), ["Lake", "Mario Kart"])
+        self.assertEqual(nomes(quem="victor"), ["Mario Kart", "Zelda"])
+        self.assertEqual(nomes(quem="ambos"), ["Mario Kart"])
+        self.assertEqual(nomes(quem="victor,thici"), ["Lake", "Mario Kart", "Zelda"])
+        self.assertEqual(fl.contagens(itens, fl.normalizar({}))["quem"], {"victor": 2, "thici": 2, "ambos": 1})
+        with self.assertRaises(ValueError):
+            fl.normalizar({"quem": "x"})
+
+
 class TestAtalhosConsoles(unittest.TestCase):
     ITENS = [
         item("So PS4 quero", plataforma="PlayStation 4", quero=["ps4"]),

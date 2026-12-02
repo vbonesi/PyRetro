@@ -1122,7 +1122,7 @@ def rom_tracking_info(rom_index: dict, nome: str, code: str) -> dict | None:
             "platinado": g["platinado"], "nota": g["nota"], "genero": g.get("genero"),
             "tempo": g.get("tempo"), "observacoes": g.get("observacoes"), "sinopse": g.get("sinopse"),
             # S3: o filtro único e `consoles` leem estes campos também nas linhas de ROM (DS, PS2, PSP…).
-            **{k:g[k] for k in ('favorite','_play_sessions','onde_roda','jogar','fontes','edicoes','tipo_card','joguei_em','plataforma') if k in g}}
+            **{k:g[k] for k in ('quem','favorite','_play_sessions','onde_roda','jogar','fontes','edicoes','tipo_card','joguei_em','plataforma') if k in g}}
 
 
 def get_or_create_for_rom(library: dict, nome: str, code: str, plataforma: str, fonte: str) -> dict:
@@ -1368,8 +1368,11 @@ _CAMPOS_BOOL = {"iniciado", "finalizado", "platinado", "savestate", "oculto"}
 _CAMPOS_TEXTO = {"tempo", "observacoes", "sinopse", "nome", "plataforma", "genero",
                  "subgenero", "desenvolvedora", "meta"}
 _CAMPOS_DATA = {"lancamento", "data_final"}
+# Quem joga (02/12/2026): "victor", "thici" ou "ambos"; vazio = sem marca.
+QUEM = ("victor", "thici", "ambos")
+_CAMPOS_QUEM = {"quem"}
 _CAMPOS_OBRIGATORIOS = {"nome", "plataforma"}
-EDITABLE_FIELDS = {"nota"} | _CAMPOS_BOOL | _CAMPOS_TEXTO | _CAMPOS_DATA
+EDITABLE_FIELDS = {"nota"} | _CAMPOS_BOOL | _CAMPOS_TEXTO | _CAMPOS_DATA | _CAMPOS_QUEM
 
 
 def update_game(library: dict, game_id: str, field: str, value) -> bool:
@@ -1388,6 +1391,10 @@ def update_game(library: dict, game_id: str, field: str, value) -> bool:
         value = None if value in (None, "") else float(value)
         if value is not None and not (0 <= value <= 11):
             raise ValueError("nota precisa estar entre 0 e 11")
+    elif field in _CAMPOS_QUEM:
+        value = (str(value).strip().lower() or None) if value is not None else None
+        if value is not None and value not in QUEM:
+            raise ValueError("quem deve ser victor, thici ou ambos")
     elif field in _CAMPOS_DATA:
         value = (str(value).strip() or None) if value is not None else None
         if value is not None:

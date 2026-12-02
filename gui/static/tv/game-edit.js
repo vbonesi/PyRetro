@@ -3,23 +3,31 @@ import {render} from "./catalog.js";
 import {$, button, report} from "./dom.js";
 import {closeOtherPanels} from "./game-saves.js";
 import {openTextEntry} from "./search.js";
+import {QUEM} from "./filtro.js";
 import {state} from "./state.js";
 // ✎ Editar jogo: os mesmos campos do ✎ da web. ROM sem cadastro cria o registro na 1ª gravação
 // (/api/library/track); nome e plataforma de ROM vêm do arquivo/sistema e não são editados aqui.
-const EDIT_FIELDS = [["nome", "Nome"], ["plataforma", "Plataforma"], ["genero", "Gênero"], ["data_final", "Data que finalizou (aaaa-mm-dd)"], ["tempo", "Tempo jogado (ex.: 31:40:00)"], ["observacoes", "Comentário"], ["sinopse", "Sinopse"]];
+const EDIT_FIELDS = [["nome", "Nome"], ["plataforma", "Plataforma"], ["genero", "Gênero"], ["data_final", "Data que finalizou (aaaa-mm-dd)"], ["tempo", "Tempo jogado (ex.: 31:40:00)"], ["observacoes", "Comentário"], ["sinopse", "Sinopse"], ["quem", "Quem joga"]];
 function editFields(g) { return g.code ? EDIT_FIELDS.filter(([f]) => !["nome", "plataforma"].includes(f)) : EDIT_FIELDS; }
 function editValue(g, field) { return field in state.edits ? state.edits[field] : field === "nome" ? g.name : field === "plataforma" && !g.tracking.plataforma ? g.platform : g.tracking[field] ?? ""; }
 function renderEdit(focusField) {
   const g = state.selected;
   $("edit-list").replaceChildren(...editFields(g).map(([field, label]) => {
     const value = editValue(g, field);
-    const b = button(`${field in state.edits ? "• " : ""}${label}: ${value || "—"}`, () => editField(field, label));
+    const b = button(`${field in state.edits ? "• " : ""}${label}: ${(field === "quem" && QUEM.find(([id]) => id === value)?.[1]) || value || "—"}`, () => editField(field, label));
     b.dataset.field = field; return b;
   }));
   if (focusField) $("edit-list").querySelector(`[data-field="${focusField}"]`)?.focus();
 }
 async function editField(field, label) {
   const g = state.selected;
+  if (field === "quem") {   // lista fixa (victor/thici/ambos), sem teclado
+    const box = $("genre-list"); if (!box.hidden) { box.hidden = true; return; }
+    const atual = editValue(g, "quem");
+    box.replaceChildren(...QUEM.map(([id, nome]) => button(nome, () => { state.edits.quem = id; box.hidden = true; renderEdit("quem"); }, id === atual)),
+      button("Sem marca", () => { state.edits.quem = ""; box.hidden = true; renderEdit("quem"); }));
+    box.hidden = false; (box.querySelector('[aria-pressed="true"]') || box.querySelector("button"))?.focus(); return;
+  }
   if (field !== "genero") return openTextEntry(label, editValue(g, field), value => { state.edits[field] = value; renderEdit(field); });
   const box = $("genre-list");
   if (!box.hidden) { box.hidden = true; return; }
