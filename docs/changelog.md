@@ -1,5 +1,20 @@
 # Changelog
 
+## 02/12/2026 — Consoles a 85%: posse dos instalados, "quem joga" e fila (E1, E2, E4; Claude)
+
+- **E1 (dados, pela API):** PS4 marcado como tenho no **mesmo card** (sem duplicar; `adicionar` modo `atualizar` grava a fonte `psn` e `jogar` = ps4; o Switch continua em
+  `tenhos()` pela fonte `switch`): Live A Live, Dead Cells, Ninja Gaiden Ragebound, Mega Man Legacy Collection 2; Castlevania Requiem pelo "Comprado" da PSN. Detroit, Spider-Man,
+  TLOU Remastered, Last Guardian, Heavy Rain e Horizon já estavam como tenho no PS4. Switch sem fonte (Wylde Flowers, Super Mario Party Jamboree, Hello Kitty): `jogar` = tenho
+  Switch **e `iniciado`**, porque a regra de 29/11 só sustenta "tenho" com loja oficial, ROM com arquivo ou Jogando. DQ III HD-2D já é edição do card "I and II" (sem card novo).
+- **Modelo:** posse em duas plataformas no mesmo card **é suportada** (`onde_roda.tenhos` soma as fontes de posse e o `jogar`); o que não existe é `quero`/Jogando **por console**:
+  `jogar` guarda um estado só.
+- **E2:** campo `quem` (`victor`/`thici`/`ambos`) em `core/library.py` (editável por `/api/library/edit`), seção `quem` no filtro único (`core/filtro.py` e `tv/filtro.js`; victor e
+  thici incluem os marcados como ambos), painel "Quem joga" no Filtro e campo "Quem joga" no ✎ Editar do modo TV. Android: não feito (anotado no Notion). Marcados: Thici nos
+  zerados dela, nos Life is Strange e no ACNH; "os dois" em Mario Kart 8 DX, Wonder (Mario Bros.), Jamboree, Crash N. Sane, Yoshi, Graveyard Keeper, Stardew e nos de visita da fila.
+- **E4:** card quero de Nintendo Switch Sports (Switch); Overcooked AYCE, Unravel Two e Rayman Legends já tinham card (tenho em PC/Xbox/Switch), então ganharam só `onde_roda.ps4` =
+  existe. Fila por console: sem modelo, anotado no Notion.
+- Testes: 623 Python e 78 JS verdes.
+
 ## 01/12/2026 — Encerrar o jogo aberto pelo modo TV, com o controle (Claude)
 
 - **Problema:** com um emulador aberto (PS2, Switch 2…), voltar ao PyRetro pelo botão Guide deixava o controle morto (o modo TV ignorava o pad enquanto `emulatorRunning`) e
