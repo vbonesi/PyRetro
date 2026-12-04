@@ -5,6 +5,7 @@
 - O Victor marcou a lista de candidatos (nunca iniciados, sem nota dele): **157 cards apagados** (124 de ROM, 26 desejados sem loja, 5 de listas de
   desejos das lojas, 2 de Switch sem dump), **124 ROMs (572 MB) na lixeira do Drive**, nenhuma servindo a outro card, sem cópia local nem save.
   Banco: 2.478 registros (depois saíram o mvsc2 e o Easy Delivery Co. do Switch, arquivos na lixeira). Os 5 de loja (Steam/Xbox/Switch) ele tira à mão nas lojas.
+- The Gardens Between e Keep Driving (Switch): ROMs na lixeira do Drive, cards passaram de tenho para **quero** (sem fonte `switch`).
 - Corrigido `POST /api/onde-roda/apagar`: `fontes` entrou em `CAMPOS_PROGRESSO` e a rota recusava todo card de ROM.
 
 ## 03/12/2026 — Mobile e cards unidos (Claude)
