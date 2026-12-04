@@ -39,7 +39,6 @@ object PlatformData {
     PlatformInfo("epic","Epic Games Store","EPIC",0xFF3A3F45.toInt(),listOf("Epic Games Store","Epic Games","Epic")),
     PlatformInfo("amazon","Amazon Games","AMZ",0xFF9A5B00.toInt(),listOf("Amazon Games","Amazon","Prime Gaming")),
     PlatformInfo("pc","PC","PC",0xFF4A5560.toInt(),listOf("PC","Windows","Heroic","Heroic Games Launcher")),
-    PlatformInfo("android","Android","AND",0xFF2F7A4F.toInt(),listOf("Android")),
-    PlatformInfo("ios","iOS","iOS",0xFF4A5560.toInt(),listOf("iOS","iPhone","iPad"))
+    PlatformInfo("mobile","Mobile","MOB",0xFF2F7A4F.toInt(),listOf("Mobile","Android","iOS","iPhone","iPad"))
     )
 }

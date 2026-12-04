@@ -58,6 +58,7 @@ GRUPOS = {"leve", "pesado", "biblioteca"}
 
 # Quatro grupos do Sortear (plano de 27/11/2026): o Drive só guarda retrô; o resto vira card "onde jogar".
 RETRO_CODES = frozenset({"FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE"})
+MOBILE = frozenset({"Mobile", "Android"})   # 03/12/2026: Android e iOS viraram uma plataforma só
 GRUPOS_ONDE_JOGAR = ("retro", "geracoes", "quero", "tenho", "celular", "todos")
 # "Entre gerações": os sistemas que não são retrô nem moderno (pedido do Victor, 28/11/2026).
 SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII"})
@@ -78,7 +79,7 @@ def _pool_retro(cfg: dict, roms_root: Path, catalog: dict) -> list:
 
 def _pool_celular(cfg: dict, catalog: dict, library: dict) -> list:
     """S1 (28/11/2026): só o que baixa ou abre no celular: ROM retrô que está no Drive (sistemas leves e pesados; entradas de coleção
-    com ROM retrô entram pela própria ROM) e jogo Android nativo (cards de plataforma "Android" com posse). Nunca PS1…Wii nem console moderno."""
+    com ROM retrô entram pela própria ROM) e jogo de celular (cards de plataforma "Mobile", ou "Android" antigo, com posse). Nunca PS1…Wii nem console moderno."""
     pool = []
     for c in cfg["systems"]:
         if c in RETRO_CODES:
@@ -88,7 +89,7 @@ def _pool_celular(cfg: dict, catalog: dict, library: dict) -> list:
             pool += [(c, item["name"], "pesado") for item in catalog.get(c, [])]
     for g in library["games"]:
         fontes = g.get("fontes") or []
-        if g.get("oculto") or g.get("plataforma") != "Android" or not fontes or all(f.startswith("wishlist:") for f in fontes):
+        if g.get("oculto") or g.get("plataforma") not in MOBILE or not fontes or all(f.startswith("wishlist:") for f in fontes):
             continue
         pool.append((g["id"], g["nome"], "biblioteca"))
     return pool

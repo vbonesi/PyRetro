@@ -1,5 +1,10 @@
 # Changelog
 
+## 03/12/2026 — Mobile e cards unidos (Claude)
+
+- **Mobile:** Android e iOS viraram uma plataforma só, "Mobile" (manifesto de ícones, Sortear e filtro "no celular" aceitam Mobile e o Android antigo). Os 10 cards de celular mudaram para Mobile. Android **0.40.5 (code 91)** compilado, não instalado.
+- **Cards unidos** pela rota `onde-roda/unificar`, com aprovação do Victor: FF IX (Steam + PS1); remasters, remakes e coleções sobre ROMs (30 grupos, 41 cards); mesmo jogo entre consoles antigos (34 grupos, 38 cards). BD de 2.681 para 2.602 cards visíveis (962 retrô, 348 intermediários, 1.292 modernos). Nenhuma ROM apagada.
+
 ## 02/12/2026 — Switch Lite: fila instalada pelo DBI e conferência de saves (Claude)
 - **Instalação:** 12 jogos (Final Fantasy VI, Dredge, Jamestown Plus, Machinarium, Metroid Dread, Dragon Quest III HD-2D, Graveyard Keeper, Hades II, os dois Ori, Nine Sols, Inscryption) com base, update e DLCs enviados pelo DBI em modo MTP responder (35 arquivos, ~32 GB, ~1h20, sem falha) para "Instalação no cartão SD". Conferidos em `InstalledApplications.csv` do DBI: todos presentes na versão do update. DQ III: só o update v131072 (o v65536 é antigo); a pasta `SWITCH/` é mod do Atmosphère, não foi instalada. O KDE (kio) segura o aparelho: `kioclient copy` para o MTP funciona, `mtp-detect` não.
 - **Saves:** o Lite só tinha saves de Portal 2, Valiant Hearts e Esquadrão 51; os três idênticos (hash) à última cópia do NPShop no Drive. Os jogos novos ainda não têm save. Nada foi sobrescrito; cópias dos dois lados em `Backups/Saves Switch Lite 2026-12-02/` (`NPShop-antes`, `Lite-antes`).

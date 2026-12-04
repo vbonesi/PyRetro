@@ -371,20 +371,13 @@ const PLATAFORMAS = {
    ]
   },
   {
-   "id": "android",
-   "name": "Android",
-   "short": "AND",
+   "id": "mobile",
+   "name": "Mobile",
+   "short": "MOB",
    "color": "#2F7A4F",
    "aliases": [
-    "Android"
-   ]
-  },
-  {
-   "id": "ios",
-   "name": "iOS",
-   "short": "iOS",
-   "color": "#4A5560",
-   "aliases": [
+    "Mobile",
+    "Android",
     "iOS",
     "iPhone",
     "iPad"

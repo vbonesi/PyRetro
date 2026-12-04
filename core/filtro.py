@@ -80,7 +80,7 @@ def _aqui(g: dict, dispositivo: str) -> bool:
     if dispositivo == "celular":
         # ROM só no PC (`local` sem Drive) não está no celular: só conta o que o Drive tem.
         return (g.get("code") in RETRO and bool(g.get("driveName") or g.get("downloadName"))) or (
-            _t(g).get("plataforma") == "Android" and bool(_tenho_plataformas(g) or _t(g).get("fontes")))
+            _t(g).get("plataforma") in ("Mobile", "Android") and bool(_tenho_plataformas(g) or _t(g).get("fontes")))
     return bool(g.get("local"))
 
 

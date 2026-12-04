@@ -82,7 +82,7 @@ object OndeRoda {
     }
     /** Card Android nativo com posse (core/sortear._pool_celular): plataforma Android, não oculto, fora do que é só desejo. */
     fun androidNativo(plataforma: String, tracking: JSONObject): Boolean {
-        if (!plataforma.trim().equals("Android", ignoreCase = true) || tracking.optBoolean("oculto")) return false
+        if (plataforma.trim().lowercase() !in setOf("mobile", "android") || tracking.optBoolean("oculto")) return false
         val fontes = tracking.optJSONArray("fontes") ?: return false
         val lista = (0 until fontes.length()).map { fontes.optString(it) }
         return lista.isNotEmpty() && !lista.all { it.startsWith("wishlist:") }
