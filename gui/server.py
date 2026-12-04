@@ -3902,7 +3902,8 @@ class Handler(BaseHTTPRequestHandler):
                     for gid in body.get("ids") or []:
                         g = next((x for x in library["games"] if x["id"] == gid), None)
                         if g is None or any(not str(f).startswith("rom:") for f in g.get("fontes") or []) \
-                                or any(g.get(k) for k in CAMPOS_PROGRESSO if k != "iniciado"):
+                                or any(g.get(k) for k in CAMPOS_PROGRESSO if k not in ("iniciado", "fontes")):
+                            # `fontes` entrou em CAMPOS_PROGRESSO (edições) e já é conferida na linha de cima.
                             recusados.append(gid)
                         elif library_mod.remove_game(library, gid):
                             apagados.append(gid)

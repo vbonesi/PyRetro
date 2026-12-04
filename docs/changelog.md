@@ -1,5 +1,12 @@
 # Changelog
 
+## 04/12/2026 — Cards que saem: mal avaliados, datados e hacks (Claude)
+
+- O Victor marcou a lista de candidatos (nunca iniciados, sem nota dele): **157 cards apagados** (124 de ROM, 26 desejados sem loja, 5 de listas de
+  desejos das lojas, 2 de Switch sem dump), **124 ROMs (572 MB) na lixeira do Drive**, nenhuma servindo a outro card, sem cópia local nem save.
+  Banco: 2.480 registros. Os 5 de loja (Steam/Xbox/Switch) ele tira à mão nas lojas.
+- Corrigido `POST /api/onde-roda/apagar`: `fontes` entrou em `CAMPOS_PROGRESSO` e a rota recusava todo card de ROM.
+
 ## 03/12/2026 — Mobile e cards unidos (Claude)
 
 - **Mobile:** Android e iOS viraram uma plataforma só, "Mobile" (manifesto de ícones, Sortear e filtro "no celular" aceitam Mobile e o Android antigo). Os 10 cards de celular mudaram para Mobile. Android **0.40.5 (code 91)** compilado, não instalado.
