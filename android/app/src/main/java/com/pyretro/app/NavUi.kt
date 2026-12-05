@@ -96,7 +96,12 @@ fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState): P
     val key = target?.takeIf { it in keys } ?: keys.firstOrNull()
     LaunchedEffect(key != null) {
         val i = key?.let { keys.indexOf(it) } ?: -1
-        if (i >= 0) { state.scrollToItem(i); delay(200); runCatching { fr.requestFocus() } }
+        // Rolagem restaurada (volta da ficha) já mostra o card: só rola se ele estiver fora da tela, senão a lista pulava para o topo.
+        if (i >= 0) {
+            androidx.compose.runtime.withFrameNanos { } // espera a primeira medição, com a rolagem já restaurada
+            if (key == target && state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
+            delay(200); runCatching { fr.requestFocus() }
+        }
     }
     return key to fr
 }

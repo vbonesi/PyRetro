@@ -118,7 +118,7 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
         modifier.focusMargin(12.dp).clip(shape).background(MaterialTheme.colorScheme.surface)
             .border(3.dp, focusRing(focused), shape)
             .onFocusChanged { focused = it.hasFocus; if (it.hasFocus && screen.isNotEmpty()) FocusMemory.set(screen, game.key) }
-            .clickable { onOpen(game) },
+            .clickable { if (screen.isNotEmpty()) FocusMemory.set(screen, game.key); onOpen(game) },
     ) {
         CoverBox(rememberCover(data.store, pai ?: game), game.name)
         Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {

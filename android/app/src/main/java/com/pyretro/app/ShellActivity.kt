@@ -158,6 +158,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     when { flows.page != null -> flows.page = null; showOptions -> showOptions = false; wishKey != null -> wishKey = null; showStatus -> showStatus = false; openKey != null -> openKey = null; else -> { nav.back(); current = nav.current } }
                 }
                 FlowDialogs(flows)
+                val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
@@ -193,12 +194,13 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             showStatus -> StatusScreen(shell, statusNote, ::date, ::testConnection, ::syncProgress, ::statusNavigate, { showStatus = false }, mod)
                             wish != null -> WishDetailScreen(shell, wish, ::leaveWish, { wishKey = null }, mod, ::changed)
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, { g -> openKey = g.key }, { resetStats(open) })
-                            else -> when (current) {
+                            // Abrir um card tira a lista da tela; o holder guarda rolagem, filtro e busca de cada destino para a volta (antes voltava ao começo e sem filtro).
+                            else -> screens.SaveableStateProvider(current.name) { when (current) {
                                 Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
                                 Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
                                 Destination.DESEJADOS -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
                                 Destination.BUSCA -> SearchScreen(shell, ::openGame, ::openStatus, mod)
-                            }
+                            } }
                         }
                     }
                 }

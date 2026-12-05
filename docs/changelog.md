@@ -1,5 +1,14 @@
 # Changelog
 
+## 05/12/2026 — Android 0.40.6: voltar da ficha mantém a lista; capas (Claude)
+
+- Abrir um card e voltar fazia a lista recomeçar do topo e perder filtro/busca (Desejados e Busca não tinham memória;
+  no toque, a memória de foco ficava vazia e a lista rolava ao primeiro card). Agora cada destino fica num
+  `SaveableStateHolder` (rolagem, filtro, busca), o toque também marca o card aberto e a volta só rola se o card estiver fora da tela.
+- Capas: 20 cards de PS/PS2/PSP sem ROM tinham perdido a capa (vinha do sistema pela ROM); a capa do `Named_Boxarts` foi
+  copiada para a Biblioteca e ligada ao card. Capas que faltavam na nuvem (Grime, Grime II, Wolf Among Us, Re-Volt, Winx Club,
+  Spiritfarer, Switch Sports, DQ Monsters, LittleBigPlanet 3, KOF XIII/XIV/XV) publicadas. Twinmotion EDU segue sem capa.
+
 ## 04/12/2026 — Celular baixa ROM leve pelo notebook de novo (Claude)
 
 - O celular mostrava "Formato que o celular não abre" para NES, GBA, PC Engine CD e outros leves. Causa: as ROMs leves
