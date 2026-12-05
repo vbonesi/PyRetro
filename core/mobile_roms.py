@@ -17,14 +17,24 @@ MAX_FILES = 64
 
 
 def _system(cfg, code):
-    info = cfg.get('systems', {}).get(code) or cfg.get('heavy_systems', {}).get(code)
-    if not isinstance(code, str) or not info:
+    info = heavy_roms.downloadable_systems(cfg).get(code) if isinstance(code, str) else None
+    if not info:
         raise ValueError('sistema desconhecido')
     root = Path(cfg['pc']['roms_root']).expanduser() / code
     if root.exists() and not root.resolve().is_relative_to(root.parent.resolve()):
         raise ValueError('pasta do sistema fora do acervo')
     exts = {'.' + e.lower().lstrip('.') for e in info.get('exts', [])}
-    return root, exts, code in cfg.get('heavy_systems', {})
+    return root, exts, code in heavy_roms.load_heavy_systems(cfg)
+
+
+def _catalog_name(name, drive_names):
+    """Item do catálogo do Drive para o rótulo do jogo: o nome exato ou, sem extensão, o arquivo
+    de mesmo nome (o app manda "Chrono Trigger", o Drive tem "Chrono Trigger.sfc"). Desde que as
+    ROMs leves saíram da pasta local (04/12/2026), elas também vêm do Drive."""
+    if name in drive_names:
+        return name
+    found = sorted(n for n in drive_names if '.' in n and n.rsplit('.', 1)[0] == name)
+    return found[0] if len(found) == 1 else None
 
 
 def _local_etag(path):
@@ -77,8 +87,9 @@ def local_options(cfg, code, name):
 
 def drive_options(cfg, code, name, drive_names, run=subprocess.run):
     """Só nomes do catálogo do Drive em cache: nada de busca aproximada."""
-    root, exts, heavy = _system(cfg, code)
-    if not heavy or name not in drive_names:
+    root, exts, _ = _system(cfg, code)
+    name = _catalog_name(name, drive_names)
+    if name is None:
         return []
     play.safe_relative(name)
     if '/' in name:
@@ -114,7 +125,7 @@ def bundle(cfg, code, entry, drive_names, run=subprocess.run):
     if rel.suffix.lower() not in exts:
         raise ValueError('formato não pertence a este sistema')
     local = (root / str(rel)).exists()
-    if not local and (not heavy or rel.parts[0] not in drive_names):
+    if not local and rel.parts[0] not in drive_names:
         raise ValueError('ROM não encontrada no catálogo do Drive')
 
     def stat(name):
@@ -218,7 +229,7 @@ def resolve(cfg, code, relative, etag, drive_names, run=subprocess.run):
         if etag and etag != current:
             raise LookupError('ROM mudou no notebook; descarte a cópia parcial e baixe de novo')
         return {'source': 'pc', 'path': path, 'size': path.stat().st_size, 'etag': current}
-    if not heavy or rel.parts[0] not in drive_names:
+    if rel.parts[0] not in drive_names:
         raise ValueError('ROM não encontrada no notebook nem no catálogo do Drive')
     entry = _rclone_json(['lsjson', '--stat', _drive_remote(cfg, code, str(rel))], run)
     if not isinstance(entry, dict) or entry.get('IsDir'):

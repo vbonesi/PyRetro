@@ -1,5 +1,14 @@
 # Changelog
 
+## 04/12/2026 — Celular baixa ROM leve pelo notebook de novo (Claude)
+
+- O celular mostrava "Formato que o celular não abre" para NES, GBA, PC Engine CD e outros leves. Causa: as ROMs leves
+  saíram da pasta local do PC (só ficam no Drive), e `/api/mobile/rom/options` só buscava no Drive os sistemas pesados,
+  pelo nome exato do item. Agora `core/mobile_roms.py` aceita todo sistema baixável e casa o rótulo sem extensão com o
+  único arquivo de mesmo nome no catálogo do Drive (dois candidatos = nada, o celular escolhe pelo Drive).
+- Catálogo do Drive em cache (`cache/heavy_catalog.json`) atualizado: estava de 28/11, com ROMs que já saíram.
+- 624 testes Python. Sem APK novo: a correção é só no notebook.
+
 ## 04/12/2026 — Cards que saem: mal avaliados, datados e hacks (Claude)
 
 - O Victor marcou a lista de candidatos (nunca iniciados, sem nota dele): **157 cards apagados** (124 de ROM, 26 desejados sem loja, 5 de listas de

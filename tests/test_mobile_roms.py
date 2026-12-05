@@ -78,6 +78,17 @@ class TestOptions(unittest.TestCase):
         files = mobile_roms.options(self.cfg, 'PSP', 'Patapon.iso', {'Patapon.iso'}, run)
         self.assertEqual(files, [{'file': 'Patapon.iso', 'size': 10, 'etag': '10-t1', 'source': 'drive'}])
 
+    def test_sistema_leve_vem_do_drive_pelo_rotulo_sem_extensao(self):
+        # 04/12/2026: as ROMs leves saíram da pasta local; o celular recebia lista vazia
+        # e mostrava "Formato que o celular não abre" para NES, GBA, PC Engine CD...
+        run = FakeRun({'drive:Jogos/ROMs/SFC/Zelda.sfc': {'Size': 7, 'ModTime': 't2', 'IsDir': False}})
+        files = mobile_roms.options(self.cfg, 'SFC', 'Zelda', {'Zelda.sfc', 'Zelda II.sfc'}, run)
+        self.assertEqual(files, [{'file': 'Zelda.sfc', 'size': 7, 'etag': '7-t2', 'source': 'drive'}])
+        item = mobile_roms.resolve(self.cfg, 'SFC', 'Zelda.sfc', '7-t2', {'Zelda.sfc'}, run)
+        self.assertEqual(item['source'], 'drive')
+        # Dois arquivos com o mesmo rótulo: não escolhe sozinho.
+        self.assertEqual(mobile_roms.options(self.cfg, 'SFC', 'Zelda', {'Zelda.sfc', 'Zelda.smc'}, run), [])
+
     def test_pasta_no_drive_lista_os_arquivos_de_dentro(self):
         listing = [{'Path': 'FF7 (Disc 1).chd', 'Size': 5, 'ModTime': 'a'},
                    {'Path': 'leia.txt', 'Size': 1, 'ModTime': 'a'}]
