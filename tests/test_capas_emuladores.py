@@ -89,17 +89,5 @@ class CapasEmuladoresTest(unittest.TestCase):
         self.assertEqual(r[0]["estado"], "pulado")
         self.assertEqual((pasta / "Jogo A.png").read_bytes(), b"do usuario")
 
-    def test_dolphin_so_png_com_id_do_cabecalho(self):
-        (self.d / "ROMs/NGC").mkdir()
-        cap = self.d / "Capas/Nintendo - GameCube/Named_Boxarts"
-        cap.mkdir(parents=True)
-        (cap / "Metroid.png").write_bytes(b"png")
-        (self.d / "ROMs/NGC/Metroid.iso").write_bytes(b"G2MP01" + b"\0" * 100)
-        pasta = self.d / "gc"
-        r = ce.plano_dolphin(self.cfg, True, pasta)
-        self.assertEqual(r[0]["estado"], "criado")
-        self.assertTrue((pasta / "G2MP01.png").is_symlink())
-
-
 if __name__ == "__main__":
     unittest.main()

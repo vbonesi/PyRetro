@@ -16,11 +16,11 @@ _launch_lock = threading.Lock()
 _remote_processes = {}
 # Emuladores abertos pela tela de Apps: o PyRetro passa a saber que estão abertos e consegue fechá-los
 # (antes só o botão do próprio emulador servia, e sem ele o controle ficava preso fora do PyRetro).
-EMULATOR_KEYS = {'retroarch', 'pcsx2', 'dolphin', 'ppsspp', 'azahar', 'fritchii', 'lichii'}
+EMULATOR_KEYS = {'retroarch', 'pcsx2', 'ppsspp', 'azahar', 'fritchii', 'lichii'}
 _emulators = {}
 
 # Argumentos para abrir cada app na interface de controle/tela cheia. Só flags conferidas no
-# --help ou no pacote de cada app (29/10/2026); Dolphin e Azahar não têm modo sem jogo.
+# --help ou no pacote de cada app (29/10/2026); Azahar não tem modo sem jogo.
 TV_ARGS = {
     'steam': ['steam://open/bigpicture'],
     'heroic': ['--console', '--fullscreen'],
@@ -34,7 +34,6 @@ DEFAULTS = {
     'heroic': ('Heroic', 'com.heroicgameslauncher.hgl', '🚀'),
     'retroarch': ('RetroArch', 'org.libretro.RetroArch', '🕹'),
     'pcsx2': ('PCSX2', 'net.pcsx2.PCSX2', '🎮'),
-    'dolphin': ('Dolphin', 'org.DolphinEmu.dolphin-emu', '🐬'),
     'ppsspp': ('PPSSPP', 'org.ppsspp.PPSSPP', '🎮'),
     'azahar': ('Azahar (3DS)', 'org.azahar_emu.Azahar', '🎮'),
     'chiaki': ('PS4 remoto', 'io.github.streetpea.Chiaki4deck', '◈'),

@@ -4,7 +4,6 @@ PyRetro - CLI de manutenção do acervo RetroArch (PC <-> Android).
 
 Comandos:
     retrosync sync [saves|states|metrics|covers|all]  [--apply]   (ainda não implementado)
-    retrosync backup-saves [--apply]
     retrosync backup-config [pc|android|all] [--apply]
     retrosync rebuild-playlist <SISTEMA> [pc|android|all] [--apply]
     retrosync fetch-covers <SISTEMA|all> [--apply]
@@ -37,7 +36,6 @@ from core import heavy_roms as heavy_mod
 from core import launchbox as launchbox_mod
 from core import library as library_mod
 from core import organize as organize_mod
-from core import pc_backup as pc_backup_mod
 from core import playlist as playlist_mod
 from core import sanitize as sanitize_mod
 from core import sortear as sortear_mod
@@ -759,31 +757,6 @@ def cmd_sanitize_names(args) -> None:
         print("(modo simulação - nada foi renomeado, rode com --apply)")
 
 
-def cmd_backup_saves(args) -> None:
-    """PC -> Drive, uma direção só. A maioria dos emuladores já escreve
-    direto dentro de Saves/ (o Drive faz o backup sozinho); isso aqui
-    cobre só o que sobra (Dolphin GC/Wii) - ver core/pc_backup.py."""
-    cfg = load_config()
-    items = pc_backup_mod.plan(cfg)
-    if not items:
-        print("nada pra fazer backup (tudo já copiado, ou dolphin_data_root vazio em config.toml)")
-        return
-
-    by_source = {}
-    for item in items:
-        by_source.setdefault(item["source"], []).append(item)
-    for source, group in by_source.items():
-        print(f"\n=== {source} ({len(group)}) ===")
-        for item in group:
-            print(f"  [{item['action']:10}] {item['rel_path']}")
-
-    if args.apply:
-        pc_backup_mod.apply(items)
-        print(f"\ncopiado: {len(items)} arquivo(s)")
-    else:
-        print(f"\ntotal: {len(items)} arquivo(s) (modo simulacao - nada foi copiado, rode com --apply)")
-
-
 def cmd_backup_config(args) -> None:
     """Snapshot datado de retroarch.cfg + config/ + playlists/ pro PC
     e/ou celular, pasta nova a cada rodada
@@ -885,8 +858,7 @@ def cmd_rebuild_playlist(args) -> None:
 
 def cmd_emu_sync(args) -> None:
     """PC <-> Drive <-> Android, mais recente vence, pros saves que
-    moram dentro da sandbox do próprio emulador (Dolphin GC/Wii nos
-    dois lados; PS2 só a perna Android, já que o PCSX2 do PC escreve
+    moram dentro da sandbox do próprio emulador (PS2: só a perna Android, já que o PCSX2 do PC escreve
     direto em Drive) - ver core/emu_sync.py.
 
     Rodando dentro do Termux (docs/termux_setup.md), detecta sozinho e
@@ -972,12 +944,6 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("scope", choices=["saves", "states", "metrics", "covers", "all"], default="all", nargs="?")
     sync.add_argument("--apply", action="store_true", help="aplica as mudancas (padrao: so mostra)")
 
-    backup = sub.add_parser(
-        "backup-saves",
-        help="copia PC -> Drive os saves que nao escrevem direto em Saves/ (Dolphin GC/Wii)",
-    )
-    backup.add_argument("--apply", action="store_true", help="aplica a copia (padrao: so mostra)")
-
     backup_cfg = sub.add_parser(
         "backup-config",
         help="snapshot datado de retroarch.cfg + config/ + playlists/ pro PC e/ou celular "
@@ -996,7 +962,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     emu_sync = sub.add_parser(
         "emu-sync",
-        help="PC <-> Drive <-> Android, mais recente vence (Dolphin GC/Wii, PS2 memcards/savestates)",
+        help="PC <-> Drive <-> Android, mais recente vence (PS2 memcards/savestates do celular)",
     )
     emu_sync.add_argument("source", choices=list(emu_sync_mod.SOURCES) + ["all"], default="all", nargs="?")
     emu_sync.add_argument("--apply", action="store_true", help="aplica a sincronizacao (padrao: so mostra)")
@@ -1150,8 +1116,6 @@ def main() -> None:
 def _dispatch(args) -> None:
     if args.command == "sync":
         cmd_sync(args)
-    elif args.command == "backup-saves":
-        cmd_backup_saves(args)
     elif args.command == "backup-config":
         cmd_backup_config(args)
     elif args.command == "rebuild-playlist":

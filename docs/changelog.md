@@ -1,5 +1,11 @@
 # Changelog
 
+## 06/12/2026 (noite) — limpeza por console e Dolphin fora
+
+- **Acervo enxugado console por console** (decisões do Victor): Wii (12) e 3DS (38) e GameCube (16) extintos; DS só perdeu os dois Kingdom Hearts; PS1 (20), PS2 (11) e PSP (6, com a ROM do Patapon 2) perderam o que tem versão de PC, port de fã ou versão nova; retrô perdeu 57 ROMs com port nativo ou coletânea (N64, SNES, Mega Drive, GBA, GB/GBC, NES). Cards pela rota `onde-roda/apagar`; ROMs para a lixeira do Drive. O que comprar/baixar ficou em TXTs fora do Git.
+- **Dolphin removido**: sem GameCube/Wii no lançamento (`core/play.py`), apps do modo TV, primeiros passos, capas nos emuladores, texturas, filtro "Onde jogar" (PC e Android **0.40.9**, code 95), `tools/configure_xbox.py` e `emu_sync`. O backup de saves do Dolphin (`core/pc_backup.py`, `retrosync backup-saves`, rota e botão) saiu inteiro. Na máquina: Flatpak desinstalado com cópia em `Backups/Dolphin PC 2026-12-06/`; setup `f9652ea`.
+- 623 testes Python; setup 213.
+
 ## 06/12/2026 — Filtro com PS1, PS2, PSP, DS, 3DS, GameCube e Wii (Claude)
 
 - Pedido do Victor: nos Desejados (Quero) não dava para filtrar por esses sistemas; o filtro "Onde jogar" só tinha os modernos e o retrô. Agora `core/consoles.SISTEMAS` entra nas opções (`retro:PS`, `retro:NDS`…), casando pelo código, pela fonte `rom:X` ou pelo nome da plataforma do card (os Desejados vêm sem código). Mesmo no modo TV e no Android **0.40.7 (code 93)**. "Retrô aleatório" continua só com o retrô. Desejados hoje: PS1 66, PS2 55, PSP 39, DS 89, 3DS 37, GameCube 16, Wii 12. 624 Python; JVM e lint ok.

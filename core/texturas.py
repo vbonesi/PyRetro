@@ -1,7 +1,7 @@
 """
 Pacotes de texturas HD para os emuladores do PC (substituição de textura).
 
-PCSX2, Dolphin e PPSSPP carregam PNG/DDS de uma pasta por jogo; este módulo
+PCSX2 e PPSSPP carregam PNG/DDS de uma pasta por jogo; este módulo
 baixa um pacote do catálogo (core/texturas_catalogo.json, gerado por
 tools/gerar_catalogo_texturas.py a partir do Internet Archive) ou importa um
 arquivo local, confere o SHA-1, extrai para uma pasta temporária e copia
@@ -10,11 +10,11 @@ para a pasta certa do emulador. Cada instalação grava um manifesto
 o PyRetro instalou (dumps e pacotes manuais ficam intactos).
 
 Pastas de destino (confirmadas em 16/10/2026 só para o PCSX2 - NFS Underground 2,
-SLUS-21065, com troca de textura vista em jogo; Dolphin e PPSSPP seguem a
+SLUS-21065, com troca de textura vista em jogo; o PPSSPP segue a
 convenção documentada deles e ainda NÃO foram testados aqui):
   (PS1 saiu em 08/11/2026: o PS1 abre no SwanStation, do RetroArch, e o DuckStation foi removido do PC e do celular)
   PS2   textures/<SERIAL>/replacements/     (PCSX2, Flatpak)
-  GC/Wii Load/Textures/<ID DE 6 LETRAS>/    (Dolphin, Flatpak)
+  (GameCube e Wii saíram em 06/12/2026, com o Dolphin)
   PSP   PSP/TEXTURES/<ID DO DISCO>/         (PPSSPP, Flatpak)
 
 Cada emulador também precisa da opção "carregar texturas" ligada; set_loading
@@ -44,15 +44,11 @@ EXTENSOES = (".zip", ".7z", ".rar")
 _FLATPAK = Path.home() / ".var/app"
 _PADRAO = {
     "PS2": _FLATPAK / "net.pcsx2.PCSX2/config/PCSX2/textures",
-    "GC": _FLATPAK / "org.DolphinEmu.dolphin-emu/data/dolphin-emu/Load/Textures",
-    "WII": _FLATPAK / "org.DolphinEmu.dolphin-emu/data/dolphin-emu/Load/Textures",
     "PSP": _FLATPAK / "org.ppsspp.PPSSPP/config/ppsspp/PSP/TEXTURES",
 }
-_PROCESSO = {"PS2": "pcsx2-qt", "GC": "dolphin-emu", "WII": "dolphin-emu", "PSP": "PPSSPPSDL"}
+_PROCESSO = {"PS2": "pcsx2-qt", "PSP": "PPSSPPSDL"}
 _ID_JOGO = {
     "PS2": re.compile(r"^[A-Z]{4}-\d{5}$"),
-    "GC": re.compile(r"^[A-Z0-9]{6}$"),
-    "WII": re.compile(r"^[A-Z0-9]{6}$"),
     "PSP": re.compile(r"^[A-Z]{4}\d{5}$"),
 }
 
@@ -394,10 +390,6 @@ def emulador_aberto(sistema: str) -> bool:
 _CHAVES = {
     "PS2": ("~/.var/app/net.pcsx2.PCSX2/config/PCSX2/inis/PCSX2.ini", "EmuCore/GS",
             "LoadTextureReplacements", "true"),
-    "GC": ("~/.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/GFX.ini", "Settings",
-           "HiresTextures", "True"),
-    "WII": ("~/.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu/GFX.ini", "Settings",
-            "HiresTextures", "True"),
     "PSP": ("~/.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/ppsspp.ini", "Graphics",
             "ReplaceTextures", "True"),
 }
@@ -460,8 +452,6 @@ def tem_rom(pacote: dict, nomes_rom: list[str]) -> bool:
 PLATAFORMAS = {
     "PS2": ("Sony - PlayStation 2", "PlayStation 2"),
     "PSP": ("Sony - PSP",),
-    "GC": ("Nintendo - GameCube",),
-    "WII": ("Nintendo - Wii",),
     "3DS": ("Nintendo - 3DS",),
 }
 

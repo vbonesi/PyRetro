@@ -67,7 +67,7 @@ object OndeRoda {
     }
     /** S2: consoles do filtro, na ordem do modo TV: os em que o jogo existe (`onde_roda`) e cada sistema retrô. */
     val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC",
-        "PS" to "PS1", "PS2" to "PS2", "PSP" to "PSP", "NDS" to "DS", "3DS" to "3DS", "NGC" to "GameCube", "WII" to "Wii",
+        "PS" to "PS1", "PS2" to "PS2", "PSP" to "PSP", "NDS" to "DS", "3DS" to "3DS",
         "ARCADE" to "Arcade", "FC" to "NES", "SFC" to "SNES", "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "GB" to "Game Boy",
         "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD")
     /**

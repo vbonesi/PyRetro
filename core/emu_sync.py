@@ -1,8 +1,8 @@
 """
 Sync de verdade (mais recente vence) pros saves que moram DENTRO da
 sandbox do próprio emulador, em vez de escrever direto na árvore
-sincronizada pelo Google Drive - Dolphin (GC/Wii) nos dois lados
-(PC/Android) e o lado Android do PS2 (AetherSX2, já que o PCSX2 do PC
+sincronizada pelo Google Drive: o lado Android do PS2 (o Dolphin saiu em
+06/12/2026) (AetherSX2, já que o PCSX2 do PC
 já escreve direto em Saves/PS2 desde 22/08).
 
 Substitui os dois mecanismos parciais que já existiam pra Dolphin:
@@ -53,23 +53,7 @@ def running_in_termux() -> bool:
     return "com.termux" in os.environ.get("PREFIX", "")
 
 
-def _dolphin_android_root(sub: str) -> str:
-    return f"/storage/emulated/0/Android/data/org.dolphinemu.dolphinemu/files/{sub}"
-
-
 SOURCES = {
-    "dolphin_wii": {
-        "nome": "Dolphin - Wii",
-        "get_pc_root": lambda cfg: Path(cfg["pc"]["dolphin_data_root"]).expanduser() / "Wii" / "title",
-        "get_drive_root": lambda cfg: Path(cfg["pc"]["saves_root"]).expanduser().parent / "Dolphin" / "Wii" / "title",
-        "android_root": _dolphin_android_root("Wii/title"),
-        # cada title-ID tem "content/" (o app/canal instalado em si -
-        # .app/.tmd, é conteúdo de sistema, não save) e "data/" (o save
-        # de verdade) - só o segundo interessa, senão sincronizaria
-        # canal/firmware inteiro entre PC e celular à toa (achado real:
-        # sem esse filtro, "all" gerou 330+ ações que eram tudo .app/.tmd).
-        "rel_filter": lambda rel: "/data/" in rel.replace("\\", "/"),
-    },
     "ps2_memcards": {
         "nome": "PS2 - Memory Cards",
         "get_pc_root": None,  # PCSX2 (PC) já escreve direto em Drive - só falta a perna Android

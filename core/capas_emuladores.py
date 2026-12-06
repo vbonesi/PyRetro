@@ -6,8 +6,7 @@ do PC em 22/10/2026; o modo TV do PyRetro é o frontend.)
 
   PCSX2        covers/<nome-da-ROM>.<ext>        (um link por ROM que existe; convive com as capas que
                o próprio PCSX2 baixou, nomeadas pelo serial)
-  Dolphin      cache/GameCovers/<ID DE 6 LETRAS>.png (o ID vem do cabeçalho da ROM;
-               só .iso e .wbfs - os outros formatos ficam de fora e são avisados)
+  (O Dolphin saiu do PC em 06/12/2026, junto com o GameCube e o Wii.)
 
 Nada existente é sobrescrito: um destino que já tem conteúdo de outra origem é
 pulado e aparece como "pulado" no relatório."""
@@ -16,7 +15,6 @@ from pathlib import Path
 
 HOME = Path.home()
 PCSX2_COVERS = HOME / ".var/app/net.pcsx2.PCSX2/config/PCSX2/covers"
-DOLPHIN_COVERS = HOME / ".var/app/org.DolphinEmu.dolphin-emu/cache/dolphin-emu/GameCovers"
 EXTS_CAPA = (".png", ".jpg", ".jpeg", ".webp")
 
 
@@ -133,50 +131,6 @@ def _por_rom(cfg: dict, code: str, pasta: Path, alvo: str, apply: bool, por_seri
     return out
 
 
-def id_dolphin(rom: Path) -> str | None:
-    """ID de 6 caracteres (ex.: GM8E01) lido do cabeçalho. .iso: bytes 0-5;
-    .wbfs: cabeçalho do disco começa em 0x200."""
-    try:
-        with open(rom, "rb") as f:
-            ext = rom.suffix.lower()
-            if ext == ".iso":
-                bruto = f.read(6)
-            elif ext == ".wbfs":
-                f.seek(0x200)
-                bruto = f.read(6)
-            else:
-                return None
-    except OSError:
-        return None
-    texto = bruto.decode("ascii", "ignore")
-    return texto if re.fullmatch(r"[A-Z0-9]{6}", texto) else None
-
-
-def plano_dolphin(cfg: dict, apply: bool, pasta: Path = DOLPHIN_COVERS) -> list[dict]:
-    out = []
-    for code in ("NGC", "WII"):
-        capas = _capas_dir(cfg, code)
-        if capas is None:
-            continue
-        for rom in _roms(cfg, code):
-            capa = _capa_de(capas, rom.stem)
-            if capa is None:
-                out.append({"alvo": f"Dolphin {code}", "destino": rom.stem, "estado": "sem capa"})
-                continue
-            if capa.suffix.lower() != ".png":
-                out.append({"alvo": f"Dolphin {code}", "destino": rom.stem, "estado": "pulado",
-                            "motivo": "o Dolphin só lê capa .png"})
-                continue
-            gid = id_dolphin(rom)
-            if gid is None:
-                out.append({"alvo": f"Dolphin {code}", "destino": rom.name, "estado": "pulado",
-                            "motivo": "só leio o ID de .iso e .wbfs"})
-                continue
-            out.append({"alvo": f"Dolphin {code}", **_link(pasta / (gid + ".png"), capa, apply)})
-    return out
-
-
 def plano(cfg: dict, apply: bool) -> list[dict]:
     """Relatório (e, com apply, criação) dos links de capa para todos os destinos."""
-    return (_por_rom(cfg, "PS2", PCSX2_COVERS, "PCSX2", apply, serial_ps2)
-            + plano_dolphin(cfg, apply))
+    return (_por_rom(cfg, "PS2", PCSX2_COVERS, "PCSX2", apply, serial_ps2))

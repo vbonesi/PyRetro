@@ -48,7 +48,6 @@ from core import onde_roda as onde_roda_mod
 from core import memcard as memcard_mod
 from core import organize as organize_mod
 from core import switch_upload as switch_upload_mod
-from core import pc_backup as pc_backup_mod
 from core import play as play_mod
 from core import pc_games as pc_games_mod
 from core import tv as tv_mod
@@ -945,7 +944,7 @@ def run_heavy_download_job(job_id: str, code: str, name: str) -> None:
 # baixando o mesmo pacote de GB ao mesmo tempo.
 _texturas_em_andamento: set = set()
 _texturas_lock = threading.Lock()
-_TEXTURAS_PASTA_ROM = {"PS2": "PS2", "GC": "NGC", "WII": "WII", "PSP": "PSP", "3DS": "3DS"}
+_TEXTURAS_PASTA_ROM = {"PS2": "PS2", "PSP": "PSP", "3DS": "3DS"}
 _TEXTURAS_EXTS = (".zip", ".7z", ".rar")
 
 
@@ -1476,7 +1475,7 @@ def run_heavy_catalog_job(emit) -> None:
 
 
 def run_capas_emuladores_job(emit, apply: bool) -> None:
-    """Liga as capas do PyRetro ao PCSX2 e Dolphin (symlinks)."""
+    """Liga as capas do PyRetro ao PCSX2 (symlinks)."""
     contagem: dict = {}
     for a in capas_emu_mod.plano(load_config(), apply):
         contagem[a["estado"]] = contagem.get(a["estado"], 0) + 1
@@ -1516,21 +1515,6 @@ def run_backup_config_job(emit, target: str, apply: bool) -> None:
 
     if not apply:
         emit({"type": "log", "line": "(modo simulação - nada foi copiado)"})
-
-
-def run_backup_saves_job(emit, apply: bool) -> None:
-    cfg = load_config()
-    items = pc_backup_mod.plan(cfg)
-    if not items:
-        emit({"type": "log", "line": "nada pra fazer backup (tudo já copiado, ou dolphin_data_root vazio)"})
-        return
-    for item in items:
-        emit({"type": "log", "line": f"[{item['action']}] {item['rel_path']}"})
-    if apply:
-        pc_backup_mod.apply(items)
-        emit({"type": "log", "line": f"copiado: {len(items)} arquivo(s)"})
-    else:
-        emit({"type": "log", "line": f"total: {len(items)} arquivo(s) (modo simulação)"})
 
 
 def run_sanitize_names_job(emit, target: str, apply: bool) -> None:
@@ -3983,11 +3967,6 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "capas_emuladores"]:
             apply = query.get("apply", ["0"])[0] == "1"
             job_id = _start_job(lambda emit: run_capas_emuladores_job(emit, apply))
-            return self._json({"job": job_id})
-
-        if parts == ["api", "backup_saves"]:
-            apply = query.get("apply", ["0"])[0] == "1"
-            job_id = _start_job(lambda emit: run_backup_saves_job(emit, apply))
             return self._json({"job": job_id})
 
         if parts == ["api", "sanitize_names"]:

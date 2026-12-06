@@ -20,15 +20,14 @@ class TestControllerConfig(unittest.TestCase):
         import tempfile
         entry={'id':'x','guid':'a'*32,'sdl_name':'Known'};pad={'controller':True,'guid':'a'*32,'name':'Known'}
         with tempfile.TemporaryDirectory() as directory:
-            home=Path(directory);bindings=home/'GCPadNew.ini';other=home/'video.ini';bindings.write_text('old');other.write_text('keep')
+            home=Path(directory);bindings=home/'qt-config.ini';other=home/'video.ini';bindings.write_text('old');other.write_text('keep')
             with patch.object(cx,'planned',return_value={bindings:'new',other:'wrong'}):
                 result=cx.auto_profile(home,{'controllers':[entry]},[pad],apply=True,running=lambda:False)
                 self.assertEqual(result['changed'],1);self.assertEqual(other.read_text(),'keep')
                 self.assertEqual(cx.auto_profile(home,{'controllers':[entry]},[pad],apply=True,running=lambda:False)['changed'],0)
-    def test_auto_follows_the_dolphin_hotkeys_device_too(self):
+    def test_auto_only_touches_the_azahar_bindings(self):
         from tools import configure_xbox as cx
-        self.assertIn('Hotkeys.ini', cx.AUTO_FILES)
-        self.assertNotIn('retroarch.cfg', cx.AUTO_FILES, 'o lançador só roda --auto para GC/Wii/3DS')
+        self.assertEqual(cx.AUTO_FILES, {'qt-config.ini'})
 
     def test_multibind_keeps_keyboard_and_unknown_sections_idempotently(self):
         original = '[Pad1]\nCross = Keyboard/K\nOther = keep\n\n[GPU]\nAdapter = keep too\n'
@@ -65,9 +64,6 @@ class TestControllerRegistry(unittest.TestCase):
         self.assertEqual(self.registry['primary'], 'gamesir-nova-2-lite')
         self.assertEqual({c['id'] for c in self.registry['controllers']},
                          {'gamesir-nova-2-lite', 'gamesir-nova-2-lite-bt', 'xbox-one', 'xbox-series-s', 'galileo-g8', 'wgp16-nova-ii'})
-        self.assertEqual(self.cx.dolphin_device(self.cx.pick_controller(self.registry)),
-                         'SDL/0/Sony Computer Entertainment Wireless Controller')
-        self.assertEqual(self.cx.dolphin_device(self.cx.pick_controller(self.registry, 'xbox-one')), 'SDL/0/Xbox One S Controller')
 
     def test_retroarch_hotkeys_follow_the_kernel_driver_of_the_controller(self):
         # 07/11/2026: no modo PS4 (hid-playstation) o índice 6 é LT; com os números do Xbox,
@@ -81,9 +77,7 @@ class TestControllerRegistry(unittest.TestCase):
                          ('"6"', '"7"', '"3"'))
         self.assertEqual(self.cx.pick_controller(self.registry, 'wgp16-nova-ii')['retroarch'], 'ds4')
 
-    def test_unmeasured_controller_refuses_instead_of_guessing_a_device_name(self):
-        with self.assertRaises(SystemExit):
-            self.cx.dolphin_device(self.cx.pick_controller(self.registry, 'galileo-g8'))
+    def test_unknown_controller_refuses(self):
         with self.assertRaises(SystemExit):
             self.cx.pick_controller(self.registry, 'nao-existe')
 
@@ -93,7 +87,6 @@ class TestControllerRegistry(unittest.TestCase):
             self.cx.learn(self.registry, 'galileo-g8', [pad(0, 'A'), pad(1, 'B')], '2026-10-28')
         entry = self.cx.learn(self.registry, 'galileo-g8', [pad(0, 'Galileo X')], '2026-10-28')
         self.assertEqual((entry['sdl_name'], entry['guid'], entry['measured']), ('Galileo X', 'a' * 32, '2026-10-28'))
-        self.assertEqual(self.cx.dolphin_device(entry), 'SDL/0/Galileo X')
 
     def test_choose_pad_prefers_the_measured_name_over_other_pads(self):
         pads = [{'index': 0, 'name': 'Sony Wireless', 'guid': 'b' * 32, 'controller': True},

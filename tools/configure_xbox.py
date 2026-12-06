@@ -79,13 +79,6 @@ def pick_controller(registry, controller_id=None):
     raise SystemExit('Controle desconhecido: ' + wanted + '. Opções: ' + ', '.join(c['id'] for c in registry['controllers']))
 
 
-def dolphin_device(controller):
-    """Nome do dispositivo no Dolphin; o Dolphin só encontra o controle pelo nome do SDL."""
-    if not controller.get('sdl_name'):
-        raise SystemExit(f"{controller['label']} ainda não foi medido: conecte só ele e rode --learn {controller['id']}")
-    return 'SDL/0/' + controller['sdl_name']
-
-
 def probe_pads(timeout=60):
     """Controles como o SDL do sandbox do Azahar os vê (ver tools/sdl_probe.py)."""
     probe = Path(__file__).with_name('sdl_probe.py')
@@ -105,7 +98,7 @@ def choose_pad(pads, controller):
     return guid if len(guid) == 32 else None
 
 
-EMULATORS=('retroarch','pcsx2-qt','dolphin-emu','duckstation-qt','PPSSPPSDL','azahar')
+EMULATORS=('retroarch','pcsx2-qt','duckstation-qt','PPSSPPSDL','azahar')
 
 
 def connected_profile(registry,pads):
@@ -117,9 +110,8 @@ def connected_profile(registry,pads):
     return matches[0] if len(matches)==1 else None
 
 
-# Só bindings dependentes do modelo; não reaplica vídeo, cores ou preferências gerais. Hotkeys.ini
-# entrou em 07/11/2026: sem ele, trocar cabo↔Bluetooth deixava os atalhos do Dolphin no outro nome.
-AUTO_FILES={'GCPadNew.ini','WiimoteNew.ini','Hotkeys.ini','qt-config.ini'}
+# Só bindings dependentes do modelo (Azahar); não reaplica vídeo, cores ou preferências gerais. O Dolphin saiu em 06/12/2026.
+AUTO_FILES={'qt-config.ini'}
 
 
 def auto_profile(home,registry,pads,apply=False,running=None):
@@ -244,38 +236,6 @@ def planned(home, controller=None,model_only=False):
     ra = home / '.var/app/org.libretro.RetroArch/config/retroarch/retroarch.cfg'
     if ra.is_file():
         change(ra, '', retroarch_hotkeys(controller or pick_controller(load_registry())))
-    dolphin = home / '.var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu'
-    if dolphin.is_dir():
-        change(dolphin / 'Dolphin.ini', 'Interface', {'ConfirmStop': 'False'})
-        profile = home / '.local/share/flatpak/app/org.DolphinEmu.dolphin-emu/current/active/files/share/dolphin-emu/Sys/Profiles/GCPad/SDL Gamepad.ini'
-        if not profile.is_file():
-            raise ValueError('perfil SDL oficial do Dolphin ausente')
-        values = {line.split('=', 1)[0].strip(): line.split('=', 1)[1].strip()
-                  for line in profile.read_text().splitlines() if '=' in line}
-        values['Device'] = dolphin_device(controller or pick_controller(load_registry()))
-        # O perfil oficial preserva a disposição A/B/X/Y do Xbox.
-        change(dolphin / 'GCPadNew.ini', 'GCPad1', values)
-        keys = {'Save State/Save to Selected Slot': 'Shoulder L',
-                'Load State/Load from Selected Slot': 'Shoulder R',
-                'Other State Hotkeys/Increase Selected State Slot': 'Pad N',
-                'Other State Hotkeys/Decrease Selected State Slot': 'Pad S',
-                'General/Stop': 'Start', 'General/Toggle Pause': 'Button B',
-                'General/Take Screenshot': 'Button X',
-                'Emulation Speed/Disable Emulation Speed Limit': 'Pad E'}
-        change(dolphin / 'Hotkeys.ini', 'Hotkeys', {'Device': values['Device'], **{
-            key: '`Back` & `' + value + '`' for key, value in keys.items()}})
-        wii = {'Device': values['Device'], 'Extension': 'Nunchuk',
-               'Buttons/A': '`Button A`', 'Buttons/B': '`Trigger R`', 'Buttons/1': '`Button X`',
-               'Buttons/2': '`Button B`', 'Buttons/+': '`Start`', 'Buttons/-': '`Back`',
-               'Buttons/Home': '`Button Y`', 'Nunchuk/Buttons/C': '`Shoulder L`',
-               'Nunchuk/Buttons/Z': '`Trigger L`', 'Nunchuk/Stick/Up': '`Left Y+`',
-               'Nunchuk/Stick/Down': '`Left Y-`', 'Nunchuk/Stick/Left': '`Left X-`',
-               'Nunchuk/Stick/Right': '`Left X+`', 'IR/Up': '`Right Y+`',
-               'IR/Down': '`Right Y-`', 'IR/Left': '`Right X-`', 'IR/Right': '`Right X+`',
-               'Shake/X': '`Shoulder R`', 'Shake/Y': '`Shoulder R`', 'Shake/Z': '`Shoulder R`'}
-        for direction, control in [('Up','N'), ('Down','S'), ('Left','W'), ('Right','E')]:
-            wii['D-Pad/' + direction] = '`Pad ' + control + '`'
-        change(dolphin / 'WiimoteNew.ini', 'Wiimote1', wii)
     psp = home / '.var/app/org.ppsspp.PPSSPP/config/ppsspp/PSP/SYSTEM/controls.ini'
     if psp.is_file():
         controls = {'Save State': '194', 'Load State': '195', 'Next Slot': '19',

@@ -16,11 +16,6 @@ backups_root      = "~/Drive/Jogos/Backups"
 # subpastas dela. Usado por "backup-config" e "rebuild-playlist".
 # Se nao usar o Flatpak, ajuste pro seu profile (ex: ~/.config/retroarch).
 retroarch_root    = "~/.var/app/org.libretro.RetroArch/config/retroarch"
-# Raiz de dados do app Flatpak que guarda save dentro da própria
-# sandbox (GC/Wii do Dolphin) - único que não escreve direto dentro de
-# Saves/ (ver core/pc_backup.py). Deixe em branco ("") se não usar
-# esse emulador.
-dolphin_data_root = "~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu"
 # Pasta dentro de roms_root onde ROMs novas ficam esperando organização
 # (o "upload" agora é o próprio Google Drive - joga o arquivo aqui, de
 # qualquer lado, e a GUI/CLI move pra roms_root/<CODIGO>/ certo).

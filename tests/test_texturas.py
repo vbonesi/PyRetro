@@ -169,7 +169,7 @@ class TexturasFontesTest(unittest.TestCase):
     def test_casa_por_nome_e_nome_alternativo_no_mesmo_sistema(self):
         r = tx.fontes_da_biblioteca(self.jogos, list(tx.PLATAFORMAS), self.fontes, self.catalogo)
         por = {f["url"]: f for f in r}
-        self.assertEqual(set(por), {"https://gbatemp.net/b", "https://gbatemp.net/d", "https://gbatemp.net/e"})  # PS1 não tem mais alvo
+        self.assertEqual(set(por), {"https://gbatemp.net/b", "https://gbatemp.net/e"})  # PS1 e GameCube não têm mais alvo
         self.assertEqual(por["https://gbatemp.net/b"]["id_jogo"], "SLUS-21065")  # veio do catálogo
         self.assertTrue(por["https://gbatemp.net/b"]["no_catalogo"])
         self.assertEqual(por["https://gbatemp.net/b"]["jogo"], "NFSU2")

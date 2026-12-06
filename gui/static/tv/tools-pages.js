@@ -213,7 +213,7 @@ export async function toolCovers(body) {
       choice(state.light.map(s => [s.code, s.code]), light.code, v => light.code = v), choice([["0", "Normal"], ["launchbox", "LaunchBox"], ["screenscraper", "ScreenScraper"]], light.fallback, v => light.fallback = v))}),
     jobRow("ROMs pesadas: atualizar o catálogo do Drive", "/api/heavy_catalog", {apply: false}),
     jobRow("ROMs pesadas: buscar capas", a => q("/api/heavy/fetch_covers", {code: heavy.code}, a), {extra: choice(state.systems.map(s => [s.code, s.code]), heavy.code, v => heavy.code = v)}),
-    jobRow("Capas do PyRetro no PCSX2 e Dolphin", a => q("/api/capas_emuladores", {}, a)));
+    jobRow("Capas do PyRetro no PCSX2", a => q("/api/capas_emuladores", {}, a)));
 }
 export async function toolMaintenance(body) {
   const o = {config: "all", sanitize: "all", playlist: state.light[0]?.code || "", playlistTarget: "all", sync: "all"};
@@ -221,7 +221,6 @@ export async function toolMaintenance(body) {
   const targets = [["all", "PC + Android"], ["pc", "Só PC"], ["android", "Só Android"]];
   body.replaceChildren(
     jobRow("Backup de configs do RetroArch", a => q("/api/backup_config", {target: o.config}, a), {extra: choice(targets, o.config, v => o.config = v)}),
-    jobRow("Backup de saves (Dolphin GameCube/Wii)", a => q("/api/backup_saves", {}, a)),
     jobRow("Sanitizar nomes (remove & : *)", a => q("/api/sanitize_names", {target: o.sanitize}, a), {extra: choice([["all", "Capas + ROMs"], ["capas", "Só Capas"], ["roms", "Só ROMs"]], o.sanitize, v => o.sanitize = v)}),
     jobRow("Reconstruir playlist do RetroArch", a => q(`/api/rebuild_playlist/${encodeURIComponent(o.playlist)}`, {target: o.playlistTarget}, a), {extra: actions(choice(state.light.map(s => [s.code, s.code]), o.playlist, v => o.playlist = v), choice(targets, o.playlistTarget, v => o.playlistTarget = v))}),
     jobRow("Sincronizar saves de emulador (PC/Drive/Android)", a => q("/api/emu_sync", {source: o.sync}, a), {extra: choice([["all", "Todos"], ...sources.map(x => [x.code, x.nome])], o.sync, v => o.sync = v)}));

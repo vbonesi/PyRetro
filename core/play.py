@@ -18,7 +18,7 @@ SYSTEMS = {
     'FC': 'nes', 'SFC': 'snes', 'GB': 'gb', 'GBC': 'gbc', 'GBA': 'gba',
     'MD': 'megadrive', 'SMS': 'mastersystem', 'GG': 'gamegear', 'N64': 'n64',
     'ARCADE': 'arcade', 'PCE': 'pcengine', 'PCECD': 'pcenginecd',
-    'PS': 'psx', 'PS2': 'ps2', 'PSP': 'psp', 'NGC': 'gc', 'WII': 'wii',
+    'PS': 'psx', 'PS2': 'ps2', 'PSP': 'psp',
     'NDS': 'nds', '3DS': 'n3ds', 'NSW2': 'switch2',
 }
 LAUNCHER = Path.home() / '.local/bin/bonisarch-emulator'
@@ -38,11 +38,10 @@ def emulators(code):
 # Aplicativo Flatpak de cada sistema aberto pelo `bonisarch-emulator`. O Flatpak pode manter o emulador vivo
 # mesmo depois de o lançador morrer; por isso o encerramento também pede `flatpak kill` deste ID.
 FLATPAK_APPS = {
-    'PS2': 'net.pcsx2.PCSX2', 'PSP': 'org.ppsspp.PPSSPP', 'NGC': 'org.DolphinEmu.dolphin-emu',
-    'WII': 'org.DolphinEmu.dolphin-emu', '3DS': 'org.azahar_emu.Azahar',
+    'PS2': 'net.pcsx2.PCSX2', 'PSP': 'org.ppsspp.PPSSPP', '3DS': 'org.azahar_emu.Azahar',
 }
 RETROARCH_APP = 'org.libretro.RetroArch'
-EMULATOR_CLASSES = ('retroarch', 'pcsx2', 'ppsspp', 'duckstation', 'dolphin', 'azahar', 'lichii')
+EMULATOR_CLASSES = ('retroarch', 'pcsx2', 'ppsspp', 'duckstation', 'azahar', 'lichii')
 
 
 def raise_emulator_window():

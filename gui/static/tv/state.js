@@ -7,14 +7,14 @@ export const badgeKey = g => g.key || (g.code ? `${g.code}:${g.romName}` : `pc:$
 export const WISHLIST_STORES = {steam: "Steam", psn: "PS4", xbox: "Xbox", switch: "Switch", switch2: "Switch 2"};
 // 🎨 Texturas no PC: pacotes do catálogo deste sistema com nome parecido; instalar baixa e
 // extrai como na web (/api/texturas/instalar). Importar arquivo ou link continua na web.
-export const TEXTURE_SYSTEMS = {PS2: "PS2", NGC: "GC", WII: "WII", PSP: "PSP"};
+export const TEXTURE_SYSTEMS = {PS2: "PS2", PSP: "PSP"};
 // Plataformas do Victor na ordem de prioridade do card (core/onde_roda.py): Switch e PS4 primeiro.
 export const RODA = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox"], ["pc", "PC"], ["switch2", "Switch 2"]];
 export const rodaOf = g => RODA.filter(([id]) => g.tracking?.onde_roda?.[id]?.existe === true);
 // Valor do filtro "Onde roda": "" (qualquer), "quero" (quero jogar) ou o id de uma plataforma.
 // Console retrô individual (S2): código -> rótulo; `g.consoles` vem do servidor (core/consoles.py) e inclui as entradas das coleções.
 // Sistemas PS1…Wii no filtro "Onde jogar" (06/12/2026); `g.consoles` do servidor já os traz (core/consoles.SISTEMAS).
-export const SISTEMAS_CONSOLES = [["PS", "PS1"], ["PS2", "PS2"], ["PSP", "PSP"], ["NDS", "DS"], ["3DS", "3DS"], ["NGC", "GameCube"], ["WII", "Wii"]];
+export const SISTEMAS_CONSOLES = [["PS", "PS1"], ["PS2", "PS2"], ["PSP", "PSP"], ["NDS", "DS"], ["3DS", "3DS"]];
 export const RETRO_CONSOLES = [["ARCADE", "Arcade"], ["FC", "NES"], ["SFC", "SNES"], ["MD", "Mega Drive"], ["SMS", "Master System"], ["GG", "Game Gear"],
   ["GB", "Game Boy"], ["GBC", "Game Boy Color"], ["GBA", "Game Boy Advance"], ["N64", "Nintendo 64"], ["PCE", "PC Engine"], ["PCECD", "PC Engine CD"]];
 export const rodaMatch = (g, value) => !value || (value === "quero" ? g.tracking?.jogar?.estado === "quero"

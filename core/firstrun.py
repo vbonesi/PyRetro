@@ -24,7 +24,7 @@ FOLDERS = {'roms_root': 'ROMs', 'saves_root': 'Saves', 'states_root': 'Estados',
            'capas_root': 'Capas', 'library_root': 'Biblioteca', 'backups_root': 'Backups', 'nsw_root': 'Switch'}
 # (nome, id Flatpak ou executável, obrigatório). Steam e Heroic são só lojas: faltar não impede o resto.
 PROGRAMS = [('RetroArch', 'org.libretro.RetroArch', True), ('PCSX2', 'net.pcsx2.PCSX2', True),
-            ('Dolphin', 'org.DolphinEmu.dolphin-emu', True), ('PPSSPP', 'org.ppsspp.PPSSPP', True),
+            ('PPSSPP', 'org.ppsspp.PPSSPP', True),
             ('Azahar (3DS)', 'org.azahar_emu.Azahar', True), ('Steam', 'com.valvesoftware.Steam', False),
             ('Heroic', 'com.heroicgameslauncher.hgl', False)]
 
