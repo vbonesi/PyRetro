@@ -34,7 +34,7 @@ def normalizar(params: dict) -> dict:
     """Filtro canônico a partir dos parâmetros (listas ou CSV). Valor desconhecido de ``onde``/``situacao`` levanta ValueError."""
     onde, situacao = _csv(params.get("onde")), _csv(params.get("situacao"))
     for o in onde:
-        if o != "aqui" and o not in MODERNAS and not (o.startswith("retro:") and o[6:] in RETRO):
+        if o != "aqui" and o not in MODERNAS and not (o.startswith("retro:") and o[6:] in consoles_mod.FILTRO_CODES):
             raise ValueError(f"onde desconhecido: {o}")
     for s in situacao:
         if s not in SITUACOES:
@@ -92,7 +92,7 @@ def _norm(s) -> str:
 def casa_onde(g: dict, f: dict) -> bool:
     if not f["onde"]:
         return True
-    consoles = set(g.get("consoles") or []) | ({g["code"]} if g.get("code") in RETRO else set())
+    consoles = set(g.get("consoles") or []) | ({g["code"]} if g.get("code") in consoles_mod.FILTRO_CODES else set())
     for o in f["onde"]:
         if o == "aqui" and _aqui(g, f["dispositivo"]):
             return True
@@ -182,7 +182,7 @@ def contagens(items: list[dict], f: dict) -> dict:
     """Total e contagem de cada opção, com as outras seções aplicadas (a seção da própria opção não restringe a si mesma)."""
     out = {"total": len(aplicar(items, f)), "onde": {}, "situacao": {}, "genero": {}, "quem": {}}
     base = aplicar(items, f, "onde")
-    opcoes = ["aqui", *MODERNAS, *(f"retro:{c}" for c, _ in consoles_mod.RETRO)]
+    opcoes = ["aqui", *MODERNAS, *(f"retro:{c}" for c, _ in consoles_mod.SISTEMAS), *(f"retro:{c}" for c, _ in consoles_mod.RETRO)]
     for o in opcoes:
         n = len([g for g in base if casa_onde(g, {**f, "onde": [o]})])
         if n or o in f["onde"]:

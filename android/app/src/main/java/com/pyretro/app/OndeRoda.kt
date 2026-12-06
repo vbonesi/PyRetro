@@ -67,16 +67,24 @@ object OndeRoda {
     }
     /** S2: consoles do filtro, na ordem do modo TV: os em que o jogo existe (`onde_roda`) e cada sistema retrô. */
     val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC",
+        "PS" to "PS1", "PS2" to "PS2", "PSP" to "PSP", "NDS" to "DS", "3DS" to "3DS", "NGC" to "GameCube", "WII" to "Wii",
         "ARCADE" to "Arcade", "FC" to "NES", "SFC" to "SNES", "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "GB" to "Game Boy",
         "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD")
     /**
      * Consoles de um card, igual a core/consoles.py: onde ele existe (`onde_roda`, tenho ou quero), o código da ROM, a fonte `rom:X` e as entradas de coleção
      * (`edicoes` de tipo "item" com `rom: rom:X`). Entrada de versão e sistema fora do retrô (PS1, PS2…) não contam.
      */
-    fun consoles(code: String, tracking: JSONObject): Set<String> {
+    /** PS1…Wii pelo nome da plataforma do card (os Desejados vêm sem código), igual a core/consoles.sistema_da_plataforma. */
+    private val PLATAFORMA_SISTEMA = mapOf("sony - playstation" to "PS", "playstation" to "PS", "playstation 1" to "PS", "sony - playstation 2" to "PS2",
+        "playstation 2" to "PS2", "sony - psp" to "PSP", "psp" to "PSP", "nintendo - nintendo ds" to "NDS", "nintendo ds" to "NDS", "nintendo - 3ds" to "3DS",
+        "nintendo 3ds" to "3DS", "nintendo - gamecube" to "NGC", "gamecube" to "NGC", "nintendo - wii" to "WII", "wii" to "WII")
+    fun sistemaDaPlataforma(p: String?): String? = PLATAFORMA_SISTEMA[p.orEmpty().trim().lowercase()]
+    private fun noFiltro(c: String) = retro(c) || c in ENTRE_GERACOES
+    fun consoles(code: String, tracking: JSONObject, plataforma: String = ""): Set<String> {
         val out = existe(tracking).map { it.first }.toMutableSet()
-        if (retro(code)) out += code
-        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
+        if (noFiltro(code)) out += code
+        listOf(plataforma, tracking.optString("plataforma")).mapNotNull(::sistemaDaPlataforma).forEach { out += it }
+        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf(::noFiltro)?.let { out += it } }
         Edicoes.lista(tracking).filter { it.tipo == "item" }.forEach { e -> e.rom?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
         return out
     }

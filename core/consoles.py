@@ -12,18 +12,33 @@ RETRO = [("ARCADE", "Arcade"), ("FC", "NES"), ("SFC", "SNES"), ("MD", "Mega Driv
          ("GB", "Game Boy"), ("GBC", "Game Boy Color"), ("GBA", "Game Boy Advance"), ("N64", "Nintendo 64"), ("PCE", "PC Engine"),
          ("PCECD", "PC Engine CD")]
 RETRO_CODES = {c for c, _ in RETRO}
+# Sistemas entre o retrô e os modernos (PS1…Wii): também viram opção do filtro "Onde jogar" (06/12/2026), pelo código, pela
+# fonte `rom:X` ou pelo nome da plataforma do card (os Desejados vêm sem `code`).
+SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP"), ("NDS", "DS"), ("3DS", "3DS"), ("NGC", "GameCube"), ("WII", "Wii")]
+SISTEMAS_CODES = {c for c, _ in SISTEMAS}
+FILTRO_CODES = RETRO_CODES | SISTEMAS_CODES
+_PLATAFORMA_SISTEMA = {"sony - playstation": "PS", "playstation": "PS", "playstation 1": "PS", "sony - playstation 2": "PS2", "playstation 2": "PS2",
+                       "sony - psp": "PSP", "psp": "PSP", "nintendo - nintendo ds": "NDS", "nintendo ds": "NDS", "nintendo - 3ds": "3DS",
+                       "nintendo 3ds": "3DS", "nintendo - gamecube": "NGC", "gamecube": "NGC", "nintendo - wii": "WII", "wii": "WII"}
+
+
+def sistema_da_plataforma(plataforma) -> str | None:
+    return _PLATAFORMA_SISTEMA.get(str(plataforma or "").strip().lower())
 MODERNOS = [(p, orr.ROTULOS[p]) for p in orr.PLATAFORMAS]
 
 
-def de_card(tracking: dict | None, code: str | None = None) -> list[str]:
+def de_card(tracking: dict | None, code: str | None = None, plataforma: str | None = None) -> list[str]:
     """Consoles do card: plataformas modernas onde existe (ordem de prioridade) e códigos retrô (sem repetir)."""
     t = tracking or {}
     out = [p for p in orr.PLATAFORMAS if ((t.get("onde_roda") or {}).get(p) or {}).get("existe") is True]
     retro = []
-    if code in RETRO_CODES:
+    if code in FILTRO_CODES:
         retro.append(code)
+    for p in (plataforma, t.get("plataforma")):
+        if sis := sistema_da_plataforma(p):
+            retro.append(sis)
     for f in t.get("fontes") or []:
-        if str(f).startswith("rom:") and f[4:] in RETRO_CODES:
+        if str(f).startswith("rom:") and f[4:] in FILTRO_CODES:
             retro.append(f[4:])
     for e in t.get("edicoes") or []:
         rom = e.get("rom")

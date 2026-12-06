@@ -47,9 +47,10 @@ class OndeRodaTest {
         assertEquals(setOf("switch", "ps4", "GBA", "SFC"), OndeRoda.consoles("", colecao))
         assertEquals(setOf("N64"), OndeRoda.consoles("N64", org.json.JSONObject()))
         val ds = org.json.JSONObject("""{"onde_roda":{"pc":{"existe":true},"switch":{"existe":true}}}""")
-        assertEquals(setOf("pc", "switch"), OndeRoda.consoles("NDS", ds))
+        assertEquals(setOf("pc", "switch", "NDS"), OndeRoda.consoles("NDS", ds))   // PS1…Wii voltaram ao filtro em 06/12/2026
         assertEquals(setOf("pc", "switch"), OndeRoda.consoles("", ds))
-        assertTrue(OndeRoda.consoles("PS", org.json.JSONObject()).isEmpty())   // PS1 saiu do retrô e do filtro
+        assertEquals(setOf("PS"), OndeRoda.consoles("PS", org.json.JSONObject()))
+        assertEquals(setOf("PS2"), OndeRoda.consoles("", org.json.JSONObject(), "Sony - PlayStation 2"))   // Desejados sem código
     }
     @Test fun grupoCelularSoSorteiaOQueAbre() {
         val vazio = org.json.JSONObject()

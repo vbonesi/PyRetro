@@ -13,6 +13,8 @@ export const RODA = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox"], ["p
 export const rodaOf = g => RODA.filter(([id]) => g.tracking?.onde_roda?.[id]?.existe === true);
 // Valor do filtro "Onde roda": "" (qualquer), "quero" (quero jogar) ou o id de uma plataforma.
 // Console retrô individual (S2): código -> rótulo; `g.consoles` vem do servidor (core/consoles.py) e inclui as entradas das coleções.
+// Sistemas PS1…Wii no filtro "Onde jogar" (06/12/2026); `g.consoles` do servidor já os traz (core/consoles.SISTEMAS).
+export const SISTEMAS_CONSOLES = [["PS", "PS1"], ["PS2", "PS2"], ["PSP", "PSP"], ["NDS", "DS"], ["3DS", "3DS"], ["NGC", "GameCube"], ["WII", "Wii"]];
 export const RETRO_CONSOLES = [["ARCADE", "Arcade"], ["FC", "NES"], ["SFC", "SNES"], ["MD", "Mega Drive"], ["SMS", "Master System"], ["GG", "Game Gear"],
   ["GB", "Game Boy"], ["GBC", "Game Boy Color"], ["GBA", "Game Boy Advance"], ["N64", "Nintendo 64"], ["PCE", "PC Engine"], ["PCECD", "PC Engine CD"]];
 export const rodaMatch = (g, value) => !value || (value === "quero" ? g.tracking?.jogar?.estado === "quero"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 06/12/2026 — Filtro com PS1, PS2, PSP, DS, 3DS, GameCube e Wii (Claude)
+
+- Pedido do Victor: nos Desejados (Quero) não dava para filtrar por esses sistemas; o filtro "Onde jogar" só tinha os modernos e o retrô. Agora `core/consoles.SISTEMAS` entra nas opções (`retro:PS`, `retro:NDS`…), casando pelo código, pela fonte `rom:X` ou pelo nome da plataforma do card (os Desejados vêm sem código). Mesmo no modo TV e no Android **0.40.7 (code 93)**. "Retrô aleatório" continua só com o retrô. Desejados hoje: PS1 66, PS2 55, PSP 39, DS 89, 3DS 37, GameCube 16, Wii 12. 624 Python; JVM e lint ok.
+
 ## 06/12/2026 — PS4 remoto (Chiaki) de volta (Claude)
 
 - A pedido do Victor (PS4 desbloqueado): volta o app "PS4 remoto" (chiaki-ng, Flatpak `io.github.streetpea.Chiaki4deck` 1.10.1, reinstalado) no modo TV e a ação "Transmitir do PS4" na ficha. SysDVR continua fora. 624 testes Python.

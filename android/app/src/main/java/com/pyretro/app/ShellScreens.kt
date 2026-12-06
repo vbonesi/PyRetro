@@ -270,7 +270,7 @@ object FiltroMemory {
 /** Card de Desejados no mesmo modelo de filtro (core/filtro.desejados): sem ROM, só onde existe e onde o desejo vale. */
 fun wishEntry(g: Game): LibEntry {
     val t = g.tracking
-    return LibEntry(g.key, g.name, g.platform, genre = g.genre, consoles = OndeRoda.consoles(g.code, t), tenhoEm = OndeRoda.tenhoEm(t), queroEm = OndeRoda.queroEm(t).ifEmpty { OndeRoda.existe(t).map { it.first }.toSet() },
+    return LibEntry(g.key, g.name, g.platform, genre = g.genre, consoles = OndeRoda.consoles(g.code, t, g.platform), tenhoEm = OndeRoda.tenhoEm(t), queroEm = OndeRoda.queroEm(t).ifEmpty { OndeRoda.existe(t).map { it.first }.toSet() },
         started = t.optBoolean("iniciado"), finished = t.optBoolean("finalizado"), gb = OndeRoda.maiorGb(t))
 }
 

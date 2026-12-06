@@ -122,6 +122,6 @@ object FiltroRules {
         Atalho("xbox", "Algo no Xbox", Filtro(onde = setOf("xbox"), situacao = setOf("tenho"))),
         Atalho("pc", "Algo no PC", Filtro(onde = setOf("pc"), situacao = setOf("tenho"))),
         Atalho("desejos", "Da lista de desejos", Filtro(situacao = setOf("quero")), desejados = true),
-        Atalho("retro", "Retrô aleatório", Filtro(onde = OndeRoda.CONSOLES.map { it.first }.filter { it !in Filtro.MODERNAS }.map { "retro:$it" }.toSet())),
+        Atalho("retro", "Retrô aleatório", Filtro(onde = OndeRoda.CONSOLES.map { it.first }.filter { it !in Filtro.MODERNAS && it !in OndeRoda.ENTRE_GERACOES }.map { "retro:$it" }.toSet())),
         Atalho("continuar", "Continuar", Filtro(situacao = setOf("jogando"))))
 }

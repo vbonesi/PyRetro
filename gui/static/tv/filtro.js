@@ -1,10 +1,10 @@
 /* Filtro único (S3 do plano de 27/11/2026): as mesmas regras de core/filtro.py, aplicadas ao catálogo já carregado.
    Quatro seções combinadas por E (onde, situação, gênero, texto); dentro de cada seção, as opções marcadas valem OU.
    Com plataforma moderna em "onde", Tenho/Quero valem naquela plataforma. O último filtro fica guardado por tela. */
-import {RETRO_CONSOLES, RODA, rodaMatch, state} from "./state.js";
+import {RETRO_CONSOLES, RODA, SISTEMAS_CONSOLES, rodaMatch, state} from "./state.js";
 
 export const SITUACOES = [["tenho", "Tenho"], ["quero", "Quero"], ["jogando", "Jogando"], ["nao_comecei", "Não comecei"], ["finalizado", "Finalizado"]];
-export const ONDE = [["aqui", "Neste PC"], ...RODA, ...RETRO_CONSOLES.map(([id, label]) => [`retro:${id}`, label])];
+export const ONDE = [["aqui", "Neste PC"], ...RODA, ...[...SISTEMAS_CONSOLES, ...RETRO_CONSOLES].map(([id, label]) => [`retro:${id}`, label])];
 export const QUEM = [["victor", "Victor"], ["thici", "Thici"], ["ambos", "Os dois"]];
 export const vazio = () => ({onde: [], situacao: [], genero: [], quem: []});
 export const ativo = f => f.onde.length + f.situacao.length + f.genero.length + (f.quem || []).length > 0;
