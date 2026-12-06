@@ -1,5 +1,7 @@
 package com.pyretro.app
 
+import androidx.compose.foundation.lazy.LazyRow
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -66,24 +68,50 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
     val stores = remember(items, data.quero) { WishRules.lojas(items, data.quero) }
     var query by rememberSaveable { mutableStateOf("") }
     val focusMgr = LocalFocusManager.current
-    val visible = remember(items, store, data.wish, data.quero, query) { WishRules.busca(WishRules.desejados(data.wish, data.quero, items, store), query) }
+    // Mesmo filtro da Biblioteca (onde jogar, situação, gênero, ordem) sobre a loja escolhida (06/12/2026).
+    var filtroTexto by rememberSaveable { mutableStateOf(FiltroMemory.get("desejados")) }
+    val filtro = remember(filtroTexto) { Filtro.decodifica(filtroTexto).let { it.copy(situacao = it.situacao - "tenho" - "quero", favoritos = false) } }
+    fun muda(f: Filtro) { filtroTexto = f.codifica(); FiltroMemory.set("desejados", filtroTexto) }
+    val daLoja = remember(items, store, data.wish, data.quero, query) { WishRules.busca(WishRules.desejados(data.wish, data.quero, items, store), query) }
+    val entradas = remember(daLoja) { daLoja.map { wishEntry(it) } }
+    val contagens = remember(entradas, filtro) { FiltroRules.contagens(entradas, filtro) }
+    val visible = remember(daLoja, entradas, filtro) { val porChave = daLoja.associateBy { it.key }; FiltroRules.chaves(entradas, filtro).mapNotNull { porChave[it] } }
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("desejados", visible.map { it.key }, gridState)
-    Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && stores.size > 1 && !panel) { panel = true; true } else false }) {
+    Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && !panel) { panel = true; true } else false }) {
         ScreenHeader("Desejados", "${visible.size} jogo(s) na lista", onStatus, data.statusLabel) {
-            if (stores.size > 1) RingButton("Loja: ${if (store.isBlank()) "Todos" else WishRules.lojaLabel(store)} ▾", compact = true) { panel = true }
+            RingButton("Filtro (${visible.size}) ▾", compact = true) { panel = true }
             OutlinedTextField(query, { query = it }, Modifier.weight(1f, fill = false).widthIn(min = 160.dp).tecladoSoNoConfirmar(), singleLine = true, label = { Text("Buscar nos Desejados") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusMgr.clearFocus() }))
         }
-        if (visible.isEmpty()) Text(if (data.loaded) "Nenhum jogo na lista de desejos. Para adicionar, use o modo TV ou a interface do notebook." else "Carregando…",
+        val fichas = (if (store.isNotBlank()) listOf("loja" to store) else emptyList()) + FiltroRules.fichas(filtro)
+        if (fichas.isNotEmpty()) LazyRow(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(fichas) { (secao, valor) -> RingButton((if (secao == "loja") "Loja: " + WishRules.lojaLabel(valor) else FiltroRules.rotulo(secao, valor)) + " ✕", selected = true) {
+                if (secao == "loja") store = "" else muda(if (secao == "sem_outra") filtro.copy(semOutra = false) else filtro.alterna(secao, valor)) } }
+            item { RingButton("Limpar") { store = ""; muda(Filtro(ordem = filtro.ordem)) } }
+        }
+        if (visible.isEmpty()) Text(if (data.loaded && daLoja.isNotEmpty()) "Nenhum jogo neste filtro." else if (data.loaded) "Nenhum jogo na lista de desejos. Para adicionar, use o modo TV ou a interface do notebook." else "Carregando…",
             Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(visible, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "desejados") }
         }
     }
-    if (panel) SidePanel("Loja", { panel = false }) {
-        items(listOf("") + stores) { s -> PanelItem(if (s.isBlank()) "Todos" else WishRules.lojaLabel(s), s == store, s == store) { store = s; panel = false } }
+    if (panel) SidePanel("Filtro (${visible.size})", { panel = false }) {
+        if (stores.size > 1) {
+            item { Text("Loja", fontWeight = FontWeight.Bold) }
+            items(listOf("") + stores) { s -> PanelItem(if (s.isBlank()) "Todas" else WishRules.lojaLabel(s), s == store, s == store) { store = s } }
+        }
+        item { Text("Onde jogar", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(FiltroRules.OPCOES_ONDE.filter { it.first != "aqui" && it.first in contagens.onde }) { (id, label) -> PanelItem("$label (${contagens.onde[id]})", id in filtro.onde) { muda(filtro.alterna("onde", id)) } }
+        item { Text("Situação", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(Filtro.SITUACOES_BIBLIOTECA.filter { it.first != "tenho" }) { (id, label) -> PanelItem("$label (${contagens.situacao[id] ?: 0})", id in filtro.situacao) { muda(filtro.alterna("situacao", id)) } }
+        item { Text("Gênero", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(contagens.genero.entries.toList()) { (nome, n) -> PanelItem("$nome ($n)", nome in filtro.genero) { muda(filtro.alterna("genero", nome)) } }
+        item { Text("Ordem", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+        items(Filtro.ORDENS) { (id, label) -> PanelItem(label, id == filtro.ordem) { muda(filtro.copy(ordem = id)) } }
+        item { PanelItem("Limpar filtro") { store = ""; muda(Filtro(ordem = filtro.ordem)) } }
+        item { PanelItem("Fechar") { panel = false } }
     }
 }
 
