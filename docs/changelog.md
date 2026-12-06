@@ -1,5 +1,9 @@
 # Changelog
 
+## 06/12/2026 — PS4 remoto (Chiaki) de volta (Claude)
+
+- A pedido do Victor (PS4 desbloqueado): volta o app "PS4 remoto" (chiaki-ng, Flatpak `io.github.streetpea.Chiaki4deck` 1.10.1, reinstalado) no modo TV e a ação "Transmitir do PS4" na ficha. SysDVR continua fora. 624 testes Python.
+
 ## 05/12/2026 — Android 0.40.6: voltar da ficha mantém a lista; capas (Claude)
 
 - Abrir um card e voltar fazia a lista recomeçar do topo e perder filtro/busca (Desejados e Busca não tinham memória;

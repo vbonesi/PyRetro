@@ -5,6 +5,7 @@ from core import pc_games, play, tv_apps
 
 
 REMOTE_PLATFORMS = {
+    'PlayStation 4': ('chiaki', 'Transmitir do PS4'),
     'Xbox': ('greenlight', 'Transmitir do Xbox'),
     'Xbox One': ('greenlight', 'Transmitir do Xbox'),
     'Xbox Series S': ('greenlight', 'Transmitir do Xbox'),
