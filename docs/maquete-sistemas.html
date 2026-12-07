@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyRetro — maquete da navegação por sistemas</title>
+<style>
+:root{--bg:#0b0f17;--panel:#141b27;--line:#253044;--txt:#e8edf5;--mute:#8a97ab;--acc:#7fe3c4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding-bottom:84px}
+header{padding:22px 20px 8px;display:flex;justify-content:space-between;align-items:baseline}
+h1{font-size:26px;font-weight:600;letter-spacing:.3px}
+.sub{color:var(--mute);font-size:13px}
+.note{margin:6px 20px 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:12.5px}
+/* carrossel de sistemas */
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 20px 22px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.sys{flex:0 0 62%;max-width:300px;aspect-ratio:3/4;border-radius:20px;position:relative;overflow:hidden;scroll-snap-align:center;cursor:pointer;border:2px solid transparent;transition:transform .2s,border-color .2s;background:var(--panel)}
+.sys.on{border-color:var(--acc);transform:scale(1.03)}
+.sys .bg{position:absolute;inset:0;background:var(--c);opacity:.9}
+.sys .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.65))}
+.sys svg{position:absolute;top:22%;left:50%;transform:translateX(-50%);width:46%;height:auto;color:#fff;opacity:.95}
+.sys .nm{position:absolute;left:16px;bottom:38px;font-size:22px;font-weight:600}
+.sys .ct{position:absolute;left:16px;bottom:16px;font-size:13px;color:#dfe6f0}
+.group{margin:2px 20px 0;color:var(--mute);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+/* grade */
+.bar{display:flex;align-items:center;gap:12px;padding:16px 20px}
+.back{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer}
+.hero{margin:0 20px 14px;border-radius:18px;overflow:hidden;position:relative;height:170px;background:var(--c)}
+.hero .cv{position:absolute;right:14px;bottom:-18px;width:96px;aspect-ratio:3/4;border-radius:8px;background:rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.hero .t{position:absolute;left:16px;bottom:16px}
+.hero .t b{display:block;font-size:19px}
+.chips{display:flex;gap:8px;padding:0 20px 12px;overflow-x:auto}
+.chip{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.chip.on{border-color:var(--acc);color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px}
+.card{aspect-ratio:3/4;border-radius:10px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+.card:nth-child(1){border:2px solid var(--acc)}
+.card i{position:absolute;inset:0;background:linear-gradient(160deg,var(--c),transparent);opacity:.55}
+.card span{position:absolute;left:6px;right:6px;bottom:6px;font-size:11px}
+.badge{position:absolute;top:6px;left:6px;font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55)}
+/* outras páginas */
+.page{padding:6px 20px}
+.field{border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mute);margin-bottom:12px;display:flex;gap:10px;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.row small{color:var(--mute)}
+.wheel{margin:20px auto;width:200px;aspect-ratio:3/4;border-radius:16px;background:var(--panel);border:2px solid var(--acc);display:grid;place-items:center;color:var(--mute)}
+.btn{display:block;text-align:center;padding:13px;border-radius:12px;background:var(--acc);color:#04261c;font-weight:600;margin-top:10px}
+/* barra de destinos */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#0e141f;border-top:1px solid var(--line);padding:8px 0 14px}
+nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);text-decoration:none;cursor:pointer;min-width:60px}
+nav a.on{color:var(--acc)}
+nav svg{width:22px;height:22px}
+.hide{display:none}
+/* celular deitado: barra vira coluna à esquerda, cartões pela altura, grade larga */
+@media (orientation:landscape) and (max-height:540px){
+ body{padding:0 0 0 76px;font-size:14px}
+ nav{top:0;bottom:0;right:auto;width:76px;flex-direction:column;justify-content:center;gap:14px;border-top:0;border-right:1px solid var(--line);padding:8px 0}
+ nav a{min-width:0}
+ header{padding:10px 18px 4px}
+ h1{font-size:20px}
+ .note{display:none}
+ .group{margin:4px 18px 0;font-size:11px}
+ .rail{gap:12px;padding:6px 18px 10px}
+ .sys{flex:0 0 auto;height:min(52vh,220px);width:auto;max-width:none}
+ .sys .nm{font-size:16px;bottom:28px;left:12px}
+ .sys .ct{font-size:11.5px;bottom:10px;left:12px}
+ .bar{padding:8px 18px}
+ #p-grid{display:grid;grid-template-columns:minmax(220px,32%) 1fr;grid-template-rows:auto auto 1fr;column-gap:14px}
+ #p-grid.hide{display:none}
+ #p-grid .bar{grid-column:1/-1}
+ .hero{grid-column:1;grid-row:2/4;margin:0 0 14px 18px;height:auto;min-height:calc(100vh - 80px);align-self:start}
+ .hero .cv{top:16px;bottom:auto;right:50%;transform:translateX(50%);width:52%}
+ .chips{grid-column:2;padding:0 18px 10px 0}
+ .grid{grid-column:2;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));padding:0 18px 18px 0}
+ .page{padding:4px 18px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+ .page>*{grid-column:auto}
+ .wheel{width:auto;height:58vh;margin:6px auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ícones de linha (estilo único, cor do tema) -->
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-sys" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+ <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+ <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
+</svg>
+
+<!-- 1. SISTEMAS -->
+<section id="p-sys">
+ <header><h1>PyRetro</h1><span class="sub">2.340 jogos</span></header>
+ <div class="note">Maquete. Os símbolos abaixo são silhuetas desenhadas por mim (no app final: logo oficial em SVG monocromático, guardado fora do Git). Toque num cartão para abrir a grade. Arraste para o lado.</div>
+ <div class="group">Modernos</div>
+ <div class="rail" id="r-mod"></div>
+ <div class="group">Retrô</div>
+ <div class="rail" id="r-ret"></div>
+ <div class="group">Listas</div>
+ <div class="rail" id="r-lis"></div>
+</section>
+
+<!-- 2. GRADE DE UM SISTEMA -->
+<section id="p-grid" class="hide">
+ <div class="bar"><span class="back" onclick="go('sys')"><svg width="20" height="20"><use href="#i-back"/></svg></span><div><b id="g-nm"></b><div class="sub" id="g-ct"></div></div></div>
+ <div class="hero" id="g-hero"><div class="t"><span class="sub">Em foco</span><b>Jogo selecionado</b><span class="sub">Tenho · RPG · 1995</span></div><div class="cv"></div></div>
+ <div class="chips"><span class="chip on">Todos</span><span class="chip">Tenho</span><span class="chip">Quero</span><span class="chip">Jogando</span><span class="chip">Finalizados</span><span class="chip">A–Z ▾</span></div>
+ <div class="grid" id="g-grid"></div>
+</section>
+
+<!-- 3. BUSCA E FILTRO -->
+<section id="p-search" class="hide"><header><h1>Buscar</h1></header><div class="page">
+ <div class="field"><svg width="18" height="18"><use href="#i-search"/></svg>Nome do jogo…</div>
+ <div class="row"><span>Sistema</span><small>Todos ▸</small></div>
+ <div class="row"><span>Situação</span><small>Tenho, Quero ▸</small></div>
+ <div class="row"><span>Onde jogar</span><small>PC, Switch ▸</small></div>
+ <div class="row"><span>Gênero</span><small>Todos ▸</small></div>
+ <div class="row"><span>Ordem</span><small>Nota ▸</small></div>
+ <span class="btn">Ver 412 jogos</span></div></section>
+
+<!-- 4. SORTEAR -->
+<section id="p-dice" class="hide"><header><h1>Sortear</h1></header><div class="page">
+ <div class="chips" style="padding:0"><span class="chip on">De tudo</span><span class="chip">Retrô</span><span class="chip">Switch</span><span class="chip">PS4</span><span class="chip">Quero jogar</span></div>
+ <div class="wheel">capa sorteada</div>
+ <span class="btn">Sortear de novo</span></div></section>
+
+<!-- 5. ADICIONAR -->
+<section id="p-add" class="hide"><header><h1>Adicionar jogo</h1></header><div class="page">
+ <div class="field"><svg width="18" height="18"><use href="#i-search"/></svg>Nome (busca no IGDB)…</div>
+ <div class="row"><span>Plataforma</span><small>Switch ▸</small></div>
+ <div class="row"><span>Situação</span><small>Quero ▸</small></div>
+ <span class="btn">Buscar e cadastrar</span></div></section>
+
+<!-- 6. MAIS -->
+<section id="p-more" class="hide"><header><h1>Mais</h1></header><div class="page">
+ <div class="row"><span>Organizar ROMs</span><small>▸</small></div>
+ <div class="row"><span>Saves e memory cards</span><small>▸</small></div>
+ <div class="row"><span>Texturas</span><small>▸</small></div>
+ <div class="row"><span>Capas</span><small>▸</small></div>
+ <div class="row"><span>Stream (Moonlight, XBXPlay, Chiaki)</span><small>▸</small></div>
+ <div class="row"><span>Estatísticas</span><small>▸</small></div>
+ <div class="row"><span>Manutenção e configurações</span><small>▸</small></div></div></section>
+
+<nav>
+ <a data-p="sys" class="on" onclick="go('sys')"><svg><use href="#i-sys"/></svg>Sistemas</a>
+ <a data-p="search" onclick="go('search')"><svg><use href="#i-search"/></svg>Buscar</a>
+ <a data-p="dice" onclick="go('dice')"><svg><use href="#i-dice"/></svg>Sortear</a>
+ <a data-p="add" onclick="go('add')"><svg><use href="#i-plus"/></svg>Adicionar</a>
+ <a data-p="more" onclick="go('more')"><svg><use href="#i-more"/></svg>Mais</a>
+</nav>
+
+<script>
+// silhuetas simples (placeholder dos logos)
+const G={
+ handheld:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="2" y="4" width="60" height="32" rx="6"/><rect x="20" y="9" width="24" height="22" rx="2"/><path d="M10 20h6M13 17v6"/><circle cx="51" cy="17" r="2" fill="currentColor"/><circle cx="51" cy="24" r="2" fill="currentColor"/></svg>',
+ hybrid:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="14" y="4" width="36" height="32" rx="3"/><rect x="2" y="4" width="12" height="32" rx="6"/><rect x="50" y="4" width="12" height="32" rx="6"/><circle cx="8" cy="14" r="2" fill="currentColor"/><circle cx="56" cy="26" r="2" fill="currentColor"/></svg>',
+ pad:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M14 6h36c7 0 11 10 12 22 1 9-7 10-11 4l-5-6H18l-5 6c-4 6-12 5-11-4C3 16 7 6 14 6z"/><path d="M17 16v8M13 20h8"/><circle cx="45" cy="17" r="2" fill="currentColor"/><circle cx="49" cy="22" r="2" fill="currentColor"/></svg>',
+ box:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="10" width="56" height="22" rx="4"/><path d="M10 26h14M44 18h10"/><circle cx="40" cy="25" r="3"/></svg>',
+ pc:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><rect x="10" y="3" width="44" height="26" rx="3"/><path d="M4 36h56M24 29v7M40 29v7"/></svg>',
+ cart:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 4h40v30H12z"/><path d="M18 4v8h28V4M18 34v-6h28v6"/></svg>',
+ disc:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="20" r="17"/><circle cx="32" cy="20" r="5"/></svg>',
+ arcade:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 2h28v36H18z"/><rect x="23" y="7" width="18" height="12"/><path d="M26 26v6M24 26h4"/><circle cx="38" cy="28" r="2" fill="currentColor"/></svg>',
+ star:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M32 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/></svg>',
+ wrench:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 34l18-18M38 16a8 8 0 1 0 8-8l-5 5-4-1-1-4 5-5"/></svg>',
+ play:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="3"><circle cx="32" cy="20" r="17"/><path d="M27 12l12 8-12 8z" fill="currentColor"/></svg>'};
+const MOD=[["Switch",295,"#c4262e","hybrid"],["PS4",338,"#1f4fa8","pad"],["Xbox",359,"#1d7a33","box"],["Steam",92,"#1b2838","pc"],["PC",239,"#3a3f4b","pc"],["Switch 2",1,"#8a1f26","hybrid"]];
+const RET=[["SNES",153,"#5b4b8a","cart"],["NES",124,"#8b2c2c","cart"],["GBA",155,"#3d3a8f","handheld"],["Mega Drive",92,"#222","cart"],["Master System",59,"#1f3d7a","cart"],["GBC",58,"#6b2a8a","handheld"],["GB",22,"#4f6b3a","handheld"],["Game Gear",6,"#333","handheld"],["N64",7,"#2f6b3a","cart"],["PS1",57,"#555b66","disc"],["PS2",49,"#1c2b55","disc"],["PSP",34,"#2a2a2a","handheld"],["DS",87,"#6b6f78","handheld"],["PC Engine",18,"#6b5a2a","cart"],["Arcade",52,"#7a3a10","arcade"]];
+const LIS=[["Jogando",7,"#0f6b5a","play"],["Desejados",692,"#7a2a55","star"],["Port",41,"#2a5f7a","wrench"]];
+function card(r,[n,c,col,g]){const d=document.createElement("div");d.className="sys";d.style.setProperty("--c",col);d.innerHTML=`<div class="bg"></div>${G[g]}<div class="nm">${n}</div><div class="ct">${c} jogos</div>`;d.onclick=()=>{document.querySelectorAll(".sys.on").forEach(x=>x.classList.remove("on"));d.classList.add("on");setTimeout(()=>open(n,c,col),180)};r.append(d)}
+MOD.forEach(x=>card(document.getElementById("r-mod"),x));RET.forEach(x=>card(document.getElementById("r-ret"),x));LIS.forEach(x=>card(document.getElementById("r-lis"),x));
+document.querySelector(".sys").classList.add("on");
+function open(n,c,col){go("grid");document.getElementById("g-nm").textContent=n;document.getElementById("g-ct").textContent=c+" jogos";document.getElementById("g-hero").style.setProperty("--c",col);
+ const g=document.getElementById("g-grid");g.innerHTML="";const st=["Tenho","Quero","Jogando","Tenho","Finalizado","Tenho"];
+ for(let i=0;i<12;i++){const d=document.createElement("div");d.className="card";d.style.setProperty("--c",col);d.innerHTML=`<i></i><span class="badge">${st[i%6]}</span><span>Jogo ${i+1}</span>`;g.append(d)}}
+function go(p){document.querySelectorAll("section").forEach(s=>s.classList.add("hide"));document.getElementById("p-"+p).classList.remove("hide");
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.p===p||(p==="grid"&&a.dataset.p==="sys")));scrollTo(0,0)}
+</script>
+</body>
+</html>
