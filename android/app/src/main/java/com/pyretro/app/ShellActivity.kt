@@ -205,7 +205,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, { g -> openKey = g.key }, { resetStats(open) })
                             // Abrir um card tira a lista da tela; o holder guarda rolagem, filtro e busca de cada destino para a volta (antes voltava ao começo e sem filtro).
                             else -> screens.SaveableStateProvider(current.name + sub) { when {
-                                sub.startsWith("sys:") -> SistemasRules.TODOS.firstOrNull { it.code == sub.removePrefix("sys:") }?.let { SystemGridScreen(shell, it, ::openGame, mod) }
+                                sub.startsWith("sys:") -> SistemasRules.TODOS.firstOrNull { it.code == sub.removePrefix("sys:") }?.let { SystemGridScreen(shell, it, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openGame(g) }, mod) }
                                 sub == "home" -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { sub = ""; select(Destination.BUSCAR) }, mod)
                                 sub == "wishlist" -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
                                 sub == "search" -> SearchScreen(shell, ::openGame, ::openStatus, mod)

@@ -194,7 +194,7 @@ export async function toolLibrary(body) {
     ...(add.preset ? [] : [actions(button(`Plataforma: ${add.plataforma || "—"}`, () => openTextEntry("Plataforma (ex.: Xbox)", add.plataforma, v => { add.plataforma = v; drawAdd(); })),
       button(`Fonte: ${add.fonte || "—"}`, () => openTextEntry("Fonte (ex.: xbox)", add.fonte, v => { add.fonte = v; drawAdd(); })))]),
     ...add.games.map((g, i) => row(g, button("Tirar", () => { add.games.splice(i, 1); drawAdd(); }))),
-    actions(button("➕ Jogo", () => openTextEntry("Nome do jogo", "", v => { if (v) add.games.push(v); drawAdd(); })),
+    actions(button("+ Jogo", () => openTextEntry("Nome do jogo", "", v => { if (v) add.games.push(v); drawAdd(); })),
       button("Simular", () => send(false)), confirmButton("Adicionar", "Confirmar: adicionar", () => send(true))));
   const send = applyIt => {
     const [plataforma, fonte] = add.preset ? add.preset.split("|") : [add.plataforma, add.fonte];
@@ -268,7 +268,7 @@ export async function toolSettings(body) {
   draw();
 }
 
-// ➕ Adicionar jogo: nome, plataforma e situação -> busca no IGDB -> escolher -> prévia (capa, gênero, onde roda, duplicata) -> adicionar.
+// Adicionar jogo: nome, plataforma e situação -> busca no IGDB -> escolher -> prévia (capa, gênero, onde roda, duplicata) -> adicionar.
 // Contrato das rotas em docs/plano-lista-unica-2026-11-27.md (/api/adicionar/{buscar,preparar,aplicar}).
 export const ADD_PLATAFORMAS = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox Series S"], ["pc", "PC"], ["switch2", "Switch 2"], ["retro", "Retrô"]];  // prioridade do Victor: Switch, depois PS4
 export const ADD_RETRO = ["FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD"].map(c => [c, c]);

@@ -896,7 +896,7 @@ teste("modo TV: ficha de coleção abre o jogo retrô de dentro para baixar e jo
   } finally { frame.remove(); }
 });
 
-// ➕ Adicionar jogo: nome + plataforma + situação -> candidatos do IGDB -> prévia (duplicata) -> criar.
+// Adicionar jogo: nome + plataforma + situação -> candidatos do IGDB -> prévia (duplicata) -> criar.
 teste("modo TV: Adicionar jogo busca no IGDB, mostra a prévia e cria o card", async () => {
   const cand = {igdb_id: 113112, nome: "Hades", ano: 2020, plataformas: ["Switch", "PS4"], capa: "https://x/y.jpg"};
   const prep = (dup) => ({ok: true, nome: "Hades", plataforma: "PlayStation 4", situacao: "quero", capa_url: "https://x/y.jpg", faltando: ["sinopse_pt"],

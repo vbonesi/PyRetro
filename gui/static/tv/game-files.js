@@ -78,7 +78,7 @@ $("decompose").onclick = () => {
   openTool(`⧉ Decompor: ${g.name}`, async body => {
     const draw = () => body.replaceChildren(hint("Os jogos que a coletânea contém (sugestão lida da pasta do Switch; corrija se precisar). A pasta fica vinculada a um deles, então a próxima varredura não recria a coletânea."),
       ...names.map((name, i) => row(name, button("Editar", () => openTextEntry("Nome do jogo", name, v => { if (v) names[i] = v; draw(); })), button("Tirar", () => { names.splice(i, 1); draw(); }))),
-      actions(button("➕ Jogo", () => openTextEntry("Nome do jogo", "", v => { if (v) names.push(v); draw(); })),
+      actions(button("+ Jogo", () => openTextEntry("Nome do jogo", "", v => { if (v) names.push(v); draw(); })),
         confirmButton("Decompor", "Confirmar: decompor", async () => {
           if (!names.length) return toolStatus("Informe ao menos um jogo.", true);
           try { const r = await api("/api/library/decompor", {id: g.id, nomes: names}); toolStatus(`${r.criados} jogo(s) criado(s), ${r.reaproveitados} reaproveitado(s); vínculo em "${r.vinculo_em}".`); }

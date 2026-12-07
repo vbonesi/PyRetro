@@ -95,14 +95,16 @@ private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Mod
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val logo = rememberLogo(logos, cartao.logo)
-    Column(modifier.width(132.dp).focusMargin(12.dp).clip(shape).background(Color(cartao.cor)).border(3.dp, focusRing(focused), shape)
+    // Tela baixa (paisagem): cartão menor para caberem as três fileiras.
+    val baixa = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+    Column(modifier.width(if (baixa) 112.dp else 132.dp).focusMargin(12.dp).clip(shape).background(Color(cartao.cor)).border(3.dp, focusRing(focused), shape)
         .onFocusChanged { focused = it.hasFocus; if (it.hasFocus) FocusMemory.set("sistemas", cartao.code) }
-        .clickable { FocusMemory.set("sistemas", cartao.code); onOpen() }.padding(12.dp)) {
-        Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+        .clickable { FocusMemory.set("sistemas", cartao.code); onOpen() }.padding(if (baixa) 8.dp else 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (baixa) 32.dp else 64.dp), contentAlignment = Alignment.Center) {
             if (logo != null) Image(logo, cartao.nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else StrokeIcon(cartao.silhueta, Color.White.copy(alpha = .85f), Modifier.size(56.dp))
+            else StrokeIcon(cartao.silhueta, Color.White.copy(alpha = .85f), Modifier.size(if (baixa) 30.dp else 56.dp))
         }
-        Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (baixa) 2.dp else 8.dp))
         Text(if (contagem == 1) "1 jogo" else "$contagem jogos", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
     }
 }
@@ -115,12 +117,13 @@ fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStat
     val grupos = remember(entradas) { SistemasRules.cartoes(entradas) }
     val lembrado = remember { FocusMemory.get("sistemas") }
     val alvo = remember { FocusRequester() }
-    LaunchedEffect(lembrado, grupos.isNotEmpty()) { if (lembrado != null && grupos.isNotEmpty()) runCatching { alvo.requestFocus() } }
+    // Pede o foco depois do restaurador da fileira (que devolvia o card focado antes do último movimento).
+    LaunchedEffect(lembrado, grupos.isNotEmpty()) { if (lembrado != null && grupos.isNotEmpty()) { kotlinx.coroutines.delay(150); runCatching { alvo.requestFocus() } } }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Sistemas", listOf("${entradas.size} jogos", data.status).filter { it.isNotBlank() }.joinToString(" · "), onStatus, data.statusLabel)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
             items(grupos, key = { it.first }) { (nome, cartoes) ->
-                Text(nome, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(nome, Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 LazyRow(Modifier.focusRestorer(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(cartoes, key = { it.first.code }) { (c, n) ->
                         SystemCard(c, n, logos, if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier) { onOpen(c) }
@@ -201,11 +204,15 @@ fun DrawScreen(data: ShellData, onDraw: (List<String>) -> Unit, modifier: Modifi
 fun MoreScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val itens = listOf("home" to "Destaques", "wishlist" to "Desejados", "search" to "Busca por nome", "stats" to "Estatísticas",
         "status" to "Situação", "options" to "Opções e ferramentas", "downloads" to "Downloads")
+    // Voltar de uma página aberta daqui devolve o foco ao mesmo item (antes caía na barra).
+    val lembrado = remember { FocusMemory.get("mais") }
+    val alvo = remember { FocusRequester() }
+    LaunchedEffect(lembrado) { if (lembrado != null) { kotlinx.coroutines.delay(150); runCatching { alvo.requestFocus() } } }
     Column(modifier.fillMaxSize()) {
         Text("Mais", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.headlineSmall)
         LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(itens, key = { it.first }) { (id, rotulo) -> RingButton(rotulo, Modifier.fillMaxWidth()) { onOpen(id) } }
+            items(itens, key = { it.first }) { (id, rotulo) -> RingButton(rotulo, Modifier.fillMaxWidth().then(if (id == lembrado) Modifier.focusRequester(alvo) else Modifier)) { FocusMemory.set("mais", id); onOpen(id) } }
         }
     }
 }

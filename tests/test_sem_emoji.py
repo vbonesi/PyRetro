@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-EMOJI = re.compile('[\U0001F300-\U0001FAFF✅⚡⛔⏱⏯⏸⏹⚙⚠☁⌛⭐❌]')
+EMOJI = re.compile('[\U0001F300-\U0001FAFF✅⚡⛔⏱⏯⏸⏹⚙⚠☁⌛⭐❌➕➖]')
 
 
 class TestSemEmoji(unittest.TestCase):

@@ -4,7 +4,7 @@ import {$, report} from "./dom.js";
 import {closeGame} from "./game.js";
 import {openTextEntry} from "./search.js";
 import {WISHLIST_STORES, state} from "./state.js";
-// ➕ Desejados pela TV: PSN/Xbox/Switch só acrescentam (um nome por vez); Steam sincroniza com a
+// Desejados pela TV: PSN/Xbox/Switch só acrescentam (um nome por vez); Steam sincroniza com a
 // lista pública (pode tirar quem saiu de lá), por isso pede confirmação.
 async function wishlistJob(source, texto) {
   if (state.busy) return; state.busy = true; report(source === "steam" ? "Sincronizando a lista da Steam…" : `Adicionando "${texto}"…`);

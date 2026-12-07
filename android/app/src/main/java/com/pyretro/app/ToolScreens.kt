@@ -534,7 +534,7 @@ private fun AdicionarTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
         when { resultado != null -> { resultado = null; previa = null; candidatos = null }; previa != null -> previa = null; else -> candidatos = null }
     }
     fun voltar() { when { resultado != null -> { resultado = null; previa = null; candidatos = null }; previa != null -> previa = null; candidatos != null -> candidatos = null; else -> onBack() } }
-    PageFrame("➕ Adicionar jogo", ::voltar, modifier) {
+    PageFrame("Adicionar jogo", ::voltar, modifier) {
         if (busy.isNotBlank()) Text(busy, fontSize = 14.sp)
         val done = resultado
         val pre = previa

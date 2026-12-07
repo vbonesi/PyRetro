@@ -255,7 +255,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
                 else onDraw(listOfNotNull(FiltroRules.sortear(entradas, a.filtro, fora)))
             }
         }
-        item { PanelItem("➕ Adicionar jogo") { panel = ""; onAdd() } }
+        item { PanelItem("Adicionar jogo") { panel = ""; onAdd() } }
         item { PanelItem("Estatísticas") { panel = ""; onStats() } }
     }
 }
