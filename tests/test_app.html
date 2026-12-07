@@ -1922,6 +1922,15 @@ teste('TV: esquecer save em dia exige confirmação com caminho e envia a prévi
   } finally {frame.remove();}
 });
 
+// R1 (plano de 07/12/2026): a regra dos cartões em JS dá os mesmos cartões que o Python e o Kotlin (mesmo arquivo de casos).
+teste("modo TV: cartões da tela Sistemas seguem os casos compartilhados", async () => {
+  const {doSistema} = await import("/static/tv/sistemas.js");
+  const casos = await (await fetch("/tests/fixtures/sistemas_casos.json")).json();
+  const itens = casos.itens.map(c => ({id: c.id, consoles: c.consoles, code: c.code, desejo: !!c.desejo,
+    tracking: {fontes: c.fontes, iniciado: !!c.iniciado, finalizado: !!c.finalizado, tenho_em: c.lojas_pc.map(l => ({plataforma: "pc", loja: l, rotulo: l}))}}));
+  for (const [codigo, ids] of Object.entries(casos.esperado)) igual(doSistema(itens, codigo).map(g => g.id), ids, codigo);
+});
+
 // --- execução --------------------------------------------------------
 let ok = 0;
 const falhas = [];

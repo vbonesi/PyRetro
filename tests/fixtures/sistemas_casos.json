@@ -1,0 +1,30 @@
+{
+  "_doc": "Casos da regra de cartões (R1, plano de 07/12/2026), lidos pelos testes de Python, JS e Kotlin: a mesma entrada dá os mesmos cartões nos três.",
+  "itens": [
+    {"id": "zelda", "consoles": ["switch"], "fontes": ["switch"], "lojas_pc": []},
+    {"id": "celeste", "consoles": ["switch", "pc"], "fontes": ["switch", "steam"], "lojas_pc": ["Steam"], "iniciado": true},
+    {"id": "hades", "consoles": ["pc"], "fontes": ["heroic:epic"], "lojas_pc": ["Epic"]},
+    {"id": "control", "consoles": ["pc", "ps4"], "fontes": ["steam", "heroic:gog"], "lojas_pc": ["Steam", "GOG"], "iniciado": true, "finalizado": true},
+    {"id": "fez", "consoles": ["pc"], "fontes": ["wishlist:steam"], "lojas_pc": [], "desejo": true},
+    {"id": "outer", "consoles": ["pc", "xbox"], "fontes": ["wishlist:xbox"], "lojas_pc": [], "desejo": true},
+    {"id": "sm64port", "consoles": ["pc"], "fontes": ["wishlist:port"], "lojas_pc": [], "desejo": true},
+    {"id": "amazon", "consoles": ["pc"], "fontes": ["heroic:amazon"], "lojas_pc": ["Amazon"]},
+    {"id": "ct", "consoles": ["SFC"], "fontes": ["rom:SFC"], "lojas_pc": [], "code": "SFC", "iniciado": true},
+    {"id": "gt4", "consoles": ["PS2"], "fontes": ["rom:PS2"], "lojas_pc": [], "code": "PS2"},
+    {"id": "zelda2", "consoles": ["switch2"], "fontes": ["wishlist:switch2"], "lojas_pc": [], "desejo": true}
+  ],
+  "esperado": {
+    "switch": ["zelda", "celeste"],
+    "ps4": ["control"],
+    "xbox": ["outer"],
+    "steam": ["celeste", "control", "fez"],
+    "pc": ["hades", "control", "outer", "amazon"],
+    "switch2": ["zelda2"],
+    "SFC": ["ct"],
+    "PS2": ["gt4"],
+    "GBA": [],
+    "jogando": ["celeste", "ct"],
+    "desejados": ["fez", "outer", "sm64port", "zelda2"],
+    "port": ["sm64port"]
+  }
+}

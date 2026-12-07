@@ -74,6 +74,7 @@ from core import screenscraper as screenscraper_mod
 from core import serials as serials_mod
 from core import game_save_ids
 from core import filtro as filtro_mod
+from core import sistemas as sistemas_mod
 from core import sortear as sortear_mod
 from core import storage as storage_mod
 from core import rename_links as rename_links_mod
@@ -1946,6 +1947,20 @@ class Handler(BaseHTTPRequestHandler):
         if parts == ["api", "tv", "catalog"]:
             return self._json(self._tv_annotate(self._tv_catalog()))
 
+        if parts == ["api", "tv", "systems"]:
+            # R1 (plano de 07/12/2026): cartões da tela Sistemas (core/sistemas.py). ?code=X devolve os ids do cartão (testes/app).
+            cfg = load_config()
+            lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+            lista = sistemas_mod.itens(self._tv_catalog(), lib)
+            code = query.get("code", [""])[0]
+            if code:
+                try:
+                    membros = sistemas_mod.do_sistema(lista, code)
+                except ValueError as error:
+                    return self._json({"error": str(error)}, 400)
+                return self._json({"code": code, "contagem": len(membros), "ids": sorted(g["id"] for g in membros if g.get("id"))})
+            return self._json(sistemas_mod.sistemas(lista))
+
         if parts == ["api", "tv", "home"]:
             return self._json(tv_home_mod.home(self._tv_catalog(), tv_apps_mod.catalog(load_config()),
                                                tv_home_mod.load(TV_PREFS_PATH), recent_mod.load(LAST_PLAYED_PATH),
@@ -1994,6 +2009,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(ROOT / "tests" / "test_app.html",
                               "text/html; charset=utf-8", no_cache=True,
                               allow_inline_script=True)
+
+        if parts == ["tests", "fixtures", "sistemas_casos.json"]:
+            # Casos compartilhados da regra dos cartões (R1): o teste JS confere os mesmos que o Python e o Kotlin.
+            if self.client_address[0] not in ("127.0.0.1", "::1") or self.headers.get("X-Forwarded-For"):
+                return self._file(Path("/nonexistent"), "application/json")
+            return self._file(ROOT / "tests" / "fixtures" / "sistemas_casos.json", "application/json", no_cache=True)
 
         if parts[:1] == ["static"] and (len(parts) == 2 or (len(parts) == 3 and parts[1] in ("brand", "tv"))):
             ext = parts[-1].rsplit(".", 1)[-1]
