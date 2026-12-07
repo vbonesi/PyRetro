@@ -14,7 +14,7 @@ object SistemasRules {
         "MD" to "Mega Drive" to 0xFF222222 to "cart", "SMS" to "Master System" to 0xFF1F3D7A to "cart", "GBC" to "GBC" to 0xFF6B2A8A to "handheld",
         "GB" to "GB" to 0xFF4F6B3A to "handheld", "GG" to "Game Gear" to 0xFF333333 to "handheld", "N64" to "N64" to 0xFF2F6B3A to "cart",
         "PS" to "PS1" to 0xFF555B66 to "disc", "PS2" to "PS2" to 0xFF1C2B55 to "disc", "PSP" to "PSP" to 0xFF2A2A2A to "handheld",
-        "NDS" to "DS" to 0xFF6B6F78 to "handheld", "3DS" to "3DS" to 0xFF7A1F2A to "handheld", "PCE" to "PC Engine" to 0xFF6B5A2A to "cart",
+        "NDS" to "DS" to 0xFF6B6F78 to "handheld", "PCE" to "PC Engine" to 0xFF6B5A2A to "cart",
         "PCECD" to "PC Engine CD" to 0xFF5A4A22 to "disc", "ARCADE" to "Arcade" to 0xFF7A3A10 to "arcade")
         .map { (a, sil) -> val (b, cor) = a; val (code, nome) = b; Cartao(code, nome, cor, sil, "retro") }
     val LISTAS = listOf(Cartao("jogando", "Jogando", 0xFF0F6B5A, "play", "listas"), Cartao("desejados", "Desejados", 0xFF7A2A55, "star", "listas"),

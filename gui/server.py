@@ -947,7 +947,7 @@ def run_heavy_download_job(job_id: str, code: str, name: str) -> None:
 # baixando o mesmo pacote de GB ao mesmo tempo.
 _texturas_em_andamento: set = set()
 _texturas_lock = threading.Lock()
-_TEXTURAS_PASTA_ROM = {"PS2": "PS2", "PSP": "PSP", "3DS": "3DS"}
+_TEXTURAS_PASTA_ROM = {"PS2": "PS2", "PSP": "PSP"}
 _TEXTURAS_EXTS = (".zip", ".7z", ".rar")
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 07/12/2026 (noite) — 3DS e Azahar fora (Claude)
+
+- Mesmo molde do Dolphin (`8b4baf5`): o 3DS sai do lançamento no PC (`core/play.py`), dos primeiros passos, dos apps do modo TV, das texturas (PC e celular; 7 fontes 3DS do índice), dos saves por ID de título (`game_save_ids`, `save_paths`), do perfil de controle (`tools/configure_xbox.py` não escreve mais o `qt-config.ini`; o modo automático ficou sem arquivo a trocar), do filtro "Onde jogar" e do cartão da tela Sistemas.
+- Android **0.41.1 (code 100)**: sem lançar 3DS (Lime3DS/Azahar fora do manifesto), sem pasta/extensões de 3DS, sem saves SDMC, texturas só PSP, sem cartão 3DS.
+- Ficam as tabelas de rótulo e identificação ("Nintendo 3DS" em `library`, `edicoes`, `launchbox`, `screenscraper`, `onde_igdb`, `platforms.js`, `PlatformData`), para reconhecer nomes. Nenhum card tinha `rom:3DS` nem plataforma 3DS (0 de 2.343).
+
 ## 07/12/2026 — Navegação por sistemas (R1–R7, plano `docs/plano-sistemas-2026-12-07.md`) (Claude)
 
 - **R1** `core/sistemas.py` + `/api/tv/systems`: um cartão por console em três grupos (Modernos: Switch, PS4, Xbox, Steam, PC, Switch 2; Retrô com jogo; Listas: Jogando, Desejados, Port). PC = Epic + GOG + Amazon e o que roda no PC sem loja; Steam tem cartão próprio. Mesma regra no JS e no Kotlin, conferida pelos casos de `tests/fixtures/sistemas_casos.json`.

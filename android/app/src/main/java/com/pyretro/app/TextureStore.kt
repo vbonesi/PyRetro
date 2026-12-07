@@ -75,8 +75,8 @@ class TextureStore(private val store:LibraryStore) {
         } catch(error:Exception) { out.delete();throw error } finally { download.disconnect() }
     }
     fun install(zip:File,code:String,id:String,progress:(String)->Unit):Int {
-        require(code in setOf("PSP","3DS")) { "Instalação nativa de texturas disponível em PSP e 3DS." }
-        require(if(code=="PSP")Regex("[A-Z]{4}[0-9]{5}").matches(id) else Regex("[0-9A-F]{16}").matches(id)) { "ID do jogo inválido." }
+        require(code=="PSP") { "Instalação nativa de texturas disponível só no PSP." }
+        require(Regex("[A-Z]{4}[0-9]{5}").matches(id)) { "ID do jogo inválido." }
         val tree=store.tree(code) ?: error("Escolha a pasta de $code em Opções primeiro.")
         require(tree.authority=="com.android.externalstorage.documents") { "Escolha a pasta local do emulador." }
         ZipFile(zip).use { archive -> require(archive.size() in 1..50000) { "Pacote vazio ou com arquivos demais." };val declared=archive.entries().asSequence().sumOf { it.size.coerceAtLeast(0) };require(declared<=limit) { "Pacote extraído grande demais." } }

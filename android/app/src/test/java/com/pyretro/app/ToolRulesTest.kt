@@ -17,7 +17,7 @@ class ToolRulesTest {
         assertEquals("Não foi possível concluir.", ToolRules.failureText(RuntimeException()))
     }
     @Test fun aplicativosEFiltrosDasFerramentas() {
-        assertEquals(6, ToolRules.EMULATOR_APPS.size)
+        assertEquals(5, ToolRules.EMULATOR_APPS.size)
         assertTrue(ToolRules.EMULATOR_APPS.all { it.second.isNotEmpty() })
         assertEquals("Finalizados removíveis", ToolRules.SPACE_FILTERS.last())
     }

@@ -26,11 +26,7 @@ class SyncRulesTest {
         assertTrue(SyncRules.accepted("psp-saves","ULUS12345DATA/DATA.BIN"))
         assertFalse(SyncRules.accepted("psp-saves","SYSTEM/ppsspp.ini"))
     }
-    @Test fun sdmcIncludesOnlyGameDataAndExtdata() {
-        val prefix="Nintendo 3DS/"+"0".repeat(32)+"/"+"1".repeat(32)+"/"
-        assertTrue(SyncRules.accepted("3ds-saves",prefix+"title/00040000/00123400/data/00000001/main"))
-        assertTrue(SyncRules.accepted("3ds-saves",prefix+"extdata/00000000/00123400/00000001"))
-        assertFalse(SyncRules.accepted("3ds-saves",prefix+"title/00040000/00123400/content/game.app"))
-        assertFalse(SyncRules.accepted("3ds-saves",prefix+"dbs/title.db"))
+    @Test fun tresDsSaiu() {
+        assertFalse(SyncRules.accepted("3ds-saves","Nintendo 3DS/"+"0".repeat(32)+"/"+"1".repeat(32)+"/title/00040000/00123400/data/00000001/main"))
     }
 }

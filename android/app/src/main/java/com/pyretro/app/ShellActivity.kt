@@ -279,7 +279,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val parent = data?.pais?.get(game.key)?.first?.takeUnless { it.key.startsWith("wish:") } ?: game
         openKey = parent.key
     }
-    /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP/3DS rodam aqui (GameFlows e ToolHost). */
+    /** Jogar, baixar, saves, capa, editar, remover, texturas e saves de PSP rodam aqui (GameFlows e ToolHost). */
     private fun runAction(game: Game, action: GameAction) = flows.run(game, action)
     private fun changed() { rev++; reload() }
     private fun resetStats(game: Game) {

@@ -13,9 +13,9 @@ object GameSaveSync {
         fun text():String=listOfNotNull(sent.takeIf { it>0 }?.let { "↑ $it save(s) enviado(s)" },received.takeIf { it>0 }?.let { "↓ $it save(s) baixado(s)" },
             conflicts.takeIf { it>0 }?.let { "$it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
     }
-    /** `null` quando não se aplica (PSP/3DS usam o ID do título; sem conta Google; pasta RetroArch não escolhida). */
+    /** `null` quando não se aplica (PSP usa o ID do título; sem conta Google; pasta RetroArch não escolhida). */
     fun run(store:LibraryStore,drive:GoogleDrive,game:Game,storage:CloudStorage=DriveCloudStorage(drive)):Outcome? {
-        if(!drive.connected || game.code.isEmpty() || game.code=="PSP" || game.code=="3DS")return null
+        if(!drive.connected || game.code.isEmpty() || game.code=="PSP")return null
         val sync=FileSync(store)
         if(sync.tree("retro-saves")==null || sync.retroarchTree()?.let { SaveRules.retroarchFolderProblem(DocumentsContract.getTreeDocumentId(it)) }!=null)return null
         val name=game.localUri?.let { runCatching { store.displayName(it) }.getOrNull() } ?: game.romName.substringAfterLast('/').ifBlank { game.name }

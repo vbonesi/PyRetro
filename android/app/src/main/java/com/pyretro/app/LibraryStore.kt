@@ -31,10 +31,10 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
     private val cloudLibraryDelegate=lazy { CloudLibrary(this) }
     val cloudLibrary get()=cloudLibraryDelegate.value
     fun closeJournal() { if(cloudLibraryDelegate.isInitialized())cloudLibrary.db.close() }
-    val folders=linkedMapOf("NDS" to "Nintendo DS", "3DS" to "Nintendo 3DS", "PS" to "PlayStation", "PSP" to "PSP",
+    val folders=linkedMapOf("NDS" to "Nintendo DS", "PS" to "PlayStation", "PSP" to "PSP",
         "FC" to "NES", "SFC" to "Super Nintendo", "GB" to "Game Boy", "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance",
         "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD", "ARCADE" to "Arcade")
-    private val extensions=mapOf("NDS" to setOf("nds","zip","7z"),"3DS" to setOf("3ds","cci","cxi","app"),
+    private val extensions=mapOf("NDS" to setOf("nds","zip","7z"),
         "PS" to setOf("chd","pbp","cue","m3u"),"PSP" to setOf("iso","cso","chd","pbp"),
         "FC" to setOf("nes","zip"),"SFC" to setOf("sfc","smc","swc","fig","zip"),"GB" to setOf("gb","zip"),
         "GBC" to setOf("gbc","zip"),"GBA" to setOf("gba","zip"),"MD" to setOf("md","gen","smd","bin","zip"),

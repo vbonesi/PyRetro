@@ -80,13 +80,13 @@ object GameRules {
         GameAction.SAVES.takeIf { f.rom },
         GameAction.COVER.takeIf { f.coverTarget },
         GameAction.EDIT.takeIf { f.id.isNotBlank() },
-        GameAction.TEXTURES.takeIf { f.code in setOf("PS", "PSP", "3DS") },
+        GameAction.TEXTURES.takeIf { f.code in setOf("PS", "PSP") },
         GameAction.ADD_LIBRARY.takeIf { f.id.isBlank() && f.rom },
     )
 
     /** Menu "⋯ Mais". */
     fun more(f: GameFacts): List<GameAction> = listOfNotNull(
-        GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal && f.code !in setOf("NDS", "3DS") },
+        GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal && f.code != "NDS" },
         GameAction.DUCKSTATION.takeIf { f.code == "PS" && f.duckStation },
         GameAction.OTHER_ROM.takeIf { f.rom && f.retro },
         GameAction.DRIVE_PICK.takeIf { f.rom && f.retro },

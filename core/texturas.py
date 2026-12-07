@@ -452,7 +452,6 @@ def tem_rom(pacote: dict, nomes_rom: list[str]) -> bool:
 PLATAFORMAS = {
     "PS2": ("Sony - PlayStation 2", "PlayStation 2"),
     "PSP": ("Sony - PSP",),
-    "3DS": ("Nintendo - 3DS",),
 }
 
 
@@ -501,15 +500,13 @@ def fontes_da_biblioteca(jogos: list[dict], sistemas: list[str], fontes: list[di
 # do emulador e grava um manifesto. Pastas confirmadas por `adb shell ls` em
 # 16/10/2026; a troca de textura em jogo no celular AINDA NÃO foi testada.
 #   PSP  PPSSPP Gold  /sdcard/Jogos/PSP/PSP/TEXTURES/<ID>
-#   3DS  Lime3DS      /sdcard/Jogos/3DS/load/textures/<TITLE ID DE 16 HEX>
+#   (3DS saiu em 07/12/2026, com o Azahar/Lime3DS)
 # ---------------------------------------------------------------------------
 _CELULAR = {
     "PSP": "/sdcard/Jogos/PSP/PSP/TEXTURES",
-    "3DS": "/sdcard/Jogos/3DS/load/textures",
 }
-_CEL_ID = dict(_ID_JOGO, **{"3DS": re.compile(r"^[0-9A-F]{16}$")})
+_CEL_ID = dict(_ID_JOGO)
 _CEL_INI_PSP = "/sdcard/Jogos/PSP/PSP/SYSTEM/ppsspp.ini"
-_CEL_INI_3DS = "/sdcard/Jogos/3DS/config/config.ini"
 
 
 def sistemas_celular() -> list[str]:
@@ -618,13 +615,10 @@ def _ini_valor(texto: str, secao: str, chave: str, valor: str) -> tuple[str, boo
 
 def set_loading_celular(sistema: str, id_jogo: str, serial: str | None = None) -> str:
     """Liga a troca de textura no emulador do celular. Devolve 'ligado' ou 'ja_ligado'.
-    PSP: ppsspp.ini; 3DS: config.ini do Lime3DS."""
+    PSP: ppsspp.ini."""
     from core import adb as adb_mod
     _cel_destino(sistema, id_jogo)
-    if sistema == "PSP":
-        remoto, secao, chave, valor = _CEL_INI_PSP, "Graphics", "ReplaceTextures", "True"
-    else:
-        remoto, secao, chave, valor = _CEL_INI_3DS, "Utility", "custom_textures", "1"
+    remoto, secao, chave, valor = _CEL_INI_PSP, "Graphics", "ReplaceTextures", "True"
     try:
         # "; true": arquivo ainda inexistente (ex.: gamesettings do jogo) não é erro
         atual = adb_mod.shell(f"cat {adb_mod.shquote(remoto)} 2>/dev/null; true", serial)

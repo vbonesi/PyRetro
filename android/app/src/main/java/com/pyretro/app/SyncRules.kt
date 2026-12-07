@@ -19,7 +19,6 @@ object SyncRules {
             "retro-runtime" -> path.endsWith(".lrtl",true)
             "psp-saves" -> Regex("[A-Z]{4}[0-9]{5}[^/]*(/[^/]+)+").matches(path)
             "psp-states" -> Regex("[A-Z]{4}[0-9]{5}[^/]*\\.(ppst|jpg|png)",RegexOption.IGNORE_CASE).matches(path)
-            "3ds-saves" -> Regex("Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/(?:title/[0-9a-f]{8}/[0-9a-f]{8}/data|extdata/[0-9a-f]{8}/[0-9a-f]{8})/.+",RegexOption.IGNORE_CASE).matches(path)
             else -> false
         }
     }

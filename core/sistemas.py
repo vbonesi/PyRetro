@@ -1,7 +1,7 @@
 """Cartões da tela Sistemas (R1 do plano de 07/12/2026): um cartão por console, em três grupos.
 
 - **Modernos**: Switch, PS4, Xbox, Steam, PC (Epic + GOG + Amazon e o que roda no PC sem loja), Switch 2.
-- **Retrô**: um cartão por sistema com jogo (PS1…3DS e os retrô de ``core/consoles``).
+- **Retrô**: um cartão por sistema com jogo (PS1…DS e os retrô de ``core/consoles``).
 - **Listas**: Jogando, Desejados e Port.
 
 A regra de "que jogo cai em qual cartão" (``pertence``) é a mesma em ``gui/static/tv/sistemas.js`` e no Android
@@ -21,7 +21,7 @@ RETRO = [("SFC", "SNES", "#5b4b8a", "cart"), ("FC", "NES", "#8b2c2c", "cart"), (
          ("MD", "Mega Drive", "#222222", "cart"), ("SMS", "Master System", "#1f3d7a", "cart"), ("GBC", "GBC", "#6b2a8a", "handheld"),
          ("GB", "GB", "#4f6b3a", "handheld"), ("GG", "Game Gear", "#333333", "handheld"), ("N64", "N64", "#2f6b3a", "cart"),
          ("PS", "PS1", "#555b66", "disc"), ("PS2", "PS2", "#1c2b55", "disc"), ("PSP", "PSP", "#2a2a2a", "handheld"),
-         ("NDS", "DS", "#6b6f78", "handheld"), ("3DS", "3DS", "#7a1f2a", "handheld"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
+         ("NDS", "DS", "#6b6f78", "handheld"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
          ("PCECD", "PC Engine CD", "#5a4a22", "disc"), ("ARCADE", "Arcade", "#7a3a10", "arcade")]
 LISTAS = [("jogando", "Jogando", "#0f6b5a", "play"), ("desejados", "Desejados", "#7a2a55", "star"), ("port", "Port", "#2a5f7a", "wrench")]
 GRUPOS = [("modernos", "Modernos", MODERNOS), ("retro", "Retrô", RETRO), ("listas", "Listas", LISTAS)]

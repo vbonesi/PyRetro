@@ -21,16 +21,15 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
     private val resolver=store.context.contentResolver
     private val prefs=store.context.getSharedPreferences(preferenceName,0)
     private val limit=512L*1024*1024
-    val groups=linkedMapOf("retro-saves" to "RetroArch · saves","retro-states" to "RetroArch · estados","retro-runtime" to "RetroArch · runtime","psp-saves" to "PPSSPP · saves","psp-states" to "PPSSPP · estados","3ds-saves" to "3DS · saves SDMC")
+    val groups=linkedMapOf("retro-saves" to "RetroArch · saves","retro-states" to "RetroArch · estados","retro-runtime" to "RetroArch · runtime","psp-saves" to "PPSSPP · saves","psp-states" to "PPSSPP · estados")
     fun tree(group:String):Uri? {
         prefs.getString("tree:$group",null)?.let { return Uri.parse(it) }
         val root=when {
             group.startsWith("retro-") -> prefs.getString("retroarch-tree",null)?.let(Uri::parse)
             group.startsWith("psp-") -> store.tree("PSP")
-            group=="3ds-saves" -> store.tree("3DS")
             else -> null
         } ?: return null
-        val suffix=when(group) { "retro-saves" -> "saves";"retro-states" -> "states";"retro-runtime" -> "playlists/logs";"psp-saves" -> "PSP/SAVEDATA";"psp-states" -> "PSP/PPSSPP_STATE";else -> "sdmc" }
+        val suffix=when(group) { "retro-saves" -> "saves";"retro-states" -> "states";"retro-runtime" -> "playlists/logs";"psp-saves" -> "PSP/SAVEDATA";else -> "PSP/PPSSPP_STATE" }
         return DocumentsContract.buildDocumentUriUsingTree(root,store.documentId(root)+"/"+suffix)
     }
     fun setTree(group:String,uri:Uri) {
@@ -115,7 +114,6 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
                     val name=c.getString(1);if(name.startsWith(".pyretro-"))continue
                     val path=prefix+name;val uri=DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0))
                     if(c.getString(2)==DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if(group=="3ds-saves" && name in setOf("content","dbs","private"))continue
                         scan(uri,path+"/",depth+1)
                     } else if(SyncRules.accepted(group,path)) { require(result.size<20000);require(path !in result);result[path]=fingerprint(uri) }
                 }

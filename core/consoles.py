@@ -14,7 +14,7 @@ RETRO = [("ARCADE", "Arcade"), ("FC", "NES"), ("SFC", "SNES"), ("MD", "Mega Driv
 RETRO_CODES = {c for c, _ in RETRO}
 # Sistemas entre o retrô e os modernos (PS1…Wii): também viram opção do filtro "Onde jogar" (06/12/2026), pelo código, pela
 # fonte `rom:X` ou pelo nome da plataforma do card (os Desejados vêm sem `code`).
-SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP"), ("NDS", "DS"), ("3DS", "3DS")]
+SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP"), ("NDS", "DS")]
 SISTEMAS_CODES = {c for c, _ in SISTEMAS}
 FILTRO_CODES = RETRO_CODES | SISTEMAS_CODES
 _PLATAFORMA_SISTEMA = {"sony - playstation": "PS", "playstation": "PS", "playstation 1": "PS", "sony - playstation 2": "PS2", "playstation 2": "PS2",

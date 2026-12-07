@@ -10,7 +10,6 @@
         <package android:name="com.grill.xbxplay"/><package android:name="com.limelight"/><package android:name="com.gameblabla.chiaki"/>
         <package android:name="com.retroarch"/><package android:name="com.retroarch.aarch64"/>
         <package android:name="com.github.stenzek.duckstation"/>
-        <package android:name="io.github.lime3ds.android"/><package android:name="io.github.azahar_emu.azahar"/>
         <package android:name="org.ppsspp.ppssppgold"/><package android:name="org.ppsspp.ppsspp"/>
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="PyRetro" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">

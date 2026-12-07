@@ -51,8 +51,8 @@ def prepare(body, emit):
         system,game_id=package['sistema'],package['id_jogo']
     else:
         system=body.get('sistema');game_id=str(body.get('id_jogo','')).upper()
-        if system not in ('PSP','3DS') or not texturas._CEL_ID[system].fullmatch(game_id):
-            raise ValueError('informe PSP e ID do disco, ou 3DS e title ID de 16 hexadecimais')
+        if system != 'PSP' or not texturas._CEL_ID[system].fullmatch(game_id):
+            raise ValueError('informe PSP e o ID do disco')
         archive=uploaded(body.get('upload'))
     ROOT.mkdir(parents=True,exist_ok=True);token=secrets.token_hex(16);output=ROOT/(token+'.zip')
     try:

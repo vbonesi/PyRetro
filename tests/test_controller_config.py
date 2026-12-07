@@ -1,6 +1,6 @@
 """O perfil preserva teclado/dados desconhecidos e não duplica combinações."""
 import unittest
-from tools.configure_xbox import azahar_values, edit
+from tools.configure_xbox import edit
 
 
 class TestControllerConfig(unittest.TestCase):
@@ -21,13 +21,13 @@ class TestControllerConfig(unittest.TestCase):
         entry={'id':'x','guid':'a'*32,'sdl_name':'Known'};pad={'controller':True,'guid':'a'*32,'name':'Known'}
         with tempfile.TemporaryDirectory() as directory:
             home=Path(directory);bindings=home/'qt-config.ini';other=home/'video.ini';bindings.write_text('old');other.write_text('keep')
-            with patch.object(cx,'planned',return_value={bindings:'new',other:'wrong'}):
+            with patch.object(cx,'planned',return_value={bindings:'new',other:'wrong'}), patch.object(cx,'AUTO_FILES',{'qt-config.ini'}):
                 result=cx.auto_profile(home,{'controllers':[entry]},[pad],apply=True,running=lambda:False)
                 self.assertEqual(result['changed'],1);self.assertEqual(other.read_text(),'keep')
                 self.assertEqual(cx.auto_profile(home,{'controllers':[entry]},[pad],apply=True,running=lambda:False)['changed'],0)
-    def test_auto_only_touches_the_azahar_bindings(self):
+    def test_auto_has_no_model_file_after_azahar_left(self):
         from tools import configure_xbox as cx
-        self.assertEqual(cx.AUTO_FILES, {'qt-config.ini'})
+        self.assertEqual(cx.AUTO_FILES, set())
 
     def test_multibind_keeps_keyboard_and_unknown_sections_idempotently(self):
         original = '[Pad1]\nCross = Keyboard/K\nOther = keep\n\n[GPU]\nAdapter = keep too\n'
@@ -96,12 +96,3 @@ class TestControllerRegistry(unittest.TestCase):
         self.assertIsNone(self.cx.choose_pad(pads, {'sdl_name': 'Outro'}))
 
 
-class TestAzaharScreens(unittest.TestCase):
-    def test_gatilhos_trocam_a_tela_sem_back_e_zl_zr_vao_para_os_analogicos(self):
-        controls, ui, _ = azahar_values('0300aa')
-        key = lambda name: ui['Shortcuts\\Main%20Window\\' + name + '\\controller_keyseq']
-        self.assertIn('axis:4', key('Toggle%20Screen%20Layout'))
-        self.assertIn('axis:5', key('Swap%20Screens'))
-        self.assertNotIn('||', key('Toggle%20Screen%20Layout') + key('Swap%20Screens'))
-        self.assertIn('||', key('Quick%20Save'))
-        self.assertNotIn('axis', controls['profiles\\1\\button_zl'] + controls['profiles\\1\\button_zr'])

@@ -32,21 +32,13 @@ internal class ToolEnv(val flows: GameFlows) {
     fun date(ts: Long): String = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(ts))
     fun needsNotebook(): Boolean { if (store.online) return true; toast("Esta função precisa do notebook online. Ligue o Tailscale e tente de novo."); return false }
 
-    /** PSP/3DS: depois de saber o ID do título, abre os saves só desse jogo (3DS pergunta a árvore quando há mais de uma). */
+    /** PSP: depois de saber o ID do título, abre os saves só desse jogo. */
     fun openTitleSaves(game: Game, title: String) {
-        fun open(tree: String?) { flows.page = Page.Saves(game, "${game.name} · $title", { group, path -> SaveIdRules.matches(group, path, title) && (tree == null || path.startsWith("$tree/")) }, true) }
-        if (game.code != "3DS") { open(null); return }
-        toast("Conferindo árvores de saves 3DS…")
-        bg({ flows.phone().getOrThrow().paths("3ds-saves").let { SaveIdRules.trees(it, title) } }) { r ->
-            r.onSuccess { trees ->
-                if (trees.size <= 1) open(trees.singleOrNull())
-                else flows.choice = ChoiceState("Qual árvore 3DS o emulador usa?", trees) { open(trees[it]) }
-            }.onFailure { flows.notice = NoticeState("Saves 3DS indisponíveis", it.message ?: "", "Escolher pasta") { flows.pickSyncFolder("3ds-saves") } }
-        }
+        flows.page = Page.Saves(game, "${game.name} · $title", { group, path -> SaveIdRules.matches(group, path, title) }, true)
     }
     fun openEmulatorSaves(game: Game) {
         val groups = SaveIdRules.groups(game.code).toSet()
-        flows.page = Page.Saves(game, "Todos os jogos de ${if (game.code == "PSP") "PPSSPP" else "3DS · saves e extdata"}", { group, _ -> group in groups }, true)
+        flows.page = Page.Saves(game, "Todos os jogos de PPSSPP", { group, _ -> group in groups }, true)
     }
 }
 
@@ -61,7 +53,7 @@ object ToolRules {
         return items.drop(page.coerceIn(0, pages - 1) * size).take(size) to pages
     }
     val EMULATOR_APPS = listOf("Tailscale" to listOf("com.tailscale.ipn"), "RetroArch" to listOf("com.retroarch.aarch64", "com.retroarch"),
-        "PPSSPP" to listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"), "3DS · Lime3DS / Azahar" to listOf("io.github.lime3ds.android", "io.github.azahar_emu.azahar"),
+        "PPSSPP" to listOf("org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"),
         "Xbox · XBXPlay" to listOf("com.grill.xbxplay"), "PC · Moonlight" to listOf("com.limelight"))
     val SPACE_FILTERS = listOf("Todos", "Finalizados", "Não finalizados", "Fixados", "Finalizados removíveis")
 }
@@ -192,7 +184,7 @@ private fun SyncFilesTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
     }
     PageFrame("Saves e estados", onBack, modifier) {
         Hint("Sincroniza direto pelo Drive (pasta Jogos/PyRetro-Nuvem), sem o notebook ligado. Feche os emuladores. Conflito nunca sobrescreve: você escolhe; versões substituídas ficam no histórico.")
-        Hint("Estados ficam separados por aparelho. Saves e extdata de 3DS continuam compartilhados; jogos instalados ficam fora.")
+        Hint("Estados ficam separados por aparelho; jogos instalados ficam fora.")
         RingButton("Comparar e sincronizar tudo", Modifier.fillMaxWidth()) { env.flows.page = Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves na nuvem", null, true) }
         RingButton("Escolher pasta RetroArch", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder("retroarch") }
         groups.forEach { (group, label) -> RingButton("Pasta de $label", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder(group) } }
@@ -316,7 +308,7 @@ private fun OrganizeTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
 @Composable
 private fun TexturesTool(env: ToolEnv, game: Game?, onBack: () -> Unit, modifier: Modifier) {
     val helper = remember { TextureStore(env.store) }
-    var system by remember { mutableStateOf(if (game?.code == "3DS") "3DS" else "PSP") }
+    val system = "PSP"
     var id by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var catalogRev by remember { mutableIntStateOf(0) }
@@ -328,13 +320,12 @@ private fun TexturesTool(env: ToolEnv, game: Game?, onBack: () -> Unit, modifier
         }
     }
     PageFrame("Texturas HD", onBack, modifier) {
-        Hint("PSP e 3DS: instalar nas pastas compartilhadas escolhidas. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
+        Hint("PSP: instalar na pasta compartilhadas escolhidas. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
         if (game?.code == "PS") Hint("DuckStation guarda texturas em Android/data. No aparelho atual, a instalação exige o gerenciador do notebook via USB; o seletor Android não libera essa pasta.")
-        ButtonFlow() { listOf("PSP", "3DS").forEach { code -> item { RingButton(code, selected = system == code) { system = code } } } }
-        OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("ID: ULUS10279 ou title ID de 16 hexadecimais") })
+        OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("ID: ULUS10279") })
         RingButton("Escolher pacote local ZIP / 7z / RAR", Modifier.fillMaxWidth()) {
             val title = id.trim().uppercase()
-            if (!(if (system == "PSP") Regex("[A-Z]{4}[0-9]{5}") else Regex("[0-9A-F]{16}")).matches(title)) { env.toast("Informe o ID exato do jogo/região antes de importar."); return@RingButton }
+            if (!Regex("[A-Z]{4}[0-9]{5}").matches(title)) { env.toast("Informe o ID exato do jogo/região antes de importar."); return@RingButton }
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             env.flows.launch(intent) { result, data ->
                 val uri = data?.data
@@ -463,7 +454,7 @@ private fun PlaylistsTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
     }
 }
 
-/** Saves de PSP/3DS: o ID do título vem do notebook (ou do cabeçalho da ROM 3DS); sem ID seguro, a pessoa escolhe a região ou abre o emulador inteiro. */
+/** Saves de PSP: o ID do título vem do notebook; sem ID seguro, a pessoa escolhe a região ou abre o emulador inteiro. */
 @Composable
 private fun TitleSavesTool(env: ToolEnv, game: Game, onBack: () -> Unit, modifier: Modifier) {
     var candidates by remember { mutableStateOf<JSONArray?>(null) }
@@ -475,10 +466,9 @@ private fun TitleSavesTool(env: ToolEnv, game: Game, onBack: () -> Unit, modifie
             val src = CloudRules.sha256((store.prefs.getString("cloud:${game.key}", null) ?: game.localUri?.let { uri -> "$uri|${runCatching { SpaceStore(store).stamp(uri) }.getOrNull()}" } ?: game.romName).toByteArray())
             val extras = env.flows.extras
             val mapping = if (store.online && game.id.isNotBlank()) runCatching { extras.saveIds(game.id) }.getOrNull() else extras.cachedSaveIds(game.id)
-            val local = if (game.code == "3DS") game.localUri?.let { runCatching { read3dsId(env, it) }.getOrNull() } else null
             val identified = mapping?.optJSONArray("titleIds")?.let { ids -> if (ids.length() == 1 && mapping.optString("status") == "identified") ids.optString(0) else null }
             val saved = store.prefs.getString("save-title:${game.key}", null)?.takeIf { store.prefs.getString("save-title-source:${game.key}", null) == src }
-            Triple(src, local ?: saved?.takeIf { SaveIdRules.valid(game.code, it) } ?: identified, mapping?.optJSONArray("candidates") ?: JSONArray())
+            Triple(src, saved?.takeIf { SaveIdRules.valid(game.code, it) } ?: identified, mapping?.optJSONArray("candidates") ?: JSONArray())
         }) { r ->
             r.onSuccess { (src, title, cand) ->
                 source = src
@@ -490,27 +480,16 @@ private fun TitleSavesTool(env: ToolEnv, game: Game, onBack: () -> Unit, modifie
     PageFrame("Saves de ${game.name}", onBack, modifier) {
         val cand = candidates
         if (cand == null) { Text("Procurando o ID do título…"); return@PageFrame }
-        Hint("Não há ID verificado deste jogo. Escolha a região/ID ou abra explicitamente todos os jogos do emulador. Extdata de 3DS exige escolha do grupo completo.")
+        Hint("Não há ID verificado deste jogo. Escolha a região/ID ou abra explicitamente todos os jogos do emulador.")
         (0 until cand.length()).map { cand.getJSONObject(it) }.filter { SaveIdRules.valid(game.code, it.optString("titleId")) }.forEach { c ->
             RingButton("${c.optString("name")} · ${c.optString("titleId")}", Modifier.fillMaxWidth()) { choose(c.optString("titleId")) }
         }
-        OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text(if (game.code == "PSP") "Serial da região, ex.: ULUS12345" else "Program ID: 00040000xxxxxxxx") })
+        OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("Serial da região, ex.: ULUS12345") })
         RingButton("Usar este ID", Modifier.fillMaxWidth()) {
-            val id = typed.trim().let { if (game.code == "PSP") it.uppercase() else it.lowercase() }
+            val id = typed.trim().uppercase()
             if (!SaveIdRules.valid(game.code, id)) env.toast("ID inválido; confira a região do jogo.") else choose(id)
         }
-        RingButton("Todos os jogos de ${if (game.code == "PSP") "PPSSPP" else "3DS (inclui extdata)"}", Modifier.fillMaxWidth()) { env.openEmulatorSaves(game) }
-    }
-}
-
-/** Program ID da ROM 3DS deste celular (lê só os cabeçalhos, sem copiar o arquivo). */
-private fun read3dsId(env: ToolEnv, uri: android.net.Uri): String = env.flows.activity.contentResolver.openFileDescriptor(uri, "r")!!.use { fd ->
-    java.io.FileInputStream(fd.fileDescriptor).channel.use { channel ->
-        SaveIdRules.programId(channel.size()) { offset ->
-            val buffer = java.nio.ByteBuffer.allocate(512); channel.position(offset)
-            while (buffer.hasRemaining() && channel.read(buffer) > 0) { }
-            require(!buffer.hasRemaining()) { "Cabeçalho truncado." }; buffer.array()
-        }
+        RingButton("Todos os jogos de PPSSPP", Modifier.fillMaxWidth()) { env.openEmulatorSaves(game) }
     }
 }
 

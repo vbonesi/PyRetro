@@ -25,7 +25,7 @@ class FileSyncLocalFiles(private val sync:FileSync,private val group:String,priv
  */
 class CloudPhone(private val store:LibraryStore,private val sync:FileSync,private val storage:CloudStorage,private val device:String=store.cloudLibrary.journal.device) {
     companion object {
-        val prefixes=linkedMapOf("retro-saves" to "saves/","retro-states" to "states/","psp-saves" to "PPSSPP/SAVEDATA/","psp-states" to "PPSSPP/PPSSPP_STATE/","3ds-saves" to "Lime3DS/sdmc/")
+        val prefixes=linkedMapOf("retro-saves" to "saves/","retro-states" to "states/","psp-saves" to "PPSSPP/SAVEDATA/","psp-states" to "PPSSPP/PPSSPP_STATE/")
         fun baselineOf(text:String?):MutableMap<String,String> {
             val out=linkedMapOf<String,String>();val json=runCatching { JSONObject(text ?: "{}") }.getOrDefault(JSONObject())
             for(key in json.keys())out[key]=json.getString(key);return out

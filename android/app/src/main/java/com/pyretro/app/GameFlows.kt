@@ -17,7 +17,7 @@ class BusyState(val text: String, val cancelable: Boolean = true)
 
 sealed interface Page {
     object Downloads : Page
-    /** Saves pela nuvem de um jogo ou, com [custom], de um recorte (visão geral, PSP/3DS por ID, emulador inteiro); [filter] null = tudo. */
+    /** Saves pela nuvem de um jogo ou, com [custom], de um recorte (visão geral, PSP por ID, emulador inteiro); [filter] null = tudo. */
     data class Saves(val game: Game, val title: String? = null, val filter: ((String, String) -> Boolean)? = null, val custom: Boolean = false) : Page
     /** Telas de ferramentas que eram da MainActivity (A5): "space", "trash", "sync-files", "organize", "textures", "index", "playlists", "folders", "apps", "pending", "title-saves". */
     data class Tool(val id: String, val game: Game? = null) : Page
@@ -29,7 +29,7 @@ sealed interface Page {
  * Fluxos da ficha (A4b) rodando na casca: jogar com registro do tempo, baixar e fila, saves na nuvem, trocar capa, editar e remover.
  * A lógica sem tela é compartilhada (GameLauncher, PlaySession, DownloadFlow, RomRemoval, CloudPhone, NotebookExtras).
  * Só o que depende de seletor de pasta/arquivo ou OAuth (pasta Jogos, outra ROM, arquivo no Drive, conta Google, texturas, adicionar à
- * Biblioteca e saves de PSP/3DS) ainda abre a tela antiga por [legacy].
+ * Biblioteca e saves de PSP) ainda abre a tela antiga por [legacy].
  */
 class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val drive: GoogleDrive, private val work: Executor,
     private val games: () -> List<Game>, private val isLoaded: () -> Boolean, private val changed: () -> Unit, private val syncNow: () -> Unit,
@@ -226,9 +226,9 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
 
     // --- Saves, capa, editar ---------------------------------------------------------------------------------------------------
     fun saves(game: Game) {
-        val sync = FileSync(store); val retro = game.code != "PSP" && game.code != "3DS"
+        val sync = FileSync(store); val retro = game.code != "PSP"
         val wrong = sync.retroarchTree()?.let { SaveRules.retroarchFolderProblem(android.provider.DocumentsContract.getTreeDocumentId(it)) }
-        if (!retro) { page = Page.Tool("title-saves", game); return }           // PSP/3DS pedem o ID do título
+        if (!retro) { page = Page.Tool("title-saves", game); return }           // PSP pede o ID do título
         if (sync.tree("retro-saves") == null || wrong != null) {
             notice = NoticeState("Saves de ${game.name}", (wrong?.let { "$it\n\n" } ?: "") + "Escolha uma vez a pasta RetroArch do celular (a raiz, normalmente RetroArch no armazenamento interno; não entre em saves nem states).", "Escolher pasta") { pickSyncFolder("retroarch") }
             return
@@ -426,7 +426,7 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
             flows.runUi {
                 phone = p; filter = mine; busy = false
                 val res = analysis.getOrElse { info = "Não foi possível comparar: ${it.message}"; return@runUi }
-                if (res.isEmpty()) { info = "Escolha as pastas de saves em Situação (pasta RetroArch, PPSSPP, 3DS)."; return@runUi }
+                if (res.isEmpty()) { info = "Escolha as pastas de saves em Situação (pasta RetroArch e PPSSPP)."; return@runUi }
                 result = res
                 val counts = res.values.mapNotNull { it.getOrNull() }.flatten().groupingBy { it.action }.eachCount()
                 val failed = res.filterValues { it.isFailure }

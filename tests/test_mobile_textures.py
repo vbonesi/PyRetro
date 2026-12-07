@@ -41,7 +41,7 @@ class TestMobileTextures(unittest.TestCase):
         with self.assertRaises(ValueError):mt.upload(io.BytesIO(b'x'),2,'a.zip')
         self.assertEqual(list(self.root.iterdir()),[])
         data=archive({'../outside.png':b'x'});token=mt.upload(io.BytesIO(data),len(data),'a.zip')
-        with self.assertRaises(texturas.TexturaErro):mt.prepare({'upload':token,'sistema':'3DS','id_jogo':'0004000000000001'},lambda _:None)
+        with self.assertRaises(texturas.TexturaErro):mt.prepare({'upload':token,'sistema':'PSP','id_jogo':'ULUS10307'},lambda _:None)
         self.assertFalse((self.root.parent/'outside.png').exists())
         with self.assertRaises(ValueError):mt.prepare({'upload':token,'sistema':'PSP','id_jogo':'../bad'},lambda _:None)
         with patch.object(mt,'MAX_BYTES',1),self.assertRaises(ValueError):mt.upload(io.BytesIO(data),len(data),'a.zip')
@@ -73,10 +73,10 @@ class TestMobileTextureHTTP(BaseAPI):
         self.patch=patch.object(mt,'ROOT',self.raiz/'portable');self.patch.start();self.addCleanup(self.patch.stop)
 
     def test_raw_upload_then_prepare_and_fetch_bundle(self):
-        data=archive({'0004000000000001/a.png':b'texture'})
+        data=archive({'ULUS10307/a.png':b'texture'})
         req=urllib.request.Request(self.url+'/api/texturas/upload?filename=teste.zip',data=data,headers={'X-PyRetro-CSRF':self.csrf_token})
         with urllib.request.urlopen(req,timeout=10) as response:token=json.load(response)['upload']
-        status,response=self.pedir('/api/mobile/textures/prepare',{'upload':token,'sistema':'3DS','id_jogo':'0004000000000001'})
+        status,response=self.pedir('/api/mobile/textures/prepare',{'upload':token,'sistema':'PSP','id_jogo':'ULUS10307'})
         self.assertEqual(status,200)
         events=[]
         with urllib.request.urlopen(self.url+'/api/fetch/stream?job='+response['job'],timeout=20) as stream:

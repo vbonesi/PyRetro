@@ -33,7 +33,6 @@ object GameLauncher {
     fun intentFor(context: Context, store: LibraryStore, game: Game): Intent {
         val uri = game.localUri ?: error("Este jogo não está neste celular.")
         val intent = when (game.code) {
-            "3DS" -> Intent(Intent.ACTION_VIEW).setPackage(installed(context, "io.github.lime3ds.android", "io.github.azahar_emu.azahar") ?: error("Instale/configure Lime3DS ou Azahar no celular.")).setDataAndType(uri, "application/octet-stream")
             "PSP" -> Intent(Intent.ACTION_VIEW).setPackage(installed(context, "org.ppsspp.ppssppgold", "org.ppsspp.ppsspp") ?: error("PPSSPP não encontrado.")).setDataAndType(uri, "application/octet-stream")
             else -> retroArchIntent(context, store, game, uri)
         }

@@ -94,7 +94,7 @@ class NotebookExtras(private val store:LibraryStore,private val dir:File) {
     fun organizeDiscard(id:String) { store.request("/api/organize/discard",JSONObject().put("id",id)) }
     /** ROM que só existe no celular vira cadastro da Biblioteca (`docs/mobile-library.md`). */
     fun addRom(name:String,code:String):JSONObject = JSONObject(store.request("/api/library/add-rom",JSONObject().put("nome",name).put("code",code)))
-    /** ID do título dos saves PSP/3DS (`docs/mobile-save-ids.md`); guardado para uso offline. */
+    /** ID do título dos saves PSP (`docs/mobile-save-ids.md`); guardado para uso offline. */
     fun saveIds(id:String):JSONObject {
         val raw=store.request("/api/mobile/saves/game?id=${Uri.encode(id)}");store.prefs.edit().putString("save-ids:$id",raw).apply();return JSONObject(raw)
     }

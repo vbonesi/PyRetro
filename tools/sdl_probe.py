@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Lista controles como o SDL do runtime os vê: índice, nome e GUID (para o Azahar).
+"""Lista controles como o SDL do runtime os vê: índice, nome e GUID (para o registro de controles).
+
+O Azahar saiu em 07/12/2026; o comando abaixo só funciona se ele estiver instalado.
 
 Rodar dentro do sandbox do emulador, para usar a mesma biblioteca SDL:
     flatpak run --command=python3 org.azahar_emu.Azahar tools/sdl_probe.py

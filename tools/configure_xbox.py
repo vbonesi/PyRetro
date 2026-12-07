@@ -47,23 +47,6 @@ def edit(text, section, values, append=False):
     return ''.join(lines[:start] + block + lines[end:])
 
 
-def qt_edit(text, section, values):
-    """Ini do Qt (Azahar): `chave=valor` sem espaços e `chave\\default=false` ao lado."""
-    lines = text.splitlines(keepends=True)
-    start = next(i + 1 for i, line in enumerate(lines) if line.strip() == '[' + section + ']')
-    end = next((i for i in range(start, len(lines)) if lines[i].startswith('[')), len(lines))
-    block = lines[start:end]
-    for key, value in values.items():
-        for name, val in ((key, value), (key + '\\default', 'false')):
-            row = name + '=' + val + '\n'
-            index = next((i for i, line in enumerate(block) if line.split('=', 1)[0] == name), None)
-            if index is None:
-                block.insert(len(block) - (1 if block and not block[-1].strip() else 0), row)
-            else:
-                block[index] = row
-    return ''.join(lines[:start] + block + lines[end:])
-
-
 REGISTRY = Path(__file__).resolve().parent.parent / 'assets/controllers/controllers.json'
 
 
@@ -80,7 +63,8 @@ def pick_controller(registry, controller_id=None):
 
 
 def probe_pads(timeout=60):
-    """Controles como o SDL do sandbox do Azahar os vê (ver tools/sdl_probe.py)."""
+    """Controles como o SDL do sandbox do Azahar os vê (ver tools/sdl_probe.py). Sem o Azahar (saiu em 07/12/2026) o
+    flatpak falha e a lista vem vazia: --auto preserva tudo e --learn/--detect pedem o controle de novo."""
     probe = Path(__file__).with_name('sdl_probe.py')
     result = subprocess.run(['flatpak', 'run', '--filesystem=' + str(probe.parent) + ':ro', '--command=python3',
                              'org.azahar_emu.Azahar', str(probe)], capture_output=True, text=True, timeout=timeout)
@@ -98,7 +82,7 @@ def choose_pad(pads, controller):
     return guid if len(guid) == 32 else None
 
 
-EMULATORS=('retroarch','pcsx2-qt','duckstation-qt','PPSSPPSDL','azahar')
+EMULATORS=('retroarch','pcsx2-qt','duckstation-qt','PPSSPPSDL')
 
 
 def connected_profile(registry,pads):
@@ -110,8 +94,9 @@ def connected_profile(registry,pads):
     return matches[0] if len(matches)==1 else None
 
 
-# Só bindings dependentes do modelo (Azahar); não reaplica vídeo, cores ou preferências gerais. O Dolphin saiu em 06/12/2026.
-AUTO_FILES={'qt-config.ini'}
+# Só bindings dependentes do modelo; não reaplica vídeo, cores ou preferências gerais. O Dolphin saiu em 06/12/2026 e o Azahar
+# (o único que dependia do modelo) em 07/12/2026: hoje o modo automático não tem arquivo a trocar.
+AUTO_FILES=set()
 
 
 def auto_profile(home,registry,pads,apply=False,running=None):
@@ -134,14 +119,6 @@ def auto_profile(home,registry,pads,apply=False,running=None):
         return {'state':'aplicado' if apply else 'simulado','controller':controller['id'],'changed':len(changes)}
 
 
-def azahar_guid(home, controller=None):
-    """GUID do controle como o SDL do sandbox do Azahar o vê; o do registro tem prioridade."""
-    controller = controller or {}
-    if controller.get('guid'):
-        return controller['guid']
-    return choose_pad(probe_pads(), controller)
-
-
 def learn(registry, controller_id, pads, today):
     """Grava no registro o nome SDL e o GUID do único controle conectado."""
     entry = pick_controller(registry, controller_id)
@@ -152,32 +129,6 @@ def learn(registry, controller_id, pads, today):
     return entry
 
 
-# SDL_GameController: botões e eixos (iguais em SDL2/SDL3 para o Xbox).
-SDL_BUTTON = dict(A=0, B=1, X=2, Y=3, Back=4, Start=6, LS=7, RS=8, LB=9, RB=10, Up=11, Down=12, Left=13, Right=14)
-
-
-def azahar_values(guid):
-    def sdl(**params):
-        return '"' + ','.join(f'{k}:{v}' for k, v in {'api': 'controller', **params, 'engine': 'sdl', 'guid': guid, 'port': 0}.items()) + '"'
-    # Posição de Nintendo (A à direita), igual ao mapeamento automático do Azahar.
-    buttons = dict(a='B', b='A', x='Y', y='X', l='LB', r='RB', start='Start', select='Back',
-                   up='Up', down='Down', left='Left', right='Right')
-    controls = {f'profiles\\1\\button_{k}': sdl(button=SDL_BUTTON[v]) for k, v in buttons.items()}
-    # ZL/ZR só existem no New 3DS; os gatilhos viram atalho de tela, então ZL/ZR ficam nos cliques dos analógicos.
-    controls['profiles\\1\\button_zl'] = sdl(button=SDL_BUTTON['LS'])
-    controls['profiles\\1\\button_zr'] = sdl(button=SDL_BUTTON['RS'])
-    controls['profiles\\1\\circle_pad'] = sdl(axis_x=0, axis_y=1, deadzone=0.1)
-    controls['profiles\\1\\c_stick'] = sdl(axis_x=2, axis_y=3, deadzone=0.1)
-    combo = lambda button: '"' + sdl(button=SDL_BUTTON['Back'])[1:-1] + '||' + sdl(button=SDL_BUTTON[button])[1:-1] + '"'
-    hotkeys = {'Quick%20Save': 'LB', 'Quick%20Load': 'RB', 'Toggle%20Turbo%20Mode': 'Right',
-               'Capture%20Screenshot': 'X', 'Exit%20Azahar': 'Start'}
-    ui = {f'Shortcuts\\Main%20Window\\{name}\\controller_keyseq': combo(button) for name, button in hotkeys.items()}
-    # Tela sem Back, num toque só: LT alterna entre Tela grande (2: a de cima grande, a outra menor ao
-    # lado) e uma tela (1); RT troca qual aparece/qual é a grande. Empilhadas (0) ficavam pequenas em 16:9.
-    ui['Shortcuts\\Main%20Window\\Toggle%20Screen%20Layout\\controller_keyseq'] = sdl(axis=4, direction='+', threshold=0.5)
-    ui['Shortcuts\\Main%20Window\\Swap%20Screens\\controller_keyseq'] = sdl(axis=5, direction='+', threshold=0.5)
-    layout = {'layout_option': '2', 'layouts_to_cycle': '2, 1'}
-    return controls, ui, layout
 
 
 # RetroArch (driver udev) numera os botões pela ordem dos códigos evdev presentes, então o índice
@@ -249,18 +200,6 @@ def planned(home, controller=None,model_only=False):
             combo = '10-196:10-' + value
             values[key] = ','.join(old + ([combo] if combo not in old else []))
         change(psp, 'ControlMapping', values)
-    azahar = home / '.var/app/org.azahar_emu.Azahar/config/azahar-emu/qt-config.ini'
-    if azahar.is_file():
-        guid = azahar_guid(home, controller)
-        if guid is None:
-            print('Azahar: ligue o controle Xbox e rode de novo (o GUID vem do SDL do Azahar).')
-        else:
-            controls, ui, layout = azahar_values(guid)
-            text = out.get(azahar.resolve(), azahar.read_text(encoding='utf-8'))
-            sections=[('Controls',controls),('UI',ui)]+([] if model_only else [('Layout',layout)])
-            for section, values in sections:
-                text = qt_edit(text, section, values)
-            out[azahar.resolve()] = text
     nds = home / '.var/app/org.libretro.RetroArch/config/retroarch/config/melonDS/NDS.opt'
     if nds.is_file():
         # Mouse faz a caneta (cursor desenhado pelo core, clique esquerdo toca); RT troca as

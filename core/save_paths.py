@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 import re
 
-GROUPS={'retro-saves','retro-states','retro-runtime','psp-saves','psp-states','3ds-saves'}
+GROUPS={'retro-saves','retro-states','retro-runtime','psp-saves','psp-states'}
 
 
 def accepted(group, relative):
@@ -20,7 +20,4 @@ def accepted(group, relative):
         return relative.lower().endswith('.lrtl')
     if group == 'psp-saves':
         return bool(re.fullmatch(r'[A-Z]{4}\d{5}[^/]*(/[^/]+)+', relative))
-    if group == 'psp-states':
-        return bool(re.fullmatch(r'[A-Z]{4}\d{5}[^/]*\.(ppst|jpg|png)', relative, re.I))
-    return bool(re.fullmatch(r'Nintendo 3DS/[0-9a-f]{32}/[0-9a-f]{32}/(?:title/[0-9a-f]{8}/[0-9a-f]{8}/data|extdata/[0-9a-f]{8}/[0-9a-f]{8})/.+', relative, re.I))
-
+    return bool(re.fullmatch(r'[A-Z]{4}\d{5}[^/]*\.(ppst|jpg|png)', relative, re.I))

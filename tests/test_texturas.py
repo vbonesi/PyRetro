@@ -243,8 +243,7 @@ class TexturasCelularTest(unittest.TestCase):
 
     def test_destinos_do_celular(self):
         self.assertEqual(tx._cel_destino("PSP", "ULUS10307"), "/sdcard/Jogos/PSP/PSP/TEXTURES/ULUS10307")
-        self.assertEqual(tx._cel_destino("3DS", "000400000008F800"), "/sdcard/Jogos/3DS/load/textures/000400000008F800")
-        for sis, ruim in (("3DS", "../x"), ("3DS", "123"), ("PSP", "ULUS-10307"), ("GC", "G2MP01")):
+        for sis, ruim in (("3DS", "000400000008F800"), ("PSP", "../x"), ("PSP", "ULUS-10307"), ("GC", "G2MP01")):
             with self.assertRaises(tx.TexturaErro):
                 tx._cel_destino(sis, ruim)
 
@@ -277,8 +276,6 @@ class TexturasCelularTest(unittest.TestCase):
     def test_set_loading_celular_cria_arquivo_que_nao_existe(self):
         self.assertEqual(tx.set_loading_celular("PSP", "ULUS10307"), "ligado")
         self.assertIn("ReplaceTextures = True", self.remoto[tx._CEL_INI_PSP])
-        self.assertEqual(tx.set_loading_celular("3DS", "0004000000055D00"), "ligado")
-        self.assertIn("custom_textures = 1", self.remoto[tx._CEL_INI_3DS])
 
     def test_set_loading_celular_so_envia_quando_muda(self):
         self.remoto["/sdcard/Jogos/PSP/PSP/SYSTEM/ppsspp.ini"] = "[Graphics]\nReplaceTextures = False\n"

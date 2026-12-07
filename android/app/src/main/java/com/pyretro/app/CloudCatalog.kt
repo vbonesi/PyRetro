@@ -6,7 +6,7 @@ import org.json.JSONObject
 object CloudCatalog {
     private val tags=Regex("\\[[^]]*]")
     private val regions=Regex("\\((?:USA|Europe|Japan|World|Rev\\s*[0-9]+|(?:En|Fr|De|Es|It|Nl|Pt)(?:,[A-Za-z]{2})*)\\)",RegexOption.IGNORE_CASE)
-    private val codes=mapOf("nes" to "FC","snes" to "SFC","gb" to "GB","gbc" to "GBC","gba" to "GBA","n64" to "N64","nds" to "NDS","3ds" to "3DS","mastersystem" to "SMS","megadrive" to "MD","gamegear" to "GG","pcengine" to "PCE","pcenginecd" to "PCECD","arcade" to "ARCADE","ps1" to "PS","psp" to "PSP")
+    private val codes=mapOf("nes" to "FC","snes" to "SFC","gb" to "GB","gbc" to "GBC","gba" to "GBA","n64" to "N64","nds" to "NDS","mastersystem" to "SMS","megadrive" to "MD","gamegear" to "GG","pcengine" to "PCE","pcenginecd" to "PCECD","arcade" to "ARCADE","ps1" to "PS","psp" to "PSP")
     fun code(game:JSONObject):String {
         val sources=game.optJSONArray("fontes") ?: JSONArray()
         for(i in 0 until sources.length())sources.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf { it in codes.values }?.let { return it }
