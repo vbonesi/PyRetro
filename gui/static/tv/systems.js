@@ -1,0 +1,54 @@
+/* Tela Sistemas (R2 do plano de 07/12/2026): três carrosséis de cartões (Modernos, Retrô, Listas), um cartão por console.
+   Cada carrossel é uma fileira (.shelf): ←→ correm o carrossel e ↑↓ trocam de carrossel pelo mesmo motor de foco do
+   Início (focus.js), com memória por fileira. Os cartões vêm de /api/tv/systems (core/sistemas.py). */
+import {$, button, report} from "./dom.js";
+// Silhuetas de reserva (desenho próprio, sem marca): ficam no lugar do logo oficial quando ele não está no cache (R6).
+export const SILHUETAS = {
+  handheld: '<rect x="2" y="4" width="60" height="32" rx="6"/><rect x="20" y="9" width="24" height="22" rx="2"/><path d="M10 20h6M13 17v6"/><circle cx="51" cy="17" r="2" fill="currentColor"/><circle cx="51" cy="24" r="2" fill="currentColor"/>',
+  hybrid: '<rect x="14" y="4" width="36" height="32" rx="3"/><rect x="2" y="4" width="12" height="32" rx="6"/><rect x="50" y="4" width="12" height="32" rx="6"/><circle cx="8" cy="14" r="2" fill="currentColor"/><circle cx="56" cy="26" r="2" fill="currentColor"/>',
+  pad: '<path d="M14 6h36c7 0 11 10 12 22 1 9-7 10-11 4l-5-6H18l-5 6c-4 6-12 5-11-4C3 16 7 6 14 6z"/><path d="M17 16v8M13 20h8"/><circle cx="45" cy="17" r="2" fill="currentColor"/><circle cx="49" cy="22" r="2" fill="currentColor"/>',
+  box: '<rect x="4" y="10" width="56" height="22" rx="4"/><path d="M10 26h14M44 18h10"/><circle cx="40" cy="25" r="3"/>',
+  pc: '<rect x="10" y="3" width="44" height="26" rx="3"/><path d="M4 36h56M24 29v7M40 29v7"/>',
+  cart: '<path d="M12 4h40v30H12z"/><path d="M18 4v8h28V4M18 34v-6h28v6"/>',
+  disc: '<circle cx="32" cy="20" r="17"/><circle cx="32" cy="20" r="5"/>',
+  arcade: '<path d="M18 2h28v36H18z"/><rect x="23" y="7" width="18" height="12"/><path d="M26 26v6M24 26h4"/><circle cx="38" cy="28" r="2" fill="currentColor"/>',
+  star: '<path d="M32 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/>',
+  wrench: '<path d="M20 34l18-18M38 16a8 8 0 1 0 8-8l-5 5-4-1-1-4 5-5"/>',
+  play: '<circle cx="32" cy="20" r="17"/><path d="M27 12l12 8-12 8z" fill="currentColor"/>',
+};
+export function silhueta(kind) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 64 40"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "sys-mark");
+  for (const [k, v] of Object.entries({fill: "none", stroke: "currentColor", "stroke-width": "3", "stroke-linejoin": "round"})) svg.setAttribute(k, v);
+  svg.innerHTML = SILHUETAS[kind] || SILHUETAS.pad; return svg;
+}
+// Logo oficial (R6): /api/tv/logos/<chave>.svg vem do cache do Drive; sem ele (404), fica a silhueta.
+function marca(c) {
+  const box = document.createElement("span"); box.className = "sys-logo"; box.append(silhueta(c.silhueta));
+  if (c.temLogo) {
+    const img = new Image(); img.alt = ""; img.className = "sys-mark"; img.src = `/api/tv/logos/${encodeURIComponent(c.logo)}.svg`;
+    img.onload = () => box.replaceChildren(img);
+  }
+  return box;
+}
+export function systemCard(c, open) {
+  const b = button("", () => open(c)); b.className = "game sys-card"; b.dataset.key = `sistema:${c.code}`; b.dataset.system = c.code;
+  b.style.setProperty("--c", c.cor);
+  const nome = Object.assign(document.createElement("strong"), {textContent: c.nome});
+  const n = Object.assign(document.createElement("small"), {textContent: `${c.contagem.toLocaleString("pt-BR")} ${c.contagem === 1 ? "jogo" : "jogos"}`});
+  b.append(marca(c), nome, n); b.setAttribute("aria-label", `${c.nome}: ${n.textContent}`);
+  return b;
+}
+export function renderSystems(data, open) {
+  const box = $("systems"); box.replaceChildren();
+  if (!data) return;
+  for (const g of data.grupos) {
+    if (!g.cartoes.length) continue;
+    const section = document.createElement("section"); section.className = "home-section sys-section"; section.dataset.shelf = `sistemas-${g.id}`;
+    const heading = Object.assign(document.createElement("h3"), {textContent: g.nome});
+    const row = document.createElement("div"); row.className = "shelf sys-row"; row.dataset.region = `carrossel-${g.id}`; row.setAttribute("aria-label", g.nome);
+    for (const c of g.cartoes) row.append(systemCard(c, open));
+    section.append(heading, row); box.append(section);
+  }
+  report(`${data.total.toLocaleString("pt-BR")} jogos · escolha um sistema`);
+}

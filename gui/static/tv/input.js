@@ -60,7 +60,7 @@ export function action(key) {
   if (state.busy) return;
   if (["left", "right", "up", "down"].includes(key)) move(key);
   else if (key === "accept") { if (!focusable().includes(document.activeElement)) focusable()[0]?.focus(); else document.activeElement.click(); }
-  else if (key === "back") { if ($("game-dialog").open) closeGameDialog(); else if (panelOpen()) closePanel(); else if ($("search-dialog").open) closeSearch(); else if ($("tool-dialog").open) closeTool(); else if ($("settings-dialog").open) closeSettings(); else if ($("details").open) closeGame(); else if (inSidebar()) focusContent(); else if (["stats", "draw"].includes(state.kind)) load("library"); else if (state.kind !== "home") load("home"); else focusSidebar(); }
+  else if (key === "back") { if ($("game-dialog").open) closeGameDialog(); else if (panelOpen()) closePanel(); else if ($("search-dialog").open) closeSearch(); else if ($("tool-dialog").open) closeTool(); else if ($("settings-dialog").open) closeSettings(); else if ($("details").open) closeGame(); else if (inSidebar()) focusContent(); else if (state.kind === "stats" || state.kind === "apps") load("tools"); else if (state.kind !== "systems") load("systems"); else focusSidebar(); }
   else if (key === "sidebar" && !modalOpen()) { if (inSidebar()) focusContent(); else focusSidebar(); }
   else if (key === "search") openSearch();
   else if (key === "erase") {

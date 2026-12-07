@@ -14,6 +14,8 @@ import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
+import {renderSystems} from "./systems.js";
+import {doSistema} from "./sistemas.js";
 // Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
 // mostra um botão-resumo de cada, sem faixa com rolagem lateral.
 const TITULOS = {library: "Biblioteca", wishlist: "Desejados"};
@@ -103,13 +105,29 @@ function libraryItem(g) {
 // Memória de foco por rota (coleção + filtros): voltar a uma tela devolve o foco ao último card em que se estava.
 const routeFocus = new Map();
 const routeKey = () => routeFor(state.kind, state.code, state.query, viewOf());
+// Cartão de lista (Jogando, Desejados, Port) abre a tela que já existe; cartão de console abre a grade do sistema.
+export function openSystemCard(c) {
+  if (c.code === "jogando") return load("library", "", {quick: "playing"});
+  if (c.code === "desejados") return load("wishlist");
+  if (c.code === "port") return load("wishlist", "", {filter: "port"});
+  return load("system", c.code);
+}
+// Biblioteca e Desejados num só conjunto (os desejos com `desejo: true`): é dele que cada sistema tira os seus jogos.
+async function catalogoCompleto() {
+  const [quero, catalogo, lists] = await Promise.all([api("/api/filtro?lista=desejados&ids=1&itens=1"), api("/api/tv/catalog"), api("/api/wishlist")]);
+  const capas = new Map(Object.values(lists || {}).flat().map(g => [g.id, g.capa_url]));
+  const ids = new Set(quero.ids || []), vistos = new Set(), out = [];
+  for (const g of catalogo) { if (g.id && vistos.has(g.id)) continue; if (g.id) vistos.add(g.id); out.push(g.id && ids.has(g.id) ? {...g, desejo: true} : g); }
+  for (const g of quero.itens || []) if (!vistos.has(g.id)) { vistos.add(g.id); out.push({...g, cover: capas.get(g.id) || g.cover, desejo: true}); }
+  return out;
+}
 function saveRouteFocus() {
-  const card = document.activeElement?.closest?.("#gallery .game, #home .game");
+  const card = document.activeElement?.closest?.("#gallery .game, #home .game, #systems .game");
   if (card?.dataset.key) routeFocus.set(routeKey(), {key: card.dataset.key, shelf: card.closest("[data-shelf]")?.dataset.shelf || ""});
 }
 function remembered() {
   const saved = routeFocus.get(routeKey()); if (!saved) return null;
-  const cards = [...document.querySelectorAll("#gallery .game, #home .game")].filter(c => c.dataset.key === saved.key);
+  const cards = [...document.querySelectorAll("#gallery .game, #home .game, #systems .game")].filter(c => c.dataset.key === saved.key);
   return cards.find(c => (c.closest("[data-shelf]")?.dataset.shelf || "") === saved.shelf) || cards[0] || null;
 }
 export async function load(kind = state.kind, code = "", view) {
@@ -127,7 +145,7 @@ export async function load(kind = state.kind, code = "", view) {
   if (view && view.installed !== undefined) state.installedOnly = !!view.installed;
   syncRoute(routeFor(kind, state.code, state.query, viewOf()));
   state.items = []; collectionTabs(); platformTabs(); render();
-  $("title").textContent = collections.find(x => x[0] === kind)?.[1] || "Biblioteca";
+  $("title").textContent = kind === "system" ? (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code)?.nome || code : collections.find(x => x[0] === kind)?.[1] || "Biblioteca";
   $("installed-only").hidden = kind !== "library";
   for (const id of ["wishlist-add-psn", "wishlist-add-xbox", "wishlist-add-switch", "wishlist-add-switch2", "wishlist-steam"]) { $(id).hidden = kind !== "wishlist"; $(id).dataset.confirm = ""; }
   $("stats-open").hidden = kind !== "library"; $("draw-open").hidden = !["library", "wishlist"].includes(kind); $("add-open").hidden = kind !== "library";
@@ -135,7 +153,14 @@ export async function load(kind = state.kind, code = "", view) {
   report("Carregando catálogo…");
   try {
     let items;
-    if (kind === "home") {
+    if (kind === "systems") {
+      const data = await api("/api/tv/systems");
+      if (request !== state.request) return;
+      state.sistemas = data; items = [];
+    } else if (kind === "system") {
+      items = doSistema(await catalogoCompleto(), code).sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR"));
+      state.sistemaInfo = (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code) || {code, nome: code};
+    } else if (kind === "home") {
       const home = await api("/api/tv/home");
       if (request !== state.request) return;
       state.home = home; applyPreferences(home.preferences || state.preferences); items = [];
@@ -171,7 +196,8 @@ export async function load(kind = state.kind, code = "", view) {
     // Quem escolheu o destino pela barra continua nela (→ entra no conteúdo); de fora (voltar, recarga) o foco vai ao conteúdo.
     const fromSidebar = inSidebar(), back = remembered();
     if (back) rememberFocus(back);
-    if (kind === "home") { if (!fromSidebar) (back || ($("spotlight").hidden ? $("home").querySelector("button") : $("spotlight-open")))?.focus({preventScroll: !!back && !back.closest(".shelf")}); if (!back) window.scrollTo(0, 0); }
+    if (kind === "systems") { if (!fromSidebar) (back || $("systems").querySelector("button"))?.focus({preventScroll: true}); if (!back) window.scrollTo(0, 0); }
+    else if (kind === "home") { if (!fromSidebar) (back || ($("spotlight").hidden ? $("home").querySelector("button") : $("spotlight-open")))?.focus({preventScroll: !!back && !back.closest(".shelf")}); if (!back) window.scrollTo(0, 0); }
     else if (!fromSidebar) (back || (kind === "library" ? $("quick").querySelector('[aria-pressed="true"]') : $("gallery").querySelector("button")))?.focus();
     // Nenhuma rota abre com o foco perdido: sem alvo no conteúdo, o foco cai no destino atual da barra lateral.
     const a = document.activeElement;
@@ -179,7 +205,10 @@ export async function load(kind = state.kind, code = "", view) {
   } catch (error) { if (request === state.request) report(`Não foi possível carregar: ${error.message}. Selecione o destino para tentar novamente.`, true); }
 }
 export function render() {
-  const home = state.kind === "home";
+  const home = state.kind === "home", systems = state.kind === "systems";
+  document.body.classList.toggle("systems-screen", systems);
+  $("systems").hidden = !systems;
+  if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard); }
   document.body.classList.toggle("home-screen", home);
   $("home").hidden = !home; $("gallery").hidden = home; $("spotlight").hidden = !home;
   if (!home) $("spotlight-video").pause();

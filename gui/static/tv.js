@@ -36,22 +36,22 @@ async function applyRoute(route) {
   if (route.kind === "library") {
     const same = state.kind === "library" && !route.view.system && JSON.stringify({...viewOf(), query: state.query}) === JSON.stringify({quick: route.view.quick, filter: route.view.filter, genre: route.view.genre, order: route.view.order, installed: route.view.installed, query: route.view.query});
     if (!same) await load("library", "", route.view);
-  } else if (route.kind && route.kind !== state.kind) await load(route.kind);
+  } else if (route.kind && (route.kind !== state.kind || (route.code || "") !== state.code)) await load(route.kind, route.code || "");
   if (route.game && !$("details").open) await openLinkedGame(route.game);
   if (route.tool && !isToolRouted()) openToolById(route.tool);
 }
 async function init() {
   collectionTabs();
   // Instalação nova (sem config.toml ou sem pastas): abre os Primeiros passos em vez de falhar no catálogo.
-  try { const setup = await api("/api/setup/status"); if (!setup.ready) { replaceRoute(routeFor("home")); openToolById("primeiros-passos"); return; } } catch {}
+  try { const setup = await api("/api/setup/status"); if (!setup.ready) { replaceRoute(routeFor("systems")); openToolById("primeiros-passos"); return; } } catch {}
   try {
     [state.systems, state.light] = await Promise.all([api("/api/heavy/systems"), api("/api/systems")]);
     // Ficha e ferramenta abrem sobre a tela de baixo (Início ou o grid de Ferramentas), que entra no histórico
     // antes, para o voltar não sair do PyRetro.
     const route = parseRoute(), origin = overlayOrigin();
-    const underlying = route.game ? (origin ? parseRoute(origin) : {kind: "home"}) : route.tool ? {kind: "tools"} : route;
+    const underlying = route.game ? (origin ? parseRoute(origin) : {kind: "systems"}) : route.tool ? {kind: "tools"} : route;
     if (route.game || route.tool) replaceRoute(route.game && origin ? origin : routeFor(underlying.kind));
-    await load(underlying.kind, "", underlying.view);
+    await load(underlying.kind, underlying.code || "", underlying.view);
     if (route.game) await openLinkedGame(route.game);
     if (route.tool) openToolById(route.tool);
     const key = new URLSearchParams(location.search).get("game");

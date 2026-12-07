@@ -30,7 +30,7 @@ export function normalizeView(kind, code, view) {
   const quick = {local: "local", favorites: "favorites", playing: "playing", ranking: "ranking"}[kind];
   if (quick) return {kind: "library", code: "", view: {...view, quick}};
   if (kind === "heavy" || kind === "light") return {kind: "library", code: "", view: {...view, system: code}};
-  if (kind === "systems" || kind === "search") return {kind: "library", code: "", view: view || (kind === "search" ? {query: state.query} : {})};
+  if (kind === "search") return {kind: "library", code: "", view: view || {query: state.query}};
   return {kind, code, view};
 }
 // Estado de filtros da Biblioteca como objeto (endereço, recarregar, voltar).

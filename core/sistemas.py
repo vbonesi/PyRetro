@@ -90,12 +90,13 @@ def itens(catalogo: list[dict], lib: dict) -> list[dict]:
     """Biblioteca (tenho + joguei) e Desejados num só conjunto; os desejos levam ``desejo: True``."""
     desejos = filtro_mod.desejados(lib)
     ids = {g["id"] for g in desejos}
-    out = [g for g in catalogo if not (g.get("id") in ids)]
-    vistos = {g.get("id") for g in out if g.get("id")}
-    for g in catalogo:
-        if g.get("id") in ids and g["id"] not in vistos:
-            out.append({**g, "desejo": True})
+    out, vistos = [], set()
+    for g in catalogo:   # o mesmo card uma vez só (duas ROMs ligadas ao mesmo card contam um jogo, como no modo TV)
+        if g.get("id"):
+            if g["id"] in vistos:
+                continue
             vistos.add(g["id"])
+        out.append({**g, "desejo": True} if g.get("id") in ids else g)
     for g in desejos:
         if g["id"] not in vistos:
             out.append({**g, "desejo": True})

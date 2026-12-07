@@ -1,5 +1,5 @@
 import {runJob} from "./api.js";
-import {render} from "./catalog.js";
+import {load, render} from "./catalog.js";
 import {$, button, report} from "./dom.js";
 import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
@@ -55,8 +55,16 @@ const TOOLS = [
   ["diagnostico", "🩺", "Diagnóstico", "Confere pastas e programas; relatório sem dados privados", toolDiagnostics],
   ["primeiros-passos", "🚀", "Primeiros passos", "Cria a configuração e as pastas que faltam e avisa o que o setup precisa instalar", toolSetup],
 ];
+// "Mais" (plano de 07/12/2026): além das ferramentas, as telas que saíram da barra (Destaques, Apps e stream, Estatísticas).
+const TELAS = [["home", "Destaques", "Jogando, favoritos, neste PC, recentes e mais jogados"], ["apps", "Apps e stream", "Moonlight, Steam Link, XBXPlay, Chiaki e outros apps"],
+  ["stats", "Estatísticas", "Números da Biblioteca, por plataforma e por gênero"]];
 export function renderTools() {
-  $("gallery").replaceChildren(...TOOLS.map(([id, symbol, title, text, open]) => {
+  const telas = TELAS.map(([kind, title, text]) => {
+    const card = button("", () => load(kind)); card.className = "game system-card stat-card"; card.dataset.tela = kind;
+    card.append(Object.assign(document.createElement("strong"), {textContent: title}), Object.assign(document.createElement("small"), {textContent: text}));
+    return card;
+  });
+  $("gallery").replaceChildren(...telas, ...TOOLS.map(([id, symbol, title, text, open]) => {
     const card = button("", () => openTool(`${symbol} ${title}`, open, id)); card.className = "game system-card stat-card";
     card.append(Object.assign(document.createElement("span"), {className: "system-symbol", textContent: symbol}),
       Object.assign(document.createElement("strong"), {textContent: title}), Object.assign(document.createElement("small"), {textContent: text}));

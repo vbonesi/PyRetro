@@ -507,3 +507,14 @@ html{scroll-padding-top:1rem}
 .filterbar{margin:.1rem 0 .3rem}
 .console-status #settings-open{padding:.5rem .8rem;font-size:.8rem}
 @media(max-width:700px){.heading{flex-wrap:wrap}.console-status{flex-wrap:wrap;justify-content:flex-end;gap:.4rem}.head-count{display:none}}
+/* Tela Sistemas (plano de 07/12/2026): cartões por console em três carrosséis; logo ou silhueta sobre a cor do console. */
+#systems .home-section h3{text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;color:var(--muted,#8a97ab)}
+.sys-row .sys-card{flex:0 0 clamp(calc(150px*var(--u,1)),14vw,calc(210px*var(--u,1)));aspect-ratio:3/4;position:relative;overflow:hidden;border-radius:calc(18px*var(--u,1));
+  background:var(--c,#253044);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:calc(14px*var(--u,1));text-align:left}
+.sys-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.6));pointer-events:none}
+.sys-card .sys-logo{position:absolute;top:22%;left:50%;transform:translateX(-50%);width:50%;display:grid;place-items:center}
+.sys-card .sys-mark{width:100%;height:auto;color:#fff;opacity:.95}
+.sys-card img.sys-mark{filter:brightness(0) invert(1);max-height:calc(80px*var(--u,1));object-fit:contain}
+.sys-card strong{position:relative;font-size:1.25rem;font-weight:600}
+.sys-card small{position:relative;color:#dfe6f0}
+.sys-row{scroll-snap-type:x mandatory}

@@ -1,14 +1,15 @@
 /* Rotas por hash (#/biblioteca, #/jogo/<chave>, #/ferramentas/<id>…): recarregar volta à mesma tela e o
    voltar do navegador (Alt+←, botão do mouse) percorre as telas. Aqui só se lê e se grava o endereço;
    quem aplica a rota é o tv.js (evita dependência circular com as telas). */
-const KIND_PATH = {home: "inicio", library: "biblioteca", wishlist: "desejados", apps: "apps", tools: "ferramentas", stats: "estatisticas", draw: "sortear"};
+const KIND_PATH = {systems: "sistemas", system: "sistema", home: "inicio", library: "biblioteca", wishlist: "desejados", apps: "apps", tools: "ferramentas", stats: "estatisticas", draw: "sortear"};
 const PATH_KIND = Object.fromEntries(Object.entries(KIND_PATH).map(([kind, path]) => [path, kind]));
 // Endereços das coleções antigas continuam valendo: viram filtros da Biblioteca única.
 const LEGACY_QUICK = {"neste-pc": "local", favoritos: "favorites", jogando: "playing", ranking: "ranking"};
 
 // Filtros da Biblioteca no endereço: ?f=<rápido>&s=<sistema>&g=<gênero>&o=<ordem>&l=1 (só local)&q=<busca>.
 export function routeFor(kind, code = "", query = "", view = {}) {
-  const path = KIND_PATH[kind] || KIND_PATH.home;
+  const path = KIND_PATH[kind] || KIND_PATH.systems;
+  if (kind === "system") return `#/${path}/${encodeURIComponent(code)}`;
   if (kind !== "library") return `#/${path}`;
   const params = new URLSearchParams();
   if (view.quick && view.quick !== "all") params.set("f", view.quick);
@@ -33,11 +34,11 @@ export function parseRoute(hash = location.hash) {
   const library = view => ({kind: "library", view: {quick: "all", filter: "", genre: "", order: "", installed: false, query: "", ...view}});
   if (head === "biblioteca") return library({quick: params.get("f") || "all", filter: params.get("s") || "", genre: params.get("g") || "", order: params.get("o") || "", installed: params.get("l") === "1", query: params.get("q") || ""});
   if (LEGACY_QUICK[head]) return library({quick: LEGACY_QUICK[head]});
-  if (head === "sistemas") return library({});
   if (head === "busca") return library({query: params.get("q") || ""});
   if (head === "roms-pesadas" || head === "roms-leves") return library({system: arg});
+  if (head === "sistema" && arg) return {kind: "system", code: arg};
   const kind = PATH_KIND[head];
-  return {kind: kind || "home"};
+  return {kind: kind && kind !== "system" ? kind : "systems"};
 }
 export const isOverlayRoute = (hash = location.hash) => /^#\/(jogo|ferramentas)\/./.test(hash);
 

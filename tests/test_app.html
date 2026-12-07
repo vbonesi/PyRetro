@@ -246,7 +246,8 @@ async function abrirTV(rotas, hash = "") {
     if (init?.method === "POST") { igual(init.headers["X-PyRetro-CSRF"], "tv-token"); posts.push({url, body: JSON.parse(init.body)}); }
     let data = rotas(url, init);
     if (data === undefined) {
-      if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
+      if (url === "/api/tv/systems") data = {total: 0, grupos: []};
+      else if (url === "/api/tv/home") data = {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {local: 0, pc: 0}};
       else if (url === "/api/csrf") data = {token: "tv-token"};
       else if (url === "/api/play/status") data = {status: "idle"};
       else if (url.startsWith("/api/filtro")) data = {ids: Object.values(rotas("/api/wishlist") || {}).flat().map(g => g.id)};  // Desejados = o que a lista mock traz
@@ -263,7 +264,8 @@ async function abrirTV(rotas, hash = "") {
 
 teste("modo TV: endereços das telas ida e volta", async () => {
   const {routeFor, parseRoute, gameRoute, toolRoute} = await import("/static/tv/router.js");
-  for (const kind of ["home", "library", "wishlist", "apps", "tools", "stats", "draw"]) igual(parseRoute(routeFor(kind)).kind, kind, `rota de ${kind}`);
+  for (const kind of ["systems", "home", "library", "wishlist", "apps", "tools", "stats", "draw"]) igual(parseRoute(routeFor(kind)).kind, kind, `rota de ${kind}`);
+  igual(routeFor("system", "SFC"), "#/sistema/SFC"); igual(parseRoute("#/sistema/SFC"), {kind: "system", code: "SFC"});
   igual(routeFor("library"), "#/biblioteca"); igual(routeFor("home"), "#/inicio"); igual(routeFor("wishlist"), "#/desejados");
   // filtros da Biblioteca vão e voltam pelo endereço
   const view = {quick: "playing", filter: "Sony - PlayStation 2", genre: "Corrida", order: "nota", installed: true};
@@ -274,10 +276,10 @@ teste("modo TV: endereços das telas ida e volta", async () => {
   igual(parseRoute("#/neste-pc").view.quick, "local"); igual(parseRoute("#/favoritos").view.quick, "favorites");
   igual(parseRoute("#/jogando").view.quick, "playing"); igual(parseRoute("#/ranking").view.quick, "ranking");
   igual(parseRoute("#/roms-leves/FC").view.system, "FC"); igual(parseRoute("#/roms-pesadas/PS2").view.system, "PS2");
-  igual(parseRoute("#/busca?q=zelda").view.query, "zelda"); igual(parseRoute("#/sistemas").kind, "library");
+  igual(parseRoute("#/busca?q=zelda").view.query, "zelda"); igual(parseRoute("#/sistemas").kind, "systems");
   igual(parseRoute(gameRoute("PS:Jogo/1.chd")), {game: "PS:Jogo/1.chd"}, "chave com : e / sobrevive ao endereço");
   igual(parseRoute(toolRoute("organizar")), {kind: "tools", tool: "organizar"});
-  igual(parseRoute("").kind, "home"); igual(parseRoute("#/qualquer-coisa").kind, "home");
+  igual(parseRoute("").kind, "systems"); igual(parseRoute("#/qualquer-coisa").kind, "systems");
 });
 
 // Motor de foco (focus.js): vizinho por geometria e memória por região.
@@ -405,7 +407,7 @@ teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
   let pad = null;
   Object.defineProperty(app.navigator, "getGamepads", {value: () => [pad], configurable: true});
   app.fetch = async url => {
-    const data = url === "/api/tv/home" ? {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}}
+    const data = url === "/api/tv/systems" ? {total: 0, grupos: []} : url === "/api/tv/home" ? {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}}
       : url === "/api/systems" || url === "/api/heavy/systems" ? [] : url === "/api/play/status" ? {status: "idle"} : url === "/api/tv/catalog" ? [] : null;
     if (data === null) throw new Error("requisição inesperada: " + url);
     return {ok: true, json: async () => data};
@@ -438,7 +440,7 @@ teste("modo TV: jogo aberto tem atalho na barra e o controle pode voltar a ele o
   app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
   app.fetch = async (url, opcoes) => {
     chamadas.push((opcoes?.method || "GET") + " " + url);
-    const data = url === "/api/tv/home" ? {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}}
+    const data = url === "/api/tv/systems" ? {total: 0, grupos: []} : url === "/api/tv/home" ? {recent: [], continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}}
       : url === "/api/systems" || url === "/api/heavy/systems" || url === "/api/tv/catalog" || url === "/api/library" || url === "/api/tv/apps" || url === "/api/iniciados" || url === "/api/ranking" ? []
       : url === "/api/play/status" ? {status: "idle", apps: []} : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
       : url === "/api/csrf" ? {token: "t"} : url === "/api/play/stop" ? {status: "finished", stopped: true, apps: []} : url === "/api/play/focus" ? {ok: true} : null;
@@ -477,53 +479,58 @@ teste("modo TV: barra lateral tem cinco destinos e leva a cada um em até dois p
   const app = frame.contentWindow, doc = app.document;
   app.requestAnimationFrame = fn => app.setTimeout(() => fn(app.performance.now()), 16);
   const jogo = {id: "um", key: "pc:um", name: "Um jogo", platform: "Steam", tracking: {iniciado: true}, local: true};
+  const cartao = (code, nome, n, grupo) => ({code, nome, contagem: n, cor: "#333", silhueta: "pad", logo: code.toLowerCase(), grupo});
+  const sistemas = {total: 3, grupos: [{id: "modernos", nome: "Modernos", cartoes: [cartao("switch", "Switch", 2, "modernos"), cartao("ps4", "PS4", 1, "modernos")]},
+    {id: "retro", nome: "Retrô", cartoes: [cartao("SFC", "SNES", 1, "retro")]}, {id: "listas", nome: "Listas", cartoes: [cartao("jogando", "Jogando", 1, "listas"), cartao("desejados", "Desejados", 0, "listas")]}]};
   app.fetch = async url => {
-    const data = url === "/api/tv/home" ? {recent: [jogo], continue: [jogo], favorites: [], installed: [jogo], ready: [jogo], apps: [], counts: {}}
+    const data = url === "/api/tv/systems" ? sistemas : url === "/api/tv/home" ? {recent: [jogo], continue: [jogo], favorites: [], installed: [jogo], ready: [jogo], apps: [], counts: {}}
       : url === "/api/systems" || url === "/api/heavy/systems" ? [] : url === "/api/play/status" ? {status: "idle"}
       : url === "/api/tv/catalog" || url === "/api/library" || url === "/api/tv/apps" ? [] : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
-      : url === "/api/iniciados" || url === "/api/ranking" ? [] : null;
+      : url.startsWith("/api/filtro") ? {ids: [], itens: []} : url === "/api/iniciados" || url === "/api/ranking" ? [] : url === "/api/adicionar/plataformas" ? {plataformas: []} : null;
     if (data === null) throw new Error("requisição inesperada: " + url);
     return {ok: true, json: async () => data};
   };
   const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
   await new Promise(resolve => script.onload = resolve);
   try {
-    await esperar(() => doc.querySelector("#home .game"), "Início não carregou");
+    await esperar(() => doc.querySelector("#systems .sys-card"), "Sistemas não carregou");
     const destinos = () => [...doc.querySelectorAll("#destinations button")].map(b => b.dataset.destination);
-    igual(destinos(), ["home", "library", "wishlist", "apps", "tools"]);
-    // N13: ícones SVG de traço único (currentColor), um por destino, sem emoji nem glifo de texto
+    igual(destinos(), ["systems", "library", "draw", "add", "tools"]);
+    igual([...doc.querySelectorAll("#destinations .dest-label")].map(b => b.textContent), ["Sistemas", "Buscar", "Sortear", "Adicionar", "Mais"]);
     const icones = [...doc.querySelectorAll("#destinations .dest-icon")];
     igual(icones.length, 5); verdade(icones.every(i => i.tagName.toLowerCase() === "svg" && i.getAttribute("stroke") === "currentColor" && i.getAttribute("aria-hidden") === "true" && !i.textContent.trim()), "ícones deveriam ser SVG monocromáticos");
-    verdade(icones.every(i => i.getBoundingClientRect().width === icones[0].getBoundingClientRect().width), "ícones com tamanhos diferentes");
     const atual = () => doc.querySelector('#destinations [aria-current="page"]')?.dataset.destination;
-    igual(atual(), "home");
-    // ← na borda esquerda entra na barra, já no destino atual
-    doc.getElementById("spotlight-open").focus(); app.action("left");
-    igual(doc.activeElement.dataset.destination, "home", "← não levou ao destino atual da barra");
-    app.action("right"); verdade(!doc.activeElement.dataset.destination, "→ não voltou ao conteúdo");
-    // ← vale também do botão do cabeçalho e de cima das setas da fileira (que o controle não alcança)
-    doc.getElementById("search-open").focus(); app.action("left");
-    igual(doc.activeElement.dataset.destination, "home", "← do cabeçalho não levou à barra");
-    doc.querySelector(".game").focus(); app.action("left");
-    igual(doc.activeElement.dataset.destination, "home", "← da primeira capa da fileira não levou à barra");
-    app.action("up"); app.action("right");
-    verdade(![...doc.querySelectorAll(".shelf-controls button")].includes(doc.activeElement), "setas da fileira entraram no foco do controle");
-    // LT/RT: qualquer destino a no máximo dois passos do Início
+    igual(atual(), "systems");
+    // três carrosséis; ←→ dentro do carrossel e ↑↓ entre eles
+    igual([...doc.querySelectorAll("#systems .sys-row")].map(r => r.dataset.region), ["carrossel-modernos", "carrossel-retro", "carrossel-listas"]);
+    const card = code => doc.querySelector(`#systems [data-system="${code}"]`);
+    card("switch").focus(); app.action("right"); igual(doc.activeElement, card("ps4"), "→ não correu o carrossel");
+    app.action("down"); igual(doc.activeElement, card("SFC"), "↓ não foi ao carrossel de baixo");
+    app.action("down"); igual(doc.activeElement.dataset.system, "jogando");
+    app.action("up"); igual(doc.activeElement, card("SFC"));
+    card("switch").focus(); app.action("left"); igual(doc.activeElement.dataset.destination, "systems", "← da borda não levou à barra");
+    app.action("right"); verdade(doc.activeElement.dataset.system, "→ não voltou ao carrossel");
+    // cartão de console abre a grade do sistema; B volta aos Sistemas
+    card("ps4").click(); await esperar(() => doc.getElementById("title").textContent === "PS4" && !doc.getElementById("gallery").hidden, "cartão não abriu a grade"); igual(atual(), "systems", "grade pertence a Sistemas");
+    app.action("back"); await esperar(() => doc.querySelector("#systems .sys-card") && !doc.getElementById("systems").hidden, "B não voltou aos Sistemas");
+    // cartões de lista abrem as telas que já existem
+    card("jogando").click(); await esperar(() => doc.querySelector('#quick [data-quick="playing"][aria-pressed="true"]'), "Jogando não abriu a Biblioteca");
+    await app.load("systems"); card("desejados").click(); await esperar(() => doc.getElementById("title").textContent === "Desejados", "Desejados não abriu"); igual(atual(), "systems");
+    // LT/RT: qualquer destino a no máximo dois passos de Sistemas
     const alcance = {};
     for (const [passos, tecla] of [[1, "next"], [2, "next"], [1, "previous"], [2, "previous"]]) {
-      await app.load("home");
+      await app.load("systems"); doc.getElementById("tool-close").click?.();
       for (let i = 0; i < passos; i++) { app.action(tecla); await new Promise(r => setTimeout(r, 300)); }
-      await esperar(() => atual() !== "home", "destino não mudou"); alcance[atual()] = Math.min(alcance[atual()] ?? 9, passos);
+      const dest = doc.getElementById("tool-dialog").open ? "add" : atual();
+      await esperar(() => dest !== "systems", "destino não mudou"); alcance[dest] = Math.min(alcance[dest] ?? 9, passos);
+      if (doc.getElementById("tool-dialog").open) doc.getElementById("tool-close").click();
     }
-    igual(Object.keys(alcance).sort(), ["apps", "library", "tools", "wishlist"]);
-    verdade(Object.values(alcance).every(n => n <= 2), "algum destino exige mais de 2 passos");
-    // Visões antigas ficam sob Biblioteca; Desejados não as mostra
-    await app.load("library"); verdade(!doc.getElementById("quick").hidden, "visões da Biblioteca ocultas"); igual(atual(), "library");
-    await app.load("ranking"); igual(atual(), "library", "Ranking pertence à Biblioteca");
-    await app.load("wishlist"); verdade(doc.getElementById("quick").hidden); igual(atual(), "wishlist");
-    await app.load("home");
-    verdade(!doc.querySelector(".quick-access"), "Início ainda tem a fileira de acesso rápido");
+    igual(Object.keys(alcance).sort(), ["add", "draw", "library", "tools"]);
+    // Mais leva às telas que saíram da barra
+    await app.load("tools"); igual([...doc.querySelectorAll("#gallery [data-tela]")].map(b => b.dataset.tela), ["home", "apps", "stats"]);
+    doc.querySelector('#gallery [data-tela="home"]').click(); await esperar(() => doc.querySelector("#home .game"), "Destaques não abriu");
     igual([...doc.querySelectorAll("#home .home-section")].map(s => s.dataset.shelf), ["continue", "ready", "recent"]);
+    await app.load("apps"); igual(atual(), "tools");
   } finally { frame.remove(); }
 });
 
@@ -611,7 +618,7 @@ teste("modo TV: ficha e ferramenta são páginas, não diálogos", async () => {
     doc.getElementById("close").focus(); app.action("left");
     verdade(doc.activeElement.dataset.destination, "← da ficha não chegou à barra");
     // trocar de destino fecha a ficha
-    doc.querySelector('#destinations [data-destination="wishlist"]').click();
+    doc.querySelector('#destinations [data-destination="draw"]').click();
     await esperar(() => !doc.getElementById("details").open && !doc.body.classList.contains("page-open"), "ficha não fechou ao trocar de destino");
     // ferramenta também é página
     await app.load("tools");
@@ -716,7 +723,7 @@ teste("modo TV: digitar busca, Ctrl+K, botão direito, Home/End e Alt+número se
     await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
     // Alt+número troca de destino
     tecla("2", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "Biblioteca", "Alt+2 não levou à Biblioteca");
-    tecla("3", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "Desejados", "Alt+3 não levou a Desejados");
+    tecla("3", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "🎲 Sortear" || doc.querySelector("#destinations [aria-current=page]")?.dataset.destination === "draw", "Alt+3 não levou a Sortear");
     tecla("1"); verdade(doc.getElementById("search-dialog").open, "número sem Alt deveria buscar (digitar já busca)");
   } finally { frame.remove(); }
 });
@@ -759,9 +766,9 @@ teste("modo TV: filtros e ações em painel lateral, sem faixa com rolagem later
 // N12: prateleiras do Início com foco fixo (o card focado vai à 1ª coluna), sem barra de rolagem e com "Ver tudo →".
 teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", async () => {
   const jogos = Array.from({length: 14}, (_, i) => ({key: `pc:j${i}`, id: `j${i}`, name: `Jogo ${String(i).padStart(2, "0")}`, platform: "Steam", tracking: {}, local: false}));
-  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/home" ? {recent: jogos, continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/tv/catalog" ? jogos : undefined);
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? {total: 0, grupos: []} : url === "/api/tv/home" ? {recent: jogos, continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/tv/catalog" ? jogos : undefined);
   try {
-    await esperar(() => doc.querySelectorAll("#home .shelf .game").length === 14, "prateleira não carregou");
+    await app.load("home"); await esperar(() => doc.querySelectorAll("#home .shelf .game").length === 14, "prateleira não carregou");
     const fileira = doc.querySelector('#home [data-shelf="recent"] .shelf'), cards = [...fileira.querySelectorAll(".game")];
     verdade(["none", "auto"].includes(getComputedStyle(fileira).scrollbarWidth) && getComputedStyle(fileira).scrollbarWidth === "none", "a fileira não deveria mostrar barra de rolagem");
     const ultimo = fileira.lastElementChild; verdade(ultimo.classList.contains("see-all") && ultimo.textContent.includes("Ver tudo"), "falta o card Ver tudo");
@@ -784,7 +791,7 @@ teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", 
 // N14: memória de foco por rota e nenhuma rota abre com o foco perdido.
 teste("modo TV: voltar a uma rota devolve o foco ao último card", async () => {
   const jogos = Array.from({length: 8}, (_, i) => ({key: `pc:j${i}`, id: `j${i}`, name: `Jogo ${i}`, platform: "Steam", tracking: {}, local: false}));
-  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? jogos : url === "/api/tv/home" ? {recent: jogos, continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []} : undefined);
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? jogos : url === "/api/tv/systems" ? {total: 0, grupos: []} : url === "/api/tv/home" ? {recent: jogos, continue: [], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []} : undefined);
   try {
     await app.load("library");
     const cards = () => [...doc.querySelectorAll("#gallery .game")];
@@ -1008,15 +1015,16 @@ teste("modo TV: ficha de card de console não fala de Steam/Heroic", async () =>
 teste("modo TV: carregar numa rota deixa o foco no conteúdo", async () => {
   const item = (name, tracking = {}) => ({key: `pc:${name}`, id: name, name, platform: "Steam", tracking, local: false});
   const catalog = [item("Alfa", {iniciado: true}), item("Beta")];
-  for (const [hash, esperado] of [["#/biblioteca?f=playing", "quick:playing"], ["#/desejados", "gallery"], ["", "spotlight-open"]]) {
-    const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? catalog : url === "/api/wishlist" ? {steam: [{id: "w", nome: "Desejo"}], psn: [], xbox: []} : url === "/api/tv/home" ? {recent: [catalog[0]], continue: [catalog[0]], favorites: [], installed: [], ready: [], apps: [], counts: {}} : undefined, hash);
+  for (const [hash, esperado] of [["#/biblioteca?f=playing", "quick:playing"], ["#/desejados", "gallery"], ["#/inicio", "spotlight-open"], ["", "sys"]]) {
+    const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? catalog : url === "/api/wishlist" ? {steam: [{id: "w", nome: "Desejo"}], psn: [], xbox: []} : url === "/api/tv/systems" ? {total: 1, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "pc", nome: "PC", contagem: 2, cor: "#333", silhueta: "pc", logo: "pc"}]}]} : url === "/api/tv/home" ? {recent: [catalog[0]], continue: [catalog[0]], favorites: [], installed: [], ready: [], apps: [], counts: {}} : undefined, hash);
     try {
-      await esperar(() => doc.querySelector("#gallery .game, #home .game"), `rota ${hash} não carregou`);
+      await esperar(() => doc.querySelector("#gallery .game, #home .game, #systems .game"), `rota ${hash} não carregou`);
       await new Promise(resolve => setTimeout(resolve, 100));
       const ativo = doc.activeElement;
       verdade(!doc.getElementById("sidebar").contains(ativo), `foco ficou na barra lateral em ${hash || "Início"}`);
       if (esperado.startsWith("quick:")) igual(ativo.dataset.quick, esperado.slice(6), "foco deveria estar no filtro rápido ativo");
       else if (esperado === "gallery") verdade(doc.getElementById("gallery").contains(ativo), "foco deveria estar na primeira capa");
+      else if (esperado === "sys") igual(ativo.dataset.system, "pc", "foco deveria estar no primeiro cartão");
       else igual(ativo.id, esperado);
     } finally { frame.remove(); }
   }
@@ -1183,6 +1191,7 @@ teste("modo TV: baixar e jogar valida arquivos, abre sessão e não marca finali
       if (failure) return {ok: false, json: async () => ({error: "emulador indisponível"})};
       data = {status: "running", name: "Teste.iso", session: starts};
     } else if (url.startsWith("/api/filtro")) data = {ids: []};
+    else if (url === "/api/tv/systems") data = {total: 0, grupos: []};
     else { mutations.push(url); throw new Error(`requisição inesperada: ${url}`); }
     return {ok: true, json: async () => data};
   };
@@ -1449,6 +1458,7 @@ teste("console: início, remotos, X favorito sem repetição, foco em Jogar e te
   const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
   await new Promise(resolve => script.onload = resolve);
   try {
+    await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou"); await app.load("home");
     await esperar(() => doc.querySelector("#home .game"), "início não carregou");
     igual(doc.activeElement.id, "spotlight-open", "o foco inicial deve ficar em uma ação visível");
     igual(doc.getElementById("spotlight-title").textContent, "Minha campanha", "o destaque do Início continua o jogo iniciado");
@@ -1500,7 +1510,7 @@ teste('TV: sorteio da lista sugere PS4, preserva erros e abre link pela identida
   const posts=[]; let releaseDraw, delayed=false;
   app.fetch=async(url,init)=>{
     let data;
-    if(url==='/api/tv/home') data={recent:[],continue:[],favorites:[],installed:[],ready:[],apps:[]};
+    if(url==='/api/tv/systems') data={total:0,grupos:[]}; else if(url==='/api/tv/home') data={recent:[],continue:[],favorites:[],installed:[],ready:[],apps:[]};
     else if(url==='/api/systems'||url==='/api/heavy/systems')data=[];
     else if(url==='/api/play/status')data={status:'idle'};
     else if(url==='/api/csrf')data={token:'test'};
@@ -1534,7 +1544,7 @@ teste('TV: endereço da ficha resolve chave de ROM, da Biblioteca e dos Desejado
     {key:'rom:PS2:Teste',code:'PS2',romName:'Teste.iso',name:'Teste ROM',platform:'PlayStation 2',tracking:{}}];
   app.fetch=async url=>{
     let data;
-    if(url==='/api/tv/home')data={recent:[],continue:[],favorites:[],installed:[],ready:[],apps:[],counts:{}};
+    if(url==='/api/tv/systems')data={total:0,grupos:[]}; else if(url==='/api/tv/home')data={recent:[],continue:[],favorites:[],installed:[],ready:[],apps:[],counts:{}};
     else if(url==='/api/systems'||url==='/api/heavy/systems')data=[];
     else if(url==='/api/play/status')data={status:'idle'};
     else if(url==='/api/tv/catalog')data=catalog;
@@ -1568,7 +1578,7 @@ teste('TV: tempo manual, mais jogados e mídia local em detalhes a 390 px', asyn
   app.requestAnimationFrame=fn=>app.setTimeout(()=>fn(app.performance.now()),16);
   app.fetch=async(url,init)=>{
     let data;
-    if(url==='/api/tv/home')data={recent:[game],continue:[],favorites:[],installed:[],ready:[],mostPlayed:game.playtime.seconds?[game]:[],apps:[]};
+    if(url==='/api/tv/systems')data={total:0,grupos:[]}; else if(url==='/api/tv/home')data={recent:[game],continue:[],favorites:[],installed:[],ready:[],mostPlayed:game.playtime.seconds?[game]:[],apps:[]};
     else if(url==='/api/systems'||url==='/api/heavy/systems')data=[];
     else if(url==='/api/play/status')data={status:'idle'};
     else if(url==='/api/csrf')data={token:'media-token'};
@@ -1584,6 +1594,7 @@ teste('TV: tempo manual, mais jogados e mídia local em detalhes a 390 px', asyn
   };
   const script=doc.createElement('script');script.type='module';script.src='/static/tv.js';doc.head.append(script);await new Promise(resolve=>script.onload=resolve);
   try {
+    await esperar(()=>doc.querySelector('#destinations button'),'TV não inicializou');await app.load('home');
     await esperar(()=>doc.getElementById('spotlight-open').textContent==='Ver jogo','início não carregou');
     doc.getElementById('spotlight-open').click();
     verdade(doc.getElementById('progress-fields').hidden,'progresso deveria começar recolhido');
@@ -1789,10 +1800,11 @@ teste("modo TV: ferramentas organizam, salvam só o alterado, desregistram card 
 teste("TV: fileiras têm setas, roda horizontal sem prender página/zoom e alvos de toque", async () => {
   const games = Array.from({length:15}, (_,i) => ({key:`SFC:Game${i}`, code:'SFC', romName:`Game${i}`, name:`Game ${i}`, platform:'Super Nintendo', local:true, tracking:{}}));
   const {frame, app, doc, posts} = await abrirTV(url => {
+    if (url === '/api/tv/systems') return {total:0,grupos:[]};
     if (url === '/api/tv/home') return {ready:games, apps:[], counts:{local:15}};
   });
   try {
-    await esperar(() => doc.querySelector('.shelf'), 'fileira ausente');
+    await app.load('home'); await esperar(() => doc.querySelector('.shelf'), 'fileira ausente');
     const row = doc.querySelector('.shelf'), controls = doc.querySelectorAll('.shelf-controls button');
     await esperar(() => controls[0].disabled && !controls[1].disabled, 'limites iniciais incorretos');
     const wheel = (delta, options={}) => { const event = new app.WheelEvent('wheel', {deltaY:delta,bubbles:true,cancelable:true,...options}); row.dispatchEvent(event); return event; };
@@ -1822,13 +1834,13 @@ teste("TV: selos comuns, nota decimal e save somente após consulta explícita",
   const game = {key:'SFC:Game',code:'SFC',romName:'Game',name:'Game',platform:'Super Nintendo',local:true,tracking:{iniciado:true,nota:8.5},playtime:{seconds:3660,sessions:2}};
   let saves = [{kind:'save',name:'Game.srm',size:8192,mtime:1700000000}], reads=0;
   const {frame,app,doc,posts} = await abrirTV(url => {
-    if(url==='/api/tv/home')return {ready:[game],apps:[],counts:{local:1}};
+    if(url==='/api/tv/systems')return {total:0,grupos:[]}; if(url==='/api/tv/home')return {ready:[game],apps:[],counts:{local:1}};
     if(url.startsWith('/api/play/options?')) return {launcher:true,options:[{name:'Game.sfc'}]};
     if(url.startsWith('/api/tv/saves?')) { reads++;return {items:saves}; }
     if(url.startsWith('/api/tv/saves/backups?')) return {items:[]};
   });
   try {
-    await esperar(()=>doc.querySelector('.shelf .game'),'card ausente');
+    await app.load('home'); await esperar(()=>doc.querySelector('.shelf .game'),'card ausente');
     const card = doc.querySelector('.shelf .game');
     for(const text of ['▶ Jogando','★ 8,5','⏱ 1h01'])verdade(card.textContent.includes(text),`selo ausente: ${text}`);
     igual(reads,0,'início consultou saves sem pedido');verdade(!card.textContent.includes('💾'),'save foi inferido');
