@@ -36,11 +36,11 @@ export function openGame(g, origin = document.activeElement) {
   const light = state.light.some(x => x.code === g.code);
   $("rom-rename").hidden = !g.code || !(light ? g.cover : g.local); $("rom-delete").hidden = !g.code || !(light || g.local);
   $("decompose").hidden = !g.id || !!g.code || !!g.wishlist;
-  $("rom-delete").dataset.confirm = ""; $("rom-delete").textContent = "🗑 Apagar ROM";
+  $("rom-delete").dataset.confirm = ""; $("rom-delete").textContent = "Apagar ROM";
   $("rom-remove").hidden = !g.code || !(g.local || g.downloadName || g.driveName);
   // Desejado ainda não é seu: sem favorito, tempo, mídia ou progresso.
   for (const id of ["favorite", "time-toggle", "media-toggle", "progress-toggle", "game-time"]) $(id).hidden = !!g.wishlist;
-  for (const id of ["wishlist-bought", "wishlist-remove"]) { $(id).dataset.confirm = ""; $(id).textContent = id === "wishlist-bought" ? "✅ Comprado" : "🗑 Tirar da lista"; }
+  for (const id of ["wishlist-bought", "wishlist-remove"]) { $(id).dataset.confirm = ""; $(id).textContent = id === "wishlist-bought" ? "Comprado" : "Tirar da lista"; }
   updateFavoriteButton(g); $("progress-fields").hidden = true; $("progress-toggle").setAttribute("aria-expanded", "false");
   report("", false, "detail-status"); renderTracking();
   $("download").hidden = !g.downloadName; $("download").textContent = "⬇ Baixar para este PC"; $("download").dataset.confirm = "";
@@ -54,7 +54,7 @@ export function openGame(g, origin = document.activeElement) {
   $("tenho-em").textContent = posse; $("tenho-em").hidden = !posse;
 }
 // Coleção: cada jogo de dentro tem o próprio progresso (nota, finalizado, tempo), editado por ✎ e gravado em /api/colecao/progresso.
-const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).replace(".", ",")}` : "sem nota", p.finalizado ? "✓ finalizado" : p.iniciado ? "jogando" : "", p.tempo ? `⏱ ${p.tempo}` : ""].filter(Boolean).join(" · ");
+const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).replace(".", ",")}` : "sem nota", p.finalizado ? "✓ finalizado" : p.iniciado ? "jogando" : "", p.tempo ? `${p.tempo}` : ""].filter(Boolean).join(" · ");
 function renderColecao(g) {
   const box = $("colecao-itens"), itens = g.id && !g.code && g.tracking?.tipo_card === "colecao" ? (g.tracking.edicoes || []).filter(e => e.tipo === "item") : [];
   box.replaceChildren(...(itens.length ? [heading("Jogos da coleção")] : []), ...itens.map(e => {

@@ -34,8 +34,8 @@ object GameRules {
         f.onPhone -> GameAction.PLAY to "▶ Jogar neste celular"
         f.waiting -> GameAction.QUEUE to "⬇ Na fila · ver downloads"
         f.canDownload -> GameAction.DOWNLOAD to "⬇ Baixar para este celular"
-        f.streamPackage != null -> GameAction.STREAM to "📡 Transmitir do Xbox · XBXPlay"
-        f.semRom && f.pc -> GameAction.MOONLIGHT to "🖥 Jogar no notebook · Moonlight"
+        f.streamPackage != null -> GameAction.STREAM to "Transmitir do Xbox · XBXPlay"
+        f.semRom && f.pc -> GameAction.MOONLIGHT to "Jogar no notebook · Moonlight"
         f.semRom -> null // console: sem stream, só [hint]
         f.rom && f.retro -> GameAction.DRIVE_SEARCH to "Procurar a ROM no Drive"
         else -> null
@@ -45,8 +45,8 @@ object GameRules {
     fun hint(f: GameFacts): String? {
         if (primary(f) != null || !f.semRom) return null
         return when {
-            f.posse == "quero" -> "🛒 Onde comprar ou baixar: " + f.ondeLabels.joinToString(" · ").ifBlank { "plataforma ainda não definida" }
-            f.posse == "tenho" -> "🎮 Jogue no " + (f.tenhoLabels.firstOrNull() ?: f.platform.ifBlank { "console" })
+            f.posse == "quero" -> "Onde comprar ou baixar: " + f.ondeLabels.joinToString(" · ").ifBlank { "plataforma ainda não definida" }
+            f.posse == "tenho" -> "Jogue no " + (f.tenhoLabels.firstOrNull() ?: f.platform.ifBlank { "console" })
             else -> null
         }
     }
@@ -94,19 +94,19 @@ object GameRules {
     )
 
     fun label(action: GameAction) = when (action) {
-        GameAction.SAVES -> "💾 Saves"
-        GameAction.COVER -> "🖼 Trocar capa"
+        GameAction.SAVES -> "Saves"
+        GameAction.COVER -> "Trocar capa"
         GameAction.EDIT -> "✎ Editar dados"
         GameAction.TEXTURES -> "Texturas HD"
-        GameAction.ADD_LIBRARY -> "📚 Adicionar à Biblioteca"
-        GameAction.MOONLIGHT -> "🖥 Jogar no notebook · Moonlight"
+        GameAction.ADD_LIBRARY -> "Adicionar à Biblioteca"
+        GameAction.MOONLIGHT -> "Jogar no notebook · Moonlight"
         GameAction.DUCKSTATION -> "Abrir DuckStation · escolher jogo"
         GameAction.OTHER_ROM -> "Usar outra ROM deste celular"
         GameAction.DRIVE_PICK -> "Escolher o arquivo no Drive"
-        GameAction.REMOVE -> "🗑 Remover…"
-        GameAction.DRAW -> "🎲 Sortear novamente"
+        GameAction.REMOVE -> "Remover…"
+        GameAction.DRAW -> "Sortear novamente"
         else -> action.id
     }
 
-    fun playedLabel(minutes: Long) = if (minutes <= 0) null else if (minutes >= 60) "⏱ ${minutes / 60}h${"%02d".format(minutes % 60)} no celular" else "⏱ $minutes min no celular"
+    fun playedLabel(minutes: Long) = if (minutes <= 0) null else if (minutes >= 60) "${minutes / 60}h${"%02d".format(minutes % 60)} no celular" else "$minutes min no celular"
 }

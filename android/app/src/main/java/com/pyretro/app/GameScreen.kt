@@ -85,7 +85,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             // Fileira secundária: favorito, fixar e as ações de uso comum.
             ButtonFlow() {
                 item { RingButton(if (facts.favorite) "★ Favorito" else "☆ Favoritar", selected = facts.favorite) { store.setFavorite(game, !facts.favorite); onChanged() } }
-                if (facts.rom) item { RingButton(if (facts.pinned) "📌 Fixado" else "📌 Fixar", selected = facts.pinned) {
+                if (facts.rom) item { RingButton(if (facts.pinned) "Fixado" else "Fixar", selected = facts.pinned) {
                     runCatching { SpaceStore(store).setPinned(game, !facts.pinned) }; onChanged() } }
                 items(GameRules.secondary(facts)) { a -> RingButton(GameRules.label(a)) { onAction(a) } }
             }

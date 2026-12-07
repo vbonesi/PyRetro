@@ -18,8 +18,8 @@ export function openContextMenu(g, card, x, y) {
   const items = [["Abrir", () => openGame(g, card)]];
   if (!g.wishlist) {
     items.push([g.favorite ? "★ Tirar dos favoritos" : "☆ Favoritar", () => toggleFavorite(g)]);
-    items.push(["✎ Editar jogo", () => openPanel(g, card, "edit-toggle")], ["🖼 Capa", () => openPanel(g, card, "cover-toggle")]);
-    if (g.code) items.push(["💾 Saves", () => openPanel(g, card, "saves-toggle")]);
+    items.push(["✎ Editar jogo", () => openPanel(g, card, "edit-toggle")], ["Capa", () => openPanel(g, card, "cover-toggle")]);
+    if (g.code) items.push(["Saves", () => openPanel(g, card, "saves-toggle")]);
     items.push(["Progresso e tempo", () => openPanel(g, card, "progress-toggle")]);
   }
   menu().replaceChildren(...items.map(([label, run]) => button(label, () => { closeContextMenu(false); run(); })));

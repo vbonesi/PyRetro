@@ -714,7 +714,7 @@ teste("modo TV: digitar busca, Ctrl+K, botão direito, Home/End e Alt+número se
     const ev = new app.MouseEvent("contextmenu", {bubbles: true, cancelable: true, clientX: 120, clientY: 160}); card.dispatchEvent(ev);
     verdade(ev.defaultPrevented, "menu do navegador não foi suprimido");
     const menu = doc.getElementById("context-menu"); verdade(!menu.hidden);
-    igual([...menu.querySelectorAll("button")].map(b => b.textContent), ["Abrir", "☆ Favoritar", "✎ Editar jogo", "🖼 Capa", "Progresso e tempo"]);
+    igual([...menu.querySelectorAll("button")].map(b => b.textContent), ["Abrir", "☆ Favoritar", "✎ Editar jogo", "Capa", "Progresso e tempo"]);
     tecla("ArrowDown"); verdade(doc.activeElement.textContent.includes("Favoritar"), "setas percorrem o menu");
     tecla("Escape"); verdade(menu.hidden && doc.activeElement === card, "Esc fecha o menu e devolve o foco");
     card.dispatchEvent(new app.MouseEvent("contextmenu", {bubbles: true, cancelable: true, clientX: 120, clientY: 160}));
@@ -724,7 +724,7 @@ teste("modo TV: digitar busca, Ctrl+K, botão direito, Home/End e Alt+número se
     await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
     // Alt+número troca de destino
     tecla("2", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "Biblioteca", "Alt+2 não levou à Biblioteca");
-    tecla("3", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "🎲 Sortear" || doc.querySelector("#destinations [aria-current=page]")?.dataset.destination === "draw", "Alt+3 não levou a Sortear");
+    tecla("3", {altKey: true}); await esperar(() => doc.getElementById("title").textContent === "Sortear" || doc.querySelector("#destinations [aria-current=page]")?.dataset.destination === "draw", "Alt+3 não levou a Sortear");
     tecla("1"); verdade(doc.getElementById("search-dialog").open, "número sem Alt deveria buscar (digitar já busca)");
   } finally { frame.remove(); }
 });
@@ -1221,7 +1221,7 @@ teste("modo TV: baixar e jogar valida arquivos, abre sessão e não marca finali
   } finally { frame.remove(); }
 });
 
-// S3: filtro único, fichas, Limpar, memória por tela, 🎲 desta lista e atalhos (mesmas regras de core/filtro.py).
+// S3: filtro único, fichas, Limpar, memória por tela, desta lista e atalhos (mesmas regras de core/filtro.py).
 const ontem = (nome, extra = {}) => ({id: nome, key: `pc:${nome}`, name: nome, platform: "Nintendo Switch", local: false, consoles: [], ...extra});
 const trk = (o = {}) => ({genero: null, iniciado: false, finalizado: false, onde_roda: {}, tenho_em: [], jogar: {}, ...o});
 const onde = (...ids) => Object.fromEntries(ids.map(id => [id, {existe: true}]));
@@ -1266,7 +1266,7 @@ teste("modo TV: filtro único combina seções, mostra fichas e Limpar, e guarda
   } finally { frame.remove(); }
 });
 
-teste("modo TV: 🎲 Sortear desta lista nunca sai do filtro e a página Sortear é uma grade de atalhos", async () => {
+teste("modo TV: Sortear desta lista nunca sai do filtro e a página Sortear é uma grade de atalhos", async () => {
   const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? CATALOGO_S3() : url === "/api/wishlist" ? {switch: [{id: "d1", nome: "Desejo A", plataforma: "Nintendo Switch", onde_roda: onde("switch"), jogar: {estado: "quero", plataforma: "switch"}, genero: "RPG"}], psn: [{id: "d2", nome: "Desejo B", plataforma: "PlayStation 4", onde_roda: onde("ps4"), jogar: {estado: "quero", plataforma: "ps4"}}]} : undefined, "#/biblioteca");
   try {
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 6, "Biblioteca não carregou");
@@ -1367,7 +1367,7 @@ teste("modo TV: Y busca, teclado virtual, páginas, filtros locais e Apps", asyn
     else if (url === "/api/systems" || url === "/api/heavy/systems") data = [];
     else if (url === "/api/play/status") data = {status: "idle"};
     else if (url === "/api/csrf") data = {token: "tv-token"};
-    else if (url === "/api/tv/apps") data = [{id: "steam", name: "Steam", icon: "🎮"}];
+    else if (url === "/api/tv/apps") data = [{id: "steam", name: "Steam", icon: ""}];
     else if (url === "/api/tv/apps/launch") { igual(init.headers["X-PyRetro-CSRF"], "tv-token"); posts.push(JSON.parse(init.body)); data = {ok: true}; }
     else throw new Error(`requisição inesperada: ${url}`);
     return {ok: true, json: async () => data};
@@ -1843,15 +1843,15 @@ teste("TV: selos comuns, nota decimal e save somente após consulta explícita",
   try {
     await app.load('home'); await esperar(()=>doc.querySelector('.shelf .game'),'card ausente');
     const card = doc.querySelector('.shelf .game');
-    for(const text of ['▶ Jogando','★ 8,5','⏱ 1h01'])verdade(card.textContent.includes(text),`selo ausente: ${text}`);
-    igual(reads,0,'início consultou saves sem pedido');verdade(!card.textContent.includes('💾'),'save foi inferido');
+    for(const text of ['▶ Jogando','★ 8,5','1h01'])verdade(card.textContent.includes(text),`selo ausente: ${text}`);
+    igual(reads,0,'início consultou saves sem pedido');verdade(!card.textContent.includes('Save no PC'),'save foi inferido');
     card.click();await esperar(()=>doc.getElementById('play-actions').textContent.includes('▶ Jogar neste PC'),'ação inconsistente');
     doc.getElementById('saves-toggle').click();
-    await esperar(()=>doc.getElementById('game-badges').textContent.includes('💾'),'consulta não mostrou selo');
-    verdade(card.textContent.includes('💾'),'card não recebeu evidência');
+    await esperar(()=>doc.getElementById('game-badges').textContent.includes('Save no PC'),'consulta não mostrou selo');
+    verdade(card.textContent.includes('Save no PC'),'card não recebeu evidência');
     doc.getElementById('saves-toggle').click();saves=[];doc.getElementById('saves-toggle').click();
     await esperar(()=>reads===2 && doc.getElementById('saves-fields').textContent.includes('Nenhum save'),'reconsulta pendente');
-    verdade(!card.textContent.includes('💾'),'save ausente manteve selo');
+    verdade(!card.textContent.includes('Save no PC'),'save ausente manteve selo');
     igual(posts.length,0,'conferir selos escreveu dados');
     app.applyPreferences({theme:'light',favorites:[]});
     verdade(app.getComputedStyle(doc.querySelector('.badge')).color!=='rgb(140, 220, 200)','tema claro não adaptou contraste');

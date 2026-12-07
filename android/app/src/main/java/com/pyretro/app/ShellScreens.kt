@@ -99,7 +99,7 @@ private fun whereLabel(game: Game) = when {
     game.key.startsWith("wish:") -> ""
     game.localUri != null -> "▶ Neste celular"
     game.downloadable -> "⬇ Baixar"
-    game.pcLocal -> "🖥 No notebook"
+    game.pcLocal -> "No notebook"
     else -> "Catálogo"
 }
 
@@ -219,7 +219,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         val tenhoN = posses.count { it == "tenho" }; val joguei = posses.count { it == "joguei" }
         ScreenHeader("Biblioteca", "Tenho $tenhoN · Joguei $joguei · ${keys.size} jogos", onStatus, data.statusLabel) {
             RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false), compact = true) { panel = "filtro" }
-            RingButton("🎲 Sortear", compact = true) { sorteia() }
+            RingButton("Sortear", compact = true) { sorteia() }
             RingButton("⋯ Ações", compact = true) { panel = "acoes" }
         }
         val fichas = FiltroRules.fichas(filtro)
@@ -248,7 +248,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     }
     if (panel == "acoes") SidePanel("Ações", { panel = "" }) {
         items(FiltroRules.ATALHOS) { a ->
-            PanelItem("🎲 ${a.rotulo}", initial = a.id == "aqui") {
+            PanelItem("${a.rotulo}", initial = a.id == "aqui") {
                 panel = ""
                 muda(a.filtro.copy(ordem = filtro.ordem))
                 if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear((data.wish + data.quero).map { wishEntry(it) }, a.filtro)))
@@ -256,7 +256,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             }
         }
         item { PanelItem("➕ Adicionar jogo") { panel = ""; onAdd() } }
-        item { PanelItem("📊 Estatísticas") { panel = ""; onStats() } }
+        item { PanelItem("Estatísticas") { panel = ""; onStats() } }
     }
 }
 

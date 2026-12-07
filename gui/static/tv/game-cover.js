@@ -5,7 +5,7 @@ import {coverFrame, setDetailCover} from "./cover-frame.js";
 import {closeOtherPanels} from "./game-saves.js";
 import {openTextEntry} from "./search.js";
 import {state} from "./state.js";
-// 🖼 Capa: busca nas mesmas fontes da web. ROM: bases de ROM (libretro/LaunchBox/ScreenScraper) ou
+// Capa: busca nas mesmas fontes da web. ROM: bases de ROM (libretro/LaunchBox/ScreenScraper) ou
 // SteamGridDB; Biblioteca: SteamGridDB. Aplicar troca o arquivo da capa, como na web.
 export function coverLabel(g) {
   const fromCover = /\/images\/[^/]+\/([^?]+)/.exec(g.cover || "");
@@ -75,7 +75,7 @@ $("cover-flag").onclick = async () => {
   finally { state.busy = false; }
   await renderCoverFlag(); $("cover-flag").focus();
 };
-// 📁 Capa a partir de um arquivo (PNG ou JPEG) do aparelho: mesma gravação da web (/api/cover/upload e /api/library/cover_upload).
+// Capa a partir de um arquivo (PNG ou JPEG) do aparelho: mesma gravação da web (/api/cover/upload e /api/library/cover_upload).
 $("cover-upload").onclick = () => $("cover-file").click();
 $("cover-file").onchange = async event => {
   const file = event.target.files[0], g = state.selected; event.target.value = "";

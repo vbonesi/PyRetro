@@ -129,15 +129,15 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
             Text("Quero ♡", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             if (group.isNotEmpty()) {
                 Text(WishRules.subtitle(group), fontSize = 14.sp)
-                OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("🛒 Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
                 // Port (06/12/2026): o sistema original e o comentário dizem qual port e onde roda.
                 if (group.any { it.source == "port" }) game.tracking.optString("plataforma").takeIf { it.isNotBlank() && !game.tracking.isNull("plataforma") }?.let { Text("Original: $it", fontSize = 14.sp) }
                 game.tracking.optString("observacoes").takeIf { it.isNotBlank() && !game.tracking.isNull("observacoes") }?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 PlataformaPreferida(data.store, game, game.tracking, onChanged)
                 group.forEachIndexed { i, item ->
                     val loja = if (group.size > 1) " · " + ExtrasRules.STORES.getValue(item.source) else ""
-                    RingButton("✅ Comprado$loja", Modifier.padding(top = 4.dp).then(if (i == 0) Modifier.focusRequester(comprado) else Modifier), primary = true) { confirm = item to true }
-                    RingButton(if (group.size > 1) "🗑 Tirar da lista · ${ExtrasRules.STORES.getValue(item.source)}" else "🗑 Tirar da lista") { confirm = item to false }
+                    RingButton("Comprado$loja", Modifier.padding(top = 4.dp).then(if (i == 0) Modifier.focusRequester(comprado) else Modifier), primary = true) { confirm = item to true }
+                    RingButton(if (group.size > 1) "Tirar da lista · ${ExtrasRules.STORES.getValue(item.source)}" else "Tirar da lista") { confirm = item to false }
                 }
             } else Text("Este desejo já saiu da lista.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -166,14 +166,14 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Situação e opções", style = MaterialTheme.typography.headlineSmall)
             if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
-            Section("🎮 Neste celular", SituationRules.local(i, date))
-            Section("🖥 Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf("Configurar endereço" to { onTool("options") }) else arrayOf("Testar conexão" to onTest)))
-            Section("☁ Conta Google (Drive)", SituationRules.drive(i), (if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google") to { onTool("options") })
+            Section("Neste celular", SituationRules.local(i, date))
+            Section("Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf("Configurar endereço" to { onTool("options") }) else arrayOf("Testar conexão" to onTest)))
+            Section("Conta Google (Drive)", SituationRules.drive(i), (if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google") to { onTool("options") })
             Section("⏳ Biblioteca, progresso e tempo", SituationRules.tracking(i, date), "Sincronizar agora" to onSync)
             Section("⬇ Downloads", SituationRules.downloads(i), "Abrir downloads" to { onTool("downloads") })
-            Section("📁 Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves): ${SituationRules.folder(i.retroarchFolder)}",
+            Section("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves): ${SituationRules.folder(i.retroarchFolder)}",
                 "Escolher pastas" to { onTool("options") }, "Saves na nuvem" to { onTool("cloud-saves") })
-            Section("⚙ Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", "Abrir opções" to { onTool("options") })
+            Section("Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", "Abrir opções" to { onTool("options") })
             Section("ℹ Versão", "PyRetro ${i.version}")
         }
     }
@@ -195,23 +195,23 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
         BackBar(onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Opções", style = MaterialTheme.typography.headlineSmall)
-            Block("📁 Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves e estados): ${SituationRules.folder(i.retroarchFolder)}\nROMs ficam em Jogos/<sistema>; saves e estados, por sistema na pasta RetroArch.") {
+            Block("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves e estados): ${SituationRules.folder(i.retroarchFolder)}\nROMs ficam em Jogos/<sistema>; saves e estados, por sistema na pasta RetroArch.") {
                 ButtonFlow() {
                     item { RingButton("Escolher pasta Jogos") { flows.pickFolder("ROOT") } }
                     item { RingButton("Escolher pasta RetroArch") { flows.pickSyncFolder("retroarch") } }
                 }
             }
-            Block("🖥 Notebook", SituationRules.notebook(i)) {
+            Block("Notebook", SituationRules.notebook(i)) {
                 OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("https://endereço-do-pyretro") })
                 ButtonFlow() {
                     item { RingButton("Salvar endereço") { flows.saveServer(address) } }
                     item { RingButton("Atualizar Biblioteca e catálogo") { flows.refreshCatalog() } }
                 }
             }
-            Block("☁ Conta Google", SituationRules.drive(i)) {
+            Block("Conta Google", SituationRules.drive(i)) {
                 if (i.driveConnected) RingButton("Desconectar conta Google") { flows.disconnectGoogle() } else RingButton("Conectar conta Google") { flows.connectGoogle() }
             }
-            if (!flows.notificationsAllowed()) Block("🔔 Notificações", "Sem permissão, o download em segundo plano não mostra o progresso.") { RingButton("Permitir notificações de download") { flows.notificationSettings() } }
+            if (!flows.notificationsAllowed()) Block("Notificações", "Sem permissão, o download em segundo plano não mostra o progresso.") { RingButton("Permitir notificações de download") { flows.notificationSettings() } }
             Block("Ferramentas", "Espaço, lixeira, saves, organizar, texturas, índice do Drive, playlists, pastas e pendências.") {
                 listOf("➕ Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
                     "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",

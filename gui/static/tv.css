@@ -530,3 +530,4 @@ body.system-grid #gallery{grid-column:2}
 .system-hero-text p{margin:.15rem 0;color:#dfe6f0}
 #quick .chip{border-radius:999px}
 @media (orientation:portrait){body.system-grid main{display:block}body.system-grid #system-hero{position:static;min-height:0;height:calc(190px*var(--u,1));flex-direction:row}#system-hero-art{margin:.6rem;min-height:0;flex:0 0 30%}}
+.system-symbol .symbol-icon{width:calc(44px*var(--u,1));height:calc(44px*var(--u,1))}

@@ -157,7 +157,7 @@ export function watchSession(session) {
 // Antes, com o emulador aberto o PyRetro ignorava o controle por completo e não havia como fechar o jogo
 // por aqui (só pelo menu do emulador, que o controle nem sempre alcança).
 let stopArmed = false;
-const resetStop = () => { stopArmed = false; $("game-stop").textContent = "⏹ Encerrar jogo"; };
+const resetStop = () => { stopArmed = false; $("game-stop").textContent = "Encerrar jogo"; };
 export function openGameDialog() {
   if (!ui.emulatorRunning || $("game-dialog").open) return;
   resetStop(); $("game-dialog-status").textContent = ""; $("game-dialog-status").classList.remove("error");

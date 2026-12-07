@@ -58,7 +58,7 @@ document.addEventListener("fullscreenchange", fullscreenLabel);
 function updateClock() { $("clock").textContent = new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}); }
 updateClock(); setInterval(updateClock, 30000);
 if (navigator.getBattery) navigator.getBattery().then(battery => {
-  const update = () => { $("battery").hidden = false; $("battery").textContent = `${battery.charging ? "⚡" : "▰"} ${Math.round(battery.level * 100)}%`; };
+  const update = () => { $("battery").hidden = false; $("battery").textContent = `${battery.charging ? "" : "▰"} ${Math.round(battery.level * 100)}%`; };
   battery.addEventListener("levelchange", update); battery.addEventListener("chargingchange", update); update();
 }).catch(() => {});
 $("hints-more").onclick = () => { const open = $("hints-extra").hidden; $("hints-extra").hidden = !open; $("hints-more").setAttribute("aria-expanded", String(open)); $("hints-more").textContent = open ? "Menos atalhos" : "Mais atalhos"; };

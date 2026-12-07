@@ -16,7 +16,7 @@ class GameRulesTest {
         assertEquals(GameAction.QUEUE, GameRules.primary(facts(queued = true, downloadable = true))!!.first)
         assertEquals(GameAction.DOWNLOAD, GameRules.primary(facts(downloadable = true))!!.first)
         assertEquals(GameAction.DOWNLOAD, GameRules.primary(facts(linked = true))!!.first)
-        assertEquals("📡 Transmitir do Xbox · XBXPlay", GameRules.primary(facts(code = "", stream = GameRules.XBOX))!!.second)
+        assertEquals("Transmitir do Xbox · XBXPlay", GameRules.primary(facts(code = "", stream = GameRules.XBOX))!!.second)
         assertEquals(GameAction.STREAM, GameRules.primary(facts(code = "", stream = GameRules.XBOX))!!.first)
         assertEquals(GameAction.MOONLIGHT, GameRules.primary(facts(code = "", platform = "PC (Windows)"))!!.first)
         assertEquals(GameAction.MOONLIGHT, GameRules.primary(facts(code = "", platform = "Steam", pcLocal = true))!!.first)
@@ -26,11 +26,11 @@ class GameRulesTest {
     @Test fun `card de console nao oferece Moonlight`() {
         val switchTenho = facts(code = "", platform = "Nintendo Switch", posse = "tenho", tenho = listOf("Switch"), onde = listOf("Switch"))
         assertNull(GameRules.primary(switchTenho))
-        assertEquals("🎮 Jogue no Switch", GameRules.hint(switchTenho))
+        assertEquals("Jogue no Switch", GameRules.hint(switchTenho))
         assertEquals("Tenho no Switch", GameRules.state(switchTenho))
         val quero = facts(code = "", platform = "Nintendo Switch", posse = "quero", onde = listOf("Switch", "PS4"))
         assertNull(GameRules.primary(quero))
-        assertEquals("🛒 Onde comprar ou baixar: Switch · PS4", GameRules.hint(quero))
+        assertEquals("Onde comprar ou baixar: Switch · PS4", GameRules.hint(quero))
         assertEquals("Quero jogar", GameRules.state(quero))
         assertNull(GameRules.hint(facts(code = "", platform = "PC", pcLocal = true, posse = "tenho")))
     }
@@ -62,7 +62,7 @@ class GameRulesTest {
         assertTrue(GameRules.notes(facts(downloadable = true)).isEmpty())
         assertEquals(GameAction.TEXTURES, GameAction.of("textures")); assertNull(GameAction.of("nada"))
         assertEquals(GameAction.values().size, GameAction.values().map { it.id }.toSet().size)
-        assertEquals("⏱ 1h05 no celular", GameRules.playedLabel(65)); assertEquals("⏱ 20 min no celular", GameRules.playedLabel(20)); assertNull(GameRules.playedLabel(0))
+        assertEquals("1h05 no celular", GameRules.playedLabel(65)); assertEquals("20 min no celular", GameRules.playedLabel(20)); assertNull(GameRules.playedLabel(0))
     }
     @Test fun `fora do retro nao oferece download nem procura de ROM`() {
         assertNull(GameRules.primary(facts(code = "PS", downloadable = true, linked = true)))

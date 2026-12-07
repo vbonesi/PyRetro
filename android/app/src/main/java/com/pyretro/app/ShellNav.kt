@@ -2,10 +2,10 @@ package com.pyretro.app
 
 /** Destinos da casca em Compose. */
 enum class Destination(val label: String, val symbol: String) {
-    INICIO("Início", "🏠"),
-    BIBLIOTECA("Biblioteca", "📚"),
+    INICIO("Início", ""),
+    BIBLIOTECA("Biblioteca", ""),
     DESEJADOS("Desejados", "♡"),
-    BUSCA("Busca", "🔍");
+    BUSCA("Busca", "");
 }
 
 enum class NavLayout { BOTTOM_BAR, RAIL }

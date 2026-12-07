@@ -15,6 +15,7 @@ import {modalOpen, pageOpen} from "./pages.js";
 import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
 import {renderSystems} from "./systems.js";
+import {symbolBox} from "./icons.js";
 import {cycleChip, gridItems, renderChips, showHero} from "./systemgrid.js";
 export {cycleChip};
 import {doSistema} from "./sistemas.js";
@@ -153,7 +154,7 @@ export async function load(kind = state.kind, code = "", view) {
   $("installed-only").hidden = kind !== "library";
   for (const id of ["wishlist-add-psn", "wishlist-add-xbox", "wishlist-add-switch", "wishlist-add-switch2", "wishlist-steam"]) { $(id).hidden = kind !== "wishlist"; $(id).dataset.confirm = ""; }
   $("stats-open").hidden = kind !== "library"; $("draw-open").hidden = !["library", "wishlist"].includes(kind); $("add-open").hidden = kind !== "library";
-  $("wishlist-steam").textContent = "🔄 Steam";
+  $("wishlist-steam").textContent = "Steam";
   report("Carregando catálogo…");
   try {
     let items;
@@ -263,12 +264,12 @@ function podium(ranked) {
   }
   return section;
 }
-// Lista que a tela mostra agora (filtro único, busca, plataforma do card e "só neste PC"): é dela que o 🎲 sorteia.
+// Lista que a tela mostra agora (filtro único, busca, plataforma do card e "só neste PC"): é dela que o sorteia.
 function listItems() {
   if (state.kind === "library") return visibleItems();
   return aplicar(state.items, state.f).filter(g => (!state.filter || (state.kind === "wishlist" ? (state.filter === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(state.filter)) : g.platform === state.filter)) && (!state.query || norm(g.name).includes(norm(state.query))));
 }
-// 🎲 Sortear desta lista: um card da seleção atual (nunca fora dela; entradas de coleção do Ranking não entram, só cards).
+// Sortear desta lista: um card da seleção atual (nunca fora dela; entradas de coleção do Ranking não entram, só cards).
 export async function drawFromList() {
   if (state.busy || !["library", "wishlist"].includes(state.kind)) return;
   const pool = listItems().filter(g => !g.parent);
@@ -286,12 +287,12 @@ function renderDraw() {
   const gallery = $("gallery"); gallery.replaceChildren();
   for (const a of ATALHOS) {
     const card = button("", () => runShortcut(a)); card.className = "game system-card stat-card"; card.dataset.atalho = a.id;
-    const icon = document.createElement("span"); icon.className = "system-symbol"; icon.textContent = a.icone;
+    const icon = symbolBox(a.icone);
     const name = document.createElement("strong"); name.textContent = a.rotulo;
     const hint = document.createElement("small"); hint.textContent = a.tela === "wishlist" ? "Desejados" : "Biblioteca";
     card.append(icon, name, hint); gallery.append(card);
   }
-  report("Escolha um atalho: ele ajusta o filtro e sorteia da lista. Em qualquer lista, 🎲 Sortear desta lista usa o filtro ativo.");
+  report("Escolha um atalho: ele ajusta o filtro e sorteia da lista. Em qualquer lista, Sortear desta lista usa o filtro ativo.");
 }
 async function runShortcut(a) {
   let onde = a.filtro.onde;
@@ -304,7 +305,7 @@ async function runShortcut(a) {
 }
 function renderApps() {
   $("gallery").replaceChildren(...state.items.map(g => {
-    const card = button(`${g.icon} ${g.name}`, () => launchApp(g)); card.className = "game system-card"; return card;
+    const card = button(g.name, () => launchApp(g)); card.className = "game system-card"; return card;
   }));
   report("Escolha um aplicativo para abrir.");
 }
@@ -314,20 +315,20 @@ function renderStats() {
   if (!s) return;
   const tile = (symbol, value, label, go) => {
     const card = button("", go); card.className = "game system-card stat-card";
-    const big = document.createElement("span"); big.className = "system-symbol"; big.textContent = symbol;
+    const big = /^[a-z]+$/.test(String(symbol)) ? symbolBox(symbol) : Object.assign(document.createElement("span"), {className: "system-symbol", textContent: symbol});
     const name = document.createElement("strong"); name.textContent = value;
     const hint = document.createElement("small"); hint.textContent = label;
     card.append(big, name, hint); return card;
   };
   const byLibrary = (field, value) => async () => { await load("library", "", {[field]: value}); $("gallery").querySelector("button")?.focus(); };
   gallery.append(
-    tile("🎮", s.total.toLocaleString("pt-BR"), "jogos na Biblioteca", () => load("library")),
-    tile("▶", s.jogando, "jogando agora", () => load("playing")),
-    tile("✓", s.zerados, "finalizados", () => load("library", "", {quick: "finished"})),
-    tile("🏆", s.platinados, "platinados", () => load("library", "", {quick: "finished"})),
-    tile("★", s.nota_media == null ? "—" : s.nota_media.toFixed(2).replace(".", ","), `nota média · ${s.com_nota} com nota`, () => load("ranking")),
-    tile("⏱", formatHours(s.tempo_total_horas), "de jogo registrado", () => load("library", "", {order: "time"})),
-    tile("♡", s.desejados, "nos Desejados", () => load("wishlist")));
+    tile("pad", s.total.toLocaleString("pt-BR"), "jogos na Biblioteca", () => load("library")),
+    tile("play", s.jogando, "jogando agora", () => load("playing")),
+    tile("check", s.zerados, "finalizados", () => load("library", "", {quick: "finished"})),
+    tile("trophy", s.platinados, "platinados", () => load("library", "", {quick: "finished"})),
+    tile("star", s.nota_media == null ? "—" : s.nota_media.toFixed(2).replace(".", ","), `nota média · ${s.com_nota} com nota`, () => load("ranking")),
+    tile("clock", formatHours(s.tempo_total_horas), "de jogo registrado", () => load("library", "", {order: "time"})),
+    tile("heart", s.desejados, "nos Desejados", () => load("wishlist")));
   const top = (field, title, filter) => {
     const counts = new Map(); for (const g of s.library) if (g[field]) counts.set(g[field], (counts.get(g[field]) || 0) + 1);
     const heading = document.createElement("h3"); heading.className = "stats-heading"; heading.textContent = title; gallery.append(heading);

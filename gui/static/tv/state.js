@@ -1,11 +1,11 @@
 import {$} from "./dom.js";
 export const state = {sistemas: null, sistemaInfo: null, query: "", installedOnly: false, f: {onde: [], situacao: [], genero: [], quem: []}, sortear: null, kind: "systems", code: "", quick: "all", order: "", system: "", filter: "", items: [], systems: [], light: [], request: 0, selected: null, draft: null, busy: false, download: null, preferences: {favorites: [], theme: "dark"}, home: null};
-export const collections = [["systems", "Sistemas"], ["system", "Sistema"], ["home", "Destaques"], ["library", "Biblioteca"], ["wishlist", "Desejados"], ["apps", "Apps e stream"], ["tools", "Ferramentas"], ["stats", "Estatísticas"], ["draw", "🎲 Sortear"]];
+export const collections = [["systems", "Sistemas"], ["system", "Sistema"], ["home", "Destaques"], ["library", "Biblioteca"], ["wishlist", "Desejados"], ["apps", "Apps e stream"], ["tools", "Ferramentas"], ["stats", "Estatísticas"], ["draw", "Sortear"]];
 export const cardGames = new WeakMap();
 export const observedSaves = new Map();
 export const badgeKey = g => g.key || (g.code ? `${g.code}:${g.romName}` : `pc:${g.id}`);
 export const WISHLIST_STORES = {steam: "Steam", psn: "PS4", xbox: "Xbox", switch: "Switch", switch2: "Switch 2", port: "Port"};
-// 🎨 Texturas no PC: pacotes do catálogo deste sistema com nome parecido; instalar baixa e
+// Texturas no PC: pacotes do catálogo deste sistema com nome parecido; instalar baixa e
 // extrai como na web (/api/texturas/instalar). Importar arquivo ou link continua na web.
 export const TEXTURE_SYSTEMS = {PS2: "PS2", PSP: "PSP"};
 // Plataformas do Victor na ordem de prioridade do card (core/onde_roda.py): Switch e PS4 primeiro.

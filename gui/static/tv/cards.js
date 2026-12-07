@@ -7,12 +7,12 @@ import {showHero} from "./systemgrid.js";
 import {RODA, badgeKey, cardGames, observedSaves, posseTexto, rodaOf, state} from "./state.js";
 function gameBadges(g) {
   const t = g.tracking || {}, badges = [];
-  if (t.platinado) badges.push(['🏆 Platinado', 'Jogo platinado']);
+  if (t.platinado) badges.push(['Platinado', 'Jogo platinado']);
   else if (t.finalizado) badges.push(['✓ Finalizado', 'Jogo finalizado']);
   else if (t.iniciado) badges.push(['▶ Jogando', 'Jogo iniciado']);
   if (t.nota != null) badges.push([`${notaEspecial(t.nota) ? '✦' : '★'} ${String(t.nota).replace('.', ',')}`, notaEspecial(t.nota) ? 'Nota: jogo muito especial' : 'Nota', notaColor(t.nota)]);
   const minutes = Math.floor((g.playtime?.seconds || 0) / 60);
-  if (minutes > 0) badges.push([minutes >= 60 ? `⏱ ${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}` : `⏱ ${minutes}min`, 'Tempo registrado neste PC']);
+  if (minutes > 0) badges.push([minutes >= 60 ? `${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}` : `${minutes}min`, 'Tempo registrado neste PC']);
   // Selos de plataforma (Switch, PS4, Xbox, PC, Switch 2); ✓ marca onde o Victor tem o jogo.
   const jogar = t.jogar || {}, tamanho = id => t.onde_roda?.[id]?.gb;
   for (const [id, label] of rodaOf(g)) {
@@ -21,7 +21,7 @@ function gameBadges(g) {
   }
   if ((t.tenho_em || []).length > 1 || ((t.tenho_em || []).length && (t.joguei_em || []).length)) badges.push([posseTexto(t), "Onde você tem e onde jogou este jogo"]);
   if (!rodaOf(g).length && jogar.estado === "quero") badges.push(["♡ Quero jogar", "Quero jogar; ainda sem plataforma conhecida"]);
-  if (observedSaves.get(badgeKey(g))) badges.push(['💾', 'Save encontrado neste PC na última consulta']);
+  if (observedSaves.get(badgeKey(g))) badges.push(['Save no PC', 'Save encontrado neste PC na última consulta']);
   return badges;
 }
 export function fillBadges(target, g) {

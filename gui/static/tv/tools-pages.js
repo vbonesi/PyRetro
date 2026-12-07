@@ -47,7 +47,7 @@ export async function toolOrganize(body) {
   const label = i => (i.member ? `${i.name} › ${i.member}` : i.name);
   body.replaceChildren(hint(`Origens: ROMs/${staging_dir}/ e ${downloads_dir}. Escolha o sistema de cada ROM: o nome sai limpo, a capa vem da imagem ao lado ou das bases de ROM e o gênero é preenchido. Se já existir, a antiga vai para a lixeira.`),
     ...(items.length ? items.map(item => {
-      const r = row(`${item.source === "downloads" ? "⬇ " : ""}${label(item)} · ${gb(item.size)}${item.status !== "pronto" ? " · " + item.status : ` → ${item.final}`}${item.cover_image ? " · 🖼 " + item.cover_image : ""}${item.exists_in.length ? " · já existe em " + item.exists_in.join(", ") + " (substitui)" : ""}`);
+      const r = row(`${item.source === "downloads" ? "⬇ " : ""}${label(item)} · ${gb(item.size)}${item.status !== "pronto" ? " · " + item.status : ` → ${item.final}`}${item.cover_image ? " · " + item.cover_image : ""}${item.exists_in.length ? " · já existe em " + item.exists_in.join(", ") + " (substitui)" : ""}`);
       if (item.status === "pronto") for (const c of item.candidates) r.append(confirmButton(`→ ${c.code}`, `Mover para ${c.code}?`, async () => {
         toolStatus(`Organizando ${item.final}… (capa e gênero podem levar um pouco)`);
         try {
@@ -77,7 +77,7 @@ async function switchUploads(body) {
   for (const item of data.items) {
     const pick = {nome: item.nome, genero: "", lista: false}, row = document.createElement("div"); row.className = "panel";
     const draw = () => row.replaceChildren(
-      Object.assign(document.createElement("p"), {className: "hint", textContent: `📦 ${item.entry} · ${item.files.length} arquivo(s) · ${gb(item.size)}${item.baixando ? " · ainda baixando" : ""}`}),
+      Object.assign(document.createElement("p"), {className: "hint", textContent: `${item.entry} · ${item.files.length} arquivo(s) · ${gb(item.size)}${item.baixando ? " · ainda baixando" : ""}`}),
       actions(button(`Nome: ${pick.nome || "—"}`, () => openTextEntry("Nome da pasta no Drive", pick.nome, v => { if (v) pick.nome = v; draw(); })),
         button(`Gênero: ${pick.genero || "automático"}`, () => { pick.lista = !pick.lista; draw(); }),
         Object.assign(confirmButton("Subir", `Confirmar: subir "${pick.nome}"`, () => toolJob("/api/switch/upload", {entry: item.entry, nome: pick.nome, genero: pick.genero}, () => toolOrganize(body))), {disabled: !!item.baixando})),
@@ -97,7 +97,7 @@ export async function toolMemcards(body) {
     file.onchange = () => { const f = file.files[0]; if (!f) return; const reader = new FileReader();
       reader.onload = async () => { try { await api("/api/memcards/import", {key: card.key, filename: f.name, data: reader.result.split(",")[1]}); toolStatus(`Importado: ${f.name}`); refresh(); } catch (e) { toolStatus(e.message, true); } };
       reader.readAsDataURL(f); };
-    box.append(heading(`${card.console} · ${card.label}`), file, actions(button("📥 Importar save (arquivo)", () => file.click()),
+    box.append(heading(`${card.console} · ${card.label}`), file, actions(button("Importar save (arquivo)", () => file.click()),
       confirmButton("✕ Tirar da lista", "Confirmar: só desregistrar", async () => { try { await api("/api/memcards/remove", {console: card.console.toLowerCase(), label: card.label}); refresh(); } catch (e) { toolStatus(e.message, true); } })));
     const items = lists[card.key];
     if (!card.tool_ok) box.append(hint(`Ferramenta ${card.console === "PS1" ? "ps1vmc-tool" : "ps2vmc-tool"} não encontrada no PATH.`));
@@ -110,7 +110,7 @@ export async function toolMemcards(body) {
         box.append(row(`${item.name || `(desconhecido · ${item.raw_name})`} · ${item.type === "dir" ? `${item.size} arquivo(s)` : `${Math.round(item.size / 1024)} KB`}`,
           button("⬇ Exportar", async () => { try { const d = await api("/api/memcards/export", {key: card.key, item}); toolStatus(`Exportado: ${d.file}`); } catch (e) { toolStatus(e.message, true); } }),
           ...others.map(o => confirmButton(`↔ ${o.label}`, `Mover para ${o.label}?`, async () => { try { await api("/api/memcards/transfer", {src_key: card.key, dest_key: o.key, item}); toolStatus(`Transferido para ${o.label}.`); refresh(); } catch (e) { toolStatus(e.message, true); } })),
-          confirmButton("🗑 Apagar", "Confirmar: apagar de vez", async () => { try { await api("/api/memcards/delete", {key: card.key, item}); toolStatus(`Apagado: ${item.name || item.raw_name}`); refresh(); } catch (e) { toolStatus(e.message, true); } })));
+          confirmButton("Apagar", "Confirmar: apagar de vez", async () => { try { await api("/api/memcards/delete", {key: card.key, item}); toolStatus(`Apagado: ${item.name || item.raw_name}`); refresh(); } catch (e) { toolStatus(e.message, true); } })));
       }
     }
     return box;
@@ -151,7 +151,7 @@ export async function toolTextures(body, focusId) {
   const found = data.pacotes.filter(p => (!t.sistema || p.sistema === t.sistema) && (!t.meus || p.tem_rom || p.instalado) && (!termo || looseName(p.nome).includes(termo) || p.id_jogo.toLowerCase().includes(t.termo.toLowerCase())))
     .sort((a, b) => b.instalado - a.instalado || b.tem_rom - a.tem_rom || a.nome.localeCompare(b.nome));
   const list = found.slice(0, 30).map(p => {
-    const b = p.instalado ? confirmButton("🗑 Remover", "Confirmar: remover", async () => { try { const r = await api("/api/texturas/remover", {id: p.id, alvo: t.alvo}); toolStatus(`${r.removidos} arquivos removidos.`); } catch (e) { toolStatus(e.message, true); } again(p.id); })
+    const b = p.instalado ? confirmButton("Remover", "Confirmar: remover", async () => { try { const r = await api("/api/texturas/remover", {id: p.id, alvo: t.alvo}); toolStatus(`${r.removidos} arquivos removidos.`); } catch (e) { toolStatus(e.message, true); } again(p.id); })
       : confirmButton("⬇ Instalar", `Confirmar: baixar ${gb(p.tamanho)}`, async () => { b.disabled = true; await toolJob("/api/texturas/instalar", {id: p.id, alvo: t.alvo}); again(p.id); });
     b.disabled = p.em_andamento; b.dataset.textureId = p.id;
     return row(`${p.sistema} · ${p.nome} [${p.id_jogo}] · ${gb(p.tamanho)}${p.instalado ? ` · instalado (${p.arquivos})` : p.tem_rom ? " · você tem a ROM" : ""}`, b);
@@ -285,7 +285,7 @@ export async function toolAdicionar(body) {
       ...(f.plataforma === "pc" ? [heading("Loja"), choice([["Steam", "Steam"], ["Epic", "Epic"], ["GOG", "GOG"], ["Amazon", "Amazon"]], f.loja, v => f.loja = v)] : []),
       ...(f.plataforma === "retro" ? [heading("Sistema"), choice(ADD_RETRO, f.retro, v => f.retro = v)] : []),
       heading("Situação"), choice(ADD_SITUACOES.filter(([v]) => f.plataforma !== "retro" || v !== "quero"), f.situacao, v => f.situacao = v),
-      actions(button("🔎 Buscar", buscar)));
+      actions(button("Buscar", buscar)));
   };
   const buscar = async () => {
     if (f.nome.trim().length < 2) return toolStatus("Digite o nome do jogo.", true);

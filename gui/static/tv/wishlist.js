@@ -23,10 +23,10 @@ for (const source of ["psn", "xbox", "switch", "switch2"]) $(`wishlist-add-${sou
 $("wishlist-steam").onclick = () => {
   const b = $("wishlist-steam");
   if (!b.dataset.confirm) { b.dataset.confirm = "yes"; b.textContent = "Confirmar: sincronizar Steam"; report("A Steam manda a lista inteira: quem saiu de lá sai daqui também."); return; }
-  b.dataset.confirm = ""; b.textContent = "🔄 Steam"; wishlistJob("steam", "");
+  b.dataset.confirm = ""; b.textContent = "Steam"; wishlistJob("steam", "");
 };
 // Desejados: sair da lista é um jogo por vez, com confirmação (mesmas rotas do ✎ da web).
-for (const [id, action, label] of [["wishlist-bought", "comprado", "✅ Comprado"], ["wishlist-remove", "remove", "🗑 Tirar da lista"]]) $(id).onclick = async () => {
+for (const [id, action, label] of [["wishlist-bought", "comprado", "Comprado"], ["wishlist-remove", "remove", "Tirar da lista"]]) $(id).onclick = async () => {
   const g = state.selected, b = $(id); if (state.busy || !g?.wishlist) return;
   if (!b.dataset.confirm) { b.dataset.confirm = "yes"; b.textContent = action === "comprado" ? "Confirmar: comprado" : "Confirmar: tirar"; report(action === "comprado" ? `Marcar "${g.name}" como comprado? Sai dos Desejados e entra na Biblioteca.` : `Tirar "${g.name}" da lista de desejos?`, false, "detail-status"); return; }
   state.busy = true;

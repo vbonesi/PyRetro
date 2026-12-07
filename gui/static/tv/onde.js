@@ -1,4 +1,4 @@
-/* 🎮 Onde jogar (ficha): o card fora do retrô diz em quais plataformas do Victor o jogo existe (Switch, PS4, Xbox,
+/* Onde jogar (ficha): o card fora do retrô diz em quais plataformas do Victor o jogo existe (Switch, PS4, Xbox,
    PC, Switch 2) e onde ele o tem. Tudo grava por /api/onde-roda/* (core/onde_roda.py); a correção manual vence a pesquisa. */
 import {api} from "./api.js";
 import {render} from "./catalog.js";

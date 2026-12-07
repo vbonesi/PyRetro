@@ -13,7 +13,7 @@ export function formatHours(hours) {
   return days ? `${days} ${days === 1 ? "dia" : "dias"} e ${total % 24} h (${total.toLocaleString("pt-BR")} h)` : `${total} h`;
 }
 export const looseName = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*?\)|\[.*?\]/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
-// 💾 Saves do jogo no PC (RetroArch, pasta do sistema e raiz antiga). Escrever sempre guarda
+// Saves do jogo no PC (RetroArch, pasta do sistema e raiz antiga). Escrever sempre guarda
 // uma cópia antes em Backups/Saves do modo TV (core/tv_saves.py); nada é apagado de vez.
 export const hint = text => Object.assign(document.createElement("p"), {className: "hint", textContent: text});
 // Ação que mexe em arquivo: primeiro toque pede confirmação, o segundo executa.
@@ -23,7 +23,7 @@ export function confirmButton(label, confirmLabel, run) {
     b.dataset.confirm = ""; b.textContent = label; run();
   }); return b;
 }
-// --- 🗑 Remover…: deste PC, do Drive (lixeira) ou dos dois, sempre com prévia (core/removal.py) ---
+// --- Remover…: deste PC, do Drive (lixeira) ou dos dois, sempre com prévia (core/removal.py) ---
 export const fmtBytes = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(0)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
 export const row = (text, ...buttons) => { const r = document.createElement("div"); r.className = "save-row"; r.append(Object.assign(document.createElement("span"), {textContent: text}), ...buttons); return r; };
 export const actions = (...buttons) => { const a = document.createElement("div"); a.className = "actions"; a.append(...buttons); return a; };

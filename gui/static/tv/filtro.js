@@ -62,13 +62,13 @@ export const filtroOk = g => aplicar([g], state.f).length === 1;
 
 // Atalhos da página Sortear (iguais a /api/filtro/atalhos): só preenchem o filtro de uma tela.
 export const ATALHOS = [
-  {id: "tudo", icone: "", rotulo: "De tudo", tela: "library", filtro: {onde: [], situacao: [], genero: []}},
-  {id: "retro", icone: "", rotulo: "Retrô", tela: "library", filtro: {onde: RETRO.map(id => `retro:${id}`), situacao: [], genero: []}},
-  {id: "ps4", icone: "", rotulo: "Algo no PS4", tela: "library", filtro: {onde: ["ps4"], situacao: ["tenho"], genero: []}},
-  {id: "xbox", icone: "", rotulo: "Algo no Xbox", tela: "library", filtro: {onde: ["xbox"], situacao: ["tenho"], genero: []}},
-  {id: "pc", icone: "", rotulo: "Algo no PC", tela: "library", filtro: {onde: ["pc"], situacao: ["tenho"], genero: []}},
-  {id: "aqui", icone: "▶", rotulo: "Jogar agora aqui", tela: "library", filtro: {onde: ["aqui"], situacao: ["jogando", "nao_comecei"], genero: []}},
-  {id: "switch", icone: "🎮", rotulo: "Algo no Switch hoje", tela: "library", filtro: {onde: ["switch"], situacao: ["tenho"], genero: []}},
-  {id: "desejos", icone: "♡", rotulo: "Da lista de desejos", tela: "wishlist", filtro: {onde: [], situacao: ["quero"], genero: []}, escolherPlataforma: true},
-  {id: "continuar", icone: "⏯", rotulo: "Continuar", tela: "library", filtro: {onde: [], situacao: ["jogando"], genero: []}},
+  {id: "tudo", icone: "dice", rotulo: "De tudo", tela: "library", filtro: {onde: [], situacao: [], genero: []}},
+  {id: "retro", icone: "retro", rotulo: "Retrô", tela: "library", filtro: {onde: RETRO.map(id => `retro:${id}`), situacao: [], genero: []}},
+  {id: "ps4", icone: "pad", rotulo: "Algo no PS4", tela: "library", filtro: {onde: ["ps4"], situacao: ["tenho"], genero: []}},
+  {id: "xbox", icone: "pad", rotulo: "Algo no Xbox", tela: "library", filtro: {onde: ["xbox"], situacao: ["tenho"], genero: []}},
+  {id: "pc", icone: "tv", rotulo: "Algo no PC", tela: "library", filtro: {onde: ["pc"], situacao: ["tenho"], genero: []}},
+  {id: "aqui", icone: "play", rotulo: "Jogar agora aqui", tela: "library", filtro: {onde: ["aqui"], situacao: ["jogando", "nao_comecei"], genero: []}},
+  {id: "switch", icone: "pad", rotulo: "Algo no Switch hoje", tela: "library", filtro: {onde: ["switch"], situacao: ["tenho"], genero: []}},
+  {id: "desejos", icone: "heart", rotulo: "Da lista de desejos", tela: "wishlist", filtro: {onde: [], situacao: ["quero"], genero: []}, escolherPlataforma: true},
+  {id: "continuar", icone: "play", rotulo: "Continuar", tela: "library", filtro: {onde: [], situacao: ["jogando"], genero: []}},
 ];

@@ -155,7 +155,7 @@ fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier
     val game = page.game
     val model = remember(page) { flows.savesModel(page) }
     LaunchedEffect(page) { model.load() }
-    PageFrame(page.title ?: "💾 ${game.name}", onBack, modifier) {
+    PageFrame(page.title ?: "${game.name}", onBack, modifier) {
         Text(model.info, fontSize = 14.sp)
         ButtonFlow() {
             item { RingButton("Comparar novamente") { if (!model.busy) model.load() } }
@@ -163,7 +163,7 @@ fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier
             if (model.pending > 0) item { RingButton("Sincronizar agora (${model.pending})") { model.syncAll() } }
         }
         model.conflicts.forEach { (group, item) ->
-            Text("⚠ Conflito: ${item.path}", fontWeight = FontWeight.Bold)
+            Text("Conflito: ${item.path}", fontWeight = FontWeight.Bold)
             ButtonFlow() {
                 if (item.local != null) item { RingButton("Manter o do celular") { model.keepLocal(group, item) } }
                 items(item.heads.entries.toList()) { (sha, devices) ->
@@ -184,7 +184,7 @@ fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier
 fun CoverScreen(flows: GameFlows, game: Game, target: CoverTarget, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val model = remember(game.key) { flows.coverModel(game, target) }
     LaunchedEffect(game.key) { model.search() }
-    PageFrame("🖼 Capa de ${game.name}", onBack, modifier) {
+    PageFrame("Capa de ${game.name}", onBack, modifier) {
         OutlinedTextField(model.query, { model.query = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("Buscar") })
         RingButton("Buscar no SteamGridDB") { model.search() }
         if (model.status.isNotBlank()) Text(model.status, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

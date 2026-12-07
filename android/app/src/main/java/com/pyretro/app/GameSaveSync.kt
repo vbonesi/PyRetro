@@ -11,7 +11,7 @@ object GameSaveSync {
     data class Outcome(val sent:Int,val received:Int,val conflicts:Int,val failed:Int) {
         val any get()=sent+received+conflicts+failed>0
         fun text():String=listOfNotNull(sent.takeIf { it>0 }?.let { "↑ $it save(s) enviado(s)" },received.takeIf { it>0 }?.let { "↓ $it save(s) baixado(s)" },
-            conflicts.takeIf { it>0 }?.let { "⚠ $it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
+            conflicts.takeIf { it>0 }?.let { "$it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
     }
     /** `null` quando não se aplica (PSP/3DS usam o ID do título; sem conta Google; pasta RetroArch não escolhida). */
     fun run(store:LibraryStore,drive:GoogleDrive,game:Game,storage:CloudStorage=DriveCloudStorage(drive)):Outcome? {

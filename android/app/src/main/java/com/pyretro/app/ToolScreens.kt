@@ -34,7 +34,7 @@ internal class ToolEnv(val flows: GameFlows) {
 
     /** PSP/3DS: depois de saber o ID do título, abre os saves só desse jogo (3DS pergunta a árvore quando há mais de uma). */
     fun openTitleSaves(game: Game, title: String) {
-        fun open(tree: String?) { flows.page = Page.Saves(game, "💾 ${game.name} · $title", { group, path -> SaveIdRules.matches(group, path, title) && (tree == null || path.startsWith("$tree/")) }, true) }
+        fun open(tree: String?) { flows.page = Page.Saves(game, "${game.name} · $title", { group, path -> SaveIdRules.matches(group, path, title) && (tree == null || path.startsWith("$tree/")) }, true) }
         if (game.code != "3DS") { open(null); return }
         toast("Conferindo árvores de saves 3DS…")
         bg({ flows.phone().getOrThrow().paths("3ds-saves").let { SaveIdRules.trees(it, title) } }) { r ->
@@ -46,7 +46,7 @@ internal class ToolEnv(val flows: GameFlows) {
     }
     fun openEmulatorSaves(game: Game) {
         val groups = SaveIdRules.groups(game.code).toSet()
-        flows.page = Page.Saves(game, "💾 Todos os jogos de ${if (game.code == "PSP") "PPSSPP" else "3DS · saves e extdata"}", { group, _ -> group in groups }, true)
+        flows.page = Page.Saves(game, "Todos os jogos de ${if (game.code == "PSP") "PPSSPP" else "3DS · saves e extdata"}", { group, _ -> group in groups }, true)
     }
 }
 
@@ -193,7 +193,7 @@ private fun SyncFilesTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
     PageFrame("Saves e estados", onBack, modifier) {
         Hint("Sincroniza direto pelo Drive (pasta Jogos/PyRetro-Nuvem), sem o notebook ligado. Feche os emuladores. Conflito nunca sobrescreve: você escolhe; versões substituídas ficam no histórico.")
         Hint("Estados ficam separados por aparelho. Saves e extdata de 3DS continuam compartilhados; jogos instalados ficam fora.")
-        RingButton("☁ Comparar e sincronizar tudo", Modifier.fillMaxWidth()) { env.flows.page = Page.Saves(Game("", "overview", "Saves na nuvem", ""), "☁ Saves na nuvem", null, true) }
+        RingButton("Comparar e sincronizar tudo", Modifier.fillMaxWidth()) { env.flows.page = Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves na nuvem", null, true) }
         RingButton("Escolher pasta RetroArch", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder("retroarch") }
         groups.forEach { (group, label) -> RingButton("Pasta de $label", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder(group) } }
         groups.forEach { (group, label) -> RingButton("Versões deste celular · $label", Modifier.fillMaxWidth()) { versionsOf = group } }
@@ -260,7 +260,7 @@ private fun SpaceTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
             }
         }
         Hint("${shown.size} ROM(s) · ${env.bytes(shown.sumOf { it.stamp.size ?: 0 })} medidos")
-        PagedButtons(shown.map { r -> ((if (pinChecker(r.game)) "📌 " else "") + r.game.name + "\n" + (r.stamp.size?.let(env::bytes) ?: "Tamanho desconhecido") + " · ${env.store.folders[r.game.code]}") to { selected = r } })
+        PagedButtons(shown.map { r -> ((if (pinChecker(r.game)) "Fixado · " else "") + r.game.name + "\n" + (r.stamp.size?.let(env::bytes) ?: "Tamanho desconhecido") + " · ${env.store.folders[r.game.code]}") to { selected = r } })
         ButtonFlow() {
             item { RingButton("Atualizar leitura de espaço") { rescan++ } }
             item { RingButton("Downloads e cópias parciais") { env.flows.page = Page.Downloads } }
@@ -278,7 +278,7 @@ private fun OrganizeTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
         items = null
         env.bg({ env.flows.extras.organizePending() }) { r -> r.onSuccess { items = it }.onFailure { message = ToolRules.failureText(it) } }
     }
-    PageFrame("🗂 Organizar ROMs novas", onBack, modifier) {
+    PageFrame("Organizar ROMs novas", onBack, modifier) {
         Hint("Pasta de organizar e Downloads do notebook. Escolha o sistema: o nome sai limpo, a capa e o gênero são preenchidos; se já existir, o antigo vai para a lixeira do PC.")
         val list = items
         if (list == null) { Text(message); return@PageFrame }
@@ -288,7 +288,7 @@ private fun OrganizeTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
             val status = item.getString("status"); val exists = item.getJSONArray("exists_in")
             Text((if (item.getString("source") == "downloads") "⬇ " else "") + (member ?: item.getString("name")) +
                 (if (status != "pronto") " · $status" else " → ${item.getString("final")}") +
-                (if (!item.isNull("cover_image")) " · 🖼 capa ao lado" else "") + (if (exists.length() > 0) " · substitui o que existe" else ""), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                (if (!item.isNull("cover_image")) " · capa ao lado" else "") + (if (exists.length() > 0) " · substitui o que existe" else ""), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             val candidates = item.getJSONArray("candidates")
             ButtonFlow() {
                 if (status == "pronto") items((0 until candidates.length()).map { candidates.getJSONObject(it).getString("code") }) { code ->

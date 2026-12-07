@@ -1,4 +1,5 @@
 import {runJob} from "./api.js";
+import {symbolBox} from "./icons.js";
 import {load, render} from "./catalog.js";
 import {destinationOf, markCurrent} from "./sidebar.js";
 import {state} from "./state.js";
@@ -6,7 +7,7 @@ import {$, button, report} from "./dom.js";
 import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
 import {toolAdicionar, toolCloudSaves, toolCovers, toolDiagnostics, toolLibrary, toolMaintenance, toolMemcards, toolOrganize, toolPhoneSaves, toolSettings, toolSetup, toolTextures} from "./tools-pages.js";
-// --- 🛠 Ferramentas: o que antes só a interface completa fazia ------------------
+// --- Ferramentas: o que antes só a interface completa fazia ------------------
 let toolReturnFocus, toolRouted = false;
 export function toolStatus(message, error = false) { report(message, error, "tool-status"); }
 // `id` dá endereço à ferramenta (#/ferramentas/<id>); sem id (remover, decompor) ela não tem rota.
@@ -25,7 +26,7 @@ export function closeTool() {
 export function isToolRouted() { return toolRouted && $("tool-dialog").open; }
 export function openToolById(id) {
   const tool = TOOLS.find(t => t[0] === id); if (!tool) return false;
-  openTool(`${tool[1]} ${tool[2]}`, tool[4], id); return true;
+  openTool(tool[2], tool[4], id); return true;
 }
 export function hideTool() { toolRouted = false; closePage($("tool-dialog")); markCurrent(destinationOf(state.kind)); (toolReturnFocus?.isConnected ? toolReturnFocus : $("destinations").querySelector("button"))?.focus(); }
 $("tool-close").onclick = closeTool;
@@ -44,18 +45,18 @@ export async function toolJob(url, body, done) {
   } catch (e) { toolStatus(e.message, true); }
 }
 const TOOLS = [
-  ["organizar", "🗂", "Organizar ROMs novas", "Move o que chegou na pasta de organizar para o sistema certo", toolOrganize],
-  ["memcards", "💾", "Memory cards PS1/PS2", "Exportar, transferir, importar e apagar saves dos cards", toolMemcards],
-  ["celular-psp", "📱", "Saves do celular (PSP)", "Baixa para o PC os saves do PPSSPP do celular, pelo cabo", toolPhoneSaves],
-  ["nuvem", "☁", "Saves na nuvem", "Comparar, sincronizar e escolher versões em conflito", toolCloudSaves],
-  ["texturas", "🎨", "Texturas HD", "Catálogo completo, no PC ou no celular, e importar arquivo ou link", toolTextures],
-  ["adicionar", "➕", "Adicionar jogo", "Nome, plataforma e situação: busca no IGDB e preenche capa, gênero, sinopse e onde roda", toolAdicionar],
-  ["biblioteca", "📚", "Biblioteca", "Atualizar Heroic, Steam e Switch, buscar capas e adicionar jogos", toolLibrary],
-  ["capas", "🖼", "Capas dos sistemas", "Buscar capas que faltam nas ROMs leves e pesadas", toolCovers],
-  ["manutencao", "🛠", "Manutenção", "Backups, nomes, playlists e sincronização de saves", toolMaintenance],
-  ["configuracoes", "⚙", "Configurações", "Pastas do PC e do celular usadas pelo PyRetro", toolSettings],
-  ["diagnostico", "🩺", "Diagnóstico", "Confere pastas e programas; relatório sem dados privados", toolDiagnostics],
-  ["primeiros-passos", "🚀", "Primeiros passos", "Cria a configuração e as pastas que faltam e avisa o que o setup precisa instalar", toolSetup],
+  ["organizar", "folder", "Organizar ROMs novas", "Move o que chegou na pasta de organizar para o sistema certo", toolOrganize],
+  ["memcards", "save", "Memory cards PS1/PS2", "Exportar, transferir, importar e apagar saves dos cards", toolMemcards],
+  ["celular-psp", "phone", "Saves do celular (PSP)", "Baixa para o PC os saves do PPSSPP do celular, pelo cabo", toolPhoneSaves],
+  ["nuvem", "cloud", "Saves na nuvem", "Comparar, sincronizar e escolher versões em conflito", toolCloudSaves],
+  ["texturas", "brush", "Texturas HD", "Catálogo completo, no PC ou no celular, e importar arquivo ou link", toolTextures],
+  ["adicionar", "plus", "Adicionar jogo", "Nome, plataforma e situação: busca no IGDB e preenche capa, gênero, sinopse e onde roda", toolAdicionar],
+  ["biblioteca", "books", "Biblioteca", "Atualizar Heroic, Steam e Switch, buscar capas e adicionar jogos", toolLibrary],
+  ["capas", "image", "Capas dos sistemas", "Buscar capas que faltam nas ROMs leves e pesadas", toolCovers],
+  ["manutencao", "wrench", "Manutenção", "Backups, nomes, playlists e sincronização de saves", toolMaintenance],
+  ["configuracoes", "gear", "Configurações", "Pastas do PC e do celular usadas pelo PyRetro", toolSettings],
+  ["diagnostico", "pulse", "Diagnóstico", "Confere pastas e programas; relatório sem dados privados", toolDiagnostics],
+  ["primeiros-passos", "flag", "Primeiros passos", "Cria a configuração e as pastas que faltam e avisa o que o setup precisa instalar", toolSetup],
 ];
 // "Mais" (plano de 07/12/2026): além das ferramentas, as telas que saíram da barra (Destaques, Apps e stream, Estatísticas).
 const TELAS = [["home", "Destaques", "Jogando, favoritos, neste PC, recentes e mais jogados"], ["apps", "Apps e stream", "Moonlight, Steam Link, XBXPlay, Chiaki e outros apps"],
@@ -63,12 +64,12 @@ const TELAS = [["home", "Destaques", "Jogando, favoritos, neste PC, recentes e m
 export function renderTools() {
   const telas = TELAS.map(([kind, title, text]) => {
     const card = button("", () => load(kind)); card.className = "game system-card stat-card"; card.dataset.tela = kind;
-    card.append(Object.assign(document.createElement("strong"), {textContent: title}), Object.assign(document.createElement("small"), {textContent: text}));
+    card.append(symbolBox({home: "home", apps: "tv", stats: "chart"}[kind]), Object.assign(document.createElement("strong"), {textContent: title}), Object.assign(document.createElement("small"), {textContent: text}));
     return card;
   });
   $("gallery").replaceChildren(...telas, ...TOOLS.map(([id, symbol, title, text, open]) => {
-    const card = button("", () => openTool(`${symbol} ${title}`, open, id)); card.className = "game system-card stat-card";
-    card.append(Object.assign(document.createElement("span"), {className: "system-symbol", textContent: symbol}),
+    const card = button("", () => openTool(title, open, id)); card.className = "game system-card stat-card";
+    card.append(symbolBox(symbol),
       Object.assign(document.createElement("strong"), {textContent: title}), Object.assign(document.createElement("small"), {textContent: text}));
     return card;
   }));

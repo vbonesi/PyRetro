@@ -27,7 +27,7 @@ async function renderTextures(focusId) {
     list.replaceChildren(...(found.length ? found.map(p => {
       const row = document.createElement("div"); row.className = "save-row";
       row.append(Object.assign(document.createElement("span"), {textContent: `${p.nome} [${p.id_jogo}] · ${gb(p.tamanho)}${p.instalado ? ` · instalado (${p.arquivos} arquivos)` : ""}`}));
-      const b = p.instalado ? confirmButton("🗑 Remover", "Confirmar: remover", () => removeTexture(p)) : confirmButton(`⬇ Instalar`, `Confirmar: baixar ${gb(p.tamanho)}`, () => installTexture(p, b));
+      const b = p.instalado ? confirmButton("Remover", "Confirmar: remover", () => removeTexture(p)) : confirmButton(`⬇ Instalar`, `Confirmar: baixar ${gb(p.tamanho)}`, () => installTexture(p, b));
       b.disabled = p.em_andamento; b.dataset.textureId = p.id; row.append(b); return row;
     }) : [hint("Nenhum pacote do catálogo com este nome. Importe um pacote em Ferramentas → Texturas HD.")]));
     if (similar.length) list.prepend(hint("Sem pacote com o mesmo nome. Estes têm nome parecido: confira antes de instalar."));

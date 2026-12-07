@@ -31,16 +31,16 @@ $("rom-rename").onclick = () => {
 };
 $("rom-delete").onclick = async () => {
   const g = state.selected, b = $("rom-delete"), light = state.light.some(x => x.code === g.code); if (state.busy || !g) return;
-  if (!b.dataset.confirm) { showMoreMenu(); b.dataset.confirm = "yes"; b.textContent = "Confirmar: apagar de vez"; report(`Apagar "${g.name}": ROM${light ? ", capa" : ""} e saves deste jogo no PC. Não tem como desfazer; para guardar os saves antes, use 💾 Saves → Guardar cópia.`, true, "detail-status"); return; }
+  if (!b.dataset.confirm) { showMoreMenu(); b.dataset.confirm = "yes"; b.textContent = "Confirmar: apagar de vez"; report(`Apagar "${g.name}": ROM${light ? ", capa" : ""} e saves deste jogo no PC. Não tem como desfazer; para guardar os saves antes, use Saves → Guardar cópia.`, true, "detail-status"); return; }
   state.busy = true;
   try { const r = await api(light ? "/api/cover/delete" : "/api/heavy/delete", {code: g.code, label: coverLabel(g)}); await afterFileChange(`${g.name}: ${describeCascade(r.cascade, "apagado(s)")}`); }
-  catch (e) { state.busy = false; b.dataset.confirm = ""; b.textContent = "🗑 Apagar ROM"; report(e.message, true, "detail-status"); }
+  catch (e) { state.busy = false; b.dataset.confirm = ""; b.textContent = "Apagar ROM"; report(e.message, true, "detail-status"); }
 };
 $("rom-remove").onclick = () => {
   const g = state.selected; if (!g?.code) return; closeGame();
   const entry = g.driveName || g.romName;
   const scopes = [["local", "Só deste PC (continua no Drive)"], ["drive", "Só do Drive (vai para a lixeira)"], ["both", "Dos dois"]];
-  openTool(`🗑 Remover: ${g.name}`, async body => {
+  openTool(`Remover: ${g.name}`, async body => {
     let scope = g.local ? "local" : "drive", revision = 0;
     const draw = async () => {
       const request = ++revision, chosen = scope;
@@ -54,8 +54,8 @@ $("rom-remove").onclick = () => {
       if (plan.local.length) body.append(heading(`Neste PC (${plan.local.length})`), ...plan.local.map(f => row(f)));
       if (plan.drive.length) body.append(heading(`No Drive (${plan.drive.length} · ${fmtBytes(plan.bytes_drive)})`), ...plan.drive.map(f => row(f.path.split("/").slice(-1)[0], Object.assign(document.createElement("small"), {textContent: fmtBytes(f.size)}))));
       if (plan.preserved.length) body.append(hint(`Preservados (usados por outro jogo): ${plan.preserved.length}.`));
-      for (const w of plan.warnings) body.append(hint("⚠ " + w));
-      for (const b of plan.blocked) body.append(hint("⛔ " + b));
+      for (const w of plan.warnings) body.append(hint("" + w));
+      for (const b of plan.blocked) body.append(hint("" + b));
       if (!plan.local.length && !plan.drive.length && !plan.blocked.length) body.append(hint("Nada a remover nesta opção."));
       if (!plan.blocked.length && (plan.local.length || plan.drive.length)) {
         body.append(actions(confirmButton("Remover", "Confirmar: " + plan.confirm_text, async () => {

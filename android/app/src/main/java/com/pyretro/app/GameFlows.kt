@@ -380,10 +380,10 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             run {
                 val (fresh, stats, wish) = result.getOrElse { Triple(null, null, 0) }
                 val at = store.prefs.getLong("stats-at", 0)
-                notice = if (stats == null) NoticeState("📊 Estatísticas", "As estatísticas vêm do notebook. Conecte uma vez e elas ficam guardadas para ver offline.")
+                notice = if (stats == null) NoticeState("Estatísticas", "As estatísticas vêm do notebook. Conecte uma vez e elas ficam guardadas para ver offline.")
                 else {
                     val media = if (stats.isNull("nota_media")) "—" else "%.2f".format(java.util.Locale("pt", "BR"), stats.getDouble("nota_media"))
-                    NoticeState("📊 Estatísticas", listOf("🎮 ${stats.getInt("total")} jogos na Biblioteca", "▶ ${stats.getInt("jogando")} jogando agora", "✓ ${stats.getInt("zerados")} finalizados · 🏆 ${stats.getInt("platinados")} platinados",
+                    NoticeState("Estatísticas", listOf("${stats.getInt("total")} jogos na Biblioteca", "▶ ${stats.getInt("jogando")} jogando agora", "✓ ${stats.getInt("zerados")} finalizados · ${stats.getInt("platinados")} platinados",
                         "★ nota média $media · ${stats.getInt("com_nota")} com nota", "◷ ${ExtrasRules.hours(stats.getDouble("tempo_total_horas"))} de jogo registrado", "♡ $wish nos Desejados",
                         if (fresh != null) "" else "Offline · dados de ${if (at > 0) java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(at)) else "—"}.").filter { it.isNotBlank() }.joinToString("\n"))
                 }
