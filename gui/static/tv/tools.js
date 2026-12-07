@@ -1,5 +1,7 @@
 import {runJob} from "./api.js";
 import {load, render} from "./catalog.js";
+import {destinationOf, markCurrent} from "./sidebar.js";
+import {state} from "./state.js";
 import {$, button, report} from "./dom.js";
 import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
@@ -25,7 +27,7 @@ export function openToolById(id) {
   const tool = TOOLS.find(t => t[0] === id); if (!tool) return false;
   openTool(`${tool[1]} ${tool[2]}`, tool[4], id); return true;
 }
-export function hideTool() { toolRouted = false; closePage($("tool-dialog")); (toolReturnFocus?.isConnected ? toolReturnFocus : $("destinations").querySelector("button"))?.focus(); }
+export function hideTool() { toolRouted = false; closePage($("tool-dialog")); markCurrent(destinationOf(state.kind)); (toolReturnFocus?.isConnected ? toolReturnFocus : $("destinations").querySelector("button"))?.focus(); }
 $("tool-close").onclick = closeTool;
 $("tool-dialog").addEventListener("cancel", e => { e.preventDefault(); closeTool(); });
 export async function toolJob(url, body, done) {

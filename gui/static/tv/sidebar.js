@@ -36,7 +36,11 @@ export function renderSidebar() {
     b.append(icon(kind), Object.assign(document.createElement("span"), {className: "dest-label", textContent: label}));
     return b;
   }));
-  const current = destinationOf(state.kind);
+  markCurrent(destinationOf(state.kind));
+}
+// Destino marcado na barra: o da tela atual, ou Adicionar enquanto a página dele está aberta.
+export function markCurrent(current) {
+  const nav = $("destinations");
   for (const b of nav.children) { if (b.dataset.destination === current) { b.setAttribute("aria-current", "page"); rememberFocus(b); } else b.removeAttribute("aria-current"); }
 }
 // Atalho fixo para o jogo aberto (emulador em segundo plano): sempre alcançável pelo controle, em qualquer tela.
@@ -67,7 +71,7 @@ export function goDestination(number) { const d = DESTINATIONS[number - 1]; if (
 // Trocar de destino pelo LT/RT ou Alt+N destrói o botão focado: sem isso o foco cai no <body> e a próxima seta vai à barra.
 async function go(kind) {
   // Adicionar é a página do fluxo IGDB (#/ferramentas/adicionar), aberta sobre a tela atual.
-  if (kind === "add") { closeAllPages(); openToolById("adicionar"); return; }
+  if (kind === "add") { closeAllPages(); openToolById("adicionar"); markCurrent("add"); return; }
   const fromBar = inSidebar(); closeAllPages(); await load(kind);
   // A Biblioteca com milhares de jogos demora a desenhar: tenta de novo até o conteúdo existir (ou o usuário focar algo).
   for (let i = 0; i < 80 && !fromBar && !focusable().includes(document.activeElement); i++) {

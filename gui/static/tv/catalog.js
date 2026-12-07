@@ -20,7 +20,7 @@ export {cycleChip};
 import {doSistema} from "./sistemas.js";
 // Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
 // mostra um botão-resumo de cada, sem faixa com rolagem lateral.
-const TITULOS = {library: "Biblioteca", wishlist: "Desejados"};
+const TITULOS = {library: "Buscar", wishlist: "Desejados", draw: "Sortear"};
 export function updateFilters() {
   const kind = state.kind, filterable = ["library", "wishlist"].includes(kind);
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.

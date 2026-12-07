@@ -783,7 +783,7 @@ teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", 
     await esperar(() => Math.abs(fileira.scrollLeft - alvoDe(cards[4])) < 2, "← não realinhou a fileira");
     // fim da fileira: Ver tudo abre a Biblioteca ordenada como a fileira
     ultimo.focus(); ultimo.click();
-    await esperar(() => doc.getElementById("app-title").textContent === "Biblioteca" && !doc.getElementById("filtro-open").hidden, "Ver tudo não abriu a Biblioteca");
+    await esperar(() => doc.getElementById("app-title").textContent === "Buscar" && !doc.getElementById("filtro-open").hidden, "Ver tudo não abriu a Biblioteca");
     doc.getElementById("filtro-open").click();
     verdade([...doc.querySelectorAll("#panel-list button")].some(b => b.dataset.secao === "ordem" && b.getAttribute("aria-pressed") === "true" && b.textContent.includes("Jogados recentemente")), "Biblioteca não veio ordenada como a fileira");
   } finally { frame.remove(); }
@@ -1287,7 +1287,7 @@ teste("modo TV: 🎲 Sortear desta lista nunca sai do filtro e a página Sortear
     verdade(!doc.getElementById("details").open);
     // Página Sortear: cinco atalhos
     await app.load("draw");
-    igual([...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho), ["aqui", "switch", "desejos", "retro", "continuar"]);
+    igual([...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho), ["tudo", "retro", "ps4", "xbox", "pc", "aqui", "switch", "desejos", "continuar"]);
     doc.querySelector('[data-atalho="switch"]').click();
     await esperar(() => doc.getElementById("details").open, "atalho não sorteou");
     igual(fichas(doc), ["Switch ✕", "Tenho ✕", "Limpar"], "o atalho só preenche o filtro");
@@ -1964,6 +1964,21 @@ teste("modo TV: grade do sistema filtra por chip e a ficha volta ao mesmo jogo",
     card.click(); verdade(doc.getElementById("details").open, "ficha não abriu");
     app.action("back"); await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
     igual(doc.activeElement.dataset.key, card.dataset.key, "voltar da ficha deveria devolver o foco ao mesmo jogo");
+  } finally { frame.remove(); }
+});
+
+// R4: Sortear com escopos (Tudo, Retrô, por loja, Quero) e Adicionar como página marcada na barra.
+teste("modo TV: Sortear tem os escopos e Adicionar abre como página", async () => {
+  const {frame, app, doc} = await abrirTV(url => url === "/api/adicionar/plataformas" ? {plataformas: []} : undefined);
+  try {
+    await app.load("draw");
+    const ids = [...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho);
+    for (const id of ["tudo", "retro", "switch", "ps4", "xbox", "pc", "desejos"]) verdade(ids.includes(id), `escopo ${id} ausente`);
+    igual(doc.getElementById("app-title").textContent, "Sortear");
+    doc.querySelector('#destinations [data-destination="add"]').click();
+    verdade(doc.getElementById("tool-dialog").open, "Adicionar não abriu a página");
+    igual(doc.querySelector('#destinations [aria-current="page"]').dataset.destination, "add");
+    app.closeTool(); igual(doc.querySelector('#destinations [aria-current="page"]').dataset.destination, "draw", "fechar Adicionar devolve a marca à tela de baixo");
   } finally { frame.remove(); }
 });
 
