@@ -1,5 +1,6 @@
 """R1 (plano de 07/12/2026): cartões da tela Sistemas (core/sistemas.py) e a rota /api/tv/systems."""
 import json
+import urllib.request
 import unittest
 from pathlib import Path
 
@@ -71,3 +72,50 @@ class TestRota(BaseAPI):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StorageFalso:
+    def __init__(self, arquivos):
+        self.arquivos = arquivos
+
+    def list(self, prefix=""):
+        return [{"path": p, "size": len(d)} for p, d in self.arquivos.items() if p.startswith(prefix)]
+
+    def get(self, path):
+        return self.arquivos[path]
+
+
+class TestLogos(unittest.TestCase):
+    SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>'
+
+    def test_com_a_pasta_baixa_sem_ela_volta_a_silhueta(self):
+        import tempfile
+        from core import logos
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp) / "logos"
+            r = logos.sincronizar(StorageFalso({"logos/switch.svg": self.SVG, "logos/ps4.svg": b'<svg onload="x()"></svg>',
+                                                "logos/../fora.svg": self.SVG, "logos/Steam.svg": self.SVG}), cache)
+            self.assertEqual((r["baixados"], r["recusados"]), (["switch"], ["ps4"]))
+            self.assertEqual(logos.disponiveis(cache), {"switch"})
+            self.assertIsNotNone(logos.caminho(cache, "switch"))
+            self.assertIsNone(logos.caminho(cache, "../switch"))
+            r = logos.sincronizar(StorageFalso({}), cache)   # pasta sumiu do Drive
+            self.assertEqual((r["removidos"], logos.disponiveis(cache)), (["switch"], set()))
+
+
+class TestRotaLogos(BaseAPI):
+    def test_logo_servido_e_marcado_no_cartao(self):
+        import server as srv
+        antigo = srv.LOGOS_CACHE
+        srv.LOGOS_CACHE = self.raiz / "cache" / "logos"
+        try:
+            srv.LOGOS_CACHE.mkdir(parents=True, exist_ok=True)
+            (srv.LOGOS_CACHE / "switch.svg").write_bytes(TestLogos.SVG)
+            status, d = self.pedir("/api/tv/systems")
+            cartoes = {c["code"]: c for g in d["grupos"] for c in g["cartoes"]}
+            self.assertTrue(cartoes["switch"]["temLogo"]); self.assertFalse(cartoes["ps4"]["temLogo"])
+            with urllib.request.urlopen(self.url + "/api/tv/logos/switch.svg", timeout=10) as r:
+                self.assertEqual((r.headers["Content-Type"], r.read()), ("image/svg+xml", TestLogos.SVG))
+            self.assertEqual(self.pedir("/api/tv/logos/ps4.svg")[0], 404)
+        finally:
+            srv.LOGOS_CACHE = antigo

@@ -75,6 +75,7 @@ from core import serials as serials_mod
 from core import game_save_ids
 from core import filtro as filtro_mod
 from core import sistemas as sistemas_mod
+from core import logos as logos_mod
 from core import sortear as sortear_mod
 from core import storage as storage_mod
 from core import rename_links as rename_links_mod
@@ -85,6 +86,7 @@ CONFIG_PATH = ROOT / "config.toml"
 EXAMPLE_CONFIG_PATH = ROOT / "config.example.toml"
 REGISTRY_PATH = ROOT / "cache" / "covers_registry.json"
 HEAVY_CATALOG_PATH = ROOT / "cache" / "heavy_catalog.json"
+LOGOS_CACHE = ROOT / "cache" / "logos"
 LAST_PLAYED_PATH = ROOT / "cache" / "last_played.json"
 TV_PREFS_PATH = ROOT / "cache" / "tv_preferences.json"
 PLAYTIME_PATH = ROOT / 'cache' / 'playtime.json'
@@ -1959,7 +1961,18 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     return self._json({"error": str(error)}, 400)
                 return self._json({"code": code, "contagem": len(membros), "ids": sorted(g["id"] for g in membros if g.get("id"))})
-            return self._json(sistemas_mod.sistemas(lista))
+            logos_mod.sincronizar_em_segundo_plano(cfg, LOGOS_CACHE)
+            dados = sistemas_mod.sistemas(lista)
+            com_logo = logos_mod.disponiveis(LOGOS_CACHE)
+            for grupo in dados["grupos"]:
+                for cartao in grupo["cartoes"]:
+                    cartao["temLogo"] = cartao["logo"] in com_logo
+            return self._json(dados)
+
+        if len(parts) == 4 and parts[:3] == ["api", "tv", "logos"] and parts[3].endswith(".svg"):
+            # R6: logo oficial do cartão, do cache do Drive (fora do Git); sem ele, 404 e a tela usa a silhueta.
+            path = logos_mod.caminho(LOGOS_CACHE, parts[3][:-4])
+            return self._file(path or Path("/nonexistent"), "image/svg+xml")
 
         if parts == ["api", "tv", "home"]:
             return self._json(tv_home_mod.home(self._tv_catalog(), tv_apps_mod.catalog(load_config()),
