@@ -1,5 +1,15 @@
 # Changelog
 
+## 07/12/2026 — Navegação por sistemas (R1–R7, plano `docs/plano-sistemas-2026-12-07.md`) (Claude)
+
+- **R1** `core/sistemas.py` + `/api/tv/systems`: um cartão por console em três grupos (Modernos: Switch, PS4, Xbox, Steam, PC, Switch 2; Retrô com jogo; Listas: Jogando, Desejados, Port). PC = Epic + GOG + Amazon e o que roda no PC sem loja; Steam tem cartão próprio. Mesma regra no JS e no Kotlin, conferida pelos casos de `tests/fixtures/sistemas_casos.json`.
+- **R2** Modo TV abre na tela **Sistemas** (carrosséis); a barra tem cinco destinos: Sistemas, Buscar, Sortear, Adicionar e Mais (Destaques, Apps e stream e Estatísticas foram para Mais).
+- **R3** Grade do sistema com a capa em foco ao lado, chips Todos/Tenho/Quero/Jogando/Finalizado (LB/RB) e ordem; 720p e 1080p.
+- **R4** Buscar = Biblioteca com filtro; Sortear com os escopos; Adicionar como página marcada na barra.
+- **R5** Sem emojis de interface no modo TV e no Android (ícones de traço; glifos ✓ ★ ✎ ✕ ♡ ficam). `tests/test_sem_emoji.py` guarda isso.
+- **R6** Logos oficiais fora do Git: `PyRetro-Nuvem/logos/<chave>.svg` (PC, cache em `cache/logos`, cópia a cada 6 h) e `<chave>.png` (Android, `filesDir/logos`). SVG com script/evento é recusado. Sem a pasta, silhuetas.
+- **R7** Android **0.41.0 (code 99)** com a mesma navegação em Compose: barra embaixo em retrato, coluna em paisagem; carrosséis, grade com chips, Sortear e Mais. APK compilado; instalação e varredura com controle pendentes (celular não estava no adb).
+
 ## 06/12/2026 (noite, 2) — loja "Port" nos Desejados e ACA Neo Geo (Claude)
 
 - Nova lista de desejos **Port** (`wishlist:port`, plataforma PC): retrô que ganhou port nativo, recompilação de fã ou relançamento oficial em PC/Xbox. O card mantém a plataforma original e o comentário diz qual port, onde roda e se pede a ROM. Filtro "Loja → Port" nos Desejados (modo TV e Android). Android 0.40.12 (code 98): a ficha do desejo mostra o sistema original e o comentário do port; botão **PS4 · Chiaki** no Início (chiaki-up, `com.gameblabla.chiaki`, que só tem entrada de TV: o app agora cai no `getLeanbackLaunchIntentForPackage`). Validado no celular.
