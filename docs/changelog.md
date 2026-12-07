@@ -2,7 +2,7 @@
 
 ## 06/12/2026 (noite, 2) — loja "Port" nos Desejados e ACA Neo Geo (Claude)
 
-- Nova lista de desejos **Port** (`wishlist:port`, plataforma PC): retrô que ganhou port nativo, recompilação de fã ou relançamento oficial em PC/Xbox. O card mantém a plataforma original e o comentário diz qual port, onde roda e se pede a ROM. Filtro "Loja → Port" nos Desejados (modo TV e Android).
+- Nova lista de desejos **Port** (`wishlist:port`, plataforma PC): retrô que ganhou port nativo, recompilação de fã ou relançamento oficial em PC/Xbox. O card mantém a plataforma original e o comentário diz qual port, onde roda e se pede a ROM. Filtro "Loja → Port" nos Desejados (modo TV e Android). Android 0.40.12 (code 98): a ficha do desejo mostra o sistema original e o comentário do port; botão **PS4 · Chiaki** no Início (chiaki-up, `com.gameblabla.chiaki`, que só tem entrada de TV: o app agora cai no `getLeanbackLaunchIntentForPackage`). Validado no celular.
 - 41 cards retrô passaram a Port (DK64, Diddy Kong Racing, F-Zero X, SSSV, Pokémon GBC/GBA, DKC2/3, Earthbound, Zelda NES e outros); ROMs na lixeira do Drive. Celeste e Portal 64 ficam.
 - Neo Geo do arcade com versão ACA: 8 cards saíram e viraram desejo "ACA Neo Geo: …" no Switch (capa e dados copiados). Windjammers ficou só com a posse do PS4. Ghostlop, Matrimelee e Puzzle De Pon (sem ACA) ficam.
 

@@ -59,5 +59,5 @@ object SituationRules {
 /** Clientes de transmissão que o Início oferece (antes a aba Stream). */
 data class StreamClient(val label: String, val pkg: String)
 object StreamRules {
-    val clients = listOf(StreamClient("Xbox · XBXPlay", "com.grill.xbxplay"), StreamClient("PC · Moonlight", "com.limelight"))
+    val clients = listOf(StreamClient("Xbox · XBXPlay", "com.grill.xbxplay"), StreamClient("PC · Moonlight", "com.limelight"), StreamClient("PS4 · Chiaki", "com.gameblabla.chiaki"))
 }

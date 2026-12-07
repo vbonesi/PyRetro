@@ -97,7 +97,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     }
 
     fun openPackage(pkg: String) {
-        val intent = activity.packageManager.getLaunchIntentForPackage(pkg)
+        val intent = activity.packageManager.let { it.getLaunchIntentForPackage(pkg) ?: it.getLeanbackLaunchIntentForPackage(pkg) }  // chiaki-up só tem a entrada de TV
         if (intent == null) toast("Aplicativo não instalado: $pkg") else activity.startActivity(intent)
     }
 

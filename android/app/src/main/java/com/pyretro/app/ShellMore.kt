@@ -130,6 +130,9 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
             if (group.isNotEmpty()) {
                 Text(WishRules.subtitle(group), fontSize = 14.sp)
                 OndeRoda.existe(game.tracking).takeIf { it.isNotEmpty() }?.let { Text("🛒 Onde comprar ou baixar: " + OndeRoda.detalhe(game.tracking), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                // Port (06/12/2026): o sistema original e o comentário dizem qual port e onde roda.
+                if (group.any { it.source == "port" }) game.tracking.optString("plataforma").takeIf { it.isNotBlank() && !game.tracking.isNull("plataforma") }?.let { Text("Original: $it", fontSize = 14.sp) }
+                game.tracking.optString("observacoes").takeIf { it.isNotBlank() && !game.tracking.isNull("observacoes") }?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 PlataformaPreferida(data.store, game, game.tracking, onChanged)
                 group.forEachIndexed { i, item ->
                     val loja = if (group.size > 1) " · " + ExtrasRules.STORES.getValue(item.source) else ""

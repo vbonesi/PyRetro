@@ -228,7 +228,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     private fun openStatus() { statusNote = ""; showStatus = true; reload() }
     private fun openPackage(pkg: String) {
-        val intent = packageManager.getLaunchIntentForPackage(pkg)
+        val intent = packageManager.getLaunchIntentForPackage(pkg) ?: packageManager.getLeanbackLaunchIntentForPackage(pkg)  // chiaki-up só tem a entrada de TV
         if (intent == null) android.widget.Toast.makeText(this, "Aplicativo não instalado: $pkg", android.widget.Toast.LENGTH_SHORT).show() else startActivity(intent)
     }
     private fun testConnection() {
