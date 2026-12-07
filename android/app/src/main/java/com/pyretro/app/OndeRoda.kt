@@ -33,7 +33,7 @@ object OndeRoda {
         return if (lista.isEmpty() && jogar?.optString("estado") == "quero") listOf("♡ Quero jogar") else lista
     }
 
-    private fun fontes(t: JSONObject): List<String> = t.optJSONArray("fontes")?.let { f -> (0 until f.length()).map { f.optString(it) } } ?: emptyList()
+    fun fontes(t: JSONObject): List<String> = t.optJSONArray("fontes")?.let { f -> (0 until f.length()).map { f.optString(it) } } ?: emptyList()
     /** core/onde_roda.eh_retro: alguma fonte `rom:X` de sistema retrô. */
     fun ehRetro(t: JSONObject) = fontes(t).any { it.startsWith("rom:") && it.removePrefix("rom:") in RETRO }
     /** core/onde_roda.estado_regra (29/11/2026): "tenho", "quero" ou "joguei" (finalizado sem posse nem ROM). tenho = fonte de posse oficial (nem `wishlist:*` nem `rom:*`), ROM (`rom:*`) ou iniciado e não finalizado; o resto é quero. Sem exceção manual. */
@@ -113,6 +113,9 @@ object OndeRoda {
 
     private val FONTE_PLATAFORMA = mapOf("wishlist:switch" to "switch", "switch" to "switch", "wishlist:psn" to "ps4", "psn" to "ps4", "wishlist:xbox" to "xbox", "xbox" to "xbox",
         "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2", "wishlist:port" to "pc")
+    /** Lojas de PC do "tenho em" (Steam, Epic…), para os cartões Steam e PC da tela Sistemas. */
+    fun lojasPc(t: JSONObject): Set<String> = t.optJSONArray("tenho_em")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        .filter { it.optString("plataforma") == "pc" }.map { it.optString("loja").ifEmpty { it.optString("rotulo") } }.toSet() } ?: emptySet()
     fun plataformaDaFonte(fonte: String): String? = FONTE_PLATAFORMA[fonte] ?: if (fonte.startsWith("heroic:")) "pc" else null
     /** Onde o Victor tem o jogo (core/onde_roda.tenhos): fontes de posse e o "tenho em…" marcado. */
     fun tenhoEm(tracking: JSONObject): Set<String> {

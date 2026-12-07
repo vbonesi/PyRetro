@@ -1,0 +1,211 @@
+package com.pyretro.app
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.io.File
+
+/** Jogos da tela Sistemas: Biblioteca + Desejados, um por chave (como core/sistemas.itens). */
+fun sistemasEntradas(data: ShellData): List<LibEntry> {
+    val vistos = HashSet<String>()
+    return (data.entries + (data.wish + data.quero).map { wishEntry(it) }).filter { vistos.add(it.key) }
+}
+
+/** Ícone de traço desenhado (sem emoji): destinos da barra e silhuetas dos cartões sem logo. */
+@Composable
+fun StrokeIcon(kind: String, color: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) { desenha(kind, color) }
+}
+
+private fun DrawScope.desenha(kind: String, c: Color) {
+    val w = size.width; val h = size.height; val s = Stroke(width = w * 0.08f)
+    fun rect(x: Float, y: Float, rw: Float, rh: Float) = drawRoundRect(c, Offset(w * x, h * y), Size(w * rw, h * rh), androidx.compose.ui.geometry.CornerRadius(w * 0.08f), style = s)
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(c, Offset(w * x1, h * y1), Offset(w * x2, h * y2), w * 0.08f)
+    fun circle(x: Float, y: Float, r: Float) = drawCircle(c, w * r, Offset(w * x, h * y), style = s)
+    when (kind) {
+        "sistemas" -> { rect(.1f, .1f, .35f, .35f); rect(.55f, .1f, .35f, .35f); rect(.1f, .55f, .35f, .35f); rect(.55f, .55f, .35f, .35f) }
+        "buscar" -> { circle(.42f, .42f, .26f); line(.62f, .62f, .9f, .9f) }
+        "sortear" -> { rect(.15f, .15f, .7f, .7f); drawCircle(c, w * .06f, Offset(w * .35f, h * .35f)); drawCircle(c, w * .06f, Offset(w * .5f, h * .5f)); drawCircle(c, w * .06f, Offset(w * .65f, h * .65f)) }
+        "adicionar" -> { circle(.5f, .5f, .4f); line(.5f, .3f, .5f, .7f); line(.3f, .5f, .7f, .5f) }
+        "mais" -> { drawCircle(c, w * .07f, Offset(w * .2f, h * .5f)); drawCircle(c, w * .07f, Offset(w * .5f, h * .5f)); drawCircle(c, w * .07f, Offset(w * .8f, h * .5f)) }
+        "hybrid" -> { rect(.05f, .25f, .9f, .5f); line(.25f, .25f, .25f, .75f); line(.75f, .25f, .75f, .75f) }
+        "pad" -> { rect(.08f, .3f, .84f, .42f); line(.22f, .51f, .38f, .51f); line(.3f, .43f, .3f, .59f); circle(.7f, .51f, .06f) }
+        "box" -> { rect(.25f, .1f, .5f, .8f); circle(.5f, .3f, .08f) }
+        "pc" -> { rect(.1f, .15f, .8f, .5f); line(.5f, .65f, .5f, .8f); line(.3f, .82f, .7f, .82f) }
+        "cart" -> { rect(.2f, .15f, .6f, .7f); line(.3f, .3f, .7f, .3f) }
+        "handheld" -> { rect(.25f, .08f, .5f, .84f); rect(.33f, .16f, .34f, .3f); circle(.5f, .7f, .07f) }
+        "disc" -> { circle(.5f, .5f, .4f); circle(.5f, .5f, .1f) }
+        "arcade" -> { rect(.25f, .1f, .5f, .8f); rect(.32f, .18f, .36f, .26f); line(.4f, .6f, .4f, .7f) }
+        "play" -> { val p = Path().apply { moveTo(w * .3f, h * .2f); lineTo(w * .8f, h * .5f); lineTo(w * .3f, h * .8f); close() }; drawPath(p, c, style = s) }
+        "star" -> { val p = Path(); for (i in 0 until 10) { val r = if (i % 2 == 0) .42f else .18f; val a = Math.PI / 5 * i - Math.PI / 2
+            val x = w * (.5f + r * Math.cos(a).toFloat()); val y = h * (.52f + r * Math.sin(a).toFloat()); if (i == 0) p.moveTo(x, y) else p.lineTo(x, y) }; p.close(); drawPath(p, c, style = s) }
+        "wrench" -> { line(.25f, .75f, .65f, .35f); circle(.7f, .3f, .15f) }
+        else -> rect(.15f, .15f, .7f, .7f)
+    }
+}
+
+/** Logo do cartão vindo do Drive (CloudLogos); sem ele, null e o cartão mostra a silhueta. */
+@Composable
+private fun rememberLogo(dir: File, chave: String): ImageBitmap? = remember(dir, chave, logosVersao.intValue) {
+    CloudLogos.arquivo(dir, chave)?.let { runCatching { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }.getOrNull() }
+}
+
+/** Sobe quando a cópia dos logos termina, para os cartões relerem o cache. */
+val logosVersao = mutableIntStateOf(0)
+
+@Composable
+private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Modifier, onOpen: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    val logo = rememberLogo(logos, cartao.logo)
+    Column(modifier.width(132.dp).focusMargin(12.dp).clip(shape).background(Color(cartao.cor)).border(3.dp, focusRing(focused), shape)
+        .onFocusChanged { focused = it.hasFocus; if (it.hasFocus) FocusMemory.set("sistemas", cartao.code) }
+        .clickable { FocusMemory.set("sistemas", cartao.code); onOpen() }.padding(12.dp)) {
+        Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
+            if (logo != null) Image(logo, cartao.nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else StrokeIcon(cartao.silhueta, Color.White.copy(alpha = .85f), Modifier.size(56.dp))
+        }
+        Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Text(if (contagem == 1) "1 jogo" else "$contagem jogos", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
+    }
+}
+
+/** Tela Sistemas (R7): três carrosséis (Modernos, Retrô, Listas); o foco volta ao último cartão aberto. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
+    val entradas = remember(data.entries, data.wish, data.quero) { sistemasEntradas(data) }
+    val grupos = remember(entradas) { SistemasRules.cartoes(entradas) }
+    val lembrado = remember { FocusMemory.get("sistemas") }
+    val alvo = remember { FocusRequester() }
+    LaunchedEffect(lembrado, grupos.isNotEmpty()) { if (lembrado != null && grupos.isNotEmpty()) runCatching { alvo.requestFocus() } }
+    Column(modifier.fillMaxSize()) {
+        ScreenHeader("Sistemas", listOf("${entradas.size} jogos", data.status).filter { it.isNotBlank() }.joinToString(" · "), onStatus, data.statusLabel)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+            items(grupos, key = { it.first }) { (nome, cartoes) ->
+                Text(nome, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                LazyRow(Modifier.focusRestorer(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(cartoes, key = { it.first.code }) { (c, n) ->
+                        SystemCard(c, n, logos, if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier) { onOpen(c) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Chips da grade do sistema (iguais aos do modo TV): Todos, Tenho, Quero, Jogando, Finalizado. */
+object SistemaChips {
+    val CHIPS = listOf("todos" to "Todos", "tenho" to "Tenho", "quero" to "Quero", "jogando" to "Jogando", "finalizado" to "Finalizado")
+    fun casa(e: LibEntry, chip: String) = when (chip) {
+        "tenho" -> e.posse == "tenho" || e.posse == "joguei"
+        "quero" -> e.posse == "quero"
+        "jogando" -> e.started && !e.finished
+        "finalizado" -> e.finished
+        else -> true
+    }
+    fun passo(chip: String, d: Int): String { val i = CHIPS.indexOfFirst { it.first == chip }; return CHIPS[((i + d) % CHIPS.size + CHIPS.size) % CHIPS.size].first }
+}
+
+/** Grade de um cartão: chips de situação (LB/RB passam), ordem por nome, ficha abre e volta ao mesmo jogo. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, modifier: Modifier = Modifier) {
+    var chip by rememberSaveable(cartao.code) { mutableStateOf("todos") }
+    val entradas = remember(data.entries, data.wish, data.quero, cartao.code) { SistemasRules.doSistema(sistemasEntradas(data), cartao.code) }
+    val byKey = remember(data.games, data.wish, data.quero) { (data.games + data.wish + data.quero).associateBy { it.key } }
+    val c = remember { java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR")).apply { strength = java.text.Collator.PRIMARY } }
+    val keys = remember(entradas, chip) { entradas.filter { SistemaChips.casa(it, chip) }.sortedWith { a, b -> c.compare(a.name, b.name) }.map { it.key } }
+    val screen = "sistema:${cartao.code}"
+    val gridState = rememberLazyGridState()
+    val (focusKey, focusRequester) = rememberRestore(screen, keys, gridState)
+    Column(modifier.fillMaxSize().onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) false else when (e.key) {
+            Key.ButtonL1 -> { chip = SistemaChips.passo(chip, -1); true }
+            Key.ButtonR1 -> { chip = SistemaChips.passo(chip, 1); true }
+            else -> false
+        }
+    }) {
+        Text(cartao.nome, Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.headlineSmall)
+        Text("${keys.size} de ${entradas.size} jogos · LB/RB trocam a situação", Modifier.padding(start = 16.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(SistemaChips.CHIPS) { (id, rotulo) -> RingButton("$rotulo (${entradas.count { SistemaChips.casa(it, id) }})", selected = id == chip, compact = true) { chip = id } }
+        }
+        if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo aqui." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, screen) } }
+        }
+    }
+}
+
+/** Sortear (R7): os escopos do filtro em botões grandes; sorteia e abre a ficha. */
+@Composable
+fun DrawScreen(data: ShellData, onDraw: (List<String>) -> Unit, modifier: Modifier = Modifier) {
+    val entradas = remember(data.entries) { FiltroRules.biblioteca(data.entries) }
+    val fora = remember(data.pais) { data.pais.filterValues { it.second }.keys }
+    Column(modifier.fillMaxSize()) {
+        Text("Sortear", Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.headlineSmall)
+        Text("Escolha de onde sai o jogo.", Modifier.padding(start = 16.dp, bottom = 8.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(FiltroRules.ATALHOS, key = { it.id }) { a ->
+                RingButton(a.rotulo, Modifier.fillMaxWidth(), primary = a.id == FiltroRules.ATALHOS.first().id) {
+                    if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear((data.wish + data.quero).map { wishEntry(it) }, a.filtro)))
+                    else onDraw(listOfNotNull(FiltroRules.sortear(entradas, a.filtro, fora)))
+                }
+            }
+        }
+    }
+}
+
+/** Mais (R7): telas que saíram da barra (Destaques, Desejados, Busca por nome, Estatísticas) e Situação/opções/ferramentas. */
+@Composable
+fun MoreScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    val itens = listOf("home" to "Destaques", "wishlist" to "Desejados", "search" to "Busca por nome", "stats" to "Estatísticas",
+        "status" to "Situação", "options" to "Opções e ferramentas", "downloads" to "Downloads")
+    Column(modifier.fillMaxSize()) {
+        Text("Mais", Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp), style = MaterialTheme.typography.headlineSmall)
+        LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(itens, key = { it.first }) { (id, rotulo) -> RingButton(rotulo, Modifier.fillMaxWidth()) { onOpen(id) } }
+        }
+    }
+}

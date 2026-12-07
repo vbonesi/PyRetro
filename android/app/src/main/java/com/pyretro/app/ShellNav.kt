@@ -1,17 +1,20 @@
 package com.pyretro.app
 
-/** Destinos da casca em Compose. */
-enum class Destination(val label: String, val symbol: String) {
-    INICIO("Início", ""),
-    BIBLIOTECA("Biblioteca", ""),
-    DESEJADOS("Desejados", "♡"),
-    BUSCA("Busca", "");
+/** Destinos da casca (R7, iguais ao modo TV): Sistemas, Buscar, Sortear, Adicionar e Mais; [icon] é o traço desenhado em StrokeIcon. */
+enum class Destination(val label: String, val icon: String) {
+    SISTEMAS("Sistemas", "sistemas"),
+    BUSCAR("Buscar", "buscar"),
+    SORTEAR("Sortear", "sortear"),
+    ADICIONAR("Adicionar", "adicionar"),
+    MAIS("Mais", "mais");
+    companion object { val INICIO = SISTEMAS }
 }
 
 enum class NavLayout { BOTTOM_BAR, RAIL }
 
-/** Barra lateral em paisagem ou com controle ligado; barra inferior em retrato com toque. */
-fun navLayout(landscape: Boolean, gamepad: Boolean) = if (landscape || gamepad) NavLayout.RAIL else NavLayout.BOTTOM_BAR
+/** Retrato: barra embaixo; paisagem: coluna ao lado (R7, mesmo com controle ligado). */
+@Suppress("UNUSED_PARAMETER")
+fun navLayout(landscape: Boolean, gamepad: Boolean = false) = if (landscape) NavLayout.RAIL else NavLayout.BOTTOM_BAR
 
 /** Pilha de navegação: o início fica sempre na base; escolher outro destino empilha sobre ele e voltar chega ao início. */
 class NavStack(private val start: Destination = Destination.INICIO) {

@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             { sender, done -> onPicked = done; senderPicker.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }).also { it.onRemovedLocally = ::removedLocally }
     }
     private val drive by lazy { GoogleDrive(this, store.prefs) }
+    /** Logos dos cartões (R6/R7): cópia dos PNG de PyRetro-Nuvem/logos; vazio = silhuetas. */
+    private val logosDir by lazy { java.io.File(filesDir, "logos") }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var games = emptyList<Game>()
     /** Trabalho de fundo (recarregar a lista, sincronizar, Desejados): pode demorar na rede. */
@@ -132,6 +135,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         AppSync.probe(store, force) { ok -> runOnUiThread { if (!isDestroyed) { if (ok) update(); reload() } } }
         update()
         handler.postDelayed({ if (!isFinishing && !isDestroyed) work.execute { AppSync.prefetchCovers(this, store, drive, games) } }, 8000)
+        if (drive.connected) work.execute { runCatching { CloudLogos.sincronizar(DriveCloudStorage(drive, maxBytes = CloudLogos.MAX_BYTES), logosDir) }
+            .onSuccess { r -> if (r.baixados.isNotEmpty() || r.removidos.isNotEmpty()) runOnUiThread { logosVersao.intValue++ } } }
     }
     override fun onResume() { super.onResume(); rev++; reload(); syncNow(force = false); flows.onResume() }
     override fun onPause() { flows.onPause(); super.onPause() }
@@ -146,16 +151,20 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         setContent {
             PyRetroTheme {
                 var current by remember { mutableStateOf(nav.current) }
+                var sub by rememberSaveable { mutableStateOf("") }
                 val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val layout = navLayout(landscape, gamepad)
                 fun select(d: Destination) {
                     // Com uma página aberta, tocar num destino fecha a página e vai ao destino (antes só trocava o destino por baixo dela).
                     val o = Overlays(flows.page != null, showOptions, wishKey != null, showStatus, openKey != null).afterSelect()
                     if (!o.page) flows.page = null; if (!o.options) showOptions = false; if (!o.wish) wishKey = null; if (!o.status) showStatus = false; if (!o.open) openKey = null
+                    sub = ""
+                    // Adicionar é uma página de ferramenta: abre por cima e a barra marca o destino enquanto ela está aberta.
+                    if (d == Destination.ADICIONAR) { nav.select(d); current = nav.current; openTool("adicionar"); return }
                     nav.select(d); current = nav.current
                 }
-                BackHandler(enabled = flows.page != null || showOptions || wishKey != null || showStatus || openKey != null || current != Destination.INICIO) {
-                    when { flows.page != null -> flows.page = null; showOptions -> showOptions = false; wishKey != null -> wishKey = null; showStatus -> showStatus = false; openKey != null -> openKey = null; else -> { nav.back(); current = nav.current } }
+                BackHandler(enabled = flows.page != null || showOptions || wishKey != null || showStatus || openKey != null || sub.isNotEmpty() || current != Destination.INICIO) {
+                    when { flows.page != null -> { flows.page = null; if (current == Destination.ADICIONAR) { nav.back(); current = nav.current } }; showOptions -> showOptions = false; wishKey != null -> wishKey = null; showStatus -> showStatus = false; openKey != null -> openKey = null; sub.isNotEmpty() -> sub = ""; else -> { nav.back(); current = nav.current } }
                 }
                 FlowDialogs(flows)
                 val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
@@ -164,7 +173,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     bottomBar = {
                         if (layout == NavLayout.BOTTOM_BAR) NavigationBar {
                             Destination.values().forEach { d ->
-                                NavigationBarItem(selected = d == current, onClick = { select(d) }, icon = { Text(d.symbol) }, label = { Text(d.label) })
+                                NavigationBarItem(selected = d == current, onClick = { select(d) }, icon = { StrokeIcon(d.icon, LocalContentColor.current) }, label = { Text(d.label) })
                             }
                         }
                     },
@@ -173,7 +182,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                         if (layout == NavLayout.RAIL) NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                             Spacer(Modifier.weight(1f))
                             Destination.values().forEach { d ->
-                                NavigationRailItem(selected = d == current, onClick = { select(d) }, icon = { Text(d.symbol) }, label = { Text(d.label) })
+                                NavigationRailItem(selected = d == current, onClick = { select(d) }, icon = { StrokeIcon(d.icon, LocalContentColor.current) }, label = { Text(d.label) })
                             }
                             Spacer(Modifier.weight(1f))
                         }
@@ -195,11 +204,15 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             wish != null -> WishDetailScreen(shell, wish, ::leaveWish, { wishKey = null }, mod, ::changed)
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, { g -> openKey = g.key }, { resetStats(open) })
                             // Abrir um card tira a lista da tela; o holder guarda rolagem, filtro e busca de cada destino para a volta (antes voltava ao começo e sem filtro).
-                            else -> screens.SaveableStateProvider(current.name) { when (current) {
-                                Destination.INICIO -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { select(Destination.BIBLIOTECA) }, mod)
-                                Destination.BIBLIOTECA -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
-                                Destination.DESEJADOS -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
-                                Destination.BUSCA -> SearchScreen(shell, ::openGame, ::openStatus, mod)
+                            else -> screens.SaveableStateProvider(current.name + sub) { when {
+                                sub.startsWith("sys:") -> SistemasRules.TODOS.firstOrNull { it.code == sub.removePrefix("sys:") }?.let { SystemGridScreen(shell, it, ::openGame, mod) }
+                                sub == "home" -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { sub = ""; select(Destination.BUSCAR) }, mod)
+                                sub == "wishlist" -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
+                                sub == "search" -> SearchScreen(shell, ::openGame, ::openStatus, mod)
+                                current == Destination.SISTEMAS || current == Destination.ADICIONAR -> SystemsScreen(shell, logosDir, { c -> sub = if (c.code == "desejados") "wishlist" else "sys:${c.code}" }, ::openStatus, mod)
+                                current == Destination.BUSCAR -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
+                                current == Destination.SORTEAR -> DrawScreen(shell, ::drawGame, mod)
+                                else -> MoreScreen({ id -> when (id) { "stats" -> flows.showStats(); "status" -> openStatus(); "options" -> showOptions = true; "downloads" -> openTool("downloads"); else -> sub = id } }, mod)
                             } }
                         }
                     }
