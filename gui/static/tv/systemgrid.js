@@ -1,0 +1,48 @@
+/* Grade de um sistema (R3 do plano de 07/12/2026): capa do jogo em foco ao lado (hero), chips de situação (Todos, Tenho,
+   Quero, Jogando, Finalizados) e a ordem. Tenho vale na plataforma do cartão (Switch · Tenho), como no filtro único. */
+import {$, button} from "./dom.js";
+import {casaSituacao} from "./filtro.js";
+import {ORDERS, SORTERS, norm} from "./library.js";
+import {openChoicePanel} from "./panel.js";
+import {cardGames, posseTexto, state} from "./state.js";
+export const CHIPS = [["todos", "Todos"], ["tenho", "Tenho"], ["quero", "Quero"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
+const ondeDo = code => ["switch", "ps4", "xbox", "switch2"].includes(code) ? [code] : ["steam", "pc"].includes(code) ? ["pc"] : [];
+export function casaChip(g, chip, code) {
+  if (!chip || chip === "todos") return true;
+  if (chip === "quero") return !!g.desejo;
+  return casaSituacao(g, {onde: ondeDo(code), situacao: [chip], genero: [], quem: []});
+}
+export const gridItems = () => state.items.filter(g => casaChip(g, state.chip, state.code) && (!state.query || norm(g.name).includes(norm(state.query))))
+  .sort(SORTERS[state.order || "name"] || SORTERS.name);
+// Chips na faixa de filtros rápidos (LB/RB também correm por eles) e o botão da ordem.
+export function renderChips(changed) {
+  const nav = $("quick"); nav.replaceChildren(); nav.hidden = false;
+  for (const [id, label] of CHIPS) {
+    const n = state.items.filter(g => casaChip(g, id, state.code)).length;
+    const b = button(`${label} (${n.toLocaleString("pt-BR")})`, () => { state.chip = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, (state.chip || "todos") === id);
+    b.dataset.quick = id; b.className = "chip"; nav.append(b);
+  }
+  const atual = ORDERS.find(([id]) => id === (state.order || "name"))?.[1] || "Nome";
+  const ordem = button(`${atual} ▾`, () => openChoicePanel("Ordem", [{items: ORDERS.filter(([id]) => id !== "platform").map(([id, l]) => [id, l])}], state.order || "name", id => { state.order = id; changed(); $("quick").querySelector("[data-ordem]")?.focus(); }, ordem));
+  ordem.dataset.ordem = "1"; ordem.className = "chip"; ordem.setAttribute("aria-haspopup", "dialog"); nav.append(ordem);
+}
+export function cycleChip(delta) {
+  const i = Math.max(0, CHIPS.findIndex(([id]) => id === (state.chip || "todos")));
+  state.chip = CHIPS[(i + delta + CHIPS.length) % CHIPS.length][0];
+}
+// Hero: a capa e os dados do jogo em foco; sem foco numa capa, o primeiro da seleção.
+export function showHero(g) {
+  const hero = $("system-hero"); hero.style.setProperty("--c", state.sistemaInfo?.cor || "#253044");
+  const art = $("system-hero-art");
+  art.style.backgroundImage = g?.cover ? `url(${JSON.stringify(g.cover)})` : "none"; art.classList.toggle("vazio", !g?.cover);
+  $("system-hero-title").textContent = g ? g.name : state.sistemaInfo?.nome || "";
+  const t = g?.tracking || {};
+  const situacao = !g ? "" : g.desejo ? "Quero" : t.finalizado ? "Finalizado" : t.iniciado ? "Jogando" : "Tenho";
+  $("system-hero-meta").textContent = [situacao, t.genero, (t.lancamento || "").slice(0, 4), t.nota != null ? `nota ${String(t.nota).replace(".", ",")}` : ""].filter(Boolean).join(" · ");
+  $("system-hero-posse").textContent = g ? posseTexto(t) : "";
+}
+document.addEventListener("focusin", e => {
+  if (state.kind !== "system") return;
+  const card = e.target instanceof HTMLElement && e.target.closest?.("#gallery .game"); const g = card && cardGames.get(card);
+  if (g) showHero(g);
+});

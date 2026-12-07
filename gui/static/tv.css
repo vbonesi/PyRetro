@@ -518,3 +518,15 @@ html{scroll-padding-top:1rem}
 .sys-card strong{position:relative;font-size:1.25rem;font-weight:600}
 .sys-card small{position:relative;color:#dfe6f0}
 .sys-row{scroll-snap-type:x mandatory}
+/* Grade de um sistema (R3): capa em foco numa coluna à esquerda, chips e grade à direita (TV e paisagem). */
+body.system-grid main{display:grid;grid-template-columns:minmax(calc(220px*var(--u,1)),28%) 1fr;column-gap:1.2rem;align-items:start}
+body.system-grid main>#title,body.system-grid main>#message{grid-column:1/-1}
+body.system-grid #system-hero{grid-column:1;position:sticky;top:calc(var(--header-height,0px) + .5rem);border-radius:calc(18px*var(--u,1));overflow:hidden;background:var(--c,#253044);min-height:calc(60vh);display:flex;flex-direction:column}
+body.system-grid #gallery{grid-column:2}
+#system-hero-art{flex:1;min-height:calc(240px*var(--u,1));background:center/contain no-repeat;margin:1rem 1rem 0}
+#system-hero-art.vazio{background:none}
+.system-hero-text{padding:1rem;background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));color:#fff}
+.system-hero-text h3{font-size:1.2rem;margin:.2rem 0}
+.system-hero-text p{margin:.15rem 0;color:#dfe6f0}
+#quick .chip{border-radius:999px}
+@media (orientation:portrait){body.system-grid main{display:block}body.system-grid #system-hero{position:static;min-height:0;height:calc(190px*var(--u,1));flex-direction:row}#system-hero-art{margin:.6rem;min-height:0;flex:0 0 30%}}

@@ -265,7 +265,8 @@ async function abrirTV(rotas, hash = "") {
 teste("modo TV: endereços das telas ida e volta", async () => {
   const {routeFor, parseRoute, gameRoute, toolRoute} = await import("/static/tv/router.js");
   for (const kind of ["systems", "home", "library", "wishlist", "apps", "tools", "stats", "draw"]) igual(parseRoute(routeFor(kind)).kind, kind, `rota de ${kind}`);
-  igual(routeFor("system", "SFC"), "#/sistema/SFC"); igual(parseRoute("#/sistema/SFC"), {kind: "system", code: "SFC"});
+  igual(routeFor("system", "SFC"), "#/sistema/SFC"); igual(parseRoute("#/sistema/SFC?c=tenho&o=nota"), {kind: "system", code: "SFC", view: {chip: "tenho", order: "nota"}});
+  igual(routeFor("system", "SFC", "", {chip: "tenho", order: "nota"}), "#/sistema/SFC?c=tenho&o=nota");
   igual(routeFor("library"), "#/biblioteca"); igual(routeFor("home"), "#/inicio"); igual(routeFor("wishlist"), "#/desejados");
   // filtros da Biblioteca vão e voltam pelo endereço
   const view = {quick: "playing", filter: "Sony - PlayStation 2", genre: "Corrida", order: "nota", installed: true};
@@ -1941,6 +1942,29 @@ teste("modo TV: cartões da tela Sistemas seguem os casos compartilhados", async
   const itens = casos.itens.map(c => ({id: c.id, consoles: c.consoles, code: c.code, desejo: !!c.desejo,
     tracking: {fontes: c.fontes, iniciado: !!c.iniciado, finalizado: !!c.finalizado, tenho_em: c.lojas_pc.map(l => ({plataforma: "pc", loja: l, rotulo: l}))}}));
   for (const [codigo, ids] of Object.entries(casos.esperado)) igual(doSistema(itens, codigo).map(g => g.id), ids, codigo);
+});
+
+// R3: grade de um sistema com chips de situação, ordem, capa em foco ao lado e ficha que volta ao mesmo jogo.
+teste("modo TV: grade do sistema filtra por chip e a ficha volta ao mesmo jogo", async () => {
+  const sw = (name, tracking, extra = {}) => ({key: `pc:${name}`, id: name, name, platform: "Nintendo Switch", consoles: ["switch"], tracking: {onde_roda: {switch: {existe: true}}, ...tracking}, local: false, ...extra});
+  const catalog = [sw("Zelda", {tenho_em: [{plataforma: "switch"}], iniciado: true}), sw("Celeste", {tenho_em: [{plataforma: "switch"}], finalizado: true, iniciado: true, nota: 10}), sw("Hades", {}),
+    {key: "pc:Ps", id: "Ps", name: "Só PS4", platform: "PS4", consoles: ["ps4"], tracking: {}, local: false}];
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? catalog : url.startsWith("/api/filtro") ? {ids: ["Hades"], itens: []} : url === "/api/wishlist" ? {} : url.startsWith("/api/play/options?") ? {launcher: true, emulators: [], options: []} : undefined);
+  try {
+    await app.load("system", "switch");
+    const nomes = () => [...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent.replace(/^★ /, ""));
+    igual(nomes(), ["Celeste", "Hades", "Zelda"]);
+    igual([...doc.querySelectorAll("#quick [data-quick]")].map(b => b.textContent), ["Todos (3)", "Tenho (2)", "Quero (1)", "Jogando (1)", "Finalizados (1)"]);
+    verdade(!doc.getElementById("system-hero").hidden && doc.getElementById("system-hero-title").textContent === "Celeste", "capa em foco ausente");
+    app.action("quick-next"); igual(nomes(), ["Celeste", "Zelda"], "LB/RB trocam o chip");
+    doc.querySelector('#quick [data-quick="quero"]').click(); igual(nomes(), ["Hades"]);
+    doc.querySelector('#quick [data-quick="todos"]').click();
+    doc.querySelector("#quick [data-ordem]").click(); doc.querySelector('#panel [data-value="nota"]').click(); igual(nomes()[0], "Celeste", "ordem por nota");
+    const card = doc.querySelectorAll("#gallery .game")[2]; card.focus();
+    card.click(); verdade(doc.getElementById("details").open, "ficha não abriu");
+    app.action("back"); await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
+    igual(doc.activeElement.dataset.key, card.dataset.key, "voltar da ficha deveria devolver o foco ao mesmo jogo");
+  } finally { frame.remove(); }
 });
 
 // --- execução --------------------------------------------------------

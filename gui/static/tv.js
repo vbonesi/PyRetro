@@ -36,7 +36,7 @@ async function applyRoute(route) {
   if (route.kind === "library") {
     const same = state.kind === "library" && !route.view.system && JSON.stringify({...viewOf(), query: state.query}) === JSON.stringify({quick: route.view.quick, filter: route.view.filter, genre: route.view.genre, order: route.view.order, installed: route.view.installed, query: route.view.query});
     if (!same) await load("library", "", route.view);
-  } else if (route.kind && (route.kind !== state.kind || (route.code || "") !== state.code)) await load(route.kind, route.code || "");
+  } else if (route.kind && (route.kind !== state.kind || (route.code || "") !== state.code)) await load(route.kind, route.code || "", route.view);
   if (route.game && !$("details").open) await openLinkedGame(route.game);
   if (route.tool && !isToolRouted()) openToolById(route.tool);
 }

@@ -9,7 +9,7 @@ const LEGACY_QUICK = {"neste-pc": "local", favoritos: "favorites", jogando: "pla
 // Filtros da Biblioteca no endereço: ?f=<rápido>&s=<sistema>&g=<gênero>&o=<ordem>&l=1 (só local)&q=<busca>.
 export function routeFor(kind, code = "", query = "", view = {}) {
   const path = KIND_PATH[kind] || KIND_PATH.systems;
-  if (kind === "system") return `#/${path}/${encodeURIComponent(code)}`;
+  if (kind === "system") { const p = new URLSearchParams(); if (view.chip && view.chip !== "todos") p.set("c", view.chip); if (view.order && view.order !== "name") p.set("o", view.order); const t = p.toString(); return `#/${path}/${encodeURIComponent(code)}${t ? `?${t}` : ""}`; }
   if (kind !== "library") return `#/${path}`;
   const params = new URLSearchParams();
   if (view.quick && view.quick !== "all") params.set("f", view.quick);
@@ -36,7 +36,7 @@ export function parseRoute(hash = location.hash) {
   if (LEGACY_QUICK[head]) return library({quick: LEGACY_QUICK[head]});
   if (head === "busca") return library({query: params.get("q") || ""});
   if (head === "roms-pesadas" || head === "roms-leves") return library({system: arg});
-  if (head === "sistema" && arg) return {kind: "system", code: arg};
+  if (head === "sistema" && arg) return {kind: "system", code: arg, view: {chip: params.get("c") || "todos", order: params.get("o") || ""}};
   const kind = PATH_KIND[head];
   return {kind: kind && kind !== "system" ? kind : "systems"};
 }

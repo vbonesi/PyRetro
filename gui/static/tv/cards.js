@@ -3,6 +3,7 @@ import {coverFrame} from "./cover-frame.js";
 import {openContextMenu} from "./context.js";
 import {openGame} from "./game.js";
 import {showSpotlight} from "./home.js";
+import {showHero} from "./systemgrid.js";
 import {RODA, badgeKey, cardGames, observedSaves, posseTexto, rodaOf, state} from "./state.js";
 function gameBadges(g) {
   const t = g.tracking || {}, badges = [];
@@ -43,7 +44,7 @@ export function refreshBadges(g) {
 export function gameCard(g) {
     const card = button("", () => openGame(g, card)); card.className = "game";
     cardGames.set(card, g); card.dataset.key = g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`);
-    card.addEventListener("focus", () => { if (state.kind === "home") showSpotlight(g); });
+    card.addEventListener("focus", () => { if (state.kind === "home") showSpotlight(g); else if (state.kind === "system") showHero(g); });
     // Mouse: botão direito favorita, igual ao X do controle.
     // Mouse: botão direito (ou a tecla Menu do teclado) abre as opções do jogo; do teclado o evento vem sem coordenadas.
     card.addEventListener("contextmenu", e => {

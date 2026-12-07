@@ -16,7 +16,7 @@ export const QUICK = [
 export const ORDERS = [["name", "Nome"], ["nota", "Nota"], ["recent", "Jogados recentemente"], ["time", "Tempo jogado"], ["platform", "Plataforma"]];
 export const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const byName = (a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR") || (a.platform || "").localeCompare(b.platform || "", "pt-BR") || String(a.key ?? a.id ?? "").localeCompare(String(b.key ?? b.id ?? ""));
-const SORTERS = {
+export const SORTERS = {
   name: byName,
   nota: (a, b) => (b.tracking.nota ?? -1) - (a.tracking.nota ?? -1) || byName(a, b),
   recent: (a, b) => String(b.lastPlayed || "").localeCompare(String(a.lastPlayed || "")) || byName(a, b),

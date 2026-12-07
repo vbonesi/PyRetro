@@ -1,4 +1,4 @@
-import {filtersChanged, load, openActions, openFilter} from "./catalog.js";
+import {cycleChip, filtersChanged, load, openActions, openFilter, systemChanged} from "./catalog.js";
 import {cycleQuick, letterJump} from "./library.js";
 import {$, report} from "./dom.js";
 import {toggleFavorite} from "./favorites.js";
@@ -74,7 +74,8 @@ export function action(key) {
   else if (["quick-prev", "quick-next"].includes(key) && !modalOpen() && !pageOpen()) {
     // LB/RB na Biblioteca trocam o filtro rápido (Tudo, Jogando, Neste PC, Favoritos, Ranking, Finalizados).
     const inQuick = $("quick").contains(document.activeElement);
-    cycleQuick(key === "quick-prev" ? -1 : 1); filtersChanged();
+    if (state.kind === "system") cycleChip(key === "quick-prev" ? -1 : 1); else cycleQuick(key === "quick-prev" ? -1 : 1);
+    if (state.kind === "system") systemChanged(); else filtersChanged();
     (inQuick ? $("quick").querySelector('[aria-pressed="true"]') : $("gallery").querySelector("button") || $("quick").querySelector('[aria-pressed="true"]'))?.focus();
   }
   else if (["letter-prev", "letter-next"].includes(key) && !modalOpen() && !pageOpen()) letterJump(key === "letter-prev" ? -1 : 1);
@@ -133,7 +134,8 @@ export function pollGamepad(now) {
     if (pressed(0)) keys.add("accept"); if (pressed(1)) keys.add("back");
     if (pressed(2)) keys.add("erase"); if (pressed(3)) keys.add("search");
     // Na Biblioteca LB/RB trocam o filtro rápido; nas demais telas continuam paginando.
-    if (pressed(4)) keys.add(state.kind === "library" ? "quick-prev" : "page-up"); if (pressed(5)) keys.add(state.kind === "library" ? "quick-next" : "page-down");
+    const chips = ["library", "system"].includes(state.kind);
+    if (pressed(4)) keys.add(chips ? "quick-prev" : "page-up"); if (pressed(5)) keys.add(chips ? "quick-next" : "page-down");
     if (pressed(6)) keys.add("previous"); if (pressed(7)) keys.add("next");
     if (pressed(9)) keys.add("submit"); if (pressed(8)) keys.add("sidebar");
     if (!foreground || document.hidden) { held.clear(); awaitNeutral = true; requestAnimationFrame(pollGamepad); return; }

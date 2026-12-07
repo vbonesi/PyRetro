@@ -15,6 +15,8 @@ import {modalOpen, pageOpen} from "./pages.js";
 import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
 import {renderSystems} from "./systems.js";
+import {cycleChip, gridItems, renderChips, showHero} from "./systemgrid.js";
+export {cycleChip};
 import {doSistema} from "./sistemas.js";
 // Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
 // mostra um botão-resumo de cada, sem faixa com rolagem lateral.
@@ -23,7 +25,7 @@ export function updateFilters() {
   const kind = state.kind, filterable = ["library", "wishlist"].includes(kind);
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
   $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
-  $("app-title").textContent = TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable;
+  $("app-title").textContent = kind === "system" ? state.sistemaInfo?.nome || "PyRetro" : TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable && kind !== "system";
   const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (state.f.quem || []).length + (kind === "wishlist" && state.filter ? 1 : 0);
   $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
   $("filterbar").hidden = !(filterable && (n || state.query));
@@ -75,9 +77,11 @@ function platformTabs() {
   updateFilters();
   const library = state.kind === "library";
   $("quick").hidden = !library;
-  if (library) quickTabs(filtersChanged); else $("quick").replaceChildren();
+  if (library) quickTabs(filtersChanged); else if (state.kind === "system") renderChips(systemChanged); else $("quick").replaceChildren();
 }
 export function collectionTabs() { renderSidebar(); }
+// Chip ou ordem da grade do sistema mudou: redesenha e guarda no endereço sem empilhar histórico.
+export function systemChanged() { platformTabs(); render(); replaceView(routeFor("system", state.code, "", {chip: state.chip, order: state.order})); }
 // Resolve a chave da rota de uma ficha (#/jogo/<chave>) em qualquer coleção: chave do catálogo da TV, `pc:<id>` da
 // Biblioteca (primeiro o item do catálogo com esse id, depois a Biblioteca e os Desejados) ou `<sistema>:<ROM>`.
 export async function findGameByKey(key) {
@@ -136,14 +140,14 @@ export async function load(kind = state.kind, code = "", view) {
   const request = ++state.request;
   if (/^(Sessão encerrada|O emulador encerrou)/.test($("play-status").textContent)) report("", false, "play-status");
   if (view?.query !== undefined) state.query = view.query; else if (kind !== state.kind) state.query = "";
-    state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || "";
+    state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || ""; state.chip = view?.chip || "todos";
   state.f = !["library", "wishlist"].includes(kind) ? vazio() : view?.genre ? {...vazio(), genero: [view.genre]} : guardado(kind);
   // Biblioteca não tem "Quero" e os Desejados já são todo quero: filtros guardados com essa situação não valem mais.
   if (kind === "library") state.f = {...state.f, situacao: state.f.situacao.filter(x => x !== "quero")};
   if (kind === "wishlist") state.f = {...state.f, situacao: []};
   state.order = view?.order || ""; state.system = view?.system || "";
   if (view && view.installed !== undefined) state.installedOnly = !!view.installed;
-  syncRoute(routeFor(kind, state.code, state.query, viewOf()));
+  syncRoute(routeFor(kind, state.code, state.query, kind === "system" ? {chip: state.chip, order: state.order} : viewOf()));
   state.items = []; collectionTabs(); platformTabs(); render();
   $("title").textContent = kind === "system" ? (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code)?.nome || code : collections.find(x => x[0] === kind)?.[1] || "Biblioteca";
   $("installed-only").hidden = kind !== "library";
@@ -158,8 +162,10 @@ export async function load(kind = state.kind, code = "", view) {
       if (request !== state.request) return;
       state.sistemas = data; items = [];
     } else if (kind === "system") {
+      if (!state.sistemas) state.sistemas = await api("/api/tv/systems").catch(() => null);
       items = doSistema(await catalogoCompleto(), code).sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR"));
       state.sistemaInfo = (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code) || {code, nome: code};
+      $("title").textContent = state.sistemaInfo.nome;
     } else if (kind === "home") {
       const home = await api("/api/tv/home");
       if (request !== state.request) return;
@@ -206,7 +212,8 @@ export async function load(kind = state.kind, code = "", view) {
 }
 export function render() {
   const home = state.kind === "home", systems = state.kind === "systems";
-  document.body.classList.toggle("systems-screen", systems);
+  document.body.classList.toggle("systems-screen", systems); document.body.classList.toggle("system-grid", state.kind === "system");
+  $("system-hero").hidden = state.kind !== "system";
   $("systems").hidden = !systems;
   if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard); }
   document.body.classList.toggle("home-screen", home);
@@ -221,6 +228,7 @@ export function render() {
   if (state.kind === "tools") return renderTools();
   const library = state.kind === "library";
   if (state.kind === "draw") return renderDraw();
+  if (state.kind === "system") return renderSystemGrid();
   const items = listItems();
   $("head-count").textContent = `· ${items.length.toLocaleString("pt-BR")} ${items.length === 1 ? "jogo" : "jogos"}`;
   const gallery = $("gallery"); gallery.replaceChildren();
@@ -230,6 +238,15 @@ export function render() {
     for (const g of items.slice(3)) gallery.append(gameCard(g));
   } else for (const g of items) gallery.append(gameCard(g));
   report(items.length ? `${items.length} jogos · escolha uma capa` : state.quick === "favorites" ? `Escolha um jogo e pressione ${glifos().X} para guardar nos favoritos.` : "Nenhum jogo nesta seleção.");
+}
+// Grade de um sistema: chips, ordem e a capa em foco ao lado (systemgrid.js).
+function renderSystemGrid() {
+  const items = gridItems(), gallery = $("gallery"); gallery.replaceChildren();
+  $("head-count").hidden = false; $("head-count").textContent = `· ${items.length.toLocaleString("pt-BR")} ${items.length === 1 ? "jogo" : "jogos"}`;
+  for (const g of items) gallery.append(gameCard(g));
+  const focused = cardGames.get(document.activeElement?.closest?.("#gallery .game"));
+  showHero(focused || items[0]);
+  report(items.length ? `${items.length} jogos · escolha uma capa` : "Nenhum jogo nesta seleção.");
 }
 // Top 3 da seleção atual (depois de filtro e busca); 2-1-3 em tela larga, 1-2-3 em retrato (CSS).
 function podium(ranked) {
