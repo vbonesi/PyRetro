@@ -112,7 +112,7 @@ object OndeRoda {
     }
 
     private val FONTE_PLATAFORMA = mapOf("wishlist:switch" to "switch", "switch" to "switch", "wishlist:psn" to "ps4", "psn" to "ps4", "wishlist:xbox" to "xbox", "xbox" to "xbox",
-        "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2")
+        "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2", "wishlist:port" to "pc")
     fun plataformaDaFonte(fonte: String): String? = FONTE_PLATAFORMA[fonte] ?: if (fonte.startsWith("heroic:")) "pc" else null
     /** Onde o Victor tem o jogo (core/onde_roda.tenhos): fontes de posse e o "tenho em…" marcado. */
     fun tenhoEm(tracking: JSONObject): Set<String> {

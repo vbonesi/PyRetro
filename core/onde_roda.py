@@ -24,6 +24,8 @@ _FONTE_PLATAFORMA = {
     "wishlist:xbox": "xbox", "xbox": "xbox",
     "wishlist:steam": "pc", "steam": "pc",
     "wishlist:switch2": "switch2", "switch2": "switch2",
+    # Port (06/12/2026): retrô que ganhou port nativo/recompilação ou relançamento; quase tudo roda no PC. O detalhe fica no comentário.
+    "wishlist:port": "pc", "port": "pc",
 }
 _LOJAS_PC = {"steam": "Steam", "heroic:epic": "Epic", "heroic:gog": "GOG", "heroic:amazon": "Amazon"}
 

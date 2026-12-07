@@ -827,6 +827,8 @@ WISHLIST_FONTE_POSSE = {
     # das pastas NSW/NSW2 grava (`read_switch_library`/`read_switch2_library`).
     "wishlist:switch": "switch",
     "wishlist:switch2": "switch2",
+    # Port (06/12/2026): "comprado" = baixou/instalou o port no PC.
+    "wishlist:port": "port",
 }
 
 WISHLIST_PLATAFORMA_POSSE = {
@@ -839,7 +841,7 @@ WISHLIST_PLATAFORMA_POSSE = {
 
 # Listas digitadas à mão (só acrescentam) e a plataforma de cada registro novo. As do Switch vêm do bot
 # de lançamentos que o Victor usa: jogos ainda por sair, às vezes já lançados.
-WISHLIST_MANUAIS = {"psn": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch", "switch2": "Nintendo Switch 2"}
+WISHLIST_MANUAIS = {"psn": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch", "switch2": "Nintendo Switch 2", "port": "PC"}
 WISHLIST_FONTES = ("steam", *WISHLIST_MANUAIS)
 # Nas listas do Switch o nome casa só com registro da mesma plataforma: "Star Fox" do Switch 2 não é o do SNES.
 WISHLIST_SO_DA_PLATAFORMA = {"wishlist:switch", "wishlist:switch2"}

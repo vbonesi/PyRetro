@@ -1,5 +1,11 @@
 # Changelog
 
+## 06/12/2026 (noite, 2) — loja "Port" nos Desejados e ACA Neo Geo (Claude)
+
+- Nova lista de desejos **Port** (`wishlist:port`, plataforma PC): retrô que ganhou port nativo, recompilação de fã ou relançamento oficial em PC/Xbox. O card mantém a plataforma original e o comentário diz qual port, onde roda e se pede a ROM. Filtro "Loja → Port" nos Desejados (modo TV e Android).
+- 41 cards retrô passaram a Port (DK64, Diddy Kong Racing, F-Zero X, SSSV, Pokémon GBC/GBA, DKC2/3, Earthbound, Zelda NES e outros); ROMs na lixeira do Drive. Celeste e Portal 64 ficam.
+- Neo Geo do arcade com versão ACA: 8 cards saíram e viraram desejo "ACA Neo Geo: …" no Switch (capa e dados copiados). Windjammers ficou só com a posse do PS4. Ghostlop, Matrimelee e Puzzle De Pon (sem ACA) ficam.
+
 ## 06/12/2026 (noite) — limpeza por console e Dolphin fora
 
 - **Acervo enxugado console por console** (decisões do Victor): Wii (12) e 3DS (38) e GameCube (16) extintos; DS só perdeu os dois Kingdom Hearts; PS1 (20), PS2 (11) e PSP (6, com a ROM do Patapon 2) perderam o que tem versão de PC, port de fã ou versão nova; retrô perdeu 57 ROMs com port nativo ou coletânea (N64, SNES, Mega Drive, GBA, GB/GBC, NES). Cards pela rota `onde-roda/apagar`; ROMs para a lixeira do Drive. O que comprar/baixar ficou em TXTs fora do Git.
