@@ -8,7 +8,7 @@
 - **R4** Buscar = Biblioteca com filtro; Sortear com os escopos; Adicionar como página marcada na barra.
 - **R5** Sem emojis de interface no modo TV e no Android (ícones de traço; glifos ✓ ★ ✎ ✕ ♡ ficam). `tests/test_sem_emoji.py` guarda isso.
 - **R6** Logos oficiais fora do Git: `PyRetro-Nuvem/logos/<chave>.svg` (PC, cache em `cache/logos`, cópia a cada 6 h) e `<chave>.png` (Android, `filesDir/logos`). SVG com script/evento é recusado. Sem a pasta, silhuetas.
-- **R7** Android **0.41.0 (code 99)** com a mesma navegação em Compose: barra embaixo em retrato, coluna em paisagem; carrosséis, grade com chips, Sortear e Mais. APK compilado; instalação e varredura com controle pendentes (celular não estava no adb).
+- **R7** Android **0.41.0 (code 99)** com a mesma navegação em Compose: barra embaixo em retrato, coluna em paisagem; carrosséis, grade com chips, Sortear e Mais. Instalada e varrida com controle (adb, tecla por tecla) em retrato e paisagem: carrosséis, grade com chips, ficha e volta ao mesmo jogo/cartão, Buscar, Sortear, Adicionar e Mais. Corrigidos na varredura: foco voltava ao cartão errado, desejado não abria da grade, cartões altos demais em paisagem, foco do Mais ao voltar. O último "➕" saiu do PC e do Android.
 
 ## 06/12/2026 (noite, 2) — loja "Port" nos Desejados e ACA Neo Geo (Claude)
 
