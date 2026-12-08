@@ -1,5 +1,11 @@
 # Changelog
 
+## 08/12/2026 — Logos das listas, Mega Drive e carrosséis (Claude)
+
+- Logos (fora do Git, em `PyRetro-Nuvem/logos`): **Mega Drive** redesenhado (letreiro "MEGA DRIVE" largo e inclinado com as listras; o "MD" antigo está em `~/Games/PyRetro/Backups/Logo Mega Drive antigo 2026-12-08/`), **Arcade** = letreiro do MAME, **PC** = escudo do Heroic, e desenho próprio cheio para **Jogando** (controle), **Desejados** (coração com estrela) e **Port** (cartucho → monitor). SVG para o PC, PNG para o celular; nenhum código mudou para isso.
+- Modo TV: nos carrosséis, ←/→ andam um cartão na própria fileira (pela geometria, o cartão anterior, já sob a barra, perdia para um botão da barra lateral ou da fileira de baixo); → no último cartão fica parado. Sem `scroll-snap` nos carrosséis de Sistemas (o snap encostava o cartão na borda e cortava o contorno do foco) e com folga lateral para o contorno.
+- Android **0.41.2 (code 101)**: nas pontas dos carrosséis, → no último cartão não foge mais para a barra de baixo; ← no primeiro só sai em paisagem (para a barra lateral). Instalada; a varredura com controle depois da instalação não terminou (o celular saiu do USB).
+
 ## 07/12/2026 (noite) — 3DS e Azahar fora (Claude)
 
 - Mesmo molde do Dolphin (`8b4baf5`): o 3DS sai do lançamento no PC (`core/play.py`), dos primeiros passos, dos apps do modo TV, das texturas (PC e celular; 7 fontes 3DS do índice), dos saves por ID de título (`game_save_ids`, `save_paths`), do perfil de controle (`tools/configure_xbox.py` não escreve mais o `qt-config.ini`; o modo automático ficou sem arquivo a trocar), do filtro "Onde jogar" e do cartão da tela Sistemas.

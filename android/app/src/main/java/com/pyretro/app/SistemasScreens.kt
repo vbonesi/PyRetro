@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -117,6 +119,7 @@ fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStat
     val grupos = remember(entradas) { SistemasRules.cartoes(entradas) }
     val lembrado = remember { FocusMemory.get("sistemas") }
     val alvo = remember { FocusRequester() }
+    val paisagem = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     // Pede o foco depois do restaurador da fileira (que devolvia o card focado antes do último movimento).
     LaunchedEffect(lembrado, grupos.isNotEmpty()) { if (lembrado != null && grupos.isNotEmpty()) { kotlinx.coroutines.delay(150); runCatching { alvo.requestFocus() } } }
     Column(modifier.fillMaxSize()) {
@@ -125,8 +128,14 @@ fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStat
             items(grupos, key = { it.first }) { (nome, cartoes) ->
                 Text(nome, Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 LazyRow(Modifier.focusRestorer(), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(cartoes, key = { it.first.code }) { (c, n) ->
-                        SystemCard(c, n, logos, if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier) { onOpen(c) }
+                    itemsIndexed(cartoes, key = { _, it -> it.first.code }) { i, (c, n) ->
+                        // Pontas do carrossel: → no último fica onde está (fugia para a barra de baixo ou outra fileira); ← no
+                        // primeiro só sai em paisagem, para a barra lateral. No meio, a busca de foco padrão anda um cartão.
+                        val pontas = Modifier.focusProperties {
+                            if (i == cartoes.lastIndex) right = FocusRequester.Cancel
+                            if (i == 0 && !paisagem) left = FocusRequester.Cancel
+                        }
+                        SystemCard(c, n, logos, pontas.then(if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier)) { onOpen(c) }
                     }
                 }
             }

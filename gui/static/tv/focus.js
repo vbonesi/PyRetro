@@ -90,6 +90,15 @@ export function move(direction) {
       if (bar) { bar.focus({preventScroll: true}); return; }
     }
   }
+  // Num carrossel, ←/→ andam um cartão na própria fileira. Pela geometria, o cartão anterior (já escondido sob a barra
+  // lateral) perdia para um botão da barra ou da fileira de baixo; no último cartão, → fica onde está.
+  const row = (direction === "left" || direction === "right") && current.closest?.(".shelf");
+  if (row) {
+    const cards = nodes.filter(e => e.parentElement === row), i = cards.indexOf(current);
+    const alvo = i < 0 ? null : cards[i + (direction === "right" ? 1 : -1)];
+    if (alvo) { alvo.focus({preventScroll: true}); alignShelf(alvo); return; }
+    if (i >= 0 && direction === "right") return;
+  }
   // Nas faixas do cabeçalho (ações, filtros rápidos) ←/→ ficam na própria faixa enquanto houver botão naquele lado.
   const faixa = ["cabecalho", "rapidos", "filtros"].includes(regionOf(current)) && (direction === "left" || direction === "right")
     ? others.filter(e => regionOf(e) === regionOf(current)) : null;

@@ -517,7 +517,9 @@ html{scroll-padding-top:1rem}
 .sys-card img.sys-mark{filter:brightness(0) invert(1);max-height:calc(80px*var(--u,1));object-fit:contain}
 .sys-card strong{position:relative;font-size:1.25rem;font-weight:600}
 .sys-card small{position:relative;color:#dfe6f0}
-.sys-row{scroll-snap-type:x mandatory}
+/* Sem snap: o alinhamento é do focus.js (alignShelf). O snap "start" encostava o cartão na borda e cortava o contorno do foco. */
+.sys-row{scroll-snap-type:none;padding-inline:calc(12px*var(--u,1))}
+.sys-row .sys-card{scroll-snap-align:none}
 /* Grade de um sistema (R3): capa em foco numa coluna à esquerda, chips e grade à direita (TV e paisagem). */
 body.system-grid main{display:grid;grid-template-columns:minmax(calc(220px*var(--u,1)),28%) 1fr;column-gap:1.2rem;align-items:start}
 body.system-grid main>#title,body.system-grid main>#message{grid-column:1/-1}
