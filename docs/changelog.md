@@ -1,5 +1,9 @@
 # Changelog
 
+## 08/12/2026 (noite) — Ports revistos (Claude)
+
+- Critério do Victor: Port só para o que dá para jogar até o fim (oficial ou port de fã estável), com exceção do muito promissor. Ficam **25**; **16** voltam à ROM do console original (`rom:<sistema>` no lugar de `wishlist:port`, comentário com o motivo), entre eles Battletoads, Super R-Type, EarthBound, Yoshi's Island, DKC3 de GBA, Pokémon Emerald/Ruby/Sapphire e Streets of Rage de Master System. Zelda: Ocarina of Time e Star Fox 64 voltam como ROM de N64. As ROMs não estavam mais na lixeira do Drive: os cards ficam à espera do arquivo. Banco copiado antes, fora do repositório.
+
 ## 08/12/2026 — Logos das listas, Mega Drive e carrosséis (Claude)
 
 - Logos (fora do Git, em `PyRetro-Nuvem/logos`): **Mega Drive** redesenhado (letreiro "MEGA DRIVE" largo e inclinado com as listras; o "MD" antigo está em `~/Games/PyRetro/Backups/Logo Mega Drive antigo 2026-12-08/`), **Arcade** = letreiro do MAME, **PC** = escudo do Heroic, e desenho próprio cheio para **Jogando** (controle), **Desejados** (coração com estrela) e **Port** (cartucho → monitor). SVG para o PC, PNG para o celular; nenhum código mudou para isso.
