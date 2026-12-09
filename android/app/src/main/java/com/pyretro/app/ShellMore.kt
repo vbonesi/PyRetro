@@ -62,12 +62,15 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
 @Composable
 fun PortsScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
     val jogos = remember(data.games) { RecompRules.noCelular(data.games) }
+    // Foco no 1º card ao abrir e no card de onde veio ao voltar da ficha (sem isso caía em "Sistemas" na barra).
+    val gridState = rememberLazyGridState()
+    val (focusKey, focusRequester) = rememberRestore("ports", jogos.map { it.key }, gridState)
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Tem port no celular", "${jogos.size} jogo(s) · o port abre pela ficha", onStatus, data.statusLabel) {}
         if (jogos.isEmpty()) Text(if (data.loaded) "Nenhum port confirmado no PC tem versão para o celular." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(jogos, key = { it.key }) { GameCard(data, it, onOpen) }
+            items(jogos, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "ports") }
         }
     }
 }
