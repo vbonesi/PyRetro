@@ -25,8 +25,13 @@ Achados na máquina (08/12):
 
 ## Regras
 
-- **Port de recompilação não substitui a ROM.** Diferente dos ports de Switch/PS4 (`port` = "tem versão moderna"),
-  aqui a ROM é o que faz o port rodar. Nada deste plano leva ROM, save ou cartão à lixeira.
+- **Uma marca só.** O PyRetro já tem a marca `port` (booleano em `tracking`, commit `9505371`): selo "Port" no
+  card, botão "Marcar port"/"Tem port" na ficha do modo TV e do Android (0.42.0), lida por `core/sistemas.eh_port`.
+  Este plano **reaproveita** essa marca, o selo e o botão; não cria outro selo.
+- O detalhe do port de fã fica num campo à parte, `port_recomp` (`{id, nome, linux, android}`), gravado só quando o
+  Victor confirma o casamento. Por ser campo do cartão, chega ao celular pelo diário da Biblioteca.
+- **A marca não tira a ROM** (regra que já vale para `port`), e aqui a ROM é o que faz o port rodar. Nada deste
+  plano leva ROM, save ou cartão à lixeira.
 - O PyRetro **lê** os arquivos do RecompLauncher; nunca escreve neles. Sem rede extra: usa o catálogo que o
   RecompLauncher já baixou. Sem o app instalado, tudo some sem erro.
 - Nada grava no banco sozinho: sugestões passam pelo Victor.
@@ -50,13 +55,15 @@ Achados na máquina (08/12):
 **RL1 (L) — catálogo de ports no PyRetro**
 - O que fazer: `core/recomp.py` lê `pc-catalog.json` e `library.json` do RecompLauncher (só leitura), casa por
   `about.igdb` com o `igdb_id` dos cartões e escolhe um port por jogo (Linux primeiro, depois mais estrelas).
-  Expõe por cartão `recomp: {id, nome, linux, instalado}` na API do modo TV. Testes com catálogo sintético.
-- Pronto quando: os testes passam e a API mostra os casamentos certos, sem rede e sem o app instalado.
+  Devolve a lista de propostas (cartão, port, se o cartão já tem `port`/`port_recomp`) para o RL2 e, nos cartões já
+  confirmados, se o port está instalado. Não grava nada. Testes com catálogo sintético.
+- Pronto quando: os testes passam e as propostas batem com os casamentos certos, sem rede e sem o app instalado.
 
 **RL2 (L) — revisar as marcas de port**
-- O que fazer: página em Mais › Ferramentas, "Ports do RecompLauncher": casamentos pelo IGDB para marcar `port`
-  (um a um ou em lote) e os por nome numa seção "dúvidas". A ficha ganha o selo "Port PC" quando há casamento.
-  Não muda o cartão em que o jogo cai.
+- O que fazer: página em Mais › Ferramentas, "Ports do RecompLauncher": propostas pelo IGDB (um a um ou em lote) e
+  as por nome numa seção "dúvidas". Confirmar liga `port: true` e grava `port_recomp` pelas rotas que já existem
+  (`/api/library/edit`/`track`); recusar guarda a recusa para não propor de novo. O selo e o botão continuam os de
+  hoje; a ficha só ganha uma linha com o nome do port de fã. Não muda o cartão em que o jogo cai.
 - Pronto quando: marcar e desmarcar funciona pelo controle e a lista bate com o RL1.
 
 **RL3 (P) — jogar o port pela ficha**
@@ -80,8 +87,8 @@ Dá certo, mas de forma mais simples que no PC. Achados de 08/12 (adb, app 0.95.
 - **Sem link para dentro do app.** No Android ele só declara a tela inicial (`MAIN`), sem `recomplauncher://`.
   O PyRetro consegue abrir o RecompLauncher, mas não direto na página de um port.
 - **Dados privados.** O catálogo e a lista de instalados ficam na área privada do app; o PyRetro do celular não lê.
-  A informação vem do PC: o campo `recomp` do cartão (RL1) chega ao celular pela sincronização da Biblioteca, com o
-  sinal `android` de cada port.
+  A informação vem do PC: `port` e `port_recomp` (RL2) chegam ao celular pelo diário da Biblioteca, com o sinal
+  `android` de cada port.
 - **Cada port vira um APK próprio** (ex.: `Dusklight-*-android-arm64.apk`). Instalado, o PyRetro pode abri-lo pelo
   nome do pacote, que o catálogo não traz: o RL0 descobre instalando um port.
 - **Poucos casamentos úteis.** 383 ports têm Android; nos cartões do Victor, 31 casam pelo IGDB, quase todos de
@@ -92,8 +99,9 @@ Dá certo, mas de forma mais simples que no PC. Achados de 08/12 (adb, app 0.95.
   onde fica.
 
 **RL5 (L) — selo e lista no Android**
-- O que fazer: a ficha do Android mostra "Port PC" e, quando o port tem versão Android, "Port no celular". Filtro ou
-  lista "Tem port no celular" em Mais.
+- O que fazer: o selo e o botão de port já existem no Android (`GameScreen.kt`, `LibraryStore.setPort`). A ficha
+  ganha a linha do `port_recomp` e, quando ele tem `android`, o aviso "Tem versão para o celular". Filtro ou lista
+  "Tem port no celular" em Mais.
 - Pronto quando: selos visíveis na ficha e APK compilado e instalado.
 
 **RL6 (L) — abrir pelo celular**
