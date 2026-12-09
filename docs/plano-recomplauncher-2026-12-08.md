@@ -115,3 +115,32 @@ Dá certo, mas de forma mais simples que no PC. Achados de 08/12 (adb, app 0.95.
 
 **L1 (L) — docs**
 - README, changelog e roadmap.
+
+## Achados do RL0 (08/12/2026, sem ports instalados)
+
+O V0 ainda não foi feito (nenhum port instalado no PC nem no celular). O Victor liberou o código antes do 1.0 mesmo
+assim; o que depende de port instalado ficou marcado como "a conferir no V0". Investigação feita só lendo o AppImage
+extraído (strings do binário Tauri) e os arquivos de dados, sem abrir o app.
+
+- **Linha de comando:** o app aceita `--play <id do port>` (é o que o atalho "Add to Steam" grava:
+  `exec <appimage> --play "$@"`). É instância única (`tauri-plugin-single-instance`): com o app aberto, o argumento
+  vai para a janela que já existe. `--bigpicture` aparece junto do nome do executável e deve ser o modo TV
+  (a conferir no V0). O RL3 abre o port por `recomplauncher.appimage --play <id>`: o próprio RecompLauncher acha o
+  executável, a ROM (pelas `rom_dirs`) e o Proton, e conta o tempo.
+- **Link `recomplauncher://`:** registrado (`tauri-plugin-deep-link`), mas as rotas ficam no front-end compactado e não
+  apareceram. Sem rota conhecida para a página de um port, o "Instalar no RecompLauncher" abre o app e o PyRetro mostra
+  o nome do port a procurar (igual ao celular).
+- **`installed` em `library.json`:** dicionário (vazio hoje), chaveado pelo id do port. Campos vistos no binário:
+  `exe`, `phase`, `installed_at`, `updated_at`, `played_secs`, `last_played`, `pinned`, `files_in_place`,
+  `setup_inputs`, `auto_update`. O PyRetro só considera "instalado" quem tem a chave em `installed`; o formato exato
+  dos valores fica a conferir no V0.
+- **ROM:** o port acha a ROM pelas `rom_dirs` (já apontam para `~/Games/PyRetro/ROMs/<sistema>`) e guarda a escolha em
+  `roms` (`path`, `system`, `title`, `size`). Por isso o PyRetro só precisa garantir que a ROM está baixada no PC.
+- **Saves:** há `save_place`/`save_override` e nuvem própria (`cloud_all`); os ports gravam na pasta deles. O PyRetro
+  não mexe nesses saves.
+- **Modo TV:** `settings.start_in_tv` (falso hoje), `tv_size`, `tv_monitor`.
+- **Celular:** o catálogo do PC já traz `android_package` (382 ports; ex.: Minish Cap Recomp =
+  `com.mstan.minishcaprecomp`), além de `android_version` e `android_abis`. Não é preciso descobrir o pacote no
+  aparelho: o PC manda o pacote pelo campo `recomp` do cartão.
+- **Repetidos:** `replaced` mapeia ids antigos para o atual (ex.: `mariokart64recomp-2` → `mariokart64recomp`); o RL1
+  ignora os ids substituídos.
