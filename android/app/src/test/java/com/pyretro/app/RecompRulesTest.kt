@@ -31,4 +31,16 @@ class RecompRulesTest {
         val c = Game("c", "c", "Golden Sun", "GBA", tracking = t("""{"port_recomp":{"id":"gs","android":true,"pacote":"io.github.x"}}"""))
         assertEquals(listOf("Golden Sun", "Zelda"), RecompRules.noCelular(listOf(a, b, c)).map { it.name })
     }
+
+    @Test fun `passo do botao do port`() {
+        assertEquals(RecompRules.Passo.INSTALAR, RecompRules.passo(false, true, false))
+        assertEquals(RecompRules.Passo.BAIXAR_ROM, RecompRules.passo(true, true, false))
+        assertEquals(RecompRules.Passo.JOGAR, RecompRules.passo(true, true, true))
+        assertEquals(RecompRules.Passo.JOGAR, RecompRules.passo(true, false, false))
+    }
+
+    @Test fun `pasta da rom`() {
+        assertEquals("ROM para o port: ROMs/GBA/Golden Sun.gba", RecompRules.rom(true, "primary:ROMs/GBA/Golden Sun.gba"))
+        assertTrue(RecompRules.rom(false, null).startsWith("Baixe a ROM"))
+    }
 }

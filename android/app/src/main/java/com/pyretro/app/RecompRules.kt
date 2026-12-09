@@ -27,4 +27,17 @@ object RecompRules {
 
     /** Cartões com port para o celular, por nome (lista de Mais). */
     fun noCelular(games: List<Game>): List<Game> = games.filter { port(it.tracking)?.android == true }.sortedBy { it.name.lowercase() }
+
+    enum class Passo { JOGAR, INSTALAR, BAIXAR_ROM }
+
+    /** Instalar não depende da ROM; jogar um port de ROM retrô exige o arquivo no celular (o port o pede pelo seletor). */
+    fun passo(instalado: Boolean, rom: Boolean, noCelular: Boolean): Passo = when {
+        !instalado -> Passo.INSTALAR
+        rom && !noCelular -> Passo.BAIXAR_ROM
+        else -> Passo.JOGAR
+    }
+
+    /** Onde está a ROM que o port vai pedir (último trecho do endereço SAF) ou o aviso de baixar antes. */
+    fun rom(noCelular: Boolean, trecho: String?): String =
+        if (noCelular && !trecho.isNullOrBlank()) "ROM para o port: ${trecho.substringAfterLast(':')}" else "Baixe a ROM antes de abrir o port: ele pede o arquivo."
 }

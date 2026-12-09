@@ -11,6 +11,9 @@
         <package android:name="com.retroarch"/><package android:name="com.retroarch.aarch64"/>
         <package android:name="com.github.stenzek.duckstation"/>
         <package android:name="org.ppsspp.ppssppgold"/><package android:name="org.ppsspp.ppsspp"/>
+        <!-- RL6: RecompLauncher e os APKs dos ports (pacotes vêm do catálogo do PC); sem QUERY_ALL_PACKAGES. -->
+        <package android:name="com.recomplauncher.app"/>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="PyRetro" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
         <activity android:name=".ShellActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">

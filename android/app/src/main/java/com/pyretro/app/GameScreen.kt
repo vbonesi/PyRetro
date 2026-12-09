@@ -69,6 +69,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             RecompRules.port(tracking)?.let { p ->
                 Text(RecompRules.selos(p).joinToString(" · "), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Text(RecompRules.linha(p), fontSize = 14.sp)
+                if (p.android && facts.rom) Text(RecompRules.rom(facts.onPhone, game.localUri?.lastPathSegment), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val edicoes = Edicoes.lista(tracking)
             if (edicoes.isNotEmpty() && (Edicoes.colecao(tracking) || Edicoes.versao(tracking))) {
@@ -93,6 +94,8 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                 // Marca "tem port" (08/12/2026): só informa; o jogo fica no console e o port se acha no Recomp Launcher.
                 if (game.id.isNotBlank() && facts.posse != "quero") item { val port = tracking.optBoolean("port")
                     RingButton(if (port) "Tem port" else "Marcar port", selected = port) { store.setPort(game, !port); onChanged() } }
+                // RL6 (08/12/2026): abre o APK do port pelo pacote; sem ele, o RecompLauncher para instalar.
+                RecompRules.port(tracking)?.takeIf { it.android }?.let { p -> item { PortButton(facts, p, onAction) } }
                 if (facts.rom) item { RingButton(if (facts.pinned) "Fixado" else "Fixar", selected = facts.pinned) {
                     runCatching { SpaceStore(store).setPinned(game, !facts.pinned) }; onChanged() } }
                 items(GameRules.secondary(facts)) { a -> RingButton(GameRules.label(a)) { onAction(a) } }
@@ -192,6 +195,25 @@ fun PlataformaPreferida(store: LibraryStore, game: Game, tracking: org.json.JSON
                 escolhida = id
                 val nome = OndeRoda.NOME_PLATAFORMA.getValue(id)
                 Gravador.grava("plat:${game.id}", { store.cloudLibrary.edit(game, org.json.JSONObject().put("plataforma", nome)) }, onChanged)
+            }
+        }
+    }
+}
+
+/** RL6: "Jogar o port" (APK do port instalado) ou "Instalar no RecompLauncher"; antes, a ROM retrô tem de estar no celular. */
+@Composable
+private fun PortButton(facts: GameFacts, p: PortRecomp, onAction: (GameAction) -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pm = ctx.packageManager
+    val instalado = remember(p.pacote) { p.pacote?.let { pm.getLaunchIntentForPackage(it) } != null }
+    fun aviso(t: String) = android.widget.Toast.makeText(ctx, t, android.widget.Toast.LENGTH_LONG).show()
+    RingButton(if (instalado) "Jogar o port" else "Instalar no RecompLauncher") {
+        when (val passo = RecompRules.passo(instalado, facts.rom, facts.onPhone)) {
+            RecompRules.Passo.BAIXAR_ROM -> { aviso("Baixe a ROM primeiro: o port pede o arquivo pelo seletor."); onAction(GameAction.DOWNLOAD) }
+            else -> {
+                val intent = pm.getLaunchIntentForPackage(if (passo == RecompRules.Passo.JOGAR) p.pacote!! else RecompRules.LAUNCHER)
+                if (intent == null) aviso("RecompLauncher não está instalado neste celular.")
+                else { if (passo == RecompRules.Passo.INSTALAR) aviso("No RecompLauncher, procure \"${p.nome}\" e instale."); ctx.startActivity(intent) }
             }
         }
     }
