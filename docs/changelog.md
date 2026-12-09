@@ -1,5 +1,12 @@
 # Changelog
 
+## 09/12/2026 — Android 0.44.3: foco preso ao descer a lista de ports; primeiro port no celular (Claude)
+
+- 54 jogos marcados com port de fã que tem versão para o celular (os casamentos errados do RecompLauncher ficaram de fora).
+- Super Mario All-Stars PC Port instalado pelo RecompLauncher do celular e aberto pela ficha do PyRetro ("Jogar o port") com o controle; o port aceitou a ROM.
+- Corrigido: descendo "Tem port no celular" com o controle, o foco às vezes sumia e a tecla seguinte pulava para "Situação". A grade ganhou `focusRestorer()`, como as outras do app. Conferido com o controle em retrato e paisagem, sem nenhuma perda.
+- Em aberto: o primeiro "Jogar o port" sem ROM deixou o jogo "Na fila" sem baixar (não se repetiu); a prévia de remoção da ROM baixada pela ficha mostra "Celular (0)".
+
 ## 09/12/2026 — Android 0.44.2: foco da lista de ports (Claude)
 
 - Em Mais › **Tem port no celular**, o foco vai ao 1º card ao abrir e ao card de origem ao voltar da ficha (antes caía em "Sistemas" na barra). Commit `27e84b3`; conferido no celular com controle pela sessão-mãe. Sem push.

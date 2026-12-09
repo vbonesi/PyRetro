@@ -59,6 +59,7 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
 }
 
 /** RL5 (08/12/2026): jogos com port de fã para o celular (confirmados no PC, Ferramentas › Ports do RecompLauncher). */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun PortsScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
     val jogos = remember(data.games) { RecompRules.noCelular(data.games) }
@@ -68,7 +69,7 @@ fun PortsScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, m
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Tem port no celular", "${jogos.size} jogo(s) · o port abre pela ficha", onStatus, data.statusLabel) {}
         if (jogos.isEmpty()) Text(if (data.loaded) "Nenhum port confirmado no PC tem versão para o celular." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(jogos, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "ports") }
         }
