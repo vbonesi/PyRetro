@@ -88,3 +88,15 @@ class TestEmulatorsOpenedFromApps(unittest.TestCase):
         self.assertEqual(tv_apps._flatpak_id(['flatpak', 'run', 'net.pcsx2.PCSX2', '-bigpicture']), 'net.pcsx2.PCSX2')
         self.assertEqual(tv_apps._flatpak_id(['/home/x/AppImages/fritchii.appimage']), '')
 
+
+
+class TestRecompLauncherApp(unittest.TestCase):
+    def test_appimage_aparece_nos_apps(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp); (home / 'AppImages').mkdir()
+            app = home / 'AppImages/recomplauncher.appimage'; app.write_text(''); app.chmod(0o755)
+            with patch('core.tv_apps.shutil.which', return_value=None), patch('core.tv_apps.REMOTES_PATH', home / 'nada.json'):
+                result = tv_apps.entries({}, home)
+        self.assertEqual(result['recomplauncher']['comando'], [str(app)])

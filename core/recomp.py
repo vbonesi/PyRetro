@@ -219,6 +219,7 @@ def marcar(lib: dict, cartoes: list, ligar: bool, dados: dict | None = None) -> 
     return mudou
 
 
+# Mesmos caminhos da entrada de Mais › Apps (core/tv_apps.APPIMAGES).
 APPIMAGE = ("AppImages/recomplauncher*.appimage", "AppImages/recomplauncher*.AppImage", "AppImages/RecompLauncher*.AppImage")
 
 

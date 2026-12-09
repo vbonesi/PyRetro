@@ -44,6 +44,9 @@ DEFAULTS = {
 APPIMAGES = {
     'fritchii': ('Fritchii (Switch 2)', ('AppImages/fritchii*.appimage', 'AppImages/fritchii*.AppImage', 'AppImages/Fritchii*.AppImage'), '🎮'),
     'lichii': ('Lichii (Switch 2)', ('Applications/lichii*.AppImage', 'Applications/Lichii*.AppImage', 'AppImages/lichii*.AppImage'), '🎮'),
+    # RL4 (08/12/2026): ports de fã (recompilações). O binário cita `--bigpicture`, mas sem confirmação de que é o modo TV
+    # dele; abre sem argumento até o V0 conferir.
+    'recomplauncher': ('RecompLauncher (ports)', ('AppImages/recomplauncher*.appimage', 'AppImages/recomplauncher*.AppImage', 'AppImages/RecompLauncher*.AppImage'), '🎮'),
 }
 
 
