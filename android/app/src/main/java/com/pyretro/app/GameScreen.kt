@@ -65,6 +65,11 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                 color = NotaRules.color(it)?.let { c -> Color(c) } ?: MaterialTheme.colorScheme.onBackground, fontSize = 16.sp) }
             OndeRoda.seloPosse(facts.posse)?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
             OndeRoda.selos(tracking).takeIf { it.isNotEmpty() }?.let { Text("Onde jogar: " + OndeRoda.detalhe(tracking).ifBlank { it.joinToString(" · ") }, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            // RL5 (08/12/2026): port de fã confirmado no PC (RecompLauncher); o jogo continua no console.
+            RecompRules.port(tracking)?.let { p ->
+                Text(RecompRules.selos(p).joinToString(" · "), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(RecompRules.linha(p), fontSize = 14.sp)
+            }
             val edicoes = Edicoes.lista(tracking)
             if (edicoes.isNotEmpty() && (Edicoes.colecao(tracking) || Edicoes.versao(tracking))) {
                 Text(if (Edicoes.colecao(tracking)) "Jogos da coleção" else "Edições", fontWeight = FontWeight.Bold, fontSize = 15.sp)

@@ -209,6 +209,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                                 sub == "home" -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { sub = ""; select(Destination.BUSCAR) }, mod)
                                 sub == "wishlist" -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
                                 sub == "search" -> SearchScreen(shell, ::openGame, ::openStatus, mod)
+                                sub == "ports" -> PortsScreen(shell, ::openGame, ::openStatus, mod)
                                 current == Destination.SISTEMAS || current == Destination.ADICIONAR -> SystemsScreen(shell, logosDir, { c -> sub = if (c.code == "desejados") "wishlist" else "sys:${c.code}" }, ::openStatus, mod)
                                 current == Destination.BUSCAR -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
                                 current == Destination.SORTEAR -> DrawScreen(shell, ::drawGame, mod)

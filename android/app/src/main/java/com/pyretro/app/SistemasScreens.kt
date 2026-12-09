@@ -212,7 +212,7 @@ fun DrawScreen(data: ShellData, onDraw: (List<String>) -> Unit, modifier: Modifi
 @Composable
 fun MoreScreen(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val itens = listOf("home" to "Destaques", "wishlist" to "Desejados", "search" to "Busca por nome", "stats" to "Estatísticas",
-        "status" to "Situação", "options" to "Opções e ferramentas", "downloads" to "Downloads")
+        "status" to "Situação", "options" to "Opções e ferramentas", "downloads" to "Downloads", "ports" to "Tem port no celular")
     // Voltar de uma página aberta daqui devolve o foco ao mesmo item (antes caía na barra).
     val lembrado = remember { FocusMemory.get("mais") }
     val alvo = remember { FocusRequester() }
