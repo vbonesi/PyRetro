@@ -24,7 +24,7 @@ class SistemasRulesTest {
     }
     @Test fun retroSemJogoSome() {
         val grupos = SistemasRules.cartoes(itens).toMap()
-        assertEquals(listOf("SFC" to 1, "PS2" to 1), grupos.getValue("Retrô").map { it.first.code to it.second })
+        assertEquals(listOf("SFC" to 1, "N64" to 1, "PS2" to 1), grupos.getValue("Retrô").map { it.first.code to it.second })
         assertEquals(6, grupos.getValue("Modernos").size)
     }
 }

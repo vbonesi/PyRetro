@@ -10,6 +10,7 @@ function gameBadges(g) {
   if (t.platinado) badges.push(['Platinado', 'Jogo platinado']);
   else if (t.finalizado) badges.push(['✓ Finalizado', 'Jogo finalizado']);
   else if (t.iniciado) badges.push(['▶ Jogando', 'Jogo iniciado']);
+  if (t.port) badges.push(['Port', 'Tem port (oficial ou de fã): procure no Recomp Launcher']);
   if (t.nota != null) badges.push([`${notaEspecial(t.nota) ? '✦' : '★'} ${String(t.nota).replace('.', ',')}`, notaEspecial(t.nota) ? 'Nota: jogo muito especial' : 'Nota', notaColor(t.nota)]);
   const minutes = Math.floor((g.playtime?.seconds || 0) / 60);
   if (minutes > 0) badges.push([minutes >= 60 ? `${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}` : `${minutes}min`, 'Tempo registrado neste PC']);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 08/12/2026 (noite, 2) — Port vira marca no cartão do console (Claude)
+
+- Pedido do Victor (ele vai usar o Recomp Launcher no PC e no Android): sai o cartão **Port** da tela Sistemas e a lista `wishlist:port` dos Desejados. Cada jogo fica no cartão do console original e ganha a marca **`port`** (campo booleano do cartão, editável como o progresso): selo "Port" na ficha e no card, botão **Marcar port / Tem port** na ficha do modo TV e do Android. A regra dos cartões (`core/sistemas.py`, `tv/sistemas.js`, `SistemasRules.kt`) e os casos compartilhados foram atualizados.
+- Migração no banco: os 25 do Port voltam a `rom:<sistema>` com a marca; marcados também Oracle of Ages/Seasons, Minish Cap, A Link to the Past (GBA), Super Mario Advance 2, Super Mario Bros. e Fatal Frame (PS2), conforme o TXT comentado pelo Victor (32 no total). Saíram os cartões de Super Mario 64 DS e Monster Hunter 2 (sem arquivo). Banco copiado antes, fora do repositório.
+- Android **0.42.0 (code 102)**.
+
 ## 08/12/2026 (noite) — Ports revistos (Claude)
 
 - Critério do Victor: Port só para o que dá para jogar até o fim (oficial ou port de fã estável), com exceção do muito promissor. Ficam **25**; **16** voltam à ROM do console original (`rom:<sistema>` no lugar de `wishlist:port`, comentário com o motivo), entre eles Battletoads, Super R-Type, EarthBound, Yoshi's Island, DKC3 de GBA, Pokémon Emerald/Ruby/Sapphire e Streets of Rage de Master System. Zelda: Ocarina of Time e Star Fox 64 voltam como ROM de N64. As ROMs não estavam mais na lixeira do Drive: os cards ficam à espera do arquivo. Banco copiado antes, fora do repositório.

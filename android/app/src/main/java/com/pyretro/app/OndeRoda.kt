@@ -112,7 +112,7 @@ object OndeRoda {
     }
 
     private val FONTE_PLATAFORMA = mapOf("wishlist:switch" to "switch", "switch" to "switch", "wishlist:psn" to "ps4", "psn" to "ps4", "wishlist:xbox" to "xbox", "xbox" to "xbox",
-        "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2", "wishlist:port" to "pc")
+        "wishlist:steam" to "pc", "steam" to "pc", "wishlist:switch2" to "switch2", "switch2" to "switch2")
     /** Lojas de PC do "tenho em" (Steam, Epic…), para os cartões Steam e PC da tela Sistemas. */
     fun lojasPc(t: JSONObject): Set<String> = t.optJSONArray("tenho_em")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }
         .filter { it.optString("plataforma") == "pc" }.map { it.optString("loja").ifEmpty { it.optString("rotulo") } }.toSet() } ?: emptySet()

@@ -7,7 +7,7 @@
     {"id": "control", "consoles": ["pc", "ps4"], "fontes": ["steam", "heroic:gog"], "lojas_pc": ["Steam", "GOG"], "iniciado": true, "finalizado": true},
     {"id": "fez", "consoles": ["pc"], "fontes": ["wishlist:steam"], "lojas_pc": [], "desejo": true},
     {"id": "outer", "consoles": ["pc", "xbox"], "fontes": ["wishlist:xbox"], "lojas_pc": [], "desejo": true},
-    {"id": "sm64port", "consoles": ["pc"], "fontes": ["wishlist:port"], "lojas_pc": [], "desejo": true},
+    {"id": "sm64port", "consoles": ["N64"], "fontes": ["rom:N64"], "lojas_pc": [], "code": "N64", "port": true},
     {"id": "amazon", "consoles": ["pc"], "fontes": ["heroic:amazon"], "lojas_pc": ["Amazon"]},
     {"id": "ct", "consoles": ["SFC"], "fontes": ["rom:SFC"], "lojas_pc": [], "code": "SFC", "iniciado": true},
     {"id": "gt4", "consoles": ["PS2"], "fontes": ["rom:PS2"], "lojas_pc": [], "code": "PS2"},
@@ -24,7 +24,7 @@
     "PS2": ["gt4"],
     "GBA": [],
     "jogando": ["celeste", "ct"],
-    "desejados": ["fez", "outer", "sm64port", "zelda2"],
-    "port": ["sm64port"]
+    "desejados": ["fez", "outer", "zelda2"],
+    "N64": ["sm64port"]
   }
 }

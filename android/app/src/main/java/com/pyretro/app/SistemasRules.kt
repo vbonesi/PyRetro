@@ -2,7 +2,7 @@ package com.pyretro.app
 
 /**
  * Cartões da tela Sistemas (R1 do plano de 07/12/2026), espelho de core/sistemas.py e de gui/static/tv/sistemas.js.
- * PC = Epic + GOG + Amazon e o que roda no PC sem loja; a Steam tem cartão próprio. Listas: Jogando, Desejados e Port.
+ * PC = Epic + GOG + Amazon e o que roda no PC sem loja; a Steam tem cartão próprio. Listas: Jogando e Desejados (o cartão Port saiu em 08/12/2026: o jogo com port fica no console, com a marca `port`).
  */
 data class Cartao(val code: String, val nome: String, val cor: Long, val silhueta: String, val grupo: String) { val logo get() = code.lowercase() }
 
@@ -17,22 +17,19 @@ object SistemasRules {
         "NDS" to "DS" to 0xFF6B6F78 to "handheld", "PCE" to "PC Engine" to 0xFF6B5A2A to "cart",
         "PCECD" to "PC Engine CD" to 0xFF5A4A22 to "disc", "ARCADE" to "Arcade" to 0xFF7A3A10 to "arcade")
         .map { (a, sil) -> val (b, cor) = a; val (code, nome) = b; Cartao(code, nome, cor, sil, "retro") }
-    val LISTAS = listOf(Cartao("jogando", "Jogando", 0xFF0F6B5A, "play", "listas"), Cartao("desejados", "Desejados", 0xFF7A2A55, "star", "listas"),
-        Cartao("port", "Port", 0xFF2A5F7A, "wrench", "listas"))
+    val LISTAS = listOf(Cartao("jogando", "Jogando", 0xFF0F6B5A, "play", "listas"), Cartao("desejados", "Desejados", 0xFF7A2A55, "star", "listas"))
     val GRUPOS = listOf("modernos" to "Modernos", "retro" to "Retrô", "listas" to "Listas")
     val TODOS = MODERNOS + RETRO + LISTAS
 
     fun ehSteam(e: LibEntry) = "steam" in e.fontes || "wishlist:steam" in e.fontes || "Steam" in e.lojasPc
-    fun ehPort(e: LibEntry) = "port" in e.fontes || "wishlist:port" in e.fontes
     private fun pcForaDaSteam(e: LibEntry) = e.fontes.any { it.startsWith("heroic:") } || e.lojasPc.any { it.isNotEmpty() && it != "Steam" }
 
     fun pertence(e: LibEntry, code: String): Boolean = when (code) {
         "switch", "ps4", "xbox", "switch2" -> code in e.consoles
         "steam" -> ehSteam(e)
-        "pc" -> pcForaDaSteam(e) || ("pc" in e.consoles && !ehSteam(e) && !ehPort(e))
+        "pc" -> pcForaDaSteam(e) || ("pc" in e.consoles && !ehSteam(e))
         "jogando" -> e.started && !e.finished
         "desejados" -> e.posse == "quero"
-        "port" -> ehPort(e)
         else -> code in e.consoles
     }
     fun doSistema(entries: List<LibEntry>, code: String) = entries.filter { pertence(it, code) }

@@ -40,6 +40,7 @@ export function openGame(g, origin = document.activeElement) {
   $("rom-remove").hidden = !g.code || !(g.local || g.downloadName || g.driveName);
   // Desejado ainda não é seu: sem favorito, tempo, mídia ou progresso.
   for (const id of ["favorite", "time-toggle", "media-toggle", "progress-toggle", "game-time"]) $(id).hidden = !!g.wishlist;
+  $("port-toggle").hidden = !g.id && !g.code; updatePortButton(g);
   for (const id of ["wishlist-bought", "wishlist-remove"]) { $(id).dataset.confirm = ""; $(id).textContent = id === "wishlist-bought" ? "Comprado" : "Tirar da lista"; }
   updateFavoriteButton(g); $("progress-fields").hidden = true; $("progress-toggle").setAttribute("aria-expanded", "false");
   report("", false, "detail-status"); renderTracking();
@@ -150,6 +151,18 @@ for (const kind of ['logo','video']) $("media-"+kind).onchange = async event => 
     await refreshHomeAfterPlay();
   } catch(error) { report(error.message,true,'detail-status'); }
   finally { state.busy = false; event.target.value = ''; }
+};
+// Marca "tem port" (08/12/2026): só informa; o jogo continua no console. Grava como o progresso (cria o cartão da ROM se faltar).
+function updatePortButton(g) { const on = !!g.tracking?.port; $("port-toggle").textContent = on ? "Tem port" : "Marcar port"; $("port-toggle").setAttribute("aria-pressed", String(on)); }
+$("port-toggle").onclick = async () => {
+  const g = state.selected; if (!g || state.busy) return;
+  const campos = {port: !g.tracking?.port}; state.busy = true;
+  try {
+    await api(g.id ? "/api/library/edit" : "/api/library/track", g.id ? {id: g.id, campos} : {nome: g.name, code: g.code, plataforma: g.platform, fonte: `rom:${g.code}`, campos});
+    g.tracking = {...(g.tracking || {}), ...campos}; updatePortButton(g); refreshBadges(g);
+    report(campos.port ? "Marcado: tem port." : "Marca de port retirada.", false, "detail-status");
+  } catch (e) { report(`Não foi salvo: ${e.message}`, true, "detail-status"); }
+  finally { state.busy = false; }
 };
 $("close").onclick = closeGame;
 $("details").addEventListener("cancel", e => { e.preventDefault(); closeGame(); });

@@ -2,7 +2,8 @@
 
 - **Modernos**: Switch, PS4, Xbox, Steam, PC (Epic + GOG + Amazon e o que roda no PC sem loja), Switch 2.
 - **Retrô**: um cartão por sistema com jogo (PS1…DS e os retrô de ``core/consoles``).
-- **Listas**: Jogando, Desejados e Port.
+- **Listas**: Jogando e Desejados. (O cartão Port saiu em 08/12/2026: o jogo com port fica no console original,
+  com a marca ``port``; ver ``eh_port``.)
 
 A regra de "que jogo cai em qual cartão" (``pertence``) é a mesma em ``gui/static/tv/sistemas.js`` e no Android
 (``SistemasRules.kt``); os testes conferem os três com os mesmos casos. Os itens são os do catálogo da TV (formato de
@@ -23,7 +24,7 @@ RETRO = [("SFC", "SNES", "#5b4b8a", "cart"), ("FC", "NES", "#8b2c2c", "cart"), (
          ("PS", "PS1", "#555b66", "disc"), ("PS2", "PS2", "#1c2b55", "disc"), ("PSP", "PSP", "#2a2a2a", "handheld"),
          ("NDS", "DS", "#6b6f78", "handheld"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
          ("PCECD", "PC Engine CD", "#5a4a22", "disc"), ("ARCADE", "Arcade", "#7a3a10", "arcade")]
-LISTAS = [("jogando", "Jogando", "#0f6b5a", "play"), ("desejados", "Desejados", "#7a2a55", "star"), ("port", "Port", "#2a5f7a", "wrench")]
+LISTAS = [("jogando", "Jogando", "#0f6b5a", "play"), ("desejados", "Desejados", "#7a2a55", "star")]
 GRUPOS = [("modernos", "Modernos", MODERNOS), ("retro", "Retrô", RETRO), ("listas", "Listas", LISTAS)]
 CODIGOS = {c for _, _, cartoes in GRUPOS for c, *_ in cartoes}
 _LOJAS_PC_FORA_DA_STEAM = ("heroic:",)
@@ -53,8 +54,8 @@ def _pc_fora_da_steam(g: dict) -> bool:
 
 
 def eh_port(g: dict) -> bool:
-    fontes = _fontes(g)
-    return "port" in fontes or "wishlist:port" in fontes
+    """Marca "tem port" do cartão (campo ``port``); não muda o cartão em que o jogo cai."""
+    return bool(_t(g).get("port"))
 
 
 def _no_pc(g: dict) -> bool:
@@ -69,18 +70,16 @@ def pertence(g: dict, codigo: str) -> bool:
     if codigo == "steam":
         return eh_steam(g)
     if codigo == "pc":
-        # PC = Epic + GOG + Amazon e o que roda no PC sem loja; o que só tem a Steam (ou só o Port) fica no cartão dela.
+        # PC = Epic + GOG + Amazon e o que roda no PC sem loja; o que só tem a Steam fica no cartão dela.
         if not _no_pc(g) and not _pc_fora_da_steam(g):
             return False
         if _pc_fora_da_steam(g):
             return True
-        return not eh_steam(g) and not eh_port(g)
+        return not eh_steam(g)
     if codigo == "jogando":
         return bool(t.get("iniciado")) and not t.get("finalizado")
     if codigo == "desejados":
         return bool(g.get("desejo"))
-    if codigo == "port":
-        return eh_port(g)
     if codigo in consoles_mod.FILTRO_CODES:
         return codigo in (g.get("consoles") or []) or g.get("code") == codigo
     return False

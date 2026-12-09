@@ -13,7 +13,7 @@ CASOS = json.loads((Path(__file__).parent / "fixtures" / "sistemas_casos.json").
 
 def item(c):
     """Caso neutro -> item no formato do catálogo da TV."""
-    t = {"fontes": c["fontes"], "iniciado": c.get("iniciado", False), "finalizado": c.get("finalizado", False),
+    t = {"fontes": c["fontes"], "iniciado": c.get("iniciado", False), "finalizado": c.get("finalizado", False), "port": c.get("port", False),
          "tenho_em": [{"plataforma": "pc", "loja": l, "rotulo": l} for l in c["lojas_pc"]],
          "onde_roda": {p: {"existe": True} for p in c["consoles"] if p in ("switch", "ps4", "xbox", "pc", "switch2")}}
     g = {"id": c["id"], "name": c["id"], "tracking": t, "consoles": c["consoles"], "local": False}
@@ -41,10 +41,17 @@ class TestRegra(unittest.TestCase):
         self.assertEqual([g["id"] for g in d["grupos"]], ["modernos", "retro", "listas"])
         self.assertEqual([c["code"] for c in d["grupos"][0]["cartoes"]], ["switch", "ps4", "xbox", "steam", "pc", "switch2"])
         retro = {c["code"]: c["contagem"] for c in d["grupos"][1]["cartoes"]}
-        self.assertEqual(retro, {"SFC": 1, "PS2": 1})
+        self.assertEqual(retro, {"SFC": 1, "PS2": 1, "N64": 1})
         cartao = d["grupos"][0]["cartoes"][4]
         self.assertEqual((cartao["nome"], cartao["contagem"], cartao["logo"]), ("PC", 4, "pc"))
         self.assertEqual(d["total"], len(self.itens))
+
+    def test_port_e_marca_e_nao_cartao(self):
+        # 08/12/2026: o jogo com port fica no console original; não existe mais o cartão Port.
+        self.assertNotIn("port", si.CODIGOS)
+        sm64 = next(g for g in self.itens if g["id"] == "sm64port")
+        self.assertTrue(si.eh_port(sm64))
+        self.assertFalse(si.eh_port(next(g for g in self.itens if g["id"] == "ct")))
 
     def test_codigo_desconhecido(self):
         with self.assertRaises(ValueError):

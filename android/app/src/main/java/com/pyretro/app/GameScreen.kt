@@ -85,6 +85,9 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             // Fileira secundária: favorito, fixar e as ações de uso comum.
             ButtonFlow() {
                 item { RingButton(if (facts.favorite) "★ Favorito" else "☆ Favoritar", selected = facts.favorite) { store.setFavorite(game, !facts.favorite); onChanged() } }
+                // Marca "tem port" (08/12/2026): só informa; o jogo fica no console e o port se acha no Recomp Launcher.
+                if (game.id.isNotBlank() && facts.posse != "quero") item { val port = tracking.optBoolean("port")
+                    RingButton(if (port) "Tem port" else "Marcar port", selected = port) { store.setPort(game, !port); onChanged() } }
                 if (facts.rom) item { RingButton(if (facts.pinned) "Fixado" else "Fixar", selected = facts.pinned) {
                     runCatching { SpaceStore(store).setPinned(game, !facts.pinned) }; onChanged() } }
                 items(GameRules.secondary(facts)) { a -> RingButton(GameRules.label(a)) { onAction(a) } }

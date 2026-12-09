@@ -240,6 +240,7 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         return cloudLibrary.clearSessions(game.id)
     }
     fun favorite(game:Game)=cloudLibrary.game(game.id)?.takeIf { it.has("favorite") }?.optBoolean("favorite") ?: prefs.getBoolean("favorite:${game.key}",false)
+    fun setPort(game:Game,value:Boolean) { if(game.id.isNotBlank())cloudLibrary.edit(game,JSONObject().put("port",value)) }
     fun setFavorite(game:Game,value:Boolean) { if(game.id.isNotBlank())cloudLibrary.edit(game,JSONObject().put("favorite",value));prefs.edit().putBoolean("favorite:${game.key}",value).apply() }
     fun pending():Int=cloudLibrary.journal.pending()+prefs.all.keys.count { it.startsWith("pending:") || it.startsWith("time-event:") }
     fun synchronize():String {

@@ -110,11 +110,10 @@ function libraryItem(g) {
 // Memória de foco por rota (coleção + filtros): voltar a uma tela devolve o foco ao último card em que se estava.
 const routeFocus = new Map();
 const routeKey = () => routeFor(state.kind, state.code, state.query, viewOf());
-// Cartão de lista (Jogando, Desejados, Port) abre a tela que já existe; cartão de console abre a grade do sistema.
+// Cartão de lista (Jogando, Desejados) abre a tela que já existe; cartão de console abre a grade do sistema.
 export function openSystemCard(c) {
   if (c.code === "jogando") return load("library", "", {quick: "playing"});
   if (c.code === "desejados") return load("wishlist");
-  if (c.code === "port") return load("wishlist", "", {filter: "port"});
   return load("system", c.code);
 }
 // Biblioteca e Desejados num só conjunto (os desejos com `desejo: true`): é dele que cada sistema tira os seus jogos.
