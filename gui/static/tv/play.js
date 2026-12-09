@@ -16,7 +16,7 @@ export async function refreshPlayOptions(g) {
   const request = ++playRequest;
   const box = $("play-actions"); box.replaceChildren();
   $("play-hint").textContent = g.code ? "Conferindo arquivos para jogar…" : g.id ? (ehCardDePc(g) ? "Conferindo se está instalado na Steam/Heroic…" : "Conferindo…") : "";
-  if (!g.code) return g.id ? refreshPcOption(g, request) : undefined;
+  if (!g.code) return g.id ? refreshPcOption(g, request).then(() => portButton(g, request)) : undefined;
   try {
     const data = await playOptions(g);
     if (request !== playRequest || state.selected !== g) return;
@@ -48,6 +48,30 @@ export async function refreshPlayOptions(g) {
       play?.classList.add("primary"); play?.focus();
     }
   } catch (e) { if (request === playRequest && state.selected === g) $("play-hint").textContent = e.message; }
+  portButton(g, request);
+}
+// RL3 (08/12/2026): port de fã do RecompLauncher ao lado do Jogar. Instalado, abre o port (`--play`); senão, abre o
+// RecompLauncher para instalar (sem link para a página do port: o nome vai na mensagem). A ROM tem de estar no PC.
+function portButton(g, request) {
+  if (request !== playRequest || state.selected !== g || !g.recomp) return;
+  const p = g.recomp, box = $("play-actions");
+  if (!p.instalado) return box.append(button("Instalar no RecompLauncher", () => playPort(g, false)));
+  box.append(button("▶ Jogar o port", () => playPort(g, true)));
+  if (p.segundos) $("game-time").textContent = [$("game-time").textContent, `No port (RecompLauncher): ${formatTime(p.segundos)}.`].filter(Boolean).join(" ");
+}
+async function playPort(g, instalado) {
+  if (state.busy) return;
+  // A ROM precisa estar inteira no PC: o RecompLauncher só enxerga as ROMs baixadas (pastas do PyRetro).
+  if (instalado && g.code && !g.local) {
+    if (g.driveName) { g.downloadName = g.driveName; $("download").hidden = false; $("download").focus(); }
+    return report("Baixe a ROM para este PC antes de jogar o port.", true, "detail-status");
+  }
+  state.busy = true;
+  try {
+    await api("/api/recomp/jogar", instalado ? {id: g.id} : {});
+    report(instalado ? `Abrindo ${g.recomp.nome} pelo RecompLauncher…` : `RecompLauncher aberto: procure "${g.recomp.nome}" e instale.`, false, "detail-status");
+  } catch (e) { report(`Não foi possível abrir: ${e.message}`, true, "detail-status"); }
+  finally { state.busy = false; }
 }
 // Mensagem de um card sem jogo instalável: só card de PC fala de Steam/Heroic; console diz onde jogar.
 export const ehCardDePc = g => /^(Steam|Epic Games Store|GOG|Amazon Games)$/.test(g.platform || "") || (g.tracking?.fontes || []).some(f => f === "steam" || f.startsWith("heroic:"));

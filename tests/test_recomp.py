@@ -54,7 +54,7 @@ class TestRecomp(unittest.TestCase):
 
     def test_sem_app_tudo_vazio(self):
         dados = recomp.carregar(self.pasta / "nao-existe")
-        self.assertEqual(dados, {"ports": [], "instalados": set()})
+        self.assertEqual(dados, {"ports": [], "instalados": {}})
         itens = [{"id": "sf"}]
         self.assertEqual(recomp.anotar(itens, self.lib, dados), [{"id": "sf"}])
 
@@ -91,8 +91,22 @@ class TestRecomp(unittest.TestCase):
 
     def test_instalado_ganha_do_mais_estrelado(self):
         grupo = [_port("a", "A", 1, ("linux",), stars=900), _port("b", "B", 1, ("windows",), stars=1)]
-        self.assertEqual(recomp.resumo(grupo, {"b"})["id"], "b")
-        self.assertEqual(recomp.resumo(grupo, set())["id"], "a")
+        self.assertEqual(recomp.resumo(grupo, {"b": {}})["id"], "b")
+        self.assertEqual(recomp.resumo(grupo, {})["id"], "a")
+
+    def test_comando_play_so_para_instalado(self):
+        home = self.pasta / "home"; (home / "AppImages").mkdir(parents=True)
+        app = home / "AppImages/recomplauncher.appimage"; app.write_text(""); app.chmod(0o755)
+        dados = recomp.carregar(self.pasta)
+        self.assertEqual(recomp.comando("sf64", dados, home), [str(app), "--play", "sf64"])
+        self.assertEqual(recomp.comando(None, dados, home), [str(app)])
+        for ruim in ("minish", "--help", "x; rm"):
+            with self.assertRaises(ValueError):
+                recomp.comando(ruim, dados, home)
+
+    def test_segundos_do_launcher(self):
+        (self.pasta / "library.json").write_text(json.dumps({"installed": {"sf64": {"played_secs": 125}}}))
+        self.assertEqual(recomp.casar(self.lib, recomp.carregar(self.pasta))["sf"]["segundos"], 125)
 
     def test_marca_manual_aparece(self):
         self.lib["games"][0]["port"] = True

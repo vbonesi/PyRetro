@@ -48,7 +48,7 @@ def _ler_json(path: Path):
 
 
 def carregar(pasta: Path | None = None) -> dict:
-    """{"ports": [...], "instalados": set(ids)}; vazio se o RecompLauncher não estiver no PC."""
+    """{"ports": [...], "instalados": {id: registro}}; vazio se o RecompLauncher não estiver no PC."""
     pasta = Path(pasta or PASTA)
     catalogo = _ler_json(pasta / "cache/pc-catalog.json")
     biblioteca = _ler_json(pasta / "library.json")
@@ -57,7 +57,7 @@ def carregar(pasta: Path | None = None) -> dict:
     substituidos = set(substituidos) if isinstance(substituidos, dict) else set()
     ports = [a for a in apps or [] if isinstance(a, dict) and isinstance(a.get("id"), str) and a["id"] not in substituidos]
     instalados = biblioteca.get("installed") if isinstance(biblioteca, dict) else None
-    return {"ports": ports, "instalados": set(instalados) if isinstance(instalados, dict) else set()}
+    return {"ports": ports, "instalados": instalados if isinstance(instalados, dict) else {}}
 
 
 def _igdb(port: dict):
@@ -84,7 +84,13 @@ def resumo(grupo: list[dict], instalados: set) -> dict:
     return {"id": port["id"], "nome": str(port.get("name") or port["id"]), "linux": "linux" in _sistemas(port),
             "android": andr is not None, "android_id": andr["id"] if andr else None,
             "pacote": andr["android_package"] if andr else None,
-            "instalado": port["id"] in instalados}
+            "instalado": port["id"] in instalados, "segundos": _segundos(instalados.get(port["id"]))}
+
+
+def _segundos(registro) -> int:
+    """Tempo jogado que o próprio RecompLauncher conta (`played_secs`, achado no RL0; formato a conferir no V0)."""
+    valor = registro.get("played_secs") if isinstance(registro, dict) else None
+    return int(valor) if isinstance(valor, (int, float)) and valor > 0 else 0
 
 
 def _grupos(dados: dict, chave) -> dict:
@@ -146,7 +152,8 @@ def do_cartao(g: dict, certos: dict, dados: dict) -> dict | None:
         return certos[g["id"]]
     salvo = g.get("port_recomp")
     if isinstance(salvo, dict) and isinstance(salvo.get("id"), str):
-        return {**{k: salvo.get(k) for k in CAMPOS_CARTAO}, "instalado": salvo["id"] in dados["instalados"]}
+        return {**{k: salvo.get(k) for k in CAMPOS_CARTAO}, "instalado": salvo["id"] in dados["instalados"],
+                "segundos": _segundos(dados["instalados"].get(salvo["id"]))}
     return None
 
 
@@ -163,7 +170,7 @@ def anotar(itens: list[dict], lib: dict, dados: dict | None = None) -> list[dict
 
 
 def para_cartao(r: dict) -> dict:
-    """O que vai ao banco quando o Victor confirma (sem ``instalado``, que muda no PC)."""
+    """O que vai ao banco quando o Victor confirma (sem ``instalado``/``segundos``, que mudam no PC)."""
     return {k: r.get(k) for k in CAMPOS_CARTAO}
 
 
@@ -210,3 +217,23 @@ def marcar(lib: dict, cartoes: list, ligar: bool, dados: dict | None = None) -> 
             g.pop("port_recomp", None)
             mudou += 1
     return mudou
+
+
+APPIMAGE = ("AppImages/recomplauncher*.appimage", "AppImages/recomplauncher*.AppImage", "AppImages/RecompLauncher*.AppImage")
+
+
+def comando(port_id: str | None, dados: dict, home: Path | None = None) -> list[str]:
+    """argv para abrir o RecompLauncher; com ``port_id`` (instalado), já abre o port (``--play <id>``, achado no RL0).
+
+    O próprio RecompLauncher acha a ROM pelas pastas dele (que apontam para as ROMs do PyRetro), usa o Proton nos
+    ports de Windows e conta o tempo. Sem shell: o id vem do catálogo e é conferido aqui.
+    """
+    from core import tv_apps
+    caminho = tv_apps.appimage(APPIMAGE, home)
+    if caminho is None:
+        raise ValueError("RecompLauncher não encontrado em ~/AppImages")
+    if port_id is None:
+        return [str(caminho)]
+    if not isinstance(port_id, str) or port_id not in dados["instalados"] or not any(p["id"] == port_id for p in dados["ports"]):
+        raise ValueError("port não instalado no RecompLauncher")
+    return [str(caminho), "--play", port_id]

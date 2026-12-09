@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 from core import adb as adb_mod
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
+from core import desktop_env as desktop_env_mod
 from core import emu_saves as emu_saves_mod
 from core import emu_sync as emu_sync_mod
 from core import file_lock as file_lock_mod
@@ -3201,6 +3202,27 @@ class Handler(BaseHTTPRequestHandler):
                                "reaproveitados": len(resultantes) - criados,
                                "vinculo_em": principal["nome"],
                                "apelidos": principal.get("nomes_alt", [])})
+
+        if parts == ["api", "recomp", "jogar"]:
+            # RL3 (08/12/2026): abre o port instalado (`--play <id>`) ou, sem id, o próprio RecompLauncher para instalar.
+            # A ROM o modo TV garante antes (baixa do Drive como no Jogar); o RecompLauncher a acha nas pastas dele.
+            body = self._read_json_body()
+            dados = recomp_mod.carregar()
+            port_id = None
+            if body.get("id") is not None:
+                cfg = load_config()
+                lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+                item = recomp_mod.anotar([{"id": body.get("id")}], lib, dados)[0].get("recomp")
+                if not item or not item.get("instalado"):
+                    return self._json({"error": "port não instalado no RecompLauncher"}, 400)
+                port_id = item["id"]
+            try:
+                command = recomp_mod.comando(port_id, dados)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             close_fds=True, start_new_session=True, env=desktop_env_mod.session_env())
+            return self._json({"ok": True, "port": port_id})
 
         if parts == ["api", "recomp", "marcar"]:
             # RL2: confirmar liga `port` e grava `port_recomp` (vai ao celular pelo diário); desfazer tira os dois.
