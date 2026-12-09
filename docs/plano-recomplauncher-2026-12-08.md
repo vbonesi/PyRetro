@@ -37,12 +37,14 @@ Achados na máquina (08/12):
 **V0 (V) — usar o RecompLauncher**
 - O que fazer: instalar pelo app dois ports com Linux de jogos que você tem (sugestão: Star Fox 64 Recompiled e
   Dino Crisis Recompiled), jogar um pouco e decidir se mantém o envio de estatísticas e o Discord ligados.
-- Pronto quando: os dois abrem com o controle.
+- No celular: instalar pelo RecompLauncher um port retrô com Android (sugestão: Golden Sun ou Minish Cap).
+- Pronto quando: os três abrem com o controle.
 
 **RL0 (L) — investigação, sem código de produto**
 - O que fazer: depois do V0, descobrir os comandos do `recomplauncher://` (abrir jogo, abrir a página de um port),
   o formato de `installed` com jogos instalados (caminho do executável, versão), como cada port acha a ROM e onde
-  grava saves. Conferir o modo TV dele (`start_in_tv`) e se aceita argumento de linha de comando.
+  grava saves. Conferir o modo TV dele (`start_in_tv`) e se aceita argumento de linha de comando. No celular, o
+  nome do pacote do port instalado no V0 (`adb shell pm list packages`, antes e depois) e como ele pede a ROM.
 - Pronto quando: seção "Achados do RL0" neste documento, com exemplos sem dado pessoal.
 
 **RL1 (L) — catálogo de ports no PyRetro**
@@ -70,10 +72,38 @@ Achados na máquina (08/12):
   `.desktop` instalados à mão.
 - Pronto quando: aparece em Mais › Apps e abre pelo controle.
 
-**RL5 (L) — celular**
-- O que fazer: o selo "Port PC" chega ao Android pelo campo do cartão (sem abrir nada no celular). Integração com o
-  RecompLauncher do Android fica para depois de o Victor usar.
-- Pronto quando: selo visível na ficha do Android e APK compilado.
+### Celular (Android)
+
+Dá certo, mas de forma mais simples que no PC. Achados de 08/12 (adb, app 0.95.0-beta.1, pacote
+`com.recomplauncher.app`):
+
+- **Sem link para dentro do app.** No Android ele só declara a tela inicial (`MAIN`), sem `recomplauncher://`.
+  O PyRetro consegue abrir o RecompLauncher, mas não direto na página de um port.
+- **Dados privados.** O catálogo e a lista de instalados ficam na área privada do app; o PyRetro do celular não lê.
+  A informação vem do PC: o campo `recomp` do cartão (RL1) chega ao celular pela sincronização da Biblioteca, com o
+  sinal `android` de cada port.
+- **Cada port vira um APK próprio** (ex.: `Dusklight-*-android-arm64.apk`). Instalado, o PyRetro pode abri-lo pelo
+  nome do pacote, que o catálogo não traz: o RL0 descobre instalando um port.
+- **Poucos casamentos úteis.** 383 ports têm Android; nos cartões do Victor, 31 casam pelo IGDB, quase todos de
+  Switch, PS2 ou PSP, cujas ROMs saíram do Drive e não chegam ao celular. Os retrô que interessam (Golden Sun, Minish
+  Cap, Mother 3, Mario Kart Super Circuit, Super Mario All-Stars, Secret of Evermore, Harvest Moon…) casam só pelo
+  nome: cerca de 18, a revisar no RL2.
+- **A ROM** o próprio port pede pelo seletor de arquivos do Android. O PyRetro garante que ela está baixada e mostra
+  onde fica.
+
+**RL5 (L) — selo e lista no Android**
+- O que fazer: a ficha do Android mostra "Port PC" e, quando o port tem versão Android, "Port no celular". Filtro ou
+  lista "Tem port no celular" em Mais.
+- Pronto quando: selos visíveis na ficha e APK compilado e instalado.
+
+**RL6 (L) — abrir pelo celular**
+- O que fazer: "Jogar o port" abre o APK do port pelo pacote (descoberto no RL0) quando instalado; senão,
+  "Instalar no RecompLauncher" abre o app dele (pacote `com.recomplauncher.app`), e o PyRetro avisa o nome do port a
+  procurar. Antes, baixa a ROM retrô se faltar e mostra a pasta. Declarar os pacotes em `<queries>` no manifesto
+  (visibilidade de pacotes do Android 11+), sem pedir `QUERY_ALL_PACKAGES`.
+- Pronto quando: um port retrô (sugestão: Golden Sun ou Minish Cap) abre pelo PyRetro com o G8 e volta ao app ao
+  fechar; varredura com controle por adb conferindo o foco a cada tecla.
+- V antes: o Victor instala um port Android pelo RecompLauncher do celular (parte do V0).
 
 **L1 (L) — docs**
 - README, changelog e roadmap.
