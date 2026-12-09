@@ -5,6 +5,13 @@ achados, testes, o raciocínio por trás de cada decisão) fica em
 [`docs/changelog.md`](changelog.md) - este arquivo é só "o que está
 pronto" (resumo) e "o que vem a seguir". Atualizado em 09/11/2026.
 
+## Integração com o RecompLauncher — 08/12/2026
+
+Plano em `docs/plano-recomplauncher-2026-12-08.md`. RL0–RL6 com código feito (o Victor liberou antes do 1.0); falta o
+V0 (instalar e jogar ports pelo RecompLauncher) e, depois dele, o teste do RL3 com o Star Fox 64 e o Nova 2 Lite, o do
+RL6 com Golden Sun ou Minish Cap e o G8, e a varredura com controle no Android 0.44.0. O Victor confirma os ports em
+Ferramentas › Ports do RecompLauncher.
+
 ## PyRetro Shop para o Switch — 11/11/2026
 
 **Aposentado em 27/11/2026** (F6 do `docs/plano-lista-unica-2026-11-27.md`): saíram `core/switch_shop.py`, `core/tinfoil_auth.py`, o comando

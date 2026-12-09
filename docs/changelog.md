@@ -1,5 +1,15 @@
 # Changelog
 
+## 08/12/2026 (noite, 3) — Integração com o RecompLauncher (RL0–RL6, plano `docs/plano-recomplauncher-2026-12-08.md`) (Claude)
+
+- O Victor liberou o trabalho antes do 1.0, com o V0 (usar o RecompLauncher) ainda por fazer. **RL0**: achados no plano (abrir um port = `recomplauncher.appimage --play <id>`; o catálogo já traz o pacote Android de cada port; rotas do `recomplauncher://` não achadas).
+- **RL1** `core/recomp.py`: lê só os arquivos do RecompLauncher (`cache/pc-catalog.json` e `library.json`, sem rede), casa pelo ID do IGDB e escolhe um port por jogo (o instalado, senão Linux e depois estrelas; ids substituídos fora). O `/api/tv/catalog` ganha `recomp` por cartão. Sem o app, tudo vazio e sem erro. Hoje: 121 cartões pelo IGDB e 124 dúvidas por nome.
+- **RL2** Ferramentas › **Ports do RecompLauncher** (`/api/recomp/revisao`, `/api/recomp/marcar`): confirmar, um a um ou em lote, liga a marca `port` e grava `port_recomp` (`id`, `nome`, `linux`, `android`, `android_id`, `pacote`), que vai ao celular pelo diário; desfazer tira os dois. Dúvidas por nome à parte; marca feita à mão aparece como tal. O card e a ficha mostram **Port PC**. Nenhum port foi confirmado no banco: a escolha é do Victor.
+- **RL3** Ficha do modo TV: **Jogar o port** (abre o port instalado pelo `--play`, exige a ROM no PC e mostra o tempo que o próprio RecompLauncher conta) ou **Instalar no RecompLauncher** (abre o app; o nome do port vai na mensagem). Falta o teste com um port instalado e o controle.
+- **RL4** RecompLauncher em Mais › Apps (AppImage em `~/AppImages`); linha no `PENDENTE-CONSOLIDAR` do setup. Sem argumento de modo TV até conferir o `--bigpicture`.
+- **RL5/RL6** Android **0.43.0** e **0.44.0 (code 104)**, instalada: selos **Port PC** / **Port no celular** e a linha do port na ficha, lista **Tem port no celular** em Mais, botão **Jogar o port** (abre o APK do port pelo pacote, depois de garantir a ROM retrô no celular) ou **Instalar no RecompLauncher** (abre o app dele). Manifesto com `<queries>` do RecompLauncher e da intent de lançador, sem `QUERY_ALL_PACKAGES`. A varredura com controle ficou para depois: celular bloqueado e nenhum port confirmado ainda.
+- Port de recompilação não substitui a ROM: nada desta rodada apaga ROM, save ou cartão. Testes: 642 Python, 81 JS e 218 JVM verdes.
+
 ## 08/12/2026 (noite, 2) — Port vira marca no cartão do console (Claude)
 
 - Pedido do Victor (ele vai usar o Recomp Launcher no PC e no Android): sai o cartão **Port** da tela Sistemas e a lista `wishlist:port` dos Desejados. Cada jogo fica no cartão do console original e ganha a marca **`port`** (campo booleano do cartão, editável como o progresso): selo "Port" na ficha e no card, botão **Marcar port / Tem port** na ficha do modo TV e do Android. A regra dos cartões (`core/sistemas.py`, `tv/sistemas.js`, `SistemasRules.kt`) e os casos compartilhados foram atualizados.
