@@ -142,12 +142,15 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onPause() { flows.onPause(); super.onPause() }
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(this); work.shutdown(); actions.shutdown(); reader.shutdown(); super.onDestroy() }
 
+    private val nav = NavStack()
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString(DESTINO, nav.current.name) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = LibraryStore(this)
         if (AppSync.enabled && drive.connected) LibraryWorker.schedule(this)
         gamepad = gamepadPresent(); (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(this, null)
-        val nav = NavStack()
+        // Girar recria a Activity: o destino volta do estado salvo (antes a barra marcava Sistemas com a tela de Mais aberta).
+        savedInstanceState?.getString(DESTINO)?.let { n -> Destination.values().firstOrNull { it.name == n }?.let(nav::select) }
         setContent {
             PyRetroTheme {
                 var current by remember { mutableStateOf(nav.current) }
@@ -308,3 +311,5 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         return super.onKeyDown(keyCode, event)
     }
 }
+
+private const val DESTINO = "shell-destino"
