@@ -9,7 +9,7 @@ sem rede: sem o app instalado, tudo volta vazio e sem erro.
 - Um port por jogo: com Linux primeiro, depois mais estrelas. O catálogo repete jogos.
 - Port de recompilação não substitui a ROM: nada aqui apaga ROM, save ou cartão.
 
-O resumo de um port (``resumo``) é o que vai ao modo TV e, quando o Victor confirma, ao campo ``recomp`` do cartão
+O resumo de um port (``resumo``) é o que vai ao modo TV e, quando o Victor confirma, ao campo ``port_recomp`` do cartão
 (chega ao celular pela sincronização da Biblioteca): ``{id, nome, linux, android, pacote, instalado}``.
 """
 from __future__ import annotations
@@ -139,10 +139,10 @@ def _so_desejo(g: dict) -> bool:
 
 
 def do_cartao(g: dict, certos: dict, dados: dict) -> dict | None:
-    """Port de um cartão: o casamento pelo IGDB ou o que o Victor confirmou (campo ``recomp``), com ``instalado``."""
+    """Port de um cartão: o casamento pelo IGDB ou o que o Victor confirmou (campo ``port_recomp``), com ``instalado``."""
     if g.get("id") in certos:
         return certos[g["id"]]
-    salvo = g.get("recomp")
+    salvo = g.get("port_recomp")
     if isinstance(salvo, dict) and isinstance(salvo.get("id"), str):
         return {**{k: salvo.get(k) for k in CAMPOS_CARTAO}, "instalado": salvo["id"] in dados["instalados"]}
     return None

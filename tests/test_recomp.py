@@ -59,7 +59,7 @@ class TestRecomp(unittest.TestCase):
         self.assertEqual(recomp.anotar(itens, self.lib, dados), [{"id": "sf"}])
 
     def test_anotar_usa_confirmado_no_cartao(self):
-        lib = {"games": [*self.lib["games"], {"id": "c", "nome": "C", "recomp": {"id": "sf64", "nome": "SF", "linux": True}}]}
+        lib = {"games": [*self.lib["games"], {"id": "c", "nome": "C", "port_recomp": {"id": "sf64", "nome": "SF", "linux": True}}]}
         itens = recomp.anotar([{"id": "sf"}, {"id": "c"}, {"name": "sem id"}], lib, recomp.carregar(self.pasta))
         self.assertEqual(itens[0]["recomp"]["id"], "sf64")
         self.assertTrue(itens[1]["recomp"]["instalado"])
