@@ -6,7 +6,7 @@ import {state} from "./state.js";
 import {$, button, report} from "./dom.js";
 import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
-import {toolAdicionar, toolCloudSaves, toolCovers, toolDiagnostics, toolLibrary, toolMaintenance, toolMemcards, toolOrganize, toolPhoneSaves, toolSettings, toolSetup, toolTextures} from "./tools-pages.js";
+import {toolAdicionar, toolCloudSaves, toolCovers, toolDiagnostics, toolLibrary, toolMaintenance, toolMemcards, toolOrganize, toolPhoneSaves, toolRecomp, toolSettings, toolSetup, toolTextures} from "./tools-pages.js";
 // --- Ferramentas: o que antes só a interface completa fazia ------------------
 let toolReturnFocus, toolRouted = false;
 export function toolStatus(message, error = false) { report(message, error, "tool-status"); }
@@ -50,6 +50,7 @@ const TOOLS = [
   ["celular-psp", "phone", "Saves do celular (PSP)", "Baixa para o PC os saves do PPSSPP do celular, pelo cabo", toolPhoneSaves],
   ["nuvem", "cloud", "Saves na nuvem", "Comparar, sincronizar e escolher versões em conflito", toolCloudSaves],
   ["texturas", "brush", "Texturas HD", "Catálogo completo, no PC ou no celular, e importar arquivo ou link", toolTextures],
+  ["recomp", "pad", "Ports do RecompLauncher", "Jogos com port de fã (pelo IGDB): marcar \"Tem port\" e conferir as dúvidas", toolRecomp],
   ["adicionar", "plus", "Adicionar jogo", "Nome, plataforma e situação: busca no IGDB e preenche capa, gênero, sinopse e onde roda", toolAdicionar],
   ["biblioteca", "books", "Biblioteca", "Atualizar Heroic, Steam e Switch, buscar capas e adicionar jogos", toolLibrary],
   ["capas", "image", "Capas dos sistemas", "Buscar capas que faltam nas ROMs leves e pesadas", toolCovers],

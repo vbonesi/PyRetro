@@ -327,3 +327,32 @@ export async function toolAdicionar(body) {
   };
   drawForm();
 }
+// Ports do RecompLauncher (RL2, 08/12/2026): o PyRetro só lê o catálogo do RecompLauncher. Confirmar liga a marca
+// "port" do cartão e guarda qual port é (vai ao celular); o jogo continua no console e a ROM continua necessária.
+export function recompDesc(p) {
+  return `${p.nome} · ${p.linux ? "Linux" : "Windows (Proton)"}${p.android ? " · tem versão para o celular" : ""}${p.instalado ? " · instalado" : ""}`;
+}
+export async function toolRecomp(body) {
+  body.replaceChildren(hint("Lendo o catálogo do RecompLauncher…"));
+  const r = await api("/api/recomp/revisao");
+  if (!r.disponivel) return body.replaceChildren(hint("RecompLauncher não encontrado neste PC (ou ainda sem catálogo baixado). Abra o app uma vez para ele baixar a lista de ports."));
+  const send = async (linhas, ligar) => {
+    const d = await api("/api/recomp/marcar", {cartoes: linhas.map(x => x.cartao), ligar});
+    for (const x of linhas) { x.marcado = ligar; x.draw?.(); }
+    toolStatus(d.mudou ? `${ligar ? "Marcados" : "Desmarcados"}: ${d.mudou}.` : "Nada mudou.");
+  };
+  const linha = x => {
+    const b = button("", async () => { try { await send([x], !x.marcado); } catch (e) { toolStatus(e.message, true); } b.focus(); });
+    x.draw = () => { b.textContent = x.marcado ? "Tem port" : x.manual ? "Guardar este port" : "Marcar port"; if (x.marcado) x.manual = false; b.setAttribute("aria-pressed", String(x.marcado)); };
+    x.draw(); return row(`${x.nome} (${x.plataforma}) → ${recompDesc(x.port)}${x.manual ? " · já marcado à mão" : ""}`, b);
+  };
+  const faltam = r.certos.filter(x => !x.marcado);
+  body.replaceChildren(
+    hint("Port de fã não substitui a ROM: o port precisa dela, e o jogo continua no console. Confirmar liga a marca \"Tem port\" e guarda qual port é."),
+    heading(`Pelo IGDB (${r.certos.length})`),
+    actions(confirmButton(`Marcar os ${faltam.length} que faltam`, "Confirmar: marcar todos", async () => { try { await send(faltam.filter(x => !x.marcado), true); } catch (e) { toolStatus(e.message, true); } })),
+    ...r.certos.map(linha),
+    heading(`Dúvidas: só o nome bate (${r.duvidas.length})`),
+    hint("Confira se é o mesmo jogo antes de marcar."),
+    ...r.duvidas.map(linha));
+}

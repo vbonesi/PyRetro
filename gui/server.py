@@ -1948,6 +1948,11 @@ class Handler(BaseHTTPRequestHandler):
             items = tv_mod.local_pc(cfg, lib) + tv_mod.local_roms(cfg, lib, arcade_romname_dat('ARCADE'))
             return self._json(self._tv_annotate(sorted(items, key=lambda g: g['name'].lower())))
 
+        if parts == ["api", "recomp", "revisao"]:
+            # RL2 (08/12/2026): ports do RecompLauncher a confirmar (IGDB) e dúvidas (nome); só leitura.
+            cfg = load_config()
+            lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+            return self._json(recomp_mod.revisao(lib))
         if parts == ["api", "tv", "catalog"]:
             return self._json(self._tv_annotate(self._tv_catalog()))
 
@@ -2869,6 +2874,7 @@ class Handler(BaseHTTPRequestHandler):
         ("api", "onde-roda", "juntar"), ("api", "onde-roda", "migrar"), ("api", "onde-roda", "pesquisa"), ("api", "onde-roda", "unificar"), ("api", "onde-roda", "apagar"), ("api", "onde-roda", "reparar-edicoes"), ("api", "onde-roda", "retro-moderno"), ("api", "onde-roda", "limpar-roms"), ("api", "onde-roda", "rom-sem-arquivo"), ("api", "onde-roda", "ajustar"),
         # Renomear ROM grava o nome novo em nomes_alt (core/rename_links.py).
         ("api", "cover", "rename"), ("api", "heavy", "rename"),
+        ("api", "recomp", "marcar"),
     }
     _ESCRITA_REGISTRY = {
         ("api", "cover", "apply_url"), ("api", "cover", "flag"),
@@ -3195,6 +3201,20 @@ class Handler(BaseHTTPRequestHandler):
                                "reaproveitados": len(resultantes) - criados,
                                "vinculo_em": principal["nome"],
                                "apelidos": principal.get("nomes_alt", [])})
+
+        if parts == ["api", "recomp", "marcar"]:
+            # RL2: confirmar liga `port` e grava `port_recomp` (vai ao celular pelo diário); desfazer tira os dois.
+            body = self._read_json_body()
+            cfg = load_config()
+            library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+            library = library_mod.load_library(library_path)
+            try:
+                mudou = recomp_mod.marcar(library, body.get("cartoes"), bool(body.get("ligar")))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if mudou:
+                library_mod.save_library(library_path, library)
+            return self._json({"ok": True, "mudou": mudou})
 
         if parts == ["api", "library", "edit"]:
             # Edição de VÁRIOS campos de uma vez (popup "✎ Editar" da

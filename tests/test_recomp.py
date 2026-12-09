@@ -73,6 +73,37 @@ class TestRecomp(unittest.TestCase):
         (self.pasta / "cache/pc-catalog.json").write_text("{")
         self.assertEqual(recomp.carregar(self.pasta)["ports"], [])
 
+    def test_revisao_e_marcar(self):
+        dados = recomp.carregar(self.pasta)
+        r = recomp.revisao(self.lib, dados)
+        self.assertTrue(r["disponivel"])
+        self.assertEqual({x["cartao"] for x in r["certos"]}, {"sf", "mc"})
+        self.assertEqual([x["cartao"] for x in r["duvidas"]], ["gs"])
+        self.assertFalse(any(x["marcado"] for x in r["certos"]))
+        self.assertEqual(recomp.marcar(self.lib, ["sf", "gs"], True, dados), 2)
+        sf = next(g for g in self.lib["games"] if g["id"] == "sf")
+        self.assertTrue(sf["port"]); self.assertEqual(sf["port_recomp"]["id"], "sf64")
+        self.assertNotIn("instalado", sf["port_recomp"])
+        self.assertEqual(recomp.marcar(self.lib, ["sf"], True, dados), 0)
+        self.assertTrue(next(x for x in recomp.revisao(self.lib, dados)["certos"] if x["cartao"] == "sf")["marcado"])
+        self.assertEqual(recomp.marcar(self.lib, ["sf"], False, dados), 1)
+        self.assertFalse(sf["port"]); self.assertNotIn("port_recomp", sf)
+
+    def test_instalado_ganha_do_mais_estrelado(self):
+        grupo = [_port("a", "A", 1, ("linux",), stars=900), _port("b", "B", 1, ("windows",), stars=1)]
+        self.assertEqual(recomp.resumo(grupo, {"b"})["id"], "b")
+        self.assertEqual(recomp.resumo(grupo, set())["id"], "a")
+
+    def test_marca_manual_aparece(self):
+        self.lib["games"][0]["port"] = True
+        r = recomp.revisao(self.lib, recomp.carregar(self.pasta))
+        sf = next(x for x in r["certos"] if x["cartao"] == "sf")
+        self.assertTrue(sf["manual"]); self.assertFalse(sf["marcado"])
+
+    def test_marcar_recusa_cartao_sem_port(self):
+        with self.assertRaises(ValueError):
+            recomp.marcar(self.lib, ["x"], True, recomp.carregar(self.pasta))
+
 
 if __name__ == "__main__":
     unittest.main()

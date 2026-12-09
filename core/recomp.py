@@ -76,7 +76,9 @@ def _ordem(port: dict):
 
 def resumo(grupo: list[dict], instalados: set) -> dict:
     """Port escolhido de um jogo (Linux primeiro, depois estrelas) e, à parte, o melhor com Android."""
-    port = max(grupo, key=_ordem)
+    # O que o Victor já instalou no RecompLauncher ganha de qualquer outro port do mesmo jogo.
+    no_pc = [p for p in grupo if p["id"] in instalados and _sistemas(p) & {"linux", "windows"}]
+    port = max(no_pc or grupo, key=_ordem)
     andr = max((p for p in grupo if "android" in _sistemas(p) and isinstance(p.get("android_package"), str)),
                key=_ordem, default=None)
     return {"id": port["id"], "nome": str(port.get("name") or port["id"]), "linux": "linux" in _sistemas(port),
@@ -163,3 +165,48 @@ def anotar(itens: list[dict], lib: dict, dados: dict | None = None) -> list[dict
 def para_cartao(r: dict) -> dict:
     """O que vai ao banco quando o Victor confirma (sem ``instalado``, que muda no PC)."""
     return {k: r.get(k) for k in CAMPOS_CARTAO}
+
+
+def revisao(lib: dict, dados: dict | None = None) -> dict:
+    """Página de Ferramentas (RL2): {disponivel, certos: [...], duvidas: [...]}; cada linha diz se já está marcada."""
+    dados = dados if dados is not None else carregar()
+    por_id = {g["id"]: g for g in lib.get("games", [])}
+
+    def linha(cartao, r):
+        g = por_id[cartao]
+        salvo = g.get("port_recomp") if isinstance(g.get("port_recomp"), dict) else {}
+        return {"cartao": cartao, "nome": g.get("nome"), "plataforma": g.get("plataforma"), "port": r,
+                "marcado": bool(g.get("port")) and salvo.get("id") == r["id"],
+                # Marca "port" feita à mão (sem dizer qual port): confirmar só acrescenta o port_recomp.
+                "manual": bool(g.get("port")) and salvo.get("id") != r["id"]}
+
+    certos = sorted((linha(k, r) for k, r in casar(lib, dados).items()), key=lambda x: (x["nome"] or "").lower())
+    return {"disponivel": bool(dados["ports"]), "certos": certos,
+            "duvidas": [linha(d["cartao"], d["port"]) for d in duvidas(lib, dados)]}
+
+
+def marcar(lib: dict, cartoes: list, ligar: bool, dados: dict | None = None) -> int:
+    """Confirma (ou desfaz) o port dos cartões: liga ``port`` e grava ``port_recomp``; desfazer tira os dois.
+
+    Só aceita cartões que aparecem na revisão (casamento pelo IGDB ou dúvida por nome); devolve quantos mudaram.
+    """
+    dados = dados if dados is not None else carregar()
+    achados = {**{d["cartao"]: d["port"] for d in duvidas(lib, dados)}, **casar(lib, dados)}
+    if not isinstance(cartoes, list) or not all(isinstance(c, str) for c in cartoes):
+        raise ValueError("lista de cartões inválida")
+    mudou = 0
+    for g in lib.get("games", []):
+        if g["id"] not in cartoes:
+            continue
+        if ligar:
+            if g["id"] not in achados:
+                raise ValueError(f"sem port do RecompLauncher para {g.get('nome')!r}")
+            novo = para_cartao(achados[g["id"]])
+            if g.get("port") is not True or g.get("port_recomp") != novo:
+                g["port"], g["port_recomp"] = True, novo
+                mudou += 1
+        elif g.get("port") or "port_recomp" in g:
+            g["port"] = False
+            g.pop("port_recomp", None)
+            mudou += 1
+    return mudou
