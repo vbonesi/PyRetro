@@ -1,5 +1,9 @@
 # Changelog
 
+## 09/12/2026 — Android 0.44.2: foco da lista de ports (Claude)
+
+- Em Mais › **Tem port no celular**, o foco vai ao 1º card ao abrir e ao card de origem ao voltar da ficha (antes caía em "Sistemas" na barra). Commit `27e84b3`; conferido no celular com controle pela sessão-mãe. Sem push.
+
 ## 08/12/2026 (noite, 4) — RecompLauncher: uma marca só e o celular primeiro (Claude)
 
 - Sai o selo **Port PC** (modo TV e Android): o selo é o **Port** de `tracking.port`, que o Victor liga em Ferramentas › Ports do RecompLauncher ou no botão da ficha; casamento ainda não confirmado não ganha selo. A dica do selo e a ficha dizem o nome do port de fã e se ele tem versão para o celular.
