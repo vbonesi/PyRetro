@@ -1,5 +1,10 @@
 # Changelog
 
+## 09/12/2026 — Android 0.44.4: a barra não volta a Sistemas ao girar (Claude)
+
+- Girar o celular recriava a tela e a barra marcava Sistemas com a subtela de Mais ainda aberta: o destino agora vai no estado salvo. Compilado (218 testes JVM); falta instalar e conferir no celular.
+- A prévia de remoção "Celular (0)" vem de `SafStorage.folder` não achar `Jogos/SFC` ao montar a lista (o vínculo da ROM está certo); causa ainda em investigação.
+
 ## 09/12/2026 — Android 0.44.3: foco preso ao descer a lista de ports; primeiro port no celular (Claude)
 
 - 54 jogos marcados com port de fã que tem versão para o celular (os casamentos errados do RecompLauncher ficaram de fora).
