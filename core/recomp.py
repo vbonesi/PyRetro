@@ -69,17 +69,24 @@ def _sistemas(port: dict) -> set:
     return {s for s in port.get("systems") or [] if isinstance(s, str)}
 
 
+def _android(port: dict) -> bool:
+    return "android" in _sistemas(port) and isinstance(port.get("android_package"), str)
+
+
 def _ordem(port: dict):
+    # Android primeiro (08/12/2026): o Victor joga mais no celular, com controle; depois Linux, depois estrelas.
     estrelas = port.get("stars")
-    return ("linux" in _sistemas(port), estrelas if isinstance(estrelas, (int, float)) else 0)
+    return (_android(port), "linux" in _sistemas(port), estrelas if isinstance(estrelas, (int, float)) else 0)
 
 
 def resumo(grupo: list[dict], instalados: set) -> dict:
-    """Port escolhido de um jogo (Linux primeiro, depois estrelas) e, à parte, o melhor com Android."""
+    """Port escolhido de um jogo (Android primeiro, depois Linux e estrelas) e, à parte, o melhor com Android."""
     # O que o Victor já instalou no RecompLauncher ganha de qualquer outro port do mesmo jogo.
     no_pc = [p for p in grupo if p["id"] in instalados and _sistemas(p) & {"linux", "windows"}]
-    port = max(no_pc or grupo, key=_ordem)
-    andr = max((p for p in grupo if "android" in _sistemas(p) and isinstance(p.get("android_package"), str)),
+    # O port do PC tem de rodar no PC (Linux ou Windows pelo Proton); entre esses, o que também tem Android ganha.
+    pc = [p for p in grupo if _sistemas(p) & {"linux", "windows"}]
+    port = max(no_pc or pc or grupo, key=_ordem)
+    andr = max((p for p in grupo if _android(p)),
                key=_ordem, default=None)
     return {"id": port["id"], "nome": str(port.get("name") or port["id"]), "linux": "linux" in _sistemas(port),
             "android": andr is not None, "android_id": andr["id"] if andr else None,
@@ -187,9 +194,11 @@ def revisao(lib: dict, dados: dict | None = None) -> dict:
                 # Marca "port" feita à mão (sem dizer qual port): confirmar só acrescenta o port_recomp.
                 "manual": bool(g.get("port")) and salvo.get("id") != r["id"]}
 
-    certos = sorted((linha(k, r) for k, r in casar(lib, dados).items()), key=lambda x: (x["nome"] or "").lower())
+    # Os que têm versão para o celular vêm primeiro na revisão.
+    ordem = lambda x: (not x["port"].get("android"), (x["nome"] or "").lower())
+    certos = sorted((linha(k, r) for k, r in casar(lib, dados).items()), key=ordem)
     return {"disponivel": bool(dados["ports"]), "certos": certos,
-            "duvidas": [linha(d["cartao"], d["port"]) for d in duvidas(lib, dados)]}
+            "duvidas": sorted((linha(d["cartao"], d["port"]) for d in duvidas(lib, dados)), key=ordem)}
 
 
 def marcar(lib: dict, cartoes: list, ligar: bool, dados: dict | None = None) -> int:

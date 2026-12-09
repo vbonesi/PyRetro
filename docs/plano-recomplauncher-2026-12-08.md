@@ -54,7 +54,7 @@ Achados na máquina (08/12):
 
 **RL1 (L) — catálogo de ports no PyRetro**
 - O que fazer: `core/recomp.py` lê `pc-catalog.json` e `library.json` do RecompLauncher (só leitura), casa por
-  `about.igdb` com o `igdb_id` dos cartões e escolhe um port por jogo (Linux primeiro, depois mais estrelas).
+  `about.igdb` com o `igdb_id` dos cartões e escolhe um port por jogo (Android primeiro desde 08/12, depois Linux e estrelas).
   Devolve a lista de propostas (cartão, port, se o cartão já tem `port`/`port_recomp`) para o RL2 e, nos cartões já
   confirmados, se o port está instalado. Não grava nada. Testes com catálogo sintético.
 - Pronto quando: os testes passam e as propostas batem com os casamentos certos, sem rede e sem o app instalado.

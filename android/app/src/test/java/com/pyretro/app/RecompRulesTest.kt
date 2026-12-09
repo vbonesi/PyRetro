@@ -10,12 +10,12 @@ class RecompRulesTest {
     @Test fun `le o port confirmado com pacote android`() {
         val p = RecompRules.port(t("""{"port_recomp":{"id":"minish","nome":"Minish Cap Recomp","linux":false,"android":true,"pacote":"com.mstan.minishcaprecomp"}}"""))!!
         assertEquals("Minish Cap Recomp", p.nome); assertTrue(p.android); assertEquals("com.mstan.minishcaprecomp", p.pacote)
-        assertEquals(listOf("Port PC", "Port no celular"), RecompRules.selos(p))
+        assertTrue(RecompRules.linha(p).endsWith("tem versão para o celular"))
     }
 
     @Test fun `sem pacote valido nao tem versao para o celular`() {
         val p = RecompRules.port(t("""{"port_recomp":{"id":"x","nome":"X","android":true,"pacote":"rm -rf"}}"""))!!
-        assertFalse(p.android); assertNull(p.pacote); assertEquals(listOf("Port PC"), RecompRules.selos(p))
+        assertFalse(p.android); assertNull(p.pacote)
         assertTrue(RecompRules.linha(p).endsWith("só no PC"))
     }
 

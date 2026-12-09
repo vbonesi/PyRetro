@@ -54,8 +54,8 @@ para lojas/transmissões, além da fileira **Mais jogados**. Nos detalhes, **Per
 mídia** importa logo e prévia MP4/WebM locais. Detalhes em [`docs/modo-tv.md`](docs/modo-tv.md).
 
 **Ports de fã (RecompLauncher):** com o RecompLauncher no PC, o PyRetro lê o catálogo dele (só leitura, sem rede), casa
-os ports com os cartões pelo ID do IGDB e mostra o selo **Port PC**. Em Ferramentas › **Ports do RecompLauncher** você
-confirma os casamentos (liga a marca "Tem port"); a ficha ganha **Jogar o port** ou **Instalar no RecompLauncher**. O
+os ports com os cartões pelo ID do IGDB, dando preferência ao port que também roda no celular. Em Ferramentas › **Ports do RecompLauncher** você
+confirma os casamentos (liga a marca "Tem port", o mesmo selo **Port** de sempre); a ficha ganha **Jogar o port** ou **Instalar no RecompLauncher**. O
 port precisa da ROM: nada disso apaga ROM, save ou cartão. Detalhes em
 [`docs/plano-recomplauncher-2026-12-08.md`](docs/plano-recomplauncher-2026-12-08.md).
 

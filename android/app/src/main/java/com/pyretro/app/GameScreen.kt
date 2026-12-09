@@ -67,8 +67,8 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             OndeRoda.selos(tracking).takeIf { it.isNotEmpty() }?.let { Text("Onde jogar: " + OndeRoda.detalhe(tracking).ifBlank { it.joinToString(" · ") }, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             // RL5 (08/12/2026): port de fã confirmado no PC (RecompLauncher); o jogo continua no console.
             RecompRules.port(tracking)?.let { p ->
-                Text(RecompRules.selos(p).joinToString(" · "), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Text(RecompRules.linha(p), fontSize = 14.sp)
+                // O selo é o botão "Tem port" de sempre; aqui só o nome do port de fã.
+                Text(RecompRules.linha(p), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 if (p.android && facts.rom) Text(RecompRules.rom(facts.onPhone, game.localUri?.lastPathSegment), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val edicoes = Edicoes.lista(tracking)
@@ -90,12 +90,12 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             if (!colecaoRetro) GameRules.notes(facts).forEach { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Fileira secundária: favorito, fixar e as ações de uso comum.
             ButtonFlow() {
+                // RL6 (08/12/2026): abre o APK do port pelo pacote (primeiro da fileira: o celular é onde o Victor mais joga); sem ele, o RecompLauncher para instalar.
+                RecompRules.port(tracking)?.takeIf { it.android }?.let { p -> item { PortButton(facts, p, onAction) } }
                 item { RingButton(if (facts.favorite) "★ Favorito" else "☆ Favoritar", selected = facts.favorite) { store.setFavorite(game, !facts.favorite); onChanged() } }
                 // Marca "tem port" (08/12/2026): só informa; o jogo fica no console e o port se acha no Recomp Launcher.
                 if (game.id.isNotBlank() && facts.posse != "quero") item { val port = tracking.optBoolean("port")
                     RingButton(if (port) "Tem port" else "Marcar port", selected = port) { store.setPort(game, !port); onChanged() } }
-                // RL6 (08/12/2026): abre o APK do port pelo pacote; sem ele, o RecompLauncher para instalar.
-                RecompRules.port(tracking)?.takeIf { it.android }?.let { p -> item { PortButton(facts, p, onAction) } }
                 if (facts.rom) item { RingButton(if (facts.pinned) "Fixado" else "Fixar", selected = facts.pinned) {
                     runCatching { SpaceStore(store).setPinned(game, !facts.pinned) }; onChanged() } }
                 items(GameRules.secondary(facts)) { a -> RingButton(GameRules.label(a)) { onAction(a) } }

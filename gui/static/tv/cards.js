@@ -10,9 +10,8 @@ function gameBadges(g) {
   if (t.platinado) badges.push(['Platinado', 'Jogo platinado']);
   else if (t.finalizado) badges.push(['✓ Finalizado', 'Jogo finalizado']);
   else if (t.iniciado) badges.push(['▶ Jogando', 'Jogo iniciado']);
-  // RL2: casamento com o RecompLauncher (pelo IGDB ou confirmado) vira "Port PC"; a marca à mão continua "Port".
-  if (g.recomp) badges.push(['Port PC', `Port de fã no RecompLauncher: ${g.recomp.nome}${g.recomp.instalado ? ' (instalado)' : ''}`]);
-  else if (t.port) badges.push(['Port', 'Tem port (oficial ou de fã): procure no Recomp Launcher']);
+  // Uma marca só (08/12/2026): o selo "Port" vem de tracking.port; o port do RecompLauncher só detalha a dica.
+  if (t.port) badges.push(['Port', g.recomp ? `Port de fã no RecompLauncher: ${g.recomp.nome}${g.recomp.android ? ' · tem versão para o celular' : ''}${g.recomp.instalado ? ' (instalado)' : ''}` : 'Tem port (oficial ou de fã): procure no Recomp Launcher']);
   if (t.nota != null) badges.push([`${notaEspecial(t.nota) ? '✦' : '★'} ${String(t.nota).replace('.', ',')}`, notaEspecial(t.nota) ? 'Nota: jogo muito especial' : 'Nota', notaColor(t.nota)]);
   const minutes = Math.floor((g.playtime?.seconds || 0) / 60);
   if (minutes > 0) badges.push([minutes >= 60 ? `${Math.floor(minutes/60)}h${String(minutes%60).padStart(2,'0')}` : `${minutes}min`, 'Tempo registrado neste PC']);

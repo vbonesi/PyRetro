@@ -21,8 +21,6 @@ object RecompRules {
         return PortRecomp(id, nome, o.optBoolean("linux"), o.optBoolean("android") && pacote != null, pacote)
     }
 
-    fun selos(p: PortRecomp): List<String> = listOfNotNull("Port PC", if (p.android) "Port no celular" else null)
-
     fun linha(p: PortRecomp): String = "Port de fã: ${p.nome}" + if (p.android) " · tem versão para o celular" else " · só no PC"
 
     /** Cartões com port para o celular, por nome (lista de Mais). */

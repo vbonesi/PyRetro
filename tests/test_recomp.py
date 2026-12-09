@@ -47,6 +47,23 @@ class TestRecomp(unittest.TestCase):
         self.assertEqual(certos["mc"]["pacote"], "com.mstan.minishcaprecomp")
         self.assertFalse(certos["mc"]["instalado"])
 
+    def test_android_vem_antes_de_linux(self):
+        grupo = [{"id": "lin", "systems": ["linux", "windows"], "stars": 900},
+                 {"id": "and", "systems": ["windows", "android"], "android_package": "a.b", "stars": 10}]
+        r = recomp.resumo(grupo, {})
+        self.assertEqual(r["id"], "and"); self.assertTrue(r["android"]); self.assertEqual(r["pacote"], "a.b")
+        # O que já está instalado no PC continua ganhando.
+        self.assertEqual(recomp.resumo(grupo, {"lin": {}})["id"], "lin")
+        # Port só de celular não vira o port do PC, mas continua sendo o do celular.
+        so_cel = [{"id": "lin", "systems": ["linux"], "stars": 1},
+                  {"id": "cel", "systems": ["android", "macos"], "android_package": "c.d", "stars": 99}]
+        r = recomp.resumo(so_cel, {})
+        self.assertEqual((r["id"], r["android_id"], r["pacote"]), ("lin", "cel", "c.d"))
+
+    def test_revisao_poe_celular_primeiro(self):
+        r = recomp.revisao(self.lib, recomp.carregar(self.pasta))
+        self.assertEqual([x["cartao"] for x in r["certos"]], ["mc", "sf"])
+
     def test_por_nome_vira_duvida_sem_desejo(self):
         d = recomp.duvidas(self.lib, recomp.carregar(self.pasta))
         self.assertEqual([x["cartao"] for x in d], ["gs"])
