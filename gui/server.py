@@ -44,6 +44,7 @@ from core import generos as generos_mod
 from core import heavy_roms as heavy_mod
 from core import launchbox as launchbox_mod
 from core import library as library_mod
+from core import recomp as recomp_mod
 from core import onde_roda as onde_roda_mod
 from core import memcard as memcard_mod
 from core import organize as organize_mod
@@ -1687,7 +1688,8 @@ class Handler(BaseHTTPRequestHandler):
     def _tv_catalog(self):
         cfg = load_config()
         lib = library_mod.load_library(Path(cfg['pc']['library_root']).expanduser() / 'library.json')
-        return tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE'))
+        # RL1 (08/12/2026): port de fã do RecompLauncher por cartão, só leitura dos arquivos dele.
+        return recomp_mod.anotar(tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE')), lib)
 
     def _follow_rename(self, cfg, code, old_label, new_label):
         """Depois da ROM renomeada: vínculo da Biblioteca e dados do modo TV/Android
