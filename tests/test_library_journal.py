@@ -93,6 +93,22 @@ class TestJournal(unittest.TestCase):
             {'device': 'outro', 'from': 1, 'to': 1, 'changes': [{'seq': 1, 'at': 1, 'op': 'apagar-tudo'}]}).encode())
         self.assertEqual(self.pc.pull(self.store, merged)[1], 0)
 
+    def test_unreadable_segment_is_retried_instead_of_skipped(self):
+        base = lib(G1)
+        self.pc.record(None, base)
+        self.tick(); middle = lib({**G1, 'nota': 5}); self.phone.record(base, middle); self.phone.publish(self.store)
+        self.tick(); self.phone.record(middle, lib({**G1, 'nota': 5, 'tempo': '01:00:00'})); self.phone.publish(self.store)
+        first, second = sorted(p for p in self.store.files if p.startswith('journal/celular/'))
+        whole = self.store.files[first]
+        self.store.files[first] = whole[:20]  # download truncado
+        with self.assertLogs('pyretro', 'WARNING'):
+            merged, n = self.pc.pull(self.store, base)
+        self.assertEqual((n, self.pc.unreadable), (0, [first]))  # o segundo espera o primeiro
+        self.store.files[first] = whole
+        merged, n = self.pc.pull(self.store, merged)
+        self.assertEqual((n, merged['games'][0]['nota'], merged['games'][0]['tempo']), (2, 5, '01:00:00'))
+        self.assertEqual(self.pc.unreadable, [])
+
     def test_snapshot_plus_replay_rebuilds_the_current_library(self):
         v0 = lib(G1); self.pc.record(None, v0)
         snapshot_seq = self.pc.rows()[-1]['seq']

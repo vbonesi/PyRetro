@@ -14,6 +14,7 @@ O diário local é `library-journal.db` ao lado do `library.json`.
 """
 import contextlib
 import json
+import logging
 import math
 import re
 import sqlite3
@@ -23,6 +24,7 @@ from core import cloud as cloud_mod
 from core import journal_rules as rules
 
 SEGMENT_MAX = 2000
+log = logging.getLogger('pyretro')
 
 
 def diff(old, new):
@@ -221,8 +223,12 @@ class Journal:
 
     def pull(self, storage, library, save=None):
         """Aplica à `library` as mudanças de OUTROS dispositivos ainda não vistas; por jogo e campo vence a
-        mais recente (inclusive contra edições locais). Devolve (nova biblioteca, quantas mudanças valeram)."""
+        mais recente (inclusive contra edições locais). Devolve (nova biblioteca, quantas mudanças valeram).
+
+        Segmento ainda não visto e ilegível (download truncado, arquivo corrompido) para a leitura daquele dispositivo
+        sem avançar o recibo, e fica em `self.unreadable`: avançar para o seguinte perderia as mudanças dele."""
         applied = 0
+        self.unreadable = []
         devices = sorted({i['path'].split('/')[1] for i in storage.list('journal') if i['path'].count('/') >= 2
                           and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}', i['path'].split('/')[1])} - {self.device})
         for other in devices:
@@ -230,11 +236,18 @@ class Journal:
                 seen = self._meta(db, f'remote:{other}')
             segments = sorted(i['path'] for i in storage.list(f'journal/{other}') if i['path'].endswith('.json'))
             for path in segments:
+                named = re.search(r'/(\d+)-(\d+)\.json$', path)
+                if named and int(named[2]) <= seen:
+                    continue
                 try:
                     segment = json.loads(storage.get(path))
                     first, last = int(segment['from']), int(segment['to'])
-                except (cloud_mod.NotFound, ValueError, KeyError, TypeError):
-                    continue
+                except (cloud_mod.NotFound, ValueError, KeyError, TypeError) as error:
+                    self.unreadable.append(path)
+                    log.warning('segmento do diário ilegível: %s (%s); o recibo não avançou', path, error)
+                    if named:
+                        break
+                    continue  # nome fora do padrão: não é um segmento publicado por um aparelho
                 if last <= seen:
                     continue
                 if (first <= 0 or last < first or segment.get('device') != other or not isinstance(segment.get('changes'), list)

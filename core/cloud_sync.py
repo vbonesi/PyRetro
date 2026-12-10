@@ -246,7 +246,7 @@ def pull_library(cfg, store=None):
         flush_pending(cfg)  # o que é daqui e não entrou no diário vai antes das mudanças de fora
         _, applied = diary.pull(fetched, library_mod.load_library(path),
                                       save=lambda merged: library_mod.save_library(path, merged, hooks=False))
-    return {'applied': applied}
+    return {'applied': applied, **({'unreadable': diary.unreadable} if diary.unreadable else {})}
 
 
 LAST_LIBRARY = {}
