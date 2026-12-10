@@ -167,7 +167,9 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
     val keys = remember(entradas, chip) { entradas.filter { SistemaChips.casa(it, chip) }.sortedWith { a, b -> c.compare(a.name, b.name) }.map { it.key } }
     val screen = "sistema:${cartao.code}"
     val gridState = rememberLazyGridState()
-    val (focusKey, focusRequester) = rememberRestore(screen, keys, gridState)
+    val chipAtual = remember { FocusRequester() }
+    val restore = rememberRestore(screen, keys, gridState, chipAtual)
+    val (focusKey, focusRequester) = restore
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false else when (e.key) {
             Key.ButtonL1 -> { chip = SistemaChips.passo(chip, -1); true }
@@ -178,10 +180,10 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
         Text(cartao.nome, Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.headlineSmall)
         Text("${keys.size} de ${entradas.size} jogos · LB/RB trocam a situação", Modifier.padding(start = 16.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(SistemaChips.CHIPS) { (id, rotulo) -> RingButton("$rotulo (${entradas.count { SistemaChips.casa(it, id) }})", selected = id == chip, compact = true) { chip = id } }
+            items(SistemaChips.CHIPS) { (id, rotulo) -> RingButton("$rotulo (${entradas.count { SistemaChips.casa(it, id) }})", if (id == chip) Modifier.focusRequester(chipAtual) else Modifier, selected = id == chip, compact = true) { chip = id } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo aqui." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().then(restore.grid).focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, screen) } }
         }
@@ -193,13 +195,18 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
 fun DrawScreen(data: ShellData, onDraw: (List<String>) -> Unit, modifier: Modifier = Modifier) {
     val entradas = remember(data.entries) { FiltroRules.biblioteca(data.entries) }
     val fora = remember(data.pais) { data.pais.filterValues { it.second }.keys }
+    // Voltar da ficha sorteada devolve o foco ao botão usado (sem isto caía na barra).
+    val lembrado = remember { FocusMemory.get("sortear") ?: FiltroRules.ATALHOS.first().id }
+    val alvo = remember { FocusRequester() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(150); runCatching { alvo.requestFocus() } }
     Column(modifier.fillMaxSize()) {
         Text("Sortear", Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.headlineSmall)
         Text("Escolha de onde sai o jogo.", Modifier.padding(start = 16.dp, bottom = 8.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyVerticalGrid(GridCells.Adaptive(200.dp), Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(FiltroRules.ATALHOS, key = { it.id }) { a ->
-                RingButton(a.rotulo, Modifier.fillMaxWidth(), primary = a.id == FiltroRules.ATALHOS.first().id) {
+                RingButton(a.rotulo, Modifier.fillMaxWidth().then(if (a.id == lembrado) Modifier.focusRequester(alvo) else Modifier), primary = a.id == FiltroRules.ATALHOS.first().id) {
+                    FocusMemory.set("sortear", a.id)
                     if (a.desejados) onDraw(listOfNotNull(FiltroRules.sortear((data.wish + data.quero).map { wishEntry(it) }, a.filtro)))
                     else onDraw(listOfNotNull(FiltroRules.sortear(entradas, a.filtro, fora)))
                 }

@@ -88,22 +88,49 @@ fun PanelItem(label: String, selected: Boolean = false, initial: Boolean = false
     RingButton((if (selected) "✓ " else "") + label, Modifier.fillMaxWidth().focusRequester(fr), selected = selected, onClick = onClick)
 }
 
-/** Foco inicial e memória (N14): devolve o card da última visita (ou o primeiro) e foca nele ao abrir a tela. A chave que recebe o [FocusRequester] vem em `first`. */
+/** [key] é o card que recebe [requester]; [grid] vai no modificador da grade (diz se o foco está nela). */
+class GridRestore(val key: String?, val requester: FocusRequester, val grid: Modifier) {
+    operator fun component1() = key
+    operator fun component2() = requester
+}
+
+object GridFocusRules {
+    /** Card que deve ficar com o foco: o último focado, se ainda está na lista; senão o primeiro. */
+    fun target(remembered: String?, keys: List<String>): String? = remembered?.takeIf { it in keys } ?: keys.firstOrNull()
+    /** A lista mudou: o foco estava na grade e o card focado saiu dela (sem isto o controle ia parar em "Sistemas"). */
+    fun lost(hadFocus: Boolean, remembered: String?, keys: List<String>) = hadFocus && (remembered == null || remembered !in keys)
+}
+
+/**
+ * Foco inicial e memória (N14): devolve o card da última visita (ou o primeiro) e foca nele ao abrir a tela. Quando um filtro tira o card focado,
+ * o foco vai ao primeiro da grade, ou a [fallback] se ela esvaziar. Com [onlyReturn] (busca), só foca ao voltar de um card, nunca ao digitar.
+ */
 @Composable
-fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState): Pair<String?, FocusRequester> {
+fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState, fallback: FocusRequester? = null, onlyReturn: Boolean = false): GridRestore {
     val target = remember { FocusMemory.get(screen) }
     val fr = remember { FocusRequester() }
-    val key = target?.takeIf { it in keys } ?: keys.firstOrNull()
+    val hasFocus = remember { booleanArrayOf(false) }
+    val grid = remember { Modifier.onFocusChanged { hasFocus[0] = it.hasFocus } }
+    val first = remember { booleanArrayOf(true) }
+    val key = remember(keys) { GridFocusRules.target(FocusMemory.get(screen), keys) }
     LaunchedEffect(key != null) {
         val i = key?.let { keys.indexOf(it) } ?: -1
+        if (i < 0 || !first[0]) return@LaunchedEffect
+        first[0] = false
+        if (onlyReturn && key != target) return@LaunchedEffect
         // Rolagem restaurada (volta da ficha) já mostra o card: só rola se ele estiver fora da tela, senão a lista pulava para o topo.
-        if (i >= 0) {
-            androidx.compose.runtime.withFrameNanos { } // espera a primeira medição, com a rolagem já restaurada
-            if (key == target && state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
-            delay(200); runCatching { fr.requestFocus() }
-        }
+        androidx.compose.runtime.withFrameNanos { } // espera a primeira medição, com a rolagem já restaurada
+        if (key == target && state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
+        delay(200); runCatching { fr.requestFocus() }
     }
-    return key to fr
+    // Lido na composição, antes de o card sair da grade.
+    val had = remember(keys) { hasFocus[0] }
+    LaunchedEffect(keys) {
+        if (!GridFocusRules.lost(had, FocusMemory.get(screen), keys)) return@LaunchedEffect
+        if (keys.isEmpty()) { delay(100); runCatching { fallback?.requestFocus() } }
+        else { state.scrollToItem(maxOf(keys.indexOf(key), 0)); delay(100); runCatching { fr.requestFocus() } }
+    }
+    return GridRestore(key, fr, grid)
 }
 
 /** Faixa "‹ Voltar" das páginas. Com [focus], pega o foco ao abrir: sem isso o controle fica preso na barra lateral e não alcança o conteúdo. */

@@ -14,4 +14,15 @@ class NavUiTest {
         scope.item { seen += "a" }; scope.items(listOf(1, 2)) { seen += "i$it" }
         assertEquals(3, scope.parts.size)
     }
+    @Test fun `foco vai ao ultimo card ou ao primeiro`() {
+        assertEquals("b", GridFocusRules.target("b", listOf("a", "b")))
+        assertEquals("a", GridFocusRules.target("z", listOf("a", "b")))
+        assertNull(GridFocusRules.target("z", emptyList()))
+    }
+    @Test fun `filtro so move o foco quando o card focado sai da grade`() {
+        assertTrue(GridFocusRules.lost(true, "b", listOf("a")))
+        assertTrue(GridFocusRules.lost(true, "b", emptyList()))
+        assertFalse(GridFocusRules.lost(true, "b", listOf("a", "b")))
+        assertFalse(GridFocusRules.lost(false, "b", listOf("a")))
+    }
 }

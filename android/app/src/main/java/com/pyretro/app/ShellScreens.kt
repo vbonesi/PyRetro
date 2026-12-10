@@ -204,7 +204,9 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
     val keys = remember(entradas, filtro) { FiltroRules.chaves(entradas, filtro) }
     val fora = remember(data.pais) { data.pais.filterValues { it.second }.keys }
     val gridState = rememberLazyGridState()
-    val (focusKey, focusRequester) = rememberRestore("biblioteca", keys, gridState)
+    val botaoFiltro = remember { FocusRequester() }
+    val restore = rememberRestore("biblioteca", keys, gridState, botaoFiltro)
+    val (focusKey, focusRequester) = restore
     val sorteia = { onDraw(listOfNotNull(FiltroRules.sortear(entradas, filtro, fora))) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { event ->
         // LB/RB passam pela situação (tudo, jogando, não comecei, finalizado); X abre o filtro e Start as ações (N11), como no modo TV.
@@ -220,7 +222,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
         val posses = keys.mapNotNull { k -> byKey[k]?.let { g -> OndeRoda.posse(g.tracking, rom = data.entryByKey[k]?.retroRom == true || g.localUri != null || g.downloadable) } }
         val tenhoN = posses.count { it == "tenho" }; val joguei = posses.count { it == "joguei" }
         ScreenHeader("Biblioteca", "Tenho $tenhoN · Joguei $joguei · ${keys.size} jogos", onStatus, data.statusLabel) {
-            RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false), compact = true) { panel = "filtro" }
+            RingButton("Filtro (${keys.size}) ▾", Modifier.weight(1f, fill = false).focusRequester(botaoFiltro), compact = true) { panel = "filtro" }
             RingButton("Sortear", compact = true) { sorteia() }
             RingButton("⋯ Ações", compact = true) { panel = "acoes" }
         }
@@ -230,7 +232,7 @@ fun LibraryScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit,
             item { RingButton("Limpar") { muda(filtro.copy(onde = emptySet(), situacao = emptySet(), genero = emptySet(), q = "", favoritos = false, semOutra = false)) } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo neste filtro." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().then(restore.grid).focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "biblioteca") } }
         }

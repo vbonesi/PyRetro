@@ -54,8 +54,14 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     var progressOpen by rememberSaveable(game.key) { mutableStateOf(false) }
     var moreOpen by rememberSaveable(game.key) { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(game.key) { runCatching { firstFocus.requestFocus() } }
+    // Girar troca a ficha entre uma e duas colunas e o foco se perde: pede de novo.
+    val orientacao = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+    LaunchedEffect(game.key, orientacao) { runCatching { firstFocus.requestFocus() } }
     val cover = rememberCover(store, game)
+    // Coleção com jogos retrô de dentro: cada um abre a própria ficha; o botão principal ("Procurar a ROM no Drive") só confundiria.
+    val edicoes = Edicoes.lista(tracking)
+    val abrem = edicoes.map { openEdition(it) }
+    val colecaoRetro = Edicoes.colecao(tracking) && abrem.any { it != null }
 
     @Composable fun Info() {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,19 +77,18 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                 Text(RecompRules.linha(p), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 if (p.android && facts.rom) Text(RecompRules.rom(facts.onPhone, game.localUri?.let { runCatching { store.documentId(it) }.getOrNull() }), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            val edicoes = Edicoes.lista(tracking)
             if (edicoes.isNotEmpty() && (Edicoes.colecao(tracking) || Edicoes.versao(tracking))) {
                 Text(if (Edicoes.colecao(tracking)) "Jogos da coleção" else "Edições", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                edicoes.forEach { e ->
-                    val jogo = openEdition(e)
+                edicoes.forEachIndexed { i, e ->
+                    val jogo = abrem[i]
                     val texto = "• " + e.nome + (if (e.plataforma.isNotBlank()) " · ${e.plataforma}" else "") + (if (e.progresso.isNotBlank()) " · ${e.progresso}" else "")
-                    if (jogo != null) RingButton("$texto · abrir", Modifier.fillMaxWidth()) { onOpenGame(jogo) }
+                    // Sem botão principal, o foco inicial vai para o primeiro jogo que abre.
+                    val primeiro = colecaoRetro && i == abrem.indexOfFirst { it != null }
+                    if (jogo != null) RingButton("$texto · abrir", Modifier.fillMaxWidth().then(if (primeiro) Modifier.focusRequester(firstFocus) else Modifier)) { onOpenGame(jogo) }
                     else Text(texto, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (sinopse.isNotBlank()) Text(sinopse, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // Coleção com jogos retrô de dentro: cada um abre a própria ficha; o botão principal ("Procurar a ROM no Drive") só confundiria.
-            val colecaoRetro = Edicoes.colecao(tracking) && edicoes.any { openEdition(it) != null }
             primary?.takeUnless { colecaoRetro }?.let { (action, label) -> RingButton(label, Modifier.focusRequester(firstFocus), primary = true) { onAction(action) } }
             if (!colecaoRetro) GameRules.hint(facts)?.let { Text(it, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             if (facts.posse == "quero" && !colecaoRetro) PlataformaPreferida(store, game, tracking, onChanged)
@@ -137,7 +142,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
         }
     }
 
-    FichaFrame(cover, game.name, onBack, modifier, focusBack = primary == null) { Info() }
+    FichaFrame(cover, game.name, onBack, modifier, focusBack = primary == null && !colecaoRetro) { Info() }
 }
 
 /** Moldura da ficha (Biblioteca, Sortear e Desejados): capa ao lado em tela larga, em cima em tela estreita; sem capa, um placeholder pequeno. */

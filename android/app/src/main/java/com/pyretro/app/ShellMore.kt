@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Busca (A4a): procura pelo nome entre os jogos carregados; o campo tem anel de foco para o controle. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -40,10 +41,17 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
     val keys = remember(data.entries, query) { LibraryRules.search(data.entries, query) }
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    // Voltar da ficha devolve o foco ao resultado; na primeira abertura pelo controle, ao campo (sem foco nenhum o D-pad ia à barra).
+    val campo = remember { FocusRequester() }
+    val gridState = rememberLazyGridState()
+    val voltando = remember { FocusMemory.get("busca")?.let { it in keys } == true }
+    val restore = rememberRestore("busca", keys, gridState, campo, onlyReturn = true)
+    val modo = androidx.compose.ui.platform.LocalInputModeManager.current
+    LaunchedEffect(Unit) { if (!voltando && modo.inputMode == androidx.compose.ui.input.InputMode.Keyboard) { kotlinx.coroutines.delay(200); runCatching { campo.requestFocus() } } }
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Busca", if (query.isBlank()) "Nome, plataforma, gênero ou coletânea" else "${keys.size} resultado(s)", onStatus, data.statusLabel) {
             OutlinedTextField(
-                query, { query = it }, Modifier.weight(1.6f).fillMaxWidth().tecladoSoNoConfirmar()
+                query, { query = it }, Modifier.weight(1.6f).fillMaxWidth().focusRequester(campo).tecladoSoNoConfirmar()
                     .onPreviewKeyEvent { e -> if (query.isEmpty() && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionRight || e.key == Key.DirectionLeft)) { focus.moveFocus(if (e.key == Key.DirectionRight) androidx.compose.ui.focus.FocusDirection.Right else androidx.compose.ui.focus.FocusDirection.Left); true } else false }
                     .border(3.dp, focusRing(focused), RoundedCornerShape(8.dp)).onFocusChanged { focused = it.hasFocus },
                 singleLine = true, label = { Text("Buscar jogo") },
@@ -51,9 +59,9 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
             )
         }
         if (query.isNotBlank() && keys.isEmpty()) Text("Nenhum jogo encontrado.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().then(restore.grid).focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen) } }
+            items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == restore.key) Modifier.focusRequester(restore.requester) else Modifier, "busca") } }
         }
     }
 }
@@ -69,14 +77,16 @@ fun PortsScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, m
     val jogos = remember(todos, inst, soInstalados) { if (soInstalados) todos.filter { RecompRules.instalado(it, inst) } else todos }
     // Foco no 1º card ao abrir e no card de onde veio ao voltar da ficha (sem isso caía em "Sistemas" na barra).
     val gridState = rememberLazyGridState()
-    val (focusKey, focusRequester) = rememberRestore("ports", jogos.map { it.key }, gridState)
+    val botaoInstalados = remember { FocusRequester() }
+    val restore = rememberRestore("ports", jogos.map { it.key }, gridState, botaoInstalados)
+    val (focusKey, focusRequester) = restore
     Column(modifier.fillMaxSize()) {
         ScreenHeader("Tem port no celular", "${todos.size} jogo(s) · $nInst instalado(s) · o port abre pela ficha", onStatus, data.statusLabel) {
             // Botão compacto não muda de cor quando ligado: o ✓ no rótulo mostra o filtro ativo.
-            RingButton((if (soInstalados) "✓ " else "") + "Só instalados ($nInst)", compact = true) { soInstalados = !soInstalados }
+            RingButton((if (soInstalados) "✓ " else "") + "Só instalados ($nInst)", Modifier.focusRequester(botaoInstalados), compact = true) { soInstalados = !soInstalados }
         }
         if (jogos.isEmpty()) Text(if (!data.loaded) "Carregando…" else if (soInstalados) "Nenhum port instalado neste celular. Instale pelo RecompLauncher (ficha › Instalar no RecompLauncher)." else "Nenhum port confirmado no PC tem versão para o celular.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().then(restore.grid).focusRestorer(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(jogos, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "ports", if (RecompRules.instalado(g, inst)) "✓ Instalado" else null) }
         }
@@ -102,10 +112,12 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
     val contagens = remember(entradas, filtro) { FiltroRules.contagens(entradas, filtro) }
     val visible = remember(daLoja, entradas, filtro) { val porChave = daLoja.associateBy { it.key }; FiltroRules.chaves(entradas, filtro).mapNotNull { porChave[it] } }
     val gridState = rememberLazyGridState()
-    val (focusKey, focusRequester) = rememberRestore("desejados", visible.map { it.key }, gridState)
+    val botaoFiltro = remember { FocusRequester() }
+    val restore = rememberRestore("desejados", visible.map { it.key }, gridState, botaoFiltro)
+    val (focusKey, focusRequester) = restore
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.ButtonX && !panel) { panel = true; true } else false }) {
         ScreenHeader("Desejados", "${visible.size} jogo(s) na lista", onStatus, data.statusLabel) {
-            RingButton("Filtro (${visible.size}) ▾", compact = true) { panel = true }
+            RingButton("Filtro (${visible.size}) ▾", Modifier.focusRequester(botaoFiltro), compact = true) { panel = true }
             OutlinedTextField(query, { query = it }, Modifier.weight(1f, fill = false).widthIn(min = 160.dp).tecladoSoNoConfirmar(), singleLine = true, label = { Text("Buscar nos Desejados") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusMgr.clearFocus() }))
         }
@@ -117,7 +129,7 @@ fun WishlistScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit
         }
         if (visible.isEmpty()) Text(if (data.loaded && daLoja.isNotEmpty()) "Nenhum jogo neste filtro." else if (data.loaded) "Nenhum jogo na lista de desejos. Para adicionar, use o modo TV ou a interface do notebook." else "Carregando…",
             Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+        LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().then(restore.grid).focusRestorer(), gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(visible, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "desejados") }
         }
