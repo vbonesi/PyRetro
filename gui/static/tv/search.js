@@ -1,6 +1,8 @@
 import {filtersChanged, load} from "./catalog.js";
 import {$, button} from "./dom.js";
 import {inputMode} from "./input.js";
+import {viewOf} from "./library.js";
+import {closeAllPages, pageOpen} from "./pages.js";
 import {state} from "./state.js";
 let searchReturnFocus, textEntry = null;
 // `typed`: caractere digitado no teclado, que já abre a busca com ele.
@@ -31,8 +33,11 @@ export function closeSearch() { $("search-dialog").close(); textEntry = null; (s
 export async function applySearch() {
   if (textEntry) { const apply = textEntry, value = $("search-input").value.trim(); closeSearch(); return apply(value); }
   state.query = $("search-input").value.trim(); closeSearch();
+  const pagina = pageOpen(); closeAllPages();  // a lista não pode carregar atrás da ficha
   // Nos Desejados a busca filtra os próprios Desejados; fora das duas listas ela abre a Biblioteca.
-  if (!["library", "wishlist"].includes(state.kind)) await load("library", "", {query: state.query}); else filtersChanged();
+  if (!["library", "wishlist"].includes(state.kind)) await load("library", "", {query: state.query});
+  else if (pagina) await load(state.kind, "", {...viewOf(), genre: "", f: state.f, query: state.query});
+  else filtersChanged();
   $("gallery").querySelector("button")?.focus();
 }
 let keyboardLower = false;

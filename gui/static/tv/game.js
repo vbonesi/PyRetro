@@ -2,7 +2,7 @@ import {api, refreshCsrf} from "./api.js";
 import {setDetailCover} from "./cover-frame.js";
 import {fillBadges, refreshBadges} from "./cards.js";
 import {render} from "./catalog.js";
-import {$, button, formatTime, heading, report, row} from "./dom.js";
+import {$, arm, button, disarm, formatTime, heading, report, row} from "./dom.js";
 import {openTextEntry} from "./search.js";
 import {updateFavoriteButton} from "./favorites.js";
 import {gameRoute, pushOverlay} from "./router.js";
@@ -10,12 +10,18 @@ import {closePage, openPage} from "./pages.js";
 import {showSpotlight} from "./home.js";
 import {playDownloaded, refreshHomeAfterPlay, refreshPlayOptions} from "./play.js";
 import {TEXTURE_SYSTEMS, WISHLIST_STORES, edicoesRetro, jogoDaEdicao, posseTexto, state, ui} from "./state.js";
-let returnFocus, returnIndex, returnGameKey;
-export function openGame(g, origin = document.activeElement) {
+let returnFocus, returnIndex, returnGameKey, fichaPronta;
+// Fichas abertas de dentro de outra (jogo de coleção ou edição retrô): B volta à de cima, no botão de origem.
+const pilha = [];
+export function openGame(g, origin = document.activeElement, voltando = false) {
   if (g.parent) g = g.parent;  // item de ranking de dentro de uma coleção abre a ficha da coleção
+  if (!voltando) {
+    if ($("details").open && origin && $("details").contains(origin)) pilha.push({g: state.selected, returnFocus, returnIndex, returnGameKey, botao: origin.dataset?.ficha});
+    else pilha.length = 0;
+  }
   returnFocus = origin; returnIndex = [...$("gallery").children].indexOf(returnFocus); state.selected = g;
   returnGameKey = origin?.dataset?.key;
-  pushOverlay(gameRoute(g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`)));
+  if (!voltando) pushOverlay(gameRoute(g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`)));
   state.draft = {iniciado: !!g.tracking.iniciado, finalizado: !!g.tracking.finalizado, platinado: !!g.tracking.platinado, nota: g.tracking.nota ?? null};
   $("game-title").textContent = g.name; $("game-platform").textContent = g.platform;
   if (g.platform) $("game-platform").prepend(plataformaIcone(plataformaInfo(g.code, g.platform)));
@@ -36,40 +42,56 @@ export function openGame(g, origin = document.activeElement) {
   const light = state.light.some(x => x.code === g.code);
   $("rom-rename").hidden = !g.code || !(light ? g.cover : g.local); $("rom-delete").hidden = !g.code || !(light || g.local);
   $("decompose").hidden = !g.id || !!g.code || !!g.wishlist;
-  $("rom-delete").dataset.confirm = ""; $("rom-delete").textContent = "Apagar ROM";
   $("rom-remove").hidden = !g.code || !(g.local || g.downloadName || g.driveName);
   // Desejado ainda não é seu: sem favorito, tempo, mídia ou progresso.
   for (const id of ["favorite", "time-toggle", "media-toggle", "progress-toggle", "game-time"]) $(id).hidden = !!g.wishlist;
   $("port-toggle").hidden = !g.id && !g.code; updatePortButton(g);
-  for (const id of ["wishlist-bought", "wishlist-remove"]) { $(id).dataset.confirm = ""; $(id).textContent = id === "wishlist-bought" ? "Comprado" : "Tirar da lista"; }
+  for (const id of ["wishlist-bought", "wishlist-remove", "rom-delete", "download"]) disarm($(id));
   updateFavoriteButton(g); $("progress-fields").hidden = true; $("progress-toggle").setAttribute("aria-expanded", "false");
   report("", false, "detail-status"); renderTracking();
-  $("download").hidden = !g.downloadName; $("download").textContent = "⬇ Baixar para este PC"; $("download").dataset.confirm = "";
+  $("download").hidden = !g.downloadName; $("download").textContent = "⬇ Baixar para este PC";
   $("download").disabled = !!state.download;
   $("more-menu").hidden = true; $("more-toggle").setAttribute("aria-expanded", "false"); $("more-toggle").hidden = !!g.wishlist;
-  openPage($("details")); $("close").focus();
-  if (g.wishlist) { $("play-actions").replaceChildren(); $("play-hint").textContent = `Na sua lista de desejos (${WISHLIST_STORES[g.wishlist]}). Comprou? Marque abaixo e ele entra na Biblioteca.`; }
+  openPage($("details")); $(g.wishlist ? "wishlist-bought" : "close").focus();  // desejado: a ação principal é "Comprado"
+  if (g.wishlist) { $("play-actions").replaceChildren(); $("play-hint").textContent = `Na sua lista de desejos (${WISHLIST_STORES[g.wishlist]}). Comprou? Marque "Comprado" e ele entra na Biblioteca.`; }
   else refreshPlayOptions(g);
-  renderEdicoes(g); renderColecao(g);
+  fichaPronta = Promise.all([renderEdicoes(g), renderColecao(g)]);
   const posse = posseTexto(g.tracking);
   $("tenho-em").textContent = posse; $("tenho-em").hidden = !posse;
 }
 // Coleção: cada jogo de dentro tem o próprio progresso (nota, finalizado, tempo), editado por ✎ e gravado em /api/colecao/progresso.
 const progressoTexto = (p = {}) => [p.nota != null ? `★ ${String(p.nota).replace(".", ",")}` : "sem nota", p.finalizado ? "✓ finalizado" : p.iniciado ? "jogando" : "", p.tempo ? `${p.tempo}` : ""].filter(Boolean).join(" · ");
+// Os jogos retrô de dentro vêm do catálogo inteiro: a grade de um sistema (e outras listas) só traz uma parte dele.
+async function comCatalogo(g, edicoes, desenhar) {
+  desenhar(state.items);
+  if (edicoes.every(e => jogoDaEdicao(state.items, g, e))) return;
+  try {
+    const catalogo = await api("/api/tv/catalog");
+    if (state.selected === g && $("details").open) desenhar([...state.items, ...catalogo]);
+  } catch (_) { /* sem o catálogo ficam só os botões que a lista já resolve */ }
+}
+// Redesenha uma caixa da ficha sem perder o foco que estava nela.
+function trocar(box, ...filhos) {
+  const marca = box.contains(document.activeElement) ? document.activeElement.dataset.ficha : null;
+  box.replaceChildren(...filhos);
+  if (marca) box.querySelector(`[data-ficha="${CSS.escape(marca)}"]`)?.focus();
+}
+function botaoFicha(texto, marca, acao) { const b = button(texto, () => acao(b)); b.dataset.ficha = marca; return b; }
 function renderColecao(g) {
   const box = $("colecao-itens"), itens = g.id && !g.code && g.tracking?.tipo_card === "colecao" ? (g.tracking.edicoes || []).filter(e => e.tipo === "item") : [];
-  box.replaceChildren(...(itens.length ? [heading("Jogos da coleção")] : []), ...itens.map(e => {
-    // Uma lista só: nome (plataforma), progresso, ✎ e, quando há ROM retrô no Drive, ▶ que abre o jogo para baixar e jogar.
-    const jogo = edicoesRetro({tracking: {edicoes: [e]}}).length ? jogoDaEdicao(state.items, g, e) : null;
-    const linha = row(`${e.nome}${e.plataforma ? ` (${e.plataforma})` : ""}: ${progressoTexto(e.progresso)}`,
-      ...(jogo ? [button("▶ Jogar", () => openGame(jogo, document.activeElement))] : []), button("✎ Editar", () => editarItem(g, e, linha)));
-    return linha;
-  }));
   box.hidden = !itens.length;
+  return comCatalogo(g, edicoesRetro({tracking: {edicoes: itens}}), catalogo => trocar(box, ...(itens.length ? [heading("Jogos da coleção")] : []), ...itens.map(e => {
+    // Uma lista só: nome (plataforma), progresso, ✎ e, quando há ROM retrô no Drive, ▶ que abre o jogo para baixar e jogar.
+    const jogo = edicoesRetro({tracking: {edicoes: [e]}}).length ? jogoDaEdicao(catalogo, g, e) : null;
+    const linha = row(`${e.nome}${e.plataforma ? ` (${e.plataforma})` : ""}: ${progressoTexto(e.progresso)}`,
+      ...(jogo ? [botaoFicha("▶ Jogar", `jogar:${e.nome}`, b => openGame(jogo, b))] : []), botaoFicha("✎ Editar", `editar:${e.nome}`, () => editarItem(g, e, linha)));
+    return linha;
+  })));
 }
 function editarItem(g, e, linha) {
   const p = {...(e.progresso || {})};
-  const painel = document.createElement("div"); painel.className = "actions";
+  $("colecao-itens").querySelector(".editor-colecao")?.remove();
+  const painel = document.createElement("div"); painel.className = "actions editor-colecao";
   const desenha = () => painel.replaceChildren(
     button(`Nota: ${p.nota ?? "—"}`, () => openTextEntry(`Nota de ${e.nome} (0 a 11)`, p.nota ?? "", v => { p.nota = v === "" ? null : Number(String(v).replace(",", ".")); desenha(); })),
     button(`Finalizado: ${p.finalizado ? "sim" : "não"}`, () => { p.finalizado = !p.finalizado; if (p.finalizado) p.iniciado = true; desenha(); }),
@@ -84,9 +106,12 @@ function editarItem(g, e, linha) {
   linha.after(painel); desenha(); painel.querySelector("button")?.focus();
 }
 function renderEdicoes(g) {
-  const box = $("edicoes-actions"), itens = g.code || g.tracking?.tipo_card === "colecao" ? [] : edicoesRetro(g).map(e => [e, jogoDaEdicao(state.items, g, e)]).filter(([, j]) => j);
-  box.replaceChildren(...itens.map(([e, j]) => button(`▶ ${e.nome} (${e.plataforma || j.code})`, () => openGame(j, document.activeElement))));
-  box.hidden = !itens.length;
+  const box = $("edicoes-actions"), edicoes = g.code || g.tracking?.tipo_card === "colecao" ? [] : edicoesRetro(g);
+  return comCatalogo(g, edicoes, catalogo => {
+    const itens = edicoes.map(e => [e, jogoDaEdicao(catalogo, g, e)]).filter(([, j]) => j);
+    trocar(box, ...itens.map(([e, j]) => botaoFicha(`▶ ${e.nome} (${e.plataforma || j.code})`, `edicao:${e.nome}:${e.plataforma || j.code}`, b => openGame(j, b))));
+    box.hidden = !itens.length;
+  });
 }
 $("progress-toggle").onclick = () => {
   $("progress-fields").hidden = !$("progress-fields").hidden;
@@ -119,7 +144,34 @@ export function closeGame() {
   hideGame();
   if (/^#\/jogo\//.test(location.hash)) history.back();
 }
+// B e "← Voltar": de uma ficha aberta por outra, volta à anterior; da primeira, fecha.
+export function backGame() {
+  if (state.busy) return;
+  const anterior = pilha.pop();
+  if (!anterior) return closeGame();
+  openGame(anterior.g, anterior.returnFocus, true);
+  ({returnFocus, returnIndex, returnGameKey} = anterior);
+  const focar = () => { if (anterior.botao && state.selected === anterior.g) $("details").querySelector(`[data-ficha="${CSS.escape(anterior.botao)}"]`)?.focus(); };
+  focar(); fichaPronta.then(focar);
+  if (/^#\/jogo\//.test(location.hash)) history.back();
+}
+// B na ficha: primeiro fecha o que está por cima (formulário, painel ou menu) e devolve o foco ao botão que o abriu.
+const PAINEIS = [["genre-list"], ["time-fields", "time-toggle"], ["media-fields", "media-toggle"], ["saves-fields", "saves-toggle"], ["edit-fields", "edit-toggle"],
+  ["cover-fields", "cover-toggle"], ["textures-fields", "textures-toggle"], ["progress-fields", "progress-toggle"], ["more-menu", "more-toggle"]];
+export function closeFichaPanel() {
+  const editor = $("colecao-itens").querySelector(".editor-colecao");
+  if (editor) { const origem = editor.previousElementSibling?.querySelector('[data-ficha^="editar:"]'); editor.remove(); origem?.focus(); return true; }
+  const abertos = PAINEIS.filter(([id]) => $(id).getClientRects().length), foco = document.activeElement;
+  const alvo = abertos.find(([id]) => $(id).contains(foco)) || abertos.find(([, toggle]) => toggle && foco === $(toggle)) || abertos[0];
+  if (!alvo) return false;
+  const [id, toggle] = alvo; $(id).hidden = true;
+  if (!toggle) { $("edit-list").querySelector(`[data-field="${$(id).dataset.campo}"]`)?.focus(); return true; }
+  if ($(toggle).hasAttribute("aria-expanded")) $(toggle).setAttribute("aria-expanded", "false");
+  ($(toggle).getClientRects().length ? $(toggle) : $("close")).focus();
+  return true;
+}
 export function hideGame() {
+  pilha.length = 0;
   $("detail-video").pause();
   closePage($("details"));
   if (state.kind === 'home' && ui.spotlightGame) showSpotlight(ui.spotlightGame);
@@ -129,7 +181,15 @@ export function hideGame() {
 // "⋯ Mais" guarda o que é raro (mídia, baixar, remover, apagar); confirmações que dependem de um botão do menu o abrem.
 export function showMoreMenu(show = true) { $("more-menu").hidden = !show; $("more-toggle").setAttribute("aria-expanded", String(show)); }
 $("more-toggle").onclick = () => { showMoreMenu($("more-menu").hidden); if (!$("more-menu").hidden) $("more-menu").querySelector("button:not([hidden])")?.focus(); };
-$("time-toggle").onclick = () => { $("time-fields").hidden = !$("time-fields").hidden; if (!$("time-fields").hidden) $("time-minutes").focus(); };
+$("time-toggle").onclick = () => {
+  $("time-fields").hidden = !$("time-fields").hidden;
+  // Com o controle o campo numérico não se digita: o foco vai ao "+5".
+  if (!$("time-fields").hidden) $(document.body.dataset.input === "pad" ? "time-more" : "time-minutes").focus();
+};
+for (const [id, passo] of [["time-less", -5], ["time-more", 5]]) $(id).onclick = () => {
+  const campo = $("time-minutes"), atual = Number(campo.value) || 0;
+  campo.value = String(Math.max(1, Math.min(1440, passo > 0 ? Math.floor(atual / 5) * 5 + 5 : Math.ceil(atual / 5) * 5 - 5)));
+};
 $("media-toggle").onclick = () => { $("media-fields").hidden = !$("media-fields").hidden; };
 $("time-save").onclick = async () => {
   const g = state.selected; if (state.busy || !g?.key) return;
@@ -164,8 +224,8 @@ $("port-toggle").onclick = async () => {
   } catch (e) { report(`Não foi salvo: ${e.message}`, true, "detail-status"); }
   finally { state.busy = false; }
 };
-$("close").onclick = closeGame;
-$("details").addEventListener("cancel", e => { e.preventDefault(); closeGame(); });
+$("close").onclick = backGame;
+$("details").addEventListener("cancel", e => { e.preventDefault(); if (!closeFichaPanel()) backGame(); });
 $("save").onclick = async () => {
   if (state.busy) return;
   const g = state.selected; const campos = {...state.draft}; state.busy = true;
@@ -183,15 +243,15 @@ export const afterDownload = {port: null};
 export async function downloadGame(playAfter) {
   if (state.download || state.busy) return;
   const b = $("download"); const g = state.selected;
-  if (!b.dataset.confirm) { showMoreMenu(); b.dataset.confirm = "yes"; b.textContent = "Confirmar download"; b.dataset.playAfter = String(playAfter); report(playAfter === "port" ? "Baixar a ROM e abrir o port ao concluir?" : playAfter ? "Baixar este jogo e abrir o emulador ao concluir?" : "Baixar este jogo do seu Drive para o PC?", false, "detail-status"); return; }
-  playAfter = b.dataset.playAfter;
+  if (!b.dataset.confirm) { showMoreMenu(); arm(b, "Confirmar download"); b.dataset.playAfter = String(playAfter); report(playAfter === "port" ? "Baixar a ROM e abrir o port ao concluir?" : playAfter ? "Baixar este jogo e abrir o emulador ao concluir?" : "Baixar este jogo do seu Drive para o PC?", false, "detail-status"); return; }
+  playAfter = b.dataset.playAfter; disarm(b);
   b.disabled = true; state.download = g;
   report(`Baixando ${g.name}…`, false, "download-status");
   try {
     const {job} = await api("/api/heavy/download", {code: g.code, name: g.downloadName});
     const stream = new EventSource(`/api/fetch/stream?job=${encodeURIComponent(job)}`);
     let success = false, failure = "";
-    function finish(message, error) { stream.close(); state.download = null; report(message, error, "download-status"); b.disabled = false; b.hidden = !state.selected?.downloadName; b.textContent = "⬇ Baixar para este PC"; b.dataset.confirm = ""; if (state.selected === g) report(message, error, "detail-status"); }
+    function finish(message, error) { stream.close(); state.download = null; report(message, error, "download-status"); b.disabled = false; b.hidden = !state.selected?.downloadName; b.textContent = "⬇ Baixar para este PC"; if (state.selected === g) report(message, error, "detail-status"); }
     stream.onmessage = e => {
       const data = JSON.parse(e.data);
       if (data.type === "system_done") { success = data.result.ok; if (!success) failure = data.result.message || "falha no download"; }
@@ -205,5 +265,5 @@ export async function downloadGame(playAfter) {
     };
     stream.onerror = () => finish("A conexão com o download foi interrompida. Confira o resultado na coleção antes de tentar novamente.", true);
     if (state.selected === g) report("Download em andamento. Você pode voltar e navegar pelo acervo.", false, "detail-status");
-  } catch (e) { state.download = null; b.disabled = false; b.dataset.confirm = ""; b.textContent = "⬇ Baixar para este PC"; report(e.message, true, "download-status"); }
+  } catch (e) { state.download = null; b.disabled = false; b.textContent = "⬇ Baixar para este PC"; report(e.message, true, "download-status"); }
 }

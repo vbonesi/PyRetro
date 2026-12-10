@@ -3,11 +3,11 @@ import {cycleQuick, letterJump} from "./library.js";
 import {$, report} from "./dom.js";
 import {toggleFavorite} from "./favorites.js";
 import {focusable, jumpEdge, move, page, scrollTarget, stickScroll} from "./focus.js";
-import {closeGame} from "./game.js";
+import {backGame, closeFichaPanel} from "./game.js";
 import {showSpotlight} from "./home.js";
 import {applySearch, closeSearch, openSearch} from "./search.js";
 import {closeSettings, openSettings} from "./settings.js";
-import {contextMenuOpen} from "./context.js";
+import {closeContextMenu, contextMenuOpen} from "./context.js";
 import {focusContent, focusSidebar, goDestination, inSidebar, stepDestination} from "./sidebar.js";
 import {state, ui} from "./state.js";
 import {modalOpen, pageOpen} from "./pages.js";
@@ -56,11 +56,25 @@ document.addEventListener("pointermove", e => {
   if (moved) setInputMode("mouse");
 });
 document.addEventListener("pointerdown", () => setInputMode("mouse"));
+// B fecha o que está por cima (diálogo, menu, painel da ficha) antes da página, e a página antes da tela.
+function back() {
+  if ($("game-dialog").open) closeGameDialog();
+  else if (panelOpen()) closePanel();
+  else if ($("search-dialog").open) closeSearch();
+  else if ($("settings-dialog").open) closeSettings();
+  else if (contextMenuOpen()) closeContextMenu();
+  else if ($("tool-dialog").open) closeTool();
+  else if ($("details").open) { if (!closeFichaPanel()) backGame(); }
+  else if (inSidebar()) focusContent();
+  else if (state.kind === "stats" || state.kind === "apps") load("tools");
+  else if (state.kind !== "systems") load("systems");
+  else focusSidebar();
+}
 export function action(key) {
   if (state.busy) return;
   if (["left", "right", "up", "down"].includes(key)) move(key);
   else if (key === "accept") { if (!focusable().includes(document.activeElement)) focusable()[0]?.focus(); else document.activeElement.click(); }
-  else if (key === "back") { if ($("game-dialog").open) closeGameDialog(); else if (panelOpen()) closePanel(); else if ($("search-dialog").open) closeSearch(); else if ($("tool-dialog").open) closeTool(); else if ($("settings-dialog").open) closeSettings(); else if ($("details").open) closeGame(); else if (inSidebar()) focusContent(); else if (state.kind === "stats" || state.kind === "apps") load("tools"); else if (state.kind !== "systems") load("systems"); else focusSidebar(); }
+  else if (key === "back") back();
   else if (key === "sidebar" && !modalOpen()) { if (inSidebar()) focusContent(); else focusSidebar(); }
   else if (key === "search") openSearch();
   else if (key === "erase") {
@@ -115,12 +129,18 @@ const RAW_PAD = {
   buttons: {0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 5: 7, 6: 8, 7: 9, 8: 10, 9: 11},
 };
 let stickLatched = false, lastPadFrame = null, scrollCarry = {x: 0, y: 0};
+// O laço roda a cada quadro: só toca no rodapé quando o aviso muda, senão o layout é invalidado 60 vezes por segundo.
+export function padStatus(texto, alerta = false) {
+  const el = $("controller");
+  if (el.textContent !== texto) el.textContent = texto;
+  el.classList.toggle("warning", alerta);
+}
 export function pollGamepad(now) {
   const pads = Array.from(navigator.getGamepads?.() || []).filter(p => p && p.connected !== false && p.buttons.length >= 10);
   const pad = pads.find(p => p.mapping === "standard") || pads[0];
   if (pad) {
     const family = padFamily(pad.id); if (family !== glifoDetectado) { glifoDetectado = family; applyGlyphs(); }
-    $("controller").textContent = `Controle conectado: ${pad.id}`; noPadSince = null; $("controller").classList.remove("warning");
+    padStatus(`Controle conectado: ${pad.id}`); noPadSince = null;
     // Sem mapeamento "standard" (G8 pelo evdev, medido em 29/10) o navegador entrega a ordem crua do Linux:
     // cruz nos eixos 6/7 e botões deslocados. A tabela traduz para os índices padrão usados abaixo.
     const raw = RAW_PAD.matches(pad);
@@ -162,9 +182,8 @@ export function pollGamepad(now) {
     // A Gamepad API só lista o controle depois de um botão; se continuar vazia, a página não o vê.
     noPadSince ??= now;
     const waited = now - noPadSince > 10000;
-    $("controller").textContent = !waited ? "Controle: pressione um botão para conectar"
-      : "Controle não visto pelo navegador. Ligue o Xbox e aperte um botão; se continuar, o Chrome do modo TV precisa de acesso a /run/udev (setup, passo de acesso dos emuladores).";
-    $("controller").classList.toggle("warning", waited);
+    padStatus(!waited ? "Controle: pressione um botão para conectar"
+      : "Controle não visto pelo navegador. Ligue o Xbox e aperte um botão; se continuar, o Chrome do modo TV precisa de acesso a /run/udev (setup, passo de acesso dos emuladores).", waited);
   }
   requestAnimationFrame(pollGamepad);
 }

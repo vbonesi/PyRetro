@@ -23,6 +23,7 @@ async function editField(field, label) {
   const g = state.selected;
   if (field === "quem") {   // lista fixa (victor/thici/ambos), sem teclado
     const box = $("genre-list"); if (!box.hidden) { box.hidden = true; return; }
+    box.dataset.campo = field;
     const atual = editValue(g, "quem");
     box.replaceChildren(...QUEM.map(([id, nome]) => button(nome, () => { state.edits.quem = id; box.hidden = true; renderEdit("quem"); }, id === atual)),
       button("Sem marca", () => { state.edits.quem = ""; box.hidden = true; renderEdit("quem"); }));
@@ -31,6 +32,7 @@ async function editField(field, label) {
   if (field !== "genero") return openTextEntry(label, editValue(g, field), value => { state.edits[field] = value; renderEdit(field); });
   const box = $("genre-list");
   if (!box.hidden) { box.hidden = true; return; }
+  box.dataset.campo = field;
   try { if (!state.sortear) state.sortear = await api("/api/sortear/systems"); } catch (_) { /* sem lista: só o teclado */ }
   const current = editValue(g, "genero");
   box.replaceChildren(...(state.sortear?.generos || []).map(name => button(name, () => { state.edits.genero = name; box.hidden = true; renderEdit("genero"); }, name === current)),

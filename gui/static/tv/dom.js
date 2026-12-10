@@ -16,11 +16,18 @@ export const looseName = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 // Saves do jogo no PC (RetroArch, pasta do sistema e raiz antiga). Escrever sempre guarda
 // uma cópia antes em Backups/Saves do modo TV (core/tv_saves.py); nada é apagado de vez.
 export const hint = text => Object.assign(document.createElement("p"), {className: "hint", textContent: text});
-// Ação que mexe em arquivo: primeiro toque pede confirmação, o segundo executa.
+// Ação que mexe em arquivo: primeiro toque pede confirmação, o segundo executa. Sair do botão desarma: um A dado
+// depois, voltando a ele, não pode apagar nada sem pedir de novo.
+export function arm(b, texto) { b.dataset.label = b.textContent; b.dataset.confirm = "yes"; b.textContent = texto; }
+export function disarm(b) {
+  if (!b.dataset.confirm) return;
+  b.dataset.confirm = ""; if (b.dataset.label !== undefined) b.textContent = b.dataset.label;
+}
+document.addEventListener("focusout", e => { if (e.target instanceof HTMLButtonElement) disarm(e.target); });
 export function confirmButton(label, confirmLabel, run) {
   const b = button(label, () => {
-    if (!b.dataset.confirm) { b.dataset.confirm = "yes"; b.textContent = confirmLabel; return; }
-    b.dataset.confirm = ""; b.textContent = label; run();
+    if (!b.dataset.confirm) return arm(b, confirmLabel);
+    disarm(b); run();
   }); return b;
 }
 // --- Remover…: deste PC, do Drive (lixeira) ou dos dois, sempre com prévia (core/removal.py) ---

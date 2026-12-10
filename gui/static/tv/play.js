@@ -1,6 +1,6 @@
 import {api} from "./api.js";
 import {launchApp, render} from "./catalog.js";
-import {$, button, formatTime, report} from "./dom.js";
+import {$, button, disarm, formatTime, report} from "./dom.js";
 import {downloadGame, afterDownload} from "./game.js";
 import {setGameIndicator} from "./sidebar.js";
 import {state, ui} from "./state.js";
@@ -41,7 +41,7 @@ export async function refreshPlayOptions(g) {
       g.downloadName = g.driveName;
       $("download").hidden = false; $("download").disabled = !!state.download;
       $("download").textContent = g.local ? "⬇ Completar download" : "⬇ Baixar para este PC";
-      box.append(button("⬇ Baixar e jogar", () => { $("download").dataset.confirm = ""; downloadGame(true); $("download").focus(); }));
+      box.append(button("⬇ Baixar e jogar", () => { disarm($("download")); downloadGame(true); $("download").focus(); }));
     }
     if ($("details").open && [document.body, $("close")].includes(document.activeElement)) {
       const play = [...box.querySelectorAll("button:not(:disabled)")].find(b => !b.hasAttribute("aria-pressed"));
@@ -55,8 +55,14 @@ export async function refreshPlayOptions(g) {
 function portButton(g, request) {
   if (request !== playRequest || state.selected !== g || !g.recomp) return;
   const p = g.recomp, box = $("play-actions");
-  if (!p.instalado) return box.append(button("Instalar no RecompLauncher", () => playPort(g, false)));
-  box.append(button("▶ Jogar o port", () => playPort(g, true)));
+  const botao = button(p.instalado ? "▶ Jogar o port" : "Instalar no RecompLauncher", () => playPort(g, p.instalado));
+  box.append(botao);
+  // Sem outra forma de jogar aqui, o port é a ação principal e recebe o foco.
+  if (!box.querySelector(".primary")) {
+    botao.classList.add("primary");
+    if ($("details").open && [document.body, $("close")].includes(document.activeElement)) botao.focus();
+  }
+  if (!p.instalado) return;
   if (p.segundos) $("game-time").textContent = [$("game-time").textContent, `No port (RecompLauncher): ${formatTime(p.segundos)}.`].filter(Boolean).join(" ");
 }
 async function playPort(g, instalado) {
@@ -65,7 +71,7 @@ async function playPort(g, instalado) {
   // Sem a ROM, baixa do Drive (pede confirmação como o "Baixar e jogar") e abre o port ao concluir.
   if (instalado && g.code && !g.local) {
     if (!g.driveName) return report("A ROM não está no Drive: copie-a para este PC antes de jogar o port.", true, "detail-status");
-    g.downloadName = g.driveName; $("download").hidden = false; $("download").dataset.confirm = "";
+    g.downloadName = g.driveName; $("download").hidden = false; disarm($("download"));
     afterDownload.port = d => playPort(d, true);  // registrado aqui: no carregamento, game.js ainda não terminou (import circular)
     downloadGame("port"); $("download").focus(); return;
   }
@@ -171,13 +177,17 @@ export function watchSession(session) {
     sessionGame = null;
     if (session.timeError) report(`Sessão encerrada, mas o tempo não foi salvo: ${session.timeError}`,true,'play-status');
     refreshHomeAfterPlay();
-  }
-  if (ui.emulatorRunning) {
-    sessionTimer = setTimeout(async () => {
-      try { watchSession(await api("/api/play/status")); }
-      catch (e) { report(`Não foi possível acompanhar o emulador: ${e.message}. Recarregue para conferir a sessão.`, true, "play-status"); }
-    }, 2000);
-  } else if ($("game-dialog").open) closeGameDialog();
+  } else if (session.status === "idle" && sessionGame) { sessionGame = null; report("", false, "play-status"); }  // o servidor reiniciou e esqueceu a sessão
+  if (ui.emulatorRunning) followSession(2000);
+  else if ($("game-dialog").open) closeGameDialog();
+}
+// Servidor reiniciando ou rede caindo: avisa e continua tentando, senão o "Em jogo" ficaria preso.
+function followSession(delay) {
+  clearTimeout(sessionTimer);
+  sessionTimer = setTimeout(async () => {
+    try { watchSession(await api("/api/play/status")); }
+    catch (e) { report(`Não foi possível acompanhar o emulador: ${e.message}. Tentando de novo…`, true, "play-status"); followSession(5000); }
+  }, delay);
 }
 
 // --- Jogo aberto: voltar ao emulador ou encerrá-lo pelo controle ---
@@ -185,6 +195,7 @@ export function watchSession(session) {
 // por aqui (só pelo menu do emulador, que o controle nem sempre alcança).
 let stopArmed = false;
 const resetStop = () => { stopArmed = false; $("game-stop").textContent = "Encerrar jogo"; };
+$("game-stop").addEventListener("blur", () => { if (stopArmed) { resetStop(); $("game-dialog-status").textContent = ""; } });
 export function openGameDialog() {
   if (!ui.emulatorRunning || $("game-dialog").open) return;
   resetStop(); $("game-dialog-status").textContent = ""; $("game-dialog-status").classList.remove("error");

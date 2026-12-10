@@ -1,6 +1,7 @@
 import {api} from "./api.js";
 import {load} from "./catalog.js";
 import {$, report} from "./dom.js";
+import {closeAllPages} from "./pages.js";
 import {fullscreenText, isNativeApp} from "./native.js";
 import {state} from "./state.js";
 let settingsReturnFocus;
@@ -18,7 +19,7 @@ export function openSettings() {
 export function closeSettings() { $("settings-dialog").close(); (settingsReturnFocus?.isConnected ? settingsReturnFocus : $("settings-open")).focus(); }
 $("settings-open").onclick = openSettings; $("settings-close").onclick = closeSettings;
 $("settings-dialog").addEventListener("cancel", e => { e.preventDefault(); closeSettings(); });
-$("settings-home").onclick = () => { closeSettings(); load("home"); };
+$("settings-home").onclick = () => { closeSettings(); closeAllPages(); load("home"); };
 for (const theme of ["dark", "light"]) $(`theme-${theme}`).onclick = async () => {
   if (state.busy) return; state.busy = true;
   try { applyPreferences(await api("/api/tv/preferences", {theme})); report("Tema salvo.", false, "settings-status"); }
@@ -53,6 +54,7 @@ $("quit-app").onclick = () => {
   if (!quitArmed) { quitArmed = true; $("quit-app").textContent = "Fechar o PyRetro?"; return; }
   quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; bridge("quit");
 };
+$("quit-app").addEventListener("blur", () => { quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; });
 $("settings-dialog").addEventListener("close", () => { quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; });
 document.addEventListener("fullscreenchange", fullscreenLabel);
 function updateClock() { $("clock").textContent = new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}); }

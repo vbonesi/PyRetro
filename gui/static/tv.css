@@ -318,6 +318,10 @@ header{padding:1rem 3vw .5rem}
 #detail-video{width:100%;max-height:calc(260px*var(--u,1));border-radius:.5rem;background:#000;margin:.5rem 0}
 #media-fields label,#time-fields label{display:block;font-size:.8rem;margin:.8rem 0}
 #media-fields input{font-size:.75rem}#time-minutes{max-width:calc(180px*var(--u,1));margin:.5rem}
+.stepper{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+/* Com o controle não há como abrir o seletor de arquivo do sistema: sai o campo, fica o aviso. */
+body[data-input=pad] .no-pad{display:none!important}body:not([data-input=pad]) .pad-only{display:none}
+body[data-input=pad] .diag-link{display:none}
 
 #controller.warning{color:#ffcf70;font-weight:600}
 :root[data-theme=light] #controller.warning{color:#8a4b00}
@@ -525,6 +529,8 @@ body.system-grid main{display:grid;grid-template-columns:minmax(calc(220px*var(-
 body.system-grid main>#title,body.system-grid main>#message{grid-column:1/-1}
 body.system-grid #system-hero{grid-column:1;position:sticky;top:calc(var(--header-height,0px) + .5rem);border-radius:calc(18px*var(--u,1));overflow:hidden;background:var(--c,#253044);min-height:calc(60vh);display:flex;flex-direction:column}
 body.system-grid #gallery{grid-column:2}
+/* Ficha ou ferramenta aberta sobre a grade: a página usa a largura toda, não a coluna do "Em foco". */
+body.system-grid.page-open main{display:block}
 #system-hero-art{flex:1;min-height:calc(240px*var(--u,1));background:center/contain no-repeat;margin:1rem 1rem 0}
 #system-hero-art.vazio{background:none}
 .system-hero-text{padding:1rem;background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));color:#fff}

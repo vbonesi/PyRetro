@@ -64,7 +64,9 @@ export function focusContent() {
 }
 // Com LT/RT os cinco destinos giram: qualquer um fica a no máximo dois passos do Início.
 export function stepDestination(delta) {
-  const index = Math.max(0, DESTINATIONS.findIndex(d => d[0] === destinationOf(state.kind)));
+  // O destino marcado na barra vale mais que a tela de baixo: "Adicionar" é uma página aberta sobre ela.
+  const atual = $("destinations").querySelector('[aria-current="page"]')?.dataset.destination || destinationOf(state.kind);
+  const index = Math.max(0, DESTINATIONS.findIndex(d => d[0] === atual));
   go(DESTINATIONS[(index + delta + DESTINATIONS.length) % DESTINATIONS.length][0]);
 }
 export function goDestination(number) { const d = DESTINATIONS[number - 1]; if (d) go(d[0]); }
