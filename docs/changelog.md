@@ -3,7 +3,9 @@
 ## 09/12/2026 — Android 0.44.4: a barra não volta a Sistemas ao girar (Claude)
 
 - Girar o celular recriava a tela e a barra marcava Sistemas com a subtela de Mais ainda aberta: o destino agora vai no estado salvo. Compilado (218 testes JVM); falta instalar e conferir no celular.
-- A prévia de remoção "Celular (0)" vem de `SafStorage.folder` não achar `Jogos/SFC` ao montar a lista (o vínculo da ROM está certo); causa ainda em investigação.
+- Barra conferida no celular (retrato e paisagem): segue marcando Mais. 0.44.4 instalada.
+- A prévia de remoção "Celular (0)" não era do app: o provedor de arquivos do Android (`com.android.externalstorage`) passou a devolver todas as pastas vazias, e o seletor do sistema mostrava a memória interna com "Nenhum item". Reiniciar o celular resolveu (a prévia voltou a listar o `.sfc`). Liberar o acesso do provedor pelo `appops` não mudou nada e foi desfeito.
+- Itens novos: "Acesso a todos os arquivos" no app (ler e gravar `/sdcard/Jogos` por caminho, sem depender da concessão do seletor) e uma lista de ports instalados depois de "Instalar no RecompLauncher".
 
 ## 09/12/2026 — Android 0.44.3: foco preso ao descer a lista de ports; primeiro port no celular (Claude)
 
