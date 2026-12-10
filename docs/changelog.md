@@ -8,6 +8,12 @@
 - **Ports instalados:** em Mais › Tem port no celular, o card mostra "✓ Instalado" quando o APK do port existe no aparelho (pelos apps com ícone já visíveis no `<queries>`, sem `QUERY_ALL_PACKAGES`), o cabeçalho conta os instalados e o botão "Só instalados" filtra. Ao voltar do RecompLauncher, o app avisa o port que chegou e a ficha troca "Instalar no RecompLauncher" por "Jogar o port". Super Mario All-Stars PC Port aparece como instalado; foco do controle conferido (filtro → card, volta da ficha ao mesmo card).
 - 226 testes JVM. 0.45.0 (code 109) instalada.
 
+## 09/12/2026 — RL3 no PC: Jogar o port baixa a ROM e abre o port (Claude)
+
+- Super Mario All-Stars PC Port instalado no RecompLauncher do PC (AppImage Linux nativo, sem Proton). Pelo modo TV, "Jogar o port" sem a ROM agora pede "Baixar a ROM e abrir o port ao concluir?", baixa do Drive e abre o port (antes só avisava e focava um botão escondido no menu Mais). Conferido: ROM em `ROMs/SFC`, port aberto, tempo do RecompLauncher (2 min 29 s) lido na ficha. 81 testes JS.
+- Falta: Nova 2 Lite no port e voltar ao PyRetro ao fechar.
+- Achado: o RecompLauncher tem um controle de teste (MCP em 127.0.0.1, ligado por `RECOMPLAUNCHER_TEST_CONTROL=<token>` e `RECOMPLAUNCHER_TEST_CONTROL_PORT`), que permite instalar e abrir ports sem clicar.
+
 ## 09/12/2026 — Android 0.44.4: a barra não volta a Sistemas ao girar (Claude)
 
 - Girar o celular recriava a tela e a barra marcava Sistemas com a subtela de Mais ainda aberta: o destino agora vai no estado salvo. Compilado (218 testes JVM); falta instalar e conferir no celular.
