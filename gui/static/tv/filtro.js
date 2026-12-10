@@ -27,10 +27,15 @@ export function casaSituacao(g, f) {
     : s === "quero" ? (modernas.length ? cruza(queroEm(g), modernas) : queroEm(g).size > 0)
     : s === "jogando" ? !!tr.iniciado && !tr.finalizado : s === "nao_comecei" ? !tr.iniciado && !tr.finalizado : !!tr.finalizado);
 }
+// `sem_outra` (atalhos Switch e PS4): com plataforma moderna em "onde", tira o que já é meu em outra plataforma moderna.
+export function casaSemOutra(g, f) {
+  const modernas = f.onde.filter(o => MODERNAS.includes(o));
+  return !(f.sem_outra && modernas.length && [...tenhoEm(g)].some(p => !modernas.includes(p)));
+}
 export const casaGenero = (g, f) => !f.genero.length || f.genero.includes(t(g).genero);
 // Quem joga: "victor" e "thici" incluem os marcados como "ambos" (mesma regra de core/filtro.py).
 export const casaQuem = (g, f) => !(f.quem || []).length || (!!t(g).quem && f.quem.some(q => q === t(g).quem || (t(g).quem === "ambos" && ["victor", "thici"].includes(q))));
-const SECOES = {onde: casaOnde, situacao: casaSituacao, genero: casaGenero, quem: casaQuem};
+const SECOES = {onde: casaOnde, situacao: casaSituacao, genero: casaGenero, quem: casaQuem, sem_outra: casaSemOutra};
 // Com algum filtro ativo, ROM sem card (sem `id`) não entra: mesma regra de core/filtro.py.
 export const aplicar = (items, f, ignorar) => items.filter(g => (!ativo(f) || !!g.id) && Object.entries(SECOES).every(([nome, fn]) => nome === ignorar || fn(g, f)));
 // Contagem de cada opção com as outras seções aplicadas e a própria seção solta (como em /api/filtro).
@@ -64,11 +69,11 @@ export const filtroOk = g => aplicar([g], state.f).length === 1;
 export const ATALHOS = [
   {id: "tudo", icone: "dice", rotulo: "De tudo", tela: "library", filtro: {onde: [], situacao: [], genero: []}},
   {id: "retro", icone: "retro", rotulo: "Retrô", tela: "library", filtro: {onde: RETRO.map(id => `retro:${id}`), situacao: [], genero: []}},
-  {id: "ps4", icone: "pad", rotulo: "Algo no PS4", tela: "library", filtro: {onde: ["ps4"], situacao: ["tenho"], genero: []}},
+  {id: "ps4", icone: "pad", rotulo: "Algo no PS4", tela: "library", filtro: {onde: ["ps4"], situacao: [], genero: [], sem_outra: true}},
   {id: "xbox", icone: "pad", rotulo: "Algo no Xbox", tela: "library", filtro: {onde: ["xbox"], situacao: ["tenho"], genero: []}},
   {id: "pc", icone: "tv", rotulo: "Algo no PC", tela: "library", filtro: {onde: ["pc"], situacao: ["tenho"], genero: []}},
   {id: "aqui", icone: "play", rotulo: "Jogar agora aqui", tela: "library", filtro: {onde: ["aqui"], situacao: ["jogando", "nao_comecei"], genero: []}},
-  {id: "switch", icone: "pad", rotulo: "Algo no Switch hoje", tela: "library", filtro: {onde: ["switch"], situacao: ["tenho"], genero: []}},
+  {id: "switch", icone: "pad", rotulo: "Algo no Switch hoje", tela: "library", filtro: {onde: ["switch"], situacao: [], genero: [], sem_outra: true}},
   {id: "desejos", icone: "heart", rotulo: "Da lista de desejos", tela: "wishlist", filtro: {onde: [], situacao: ["quero"], genero: []}, escolherPlataforma: true},
   {id: "continuar", icone: "play", rotulo: "Continuar", tela: "library", filtro: {onde: [], situacao: ["jogando"], genero: []}},
 ];

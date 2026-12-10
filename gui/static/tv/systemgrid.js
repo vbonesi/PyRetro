@@ -30,6 +30,17 @@ export function cycleChip(delta) {
   const i = Math.max(0, CHIPS.findIndex(([id]) => id === (state.chip || "todos")));
   state.chip = CHIPS[(i + delta + CHIPS.length) % CHIPS.length][0];
 }
+// Situação no cartão em foco, com o mesmo critério dos chips: "Tenho" só quando é neste console; possuído em outra
+// plataforma diz onde.
+export function situacaoNo(g, code) {
+  const t = g.tracking || {};
+  if (g.desejo) return "Quero";
+  if (t.finalizado) return "Finalizado";
+  if (t.iniciado) return "Jogando";
+  if (casaChip(g, "tenho", code)) return "Tenho";
+  if (t.tenho_em?.length) return `Tenho no ${t.tenho_em.map(x => x.rotulo).join(" · ")}`;
+  return t.joguei_em?.length ? "Joguei" : "";
+}
 // Hero: a capa e os dados do jogo em foco; sem foco numa capa, o primeiro da seleção.
 export function showHero(g) {
   const hero = $("system-hero"); hero.style.setProperty("--c", state.sistemaInfo?.cor || "#253044");
@@ -37,8 +48,7 @@ export function showHero(g) {
   art.style.backgroundImage = g?.cover ? `url(${JSON.stringify(g.cover)})` : "none"; art.classList.toggle("vazio", !g?.cover);
   $("system-hero-title").textContent = g ? g.name : state.sistemaInfo?.nome || "";
   const t = g?.tracking || {};
-  const situacao = !g ? "" : g.desejo ? "Quero" : t.finalizado ? "Finalizado" : t.iniciado ? "Jogando" : "Tenho";
-  $("system-hero-meta").textContent = [situacao, t.genero, (t.lancamento || "").slice(0, 4), t.nota != null ? `nota ${String(t.nota).replace(".", ",")}` : ""].filter(Boolean).join(" · ");
+  $("system-hero-meta").textContent = [g ? situacaoNo(g, state.code) : "", t.genero, (t.lancamento || "").slice(0, 4), t.nota != null ? `nota ${String(t.nota).replace(".", ",")}` : ""].filter(Boolean).join(" · ");
   $("system-hero-posse").textContent = g ? posseTexto(t) : "";
 }
 document.addEventListener("focusin", e => {

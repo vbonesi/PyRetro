@@ -36,13 +36,15 @@ export function normalizeView(kind, code, view) {
 // Estado de filtros da Biblioteca como objeto (endereço, recarregar, voltar).
 export const viewOf = () => ({quick: state.quick, filter: state.filter, genre: state.f.genero.length === 1 ? state.f.genero[0] : "", order: state.order, installed: state.installedOnly});
 
-export function visibleItems() {
-  const quick = QUICK.find(q => q[0] === state.quick)?.[2] || (() => true), q = norm(state.query);
-  const base = state.quick === "ranking" ? [...state.items, ...itensDeColecao(state.items)] : state.items;
-  const items = aplicar(base, state.f).filter(g => quick(g) && (!state.filter || g.platform === state.filter)
+// Lista de um filtro rápido com o resto da seleção aplicado (filtro, plataforma, busca, "só neste PC"); o Ranking soma as
+// notas de dentro de coleções. É dela que saem a tela e o número de cada chip.
+function selecao(id) {
+  const quick = QUICK.find(q => q[0] === id)?.[2] || (() => true), q = norm(state.query);
+  const base = id === "ranking" ? [...state.items, ...itensDeColecao(state.items)] : state.items;
+  return aplicar(base, state.f).filter(g => quick(g) && (!state.filter || g.platform === state.filter)
     && (!q || norm(g.name).includes(q)) && (!state.installedOnly || g.local));
-  return items.sort(SORTERS[currentOrder()] || byName);
 }
+export const visibleItems = () => selecao(state.quick).sort(SORTERS[currentOrder()] || byName);
 export function libraryStats(items) {
   const rated = [...items, ...itensDeColecao(items)].filter(g => g.tracking.nota != null);
   return {total: items.length, playing: items.filter(QUICK[1][2]).length, finished: items.filter(QUICK[5][2]).length, local: items.filter(g => g.local).length,
@@ -57,9 +59,8 @@ export function statsLine(items) {
 // Filtros rápidos (LB/RB no controle) e ordem como botões. `changed` redesenha a seleção.
 export function quickTabs(changed) {
   const nav = $("quick"); nav.replaceChildren();
-  const all = state.items;
-  for (const [id, label, test] of QUICK) {
-    const b = button(`${label} (${id === "all" ? all.length : all.filter(test).length + (id === "ranking" ? itensDeColecao(all).length : 0)})`, () => { state.quick = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, state.quick === id);
+  for (const [id, label] of QUICK) {
+    const b = button(`${label} (${selecao(id).length})`, () => { state.quick = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, state.quick === id);
     b.dataset.quick = id; nav.append(b);
   }
 }

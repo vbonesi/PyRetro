@@ -27,7 +27,7 @@ export function updateFilters() {
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
   $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
   $("app-title").textContent = kind === "system" ? state.sistemaInfo?.nome || "PyRetro" : TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable && kind !== "system";
-  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (state.f.quem || []).length + (kind === "wishlist" && state.filter ? 1 : 0);
+  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (state.f.quem || []).length + (state.f.sem_outra ? 1 : 0) + (kind === "wishlist" && state.filter ? 1 : 0);
   $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
   $("filterbar").hidden = !(filterable && (n || state.query));
   applyGlyphs();
@@ -37,10 +37,11 @@ export function updateFilters() {
 function renderFichas() {
   const box = $("fichas"); box.replaceChildren();
   const loja = state.kind === "wishlist" && state.filter;
-  if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !loja)) return;
+  if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !state.f.sem_outra && !loja)) return;
   if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ✕`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   for (const secao of ["onde", "situacao", "genero", "quem"])
     for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ✕`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
+  if (state.f.sem_outra) { const b = button("Sem o que já tenho em outro ✕", () => { setFiltro({...state.f, sem_outra: false}); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   const limpar = button("Limpar", () => { state.filter = ""; setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
 }
 function setFiltro(f) { state.f = f; guardar(state.kind, f); filtersChanged(); }
@@ -110,10 +111,14 @@ function libraryItem(g) {
 // Memória de foco por rota (coleção + filtros): voltar a uma tela devolve o foco ao último card em que se estava.
 const routeFocus = new Map();
 const routeKey = () => routeFor(state.kind, state.code, state.query, viewOf());
+// Cartões de lista e de estatística mostram um total: a lista abre sem o filtro guardado do Buscar (que continua salvo),
+// senão o número do cartão não bate com o que aparece.
+const semFiltro = () => ({f: vazio(), installed: false, query: ""});
 // Cartão de lista (Jogando, Desejados) abre a tela que já existe; cartão de console abre a grade do sistema.
 export function openSystemCard(c) {
-  if (c.code === "jogando") return load("library", "", {quick: "playing"});
-  if (c.code === "desejados") return load("wishlist");
+  // B10: o foco vai à primeira capa, não ao chip.
+  if (c.code === "jogando") return load("library", "", {quick: "playing", ...semFiltro()}).then(() => { if ($("quick").contains(document.activeElement)) $("gallery").querySelector("button")?.focus(); });
+  if (c.code === "desejados") return load("wishlist", "", semFiltro());
   return load("system", c.code);
 }
 // Biblioteca e Desejados num só conjunto (os desejos com `desejo: true`): é dele que cada sistema tira os seus jogos.
@@ -141,7 +146,7 @@ export async function load(kind = state.kind, code = "", view) {
   if (/^(Sessão encerrada|O emulador encerrou)/.test($("play-status").textContent)) report("", false, "play-status");
   if (view?.query !== undefined) state.query = view.query; else if (kind !== state.kind) state.query = "";
     state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || ""; state.chip = view?.chip || "todos";
-  state.f = !["library", "wishlist"].includes(kind) ? vazio() : view?.genre ? {...vazio(), genero: [view.genre]} : guardado(kind);
+  state.f = !["library", "wishlist"].includes(kind) ? vazio() : view?.genre ? {...vazio(), genero: [view.genre]} : view?.f || guardado(kind);
   // Biblioteca não tem "Quero" e os Desejados já são todo quero: filtros guardados com essa situação não valem mais.
   if (kind === "library") state.f = {...state.f, situacao: state.f.situacao.filter(x => x !== "quero")};
   if (kind === "wishlist") state.f = {...state.f, situacao: []};
@@ -210,7 +215,18 @@ export async function load(kind = state.kind, code = "", view) {
     if (!a || a === document.body || !a.isConnected || !a.getClientRects().length) ($("destinations").querySelector('[aria-current="page"]') || $("destinations").querySelector("button"))?.focus();
   } catch (error) { if (request === state.request) report(`Não foi possível carregar: ${error.message}. Selecione o destino para tentar novamente.`, true); }
 }
+// Redesenhar recria os cartões (download que termina, sessão encerrada, jogo que sai da lista): o foco volta ao mesmo
+// jogo, ou à mesma posição quando ele saiu, em vez de cair fora e a próxima seta ir para a barra lateral.
+const CARTOES = "#gallery .game, #home .game, #systems .game";
 export function render() {
+  const antes = document.activeElement?.closest?.(CARTOES);
+  const marca = antes && {key: antes.dataset.key, shelf: antes.closest("[data-shelf]")?.dataset.shelf, indice: [...document.querySelectorAll(CARTOES)].indexOf(antes)};
+  desenhar();
+  if (!antes || antes.isConnected) return;
+  const cartoes = [...document.querySelectorAll(CARTOES)], mesmos = cartoes.filter(c => marca.key && c.dataset.key === marca.key);
+  (mesmos.find(c => c.closest("[data-shelf]")?.dataset.shelf === marca.shelf) || mesmos[0] || cartoes[Math.min(marca.indice, cartoes.length - 1)])?.focus({preventScroll: true});
+}
+function desenhar() {
   const home = state.kind === "home", systems = state.kind === "systems";
   document.body.classList.toggle("systems-screen", systems); document.body.classList.toggle("system-grid", state.kind === "system");
   $("system-hero").hidden = state.kind !== "system";
@@ -319,15 +335,16 @@ function renderStats() {
     const hint = document.createElement("small"); hint.textContent = label;
     card.append(big, name, hint); return card;
   };
-  const byLibrary = (field, value) => async () => { await load("library", "", {[field]: value}); $("gallery").querySelector("button")?.focus(); };
+  const abrir = (kind, view) => load(kind, "", {...semFiltro(), ...view});
+  const byLibrary = (field, value) => async () => { await abrir("library", {[field]: value}); $("gallery").querySelector("button")?.focus(); };
   gallery.append(
-    tile("pad", s.total.toLocaleString("pt-BR"), "jogos na Biblioteca", () => load("library")),
-    tile("play", s.jogando, "jogando agora", () => load("playing")),
-    tile("check", s.zerados, "finalizados", () => load("library", "", {quick: "finished"})),
-    tile("trophy", s.platinados, "platinados", () => load("library", "", {quick: "finished"})),
-    tile("star", s.nota_media == null ? "—" : s.nota_media.toFixed(2).replace(".", ","), `nota média · ${s.com_nota} com nota`, () => load("ranking")),
-    tile("clock", formatHours(s.tempo_total_horas), "de jogo registrado", () => load("library", "", {order: "time"})),
-    tile("heart", s.desejados, "nos Desejados", () => load("wishlist")));
+    tile("pad", s.total.toLocaleString("pt-BR"), "jogos na Biblioteca", () => abrir("library")),
+    tile("play", s.jogando, "jogando agora", () => abrir("playing")),
+    tile("check", s.zerados, "finalizados", () => abrir("library", {quick: "finished"})),
+    tile("trophy", s.platinados, "platinados", () => abrir("library", {quick: "finished"})),
+    tile("star", s.nota_media == null ? "—" : s.nota_media.toFixed(2).replace(".", ","), `nota média · ${s.com_nota} com nota`, () => abrir("ranking")),
+    tile("clock", formatHours(s.tempo_total_horas), "de jogo registrado", () => abrir("library", {order: "time"})),
+    tile("heart", s.desejados, "nos Desejados", () => abrir("wishlist")));
   const top = (field, title, filter) => {
     const counts = new Map(); for (const g of s.library) if (g[field]) counts.set(g[field], (counts.get(g[field]) || 0) + 1);
     const heading = document.createElement("h3"); heading.className = "stats-heading"; heading.textContent = title; gallery.append(heading);
@@ -349,8 +366,8 @@ export async function launchApp(app, target = "play-status") {
   finally { state.busy = false; }
 }
 export async function reloadSelection(origin) {
-  const {kind, code, filter, quick, order} = state;
-  await load(kind, code, kind === "library" ? {quick, filter, order} : undefined);
+  const {kind, code, filter, quick, order, f} = state;
+  await load(kind, code, ["library", "wishlist"].includes(kind) ? {quick, filter, order, f} : undefined);
   if (state.kind !== kind) return;
   if (kind !== "library") { state.filter = filter; platformTabs(); render(); }
   (origin?.getClientRects().length ? origin : $("actions-open"))?.focus();

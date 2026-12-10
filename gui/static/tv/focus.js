@@ -12,6 +12,13 @@ function ensureVisibleY(el) {
 export function alignShelf(card) {
   const row = card.closest(".shelf"); if (!row) return;
   ensureVisibleY(card);
+  // Sistemas: carrossel curto, só rola o que o cartão focado precisa para aparecer inteiro.
+  if (row.classList.contains("sys-row")) {
+    const caixa = row.getBoundingClientRect(), alvo = card.getBoundingClientRect(), folga = parseFloat(getComputedStyle(row).paddingLeft || "0");
+    const passo = alvo.left < caixa.left + folga ? alvo.left - caixa.left - folga : alvo.right > caixa.right - folga ? alvo.right - caixa.right + folga : 0;
+    if (passo) row.scrollBy({left: passo, behavior: reduced() ? "instant" : "smooth"});
+    return;
+  }
   const state = shelfAnim.get(row) || {busy: false, target: null, last: null}; shelfAnim.set(row, state);
   state.target = Math.max(0, card.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - parseFloat(getComputedStyle(row).paddingLeft || "0"));
   if (state.busy) return;
@@ -29,15 +36,22 @@ export function focusable() {
   const mouse = document.body.dataset.input === "mouse";
   return [...root.querySelectorAll("button:not(:disabled),a[href],input")].filter(e => !e.hidden && e.getClientRects().length && (mouse || !e.closest(".shelf-controls, footer")));
 }
+// Colunas da grade pelo estilo calculado (uma leitura só); fora de uma grade CSS, pelos cartões da 1ª linha.
+function colunas(gallery, cards) {
+  const estilo = getComputedStyle(gallery);
+  if (estilo.display === "grid") return Math.max(1, estilo.gridTemplateColumns.split(" ").length);
+  const top = cards[0].getBoundingClientRect().top;
+  return Math.max(1, cards.filter(e => Math.abs(e.getBoundingClientRect().top - top) < 5).length);
+}
 function galleryMove(direction, current) {
   // Na grade: esquerda/direita seguem a ordem dos cards (quebrando de linha); no fim da lista ficam onde estão em vez de subir aos menus.
   const gallery = $("gallery"); if (!gallery || state.kind === "home" || !gallery.contains(current)) return false;
   // O pódio do Ranking (3 capas em ordem visual 2º-1º-3º) fica fora da grade: ali vale a geometria.
   if (current.closest(".podium")) return false;
-  const cards = [...gallery.querySelectorAll("button")].filter(e => !e.hidden && e.getClientRects().length && !e.closest(".podium"));
+  // Cartões são filhos diretos da grade (o pódio é uma <section>): sem medir um a um, mesmo com milhares.
+  const cards = [...gallery.children].filter(e => e.tagName === "BUTTON" && !e.hidden && !e.disabled);
   const index = cards.indexOf(current); if (index < 0) return false;
-  const top = cards[0].getBoundingClientRect().top;
-  const columns = Math.max(1, cards.filter(e => Math.abs(e.getBoundingClientRect().top - top) < 5).length);
+  const columns = colunas(gallery, cards);
   if (direction === "left" && index % columns === 0) return false; // borda esquerda: a geometria leva à barra lateral
   let target = direction === "right" ? index + 1 : direction === "left" ? index - 1 : direction === "down" ? index + columns : index - columns;
   if (direction === "up" && target < 0) return false;
@@ -76,9 +90,11 @@ function firstInShelf(el, nodes) {
   return cards.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0] || null;
 }
 export function move(direction) {
-  const nodes = focusable(); const current = document.activeElement;
+  const current = document.activeElement;
+  // Dentro da grade (o caso mais repetido, com o direcional segurado) não precisa listar os botões da tela toda.
+  if (!document.querySelector("dialog[open]") && galleryMove(direction, current)) return;
+  const nodes = focusable();
   if (!nodes.includes(current)) { (recallFocus(regionOf(current), nodes) || nodes[0])?.focus(); return; }
-  if (galleryMove(direction, current)) return;
   // ↑/↓ não atravessam entre a barra lateral e o conteúdo (a barra fica ao lado, não abaixo da ficha).
   const inBar = regionOf(current) === "barra", vertical = direction === "up" || direction === "down";
   const others = nodes.filter(e => e !== current && !(vertical && (regionOf(e) === "barra") !== inBar));
