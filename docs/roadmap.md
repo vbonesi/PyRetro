@@ -3,7 +3,20 @@
 Estado atual e próximos passos do PyRetro. Histórico detalhado (bugs
 achados, testes, o raciocínio por trás de cada decisão) fica em
 [`docs/changelog.md`](changelog.md) - este arquivo é só "o que está
-pronto" (resumo) e "o que vem a seguir". Atualizado em 09/11/2026.
+pronto" (resumo) e "o que vem a seguir". Atualizado em 10/12/2026.
+
+## Estado em 10/12/2026
+
+- **Plano ativo:** [ciclo 0.9 até o 1.0](plano-0.9-2026-12-07.md) (07/12). Recursos congelados: o 1.0 depende de uma semana
+  de uso sem atrito, não de recurso novo. Faltam o registro de falhas (A0), abrir e jogar (B1), saves sem vigiar (B2),
+  saúde do acervo (B3) e o uso do Victor (V0/V1).
+- **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
+- **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
+  integração com o RecompLauncher (08/12).
+- Android **0.46.1 (code 111)**; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+  `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
+
+As seções abaixo são mais antigas: onde dizem "pendente" e contradizem o que está acima, vale o que está acima.
 
 ## Integração com o RecompLauncher — 08/12/2026
 
@@ -18,7 +31,7 @@ Ferramentas › Ports do RecompLauncher.
 `switch-shop`, o `tinfoil-auth` e o botão do modo TV. O `shop.json` do Drive saiu no F5 (28/11); o Victor tira do SD o
 `credentials.json`/`gdrive.token` e a fonte gdrive do Tinfoil. Plano antigo em `docs/plano-switch-shop.md` (histórico).
 
-## Estado em 09/11/2026
+## Estado em 09/11/2026 (histórico)
 
 - Android **0.25.4 (code 46)**. Biblioteca local em SQLite com diário convergente entre PC e
   Android, catálogo direto do Drive, capas sob demanda com cache permanente e saves pelo
@@ -48,12 +61,11 @@ real ou revisão); **L** = leve (execução com critério de pronto claro); **V*
 
 ### 🔴 Agora: higiene e risco
 
-- [ ] **L — Repositório público sem artefatos do Drive.** Tirar do índice
-  `docs/REVISAO-DRIVE-GITHUB-NITRO-2026-10-15.md.gddoc` (atalho do Insync com e-mail e ID de
-  documento) e `docs/pyretro-revisao-nitro-2026-10-15.zip`. Ignorar `*.gddoc`, `*.gdsheet` e
-  `*.gdslides`. Ampliar `tests/test_public_docs.py` para recusar esses atalhos, arquivos
-  compactados em `docs/` e endereços de e-mail. *Pronto quando:* o teste falha com um atalho
-  rastreado e passa no `main`.
+- [x] **L — Repositório público sem artefatos do Drive** (10/12). O atalho do Insync e o pacote de revisão saíram do índice
+  (continuam no disco), o `.gitignore` passou a cobri-los e `tests/test_public_docs.py` recusa atalhos, pacotes em `docs/` e
+  e-mail pessoal.
+- [ ] **V — Histórico do Git.** Os dois arquivos continuam em commits antigos, já publicados (o atalho traz e-mail e ID de
+  documento). Decidir se vale reescrever o histórico e conferir se algum arquivo do Drive citado está compartilhado por link.
 - [ ] **L — Testes no GitHub Actions.** O repositório é público e só tem o workflow do Pages. Um
   workflow de `unittest` (stdlib, segundos) faz a guarda de privacidade rodar em todo push.
   *Pronto quando:* o Actions estiver verde no `main`. Os testes JS e o Android ficam locais por

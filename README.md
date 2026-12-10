@@ -1,17 +1,14 @@
 # PyRetro
 
-**Auditoria de 28/10/2026:** [resultados, limites e próximos passos](docs/AUDITORIA-2026-10-28.md). Os testes se referem à revisão indicada no registro; alterações posteriores precisam de validação própria.
+Manutenção do meu acervo de jogos no PC e no Android, com uma CLI, o modo TV (a interface única do PC: controle, mouse e
+teclado) para navegar, abrir jogos e acessar transmissões dos consoles, e um app Android.
 
-Manutenção do meu acervo de jogos no PC e Android, com CLI e o modo TV (a interface única do PC: controle, mouse e teclado) para navegar, abrir jogos e acessar transmissões dos consoles.
+O acervo do PC mora em `~/Games/PyRetro` (ver [`docs/armazenamento.md`](docs/armazenamento.md)); Biblioteca, saves, capas e
+backups viajam pela nuvem própria do PyRetro, via rclone ([`docs/nuvem.md`](docs/nuvem.md)). Os comandos de manutenção não
+precisam que RetroArch, PCSX2 etc. estejam instalados na máquina onde rodam. Para jogar pelo modo TV, o notebook usa os
+emuladores, lojas e clientes remotos instalados pelo setup.
 
-Na manutenção, o script só mexe em duas coisas — a pasta sincronizada
-(`~/Drive/Jogos`, via Insync/Google Drive) e o celular Android via `adb`.
-Os comandos de manutenção não precisam que RetroArch, PCSX2 etc. estejam
-instalados na máquina onde rodam, porque esses emuladores já foram configurados
-pra ler/escrever direto na pasta sincronizada. Isso é proposital: dá pra
-rodar o PyRetro de qualquer computador que tenha acesso à pasta e ao celular,
-sem precisar reinstalar nada específico de emulador ali. Para jogar pelo modo TV,
-o notebook usa os emuladores, lojas e clientes remotos instalados pelo setup.
+Estado e próximos passos: [`docs/roadmap.md`](docs/roadmap.md). Histórico: [`docs/changelog.md`](docs/changelog.md).
 
 ## Princípios (não mudar sem revisitar o motivo)
 
@@ -37,21 +34,13 @@ não são só estilo:
 
 ## Modo TV
 
-Acesse `http://127.0.0.1:8000/tv` (a raiz `/` leva para lá; a antiga interface web foi desligada em 17/11/2026). Cinco destinos na barra lateral (Início, Biblioteca, Desejados, Apps e stream, Ferramentas). Navegue pelo controle: Y pesquisa, X favorita,
-LB/RB trocam o filtro rápido da Biblioteca e Menu abre opções de tema/tela cheia; com mouse e teclado, digite para buscar e use o botão direito nos jogos. Os acessos rápidos abrem
-Xbox remoto, Steam, Heroic e emuladores quando
-os clientes estão instalados. Também oferece progresso/notas, download de ROMs do seu
-Drive e lançamento pelo setup. Instalação do atalho e limitações:
+Acesse `http://127.0.0.1:8000/tv` (a raiz `/` leva para lá). Cinco destinos: **Sistemas** (o início, um cartão por
+console), **Buscar**, **Sortear**, **Adicionar** e **Mais** (ferramentas, apps e stream, saves, estatísticas e
+configurações). No controle, Y pesquisa e X favorita; com mouse e teclado, digite para buscar e use o botão direito nos
+jogos. A ficha do jogo oferece a próxima ação disponível (jogar no PC, abrir a loja, transmitir do console ou baixar do
+Drive) e nunca inicia nada sozinha. O modo TV registra o tempo dos emuladores que abre, aceita tempo manual para lojas e
+transmissões e permite trocar logo e prévia em vídeo de cada jogo. Instalação do atalho, controles e limitações:
 [`docs/modo-tv.md`](docs/modo-tv.md).
-
-O sorteio nas duas interfaces oferece a próxima ação disponível: jogar no PC,
-abrir a loja, transmitir do console ou continuar com o download no modo TV.
-O resultado nunca inicia o jogo ou a transmissão sozinho. Os links entre as
-interfaces preservam a identidade do jogo, inclusive quando há títulos homônimos.
-
-O modo TV registra a duração dos emuladores abertos por ele e oferece tempo manual
-para lojas/transmissões, além da fileira **Mais jogados**. Nos detalhes, **Personalizar
-mídia** importa logo e prévia MP4/WebM locais. Detalhes em [`docs/modo-tv.md`](docs/modo-tv.md).
 
 **Ports de fã (RecompLauncher):** com o RecompLauncher no PC, o PyRetro lê o catálogo dele (só leitura, sem rede), casa
 os ports com os cartões pelo ID do IGDB, dando preferência ao port que também roda no celular. Em Ferramentas › **Ports do RecompLauncher** você
@@ -61,42 +50,12 @@ port precisa da ROM: nada disso apaga ROM, save ou cartão. Detalhes em
 
 ## App Android
 
-Primeiro APK nativo em [`android/`](android/README.md): interface para Galileo G8 e
-touch, ROMs locais (incluindo NDS/3DS), catálogo em cache e progresso/tempo offline.
-O banco continua no PC. Tailscale consulta/sincroniza o notebook; jogos locais
-funcionam sem ele. XBXPlay, PS Remote Play oficial e Moonlight ficam na aba Stream.
+App nativo em Kotlin em [`android/`](android/README.md), para toque e controle. Mantém a Biblioteca em SQLite no próprio
+aparelho e conversa direto com o Google Drive: progresso, favoritos, desejos, sessões, saves e download de ROMs funcionam
+sem o notebook ligado ([`docs/nuvem.md`](docs/nuvem.md)). Os jogos abrem nos emuladores instalados no celular.
 
-ROMs podem ser vinculadas pelo seletor Android ao Google Drive e baixadas sob
-demanda, diretamente para uma pasta local escolhida. PS1 sob demanda usa CHD/PBP.
-Os arquivos existentes do FolderSync são reaproveitados. A versão 0.2 oferece
-sincronização de saves, estados e runtime por grupo, com análise por SHA-256,
-conflitos explícitos e versões anteriores preservadas. Escolha a pasta RetroArch
-no app; PSP/3DS podem aproveitar a pasta Jogos já concedida. Runtime não é somado
-automaticamente ao tempo jogado. A 0.3 acrescenta recuperação de versões no app,
-playlists com prévia e atualização opcional, índice da nuvem por pasta/seleção em
-lote e checkpoints para continuar downloads. APK instalado e teste sintético no
-aparelho aprovado; homologação de uso continua. A 0.4 reúne situação offline,
-conexão com o notebook, pendências/conflitos, permissões e checkpoints em uma
-central com ações de resolução. A 0.4.1 corrigiu a atualização dos resumos, o
-tratamento de pastas inválidas e o foco inicial nos diálogos.
-Consulta ao notebook por Tailscale conferida. A **0.5** acrescenta espaço por ROM,
-filtros, jogos fixados para manter baixados e fila sequencial com pausa/retomada e
-reordenação. A aba Stream reúne os clientes; detalhes recolhidos e dicas
-ocultáveis liberam tela. Coleção, busca e posição são preservadas ao retornar de
-um emulador. Build/lint, 29 testes JVM e instrumentação de interface/armazenamento no aparelho passaram.
-Detalhes no [README Android](android/README.md).
-Texturas PSP/3DS aceitam ZIP local offline e pacotes preparados pelo notebook;
-a interface do PC também recebe arquivos locais. Ao finalizar um jogo baixado,
-o app pergunta se deseja remover somente a ROM local, preservando saves e histórico.
-A **0.6** vira hub de jogos: na ficha, a ação principal já é jogar, **baixar em um
-toque** (o notebook entrega o arquivo do acervo ou faz streaming do Drive pelo rclone,
-com retomada), transmitir do console ou jogar no notebook; saves do jogo ficam ao
-lado. Catálogo e progresso atualizam sozinhos quando o notebook responde, e
-Situação/Opções ficaram enxutas, com estrutura de pastas e cores fixa. A 0.6 foi
-validada no aparelho em 22/10; a **0.7.0** (instalada) acrescenta o Início com fileiras,
-nota 0–11 e selos no cartão.
-Compilação: `python3 tools/build_android.py`, com JDK/SDK configurados (no notebook, os do
-cache em `~/.cache/pyretro/android-toolchain`). Testes físicos do G8 continuam pendentes. Instruções e limites no README Android.
+Compilação: `python3 tools/build_android.py`, com JDK/SDK configurados (no notebook, os do cache em
+`~/.cache/pyretro/android-toolchain`). Instalação, uso e limites no [README Android](android/README.md).
 
 ## Gráficos dos emuladores
 
@@ -135,7 +94,7 @@ olhando a tela:
   contrato de resposta que mudou, escrita que não persiste, validação
   que deixou passar, CSRF, cabeçalhos de segurança e travessia de caminho
   pelos endpoints reais (inclusive barras percent-encoded).
-  Nenhum teste fala com Steam/SteamGridDB/rclone/adb.
+  Nenhum teste fala com Steam/SteamGridDB/adb nem usa o config ou o acervo reais (`tests/isolamento.py`).
 - **Concorrência** (`tests/test_concurrency.py`): reproduz o lost update
   de dois jobs gravando a Biblioteca ao mesmo tempo e confere a gravação
   atômica do registry de capas.
@@ -166,17 +125,15 @@ O resultado fica em `window.RESULTADO`, pra checagem automatizada.
   pros comandos que falam com o celular (`sync`, `heavy-roms --send`)
 - `curl` no PATH (usado pro download de capas)
 - `rclone` no PATH, com um remote `drive` configurado
-  (`sudo apt install rclone` + `rclone config` - ver
-  [`docs/roadmap.md`](docs/roadmap.md)) - só necessário pra ver/baixar
-  ROMs pesadas direto do Google Drive sem precisar do celular
-  conectado
+  (`sudo pacman -S rclone` + `rclone config`) - usado pela nuvem do PyRetro
+  e pra ver/baixar ROMs pesadas direto do Google Drive
 - `ps1vmc-tool`/`ps2vmc-tool` no PATH (baixe o release "ubuntu" em
   https://github.com/bucanero/ps2vmc-tool/releases e coloque em
-  `~/.local/bin`) - só necessário pra aba "💾 Saves" (editor de memory
-  card PS1/PS2)
+  `~/.local/bin`) - só necessário para a ferramenta de memory card
+  PS1/PS2
 
-Sem `pip install` nenhum - tudo é stdlib de propósito, pra rodar em qualquer
-máquina sem setup de ambiente virtual.
+Sem `pip install` nenhum - CLI e servidor são só stdlib, de propósito. A janela
+nativa do modo TV (`gui/app.py`) usa o PyQt6/QtWebEngine do sistema.
 
 ## Setup
 
@@ -184,7 +141,7 @@ máquina sem setup de ambiente virtual.
 cp config.example.toml config.toml
 ```
 
-Edite `config.toml`: a seção `[pc]` tem os caminhos da pasta sincronizada
+Edite `config.toml`: a seção `[pc]` tem os caminhos do acervo
 (`roms_root`, `capas_root`, `saves_root`...), a `[android]` os caminhos
 equivalentes no celular. As seções `[systems.*]` mapeiam cada pasta de
 sistema pro repositório de capas certo em `github.com/libretro-thumbnails/`
@@ -208,7 +165,7 @@ nunca é baixado sozinho. Pra sistemas como Arcade, onde o nome do arquivo é
 um código curto de ROM (`dariusg`, `karnovr`...), o script primeiro resolve
 o nome de verdade via o `.dat` oficial do FBNeo antes de tentar casar contra
 o repositório de capas - resolve a maioria dos casos que fuzzy match sozinho
-erraria. Esse mesmo `.dat` também alimenta a exibição na GUI: a galeria mostra
+erraria. Esse mesmo `.dat` também alimenta a exibição no modo TV, que mostra
 o nome completo do jogo em vez do código curto (`core/covers.py`
 `arcade_display_name`) - só cosmético, renomear/apagar continuam operando no
 nome curto de verdade.
@@ -286,7 +243,7 @@ python3 retrosync.py convert-covers all --apply
 um `.jpg` na pasta `Named_Boxarts` fica invisível no menu mesmo com o
 nome certo. Usa o `convert` do ImageMagick (dependência externa aceita,
 igual o `curl`). Também corrigido na fonte: `fetch-covers-fallback` e a
-busca manual da GUI agora convertem automaticamente se o arquivo de
+busca manual do modo TV agora convertem automaticamente se o arquivo de
 origem (LaunchBox) vier em `.jpg`, então isso não deveria voltar a
 acontecer sozinho - esse comando é só pra limpar o que já existia.
 
@@ -299,14 +256,14 @@ python3 retrosync.py validate-covers all --apply
 Achado em 02/08/2026: 5 capas reais da coleção tinham **bytes JPEG
 salvos com nome `.png`** (vieram de curadoria manual antiga, ou de
 algum ponto que confiava na extensão declarada em vez do conteúdo real
-- ver correção em `download_cover`/`download_selected_cover`/upload da
-GUI, que agora sempre passam pelo `convert`, não importa a extensão).
+- ver correção em `download_cover`/`download_selected_cover`/upload pelo
+servidor, que agora sempre passam pelo `convert`, não importa a extensão).
 O RetroArch não mostra erro nenhum nesse caso - só fica com o ícone
 genérico de "sem capa" pra sempre, mesmo com o arquivo no lugar certo e
 o nome batendo. Esse comando lê os primeiros bytes de cada `.png` (não
 a extensão) e corrige no lugar via `convert` se o conteúdo real for
 outra coisa. Vale rodar de vez em quando, principalmente depois de
-subir capa manualmente pela GUI.
+subir capa manualmente.
 
 ### `sanitize-names` — remove caracteres que o RetroArch não aceita
 
@@ -353,7 +310,7 @@ todos os `.cue` da coleção, `parse_cue`/`scan_folder`/`fix_all`,
 continua no esqueleto). O que já existe e está testado é
 `core/cues.py` `rename_disc_set()` - renomeia um `.cue`/`.gdi` + os
 `.bin` sidecars (inclusive multi-track) e corrige a referência `FILE
-"..."` dentro do texto, usado pelo rename com cascata (ver GUI abaixo).
+"..."` dentro do texto, usado pelo rename com cascata (a ficha do jogo no modo TV).
 Nunca mexe em `.ccd`/`.img` (formato diferente, sem referência de texto
 pra corrigir) nem em `.chd` (arquivo único).
 
@@ -394,11 +351,8 @@ sistemas pesados = minutos de espera). Rode de novo depois que a nuvem
 mudar (jogo novo baixado no Drive) pra manter o catálogo em dia; sem
 rodar nunca, `sortear` funciona só com sistemas leves.
 
-A aba "ROMs Pesadas" da GUI (ver abaixo) lê o mesmo arquivo em vez de
-consultar o Drive ao vivo a cada troca de aba - sem cache ainda pra um
-sistema, ela cai pra consulta ao vivo uma vez e já popula o cache
-sozinha pra próxima. Rodar `heavy-catalog --apply` (CLI) ou o botão
-"🔄 Atualizar catálogo" (GUI, dentro da própria aba) faz a mesma coisa.
+O servidor lê o mesmo arquivo em vez de consultar o Drive ao vivo; sem cache de um sistema, consulta uma vez e já o
+guarda.
 
 ### `sortear` — sorteia um jogo aleatório da coleção
 
@@ -430,9 +384,8 @@ Registro dos jogos que não são ROM - possuídos em lojas digitais
 (Steam, PSN, Xbox e, via Heroic, GOG/Epic/Amazon) e o acompanhamento pessoal
 (iniciado/finalizado/platinado/nota/tempo/observações) que antes vivia
 numa planilha do Google Sheets. Fica em `library_root/library.json`
-(`~/Drive/Jogos/Biblioteca/`, mesma pasta que o Google Drive Desktop já
-sincroniza pra ROMs/Capas/Saves) - o celular só **lê** esse arquivo,
-nunca gera sozinho (ver `core/library.py`).
+(`~/Games/PyRetro/Biblioteca/`). O celular mantém a própria cópia e as mudanças dos dois lados se juntam pelo diário na
+nuvem ([`docs/nuvem.md`](docs/nuvem.md)).
 
 `library-import-sheet` faz upsert por nome+plataforma a partir do CSV
 exportado da planilha (Arquivo > Fazer download > CSV) - roda de novo
@@ -492,12 +445,6 @@ Xbox não têm fonte automatizada confiável (ver acima) - o usuário
 levanta a lista real (ex: olhando a própria conta) e cadastra assim, e
 repete conforme for comprando jogo novo.
 
-Na GUI, o mesmo endpoint (`POST /api/library/add`) ganhou um dropdown de
-preset (`library-add-preset`, 28/08) pra PS4/PS3/Switch - plataforma e
-fonte pré-preenchidas ("PSN (digital)"/"PSN (físico)"/"switch"), sem
-precisar digitar o texto exato que a curadoria de plataforma espera; opção
-"livre" mantém os dois campos abertos pro resto.
-
 ### `library-fetch-covers` — capa dos jogos digitais (SteamGridDB)
 
 ```bash
@@ -524,10 +471,9 @@ python3 retrosync.py organize
 
 O "upload" de ROM nova virou a própria pasta `roms_root/0-Organizar/`
 (nome configurável em `config.toml` `[pc]` `organizar_dir`, editável
-direto na tela de Configurações da GUI): joga o arquivo ali (via Google
-Drive, ou direto no PC) e o PyRetro identifica o sistema pela extensão.
+nas Configurações do modo TV): joga o arquivo ali e o PyRetro identifica o sistema pela extensão.
 Esse comando só **lista** o que está esperando e os sistemas candidatos
-- mover é feito pela GUI (`🗂 Organizar`), porque muitas extensões são
+- mover é feito pelo modo TV (Mais › Organizar), porque muitas extensões são
 ambíguas entre sistemas (`.iso`, `.cue`, `.chd`...) e decidir isso
 direito pede uma tela com escolha manual, não um comando de linha.
 
@@ -579,328 +525,19 @@ app diferente de `config/`/`playlists/` (que ficam em
 porque o arquivo em si é `0666` (confirmado com `adb shell stat` em
 24/08).
 
-### Navegação unificada: leve + pesado + Biblioteca na mesma fila de abas
+## Regras da Biblioteca
 
-`#system-tabs` lista os três juntos (`GET /api/systems` + `GET
-/api/heavy/systems` + uma aba fixa "📚 Biblioteca") - ROMs Pesadas e
-Biblioteca eram popup até 27/08, viraram aba com a mesma grade de capa
-da galeria normal a pedido do usuário ("deixando a visualização igual
-das ROMs normais"). `currentKind` ("leve"/"pesado"/"biblioteca") decide
-qual barra de controle aparece acima da grade - capas (leve),
-🔄 Atualizar catálogo (pesado), busca/filtro/+Lista (Biblioteca, ver
-abaixo) - só uma por vez, nunca as três juntas.
+Valem para o modo TV, a CLI e o servidor (o histórico de cada uma está no [changelog](docs/changelog.md)):
 
-Card por tipo, todos com a mesma classe `.cover` (grade igual, ações
-diferentes):
-- **leve**: ✎ Editar, ⚑ Marcar, 🗑 Apagar.
-- **pesado**: Enviar/Baixar (conforme já está no PC ou só no Drive),
-  Renomear, Apagar, 🖼 Capa (upload manual) - reaproveita os mesmos
-  endpoints/funções que o antigo modal "ROMs Pesadas" já usava.
-- **Biblioteca**: 🖼 Capa (upload manual) + nota/tempo/checkboxes
-  (iniciado/finalizado/platinado) direto no card.
-
-Tracking universal (27/08): leve e pesado ganharam a mesma fileira de
-iniciado/finalizado/platinado/nota que a Biblioteca já tinha (sem
-"tempo" - só esse campo continua exclusivo do card completo da
-Biblioteca). Grava via `POST /api/library/track`
-(nome/**code**/plataforma/fonte/campo/valor, ver `core/library.
-get_or_create_for_rom`) em vez de `/api/library/update` - acha o jogo
-certo na Biblioteca e, sem bater, CRIA o registro sozinho na primeira
-edição (`plataforma` = nome amigável do sistema, `fonte =
-"rom:<CODIGO>"`) - nenhuma ROM precisa estar pré-cadastrada pra ganhar
-acompanhamento. Card de ROM também mostra o que já existe
-(`GET /api/covers/<code>` e `GET /api/heavy/roms/<code>`).
-
-**Nome sozinho nunca é suficiente pra decidir "é o mesmo jogo"** -
-achado em produção no mesmo dia (27/08): o usuário tem "Celeste" na
-Steam, no Xbox e também um `Celeste.gba` (ROM-hack/demake, jogo
-diferente de verdade) - cruzar só por nome misturava os três. Corrigido
-com `core/library.PLATAFORMA_ROM_CODES`: mapeia o texto de `plataforma`
-(livre, vindo da planilha ou de loja) pro código de sistema ROM
-equivalente, só pros textos que realmente significam aquele console
-("PlayStation 2"/"SNES"/"Arcade"/"Game Boy Advanced" etc. → PS2/SFC/
-ARCADE/GBA); texto de loja ("Steam"/"Xbox One"/"GOG"/...) não mapeia
-pra nada, então nunca cruza com ROM nenhuma. Todo cruzamento ROM↔
-Biblioteca (tracking no card, exclusão da Biblioteca abaixo, find-or-
-create do `/api/library/track`) agora exige nome **e** plataforma
-batendo (`core/library.find_for_rom`/`is_rom_backed` em
-`gui/server.py`) - texto de plataforma não mapeado nunca cruza às
-cegas, o oposto do fuzzy match (aqui errar por "não uniu" é o lado
-seguro).
-
-Cover upload (leve já tinha, 27/08 estendeu pra pesado e Biblioteca):
-`_cover_path` (`gui/server.py`) passou a resolver sistema pesado além
-de leve, então `/api/cover/upload` funciona pros dois sem endpoint
-novo. Biblioteca usa pasta própria (`library_root/capas/`, fora de
-`capas_root`) - ganhou `POST /api/library/cover_upload` dedicado.
-Filtro "🖼 Só sem capa" (mesmo padrão da galeria leve) também chegou em
-`#heavy-controls` e `#library-controls`.
-
-### Busca unificada (barra do topo)
-
-Uma barra só (`#global-search-input`) busca nos três tipos de uma vez -
-`GET /api/search_library` (substring, acento/case-insensitive) cobre
-ROM leve (sempre), e desde 27/08 também ROM pesada (catálogo cacheado)
-e Biblioteca (excluindo quem já é ROM de verdade - nome e plataforma
-batendo, ver "Aba Biblioteca" abaixo - evita resultado duplicado do
-mesmo jogo), quando o `<select>` de sistema ao lado está
-em "Todos" (selecionar um sistema leve específico restringe a busca só
-a ele, como antes). Cada resultado vem com `kind`
-(`leve`/`pesado`/`biblioteca`); clicar navega pra aba certa
-(`selectSystem`/`selectHeavyTab`/`selectLibraryTab`) e destaca o card.
-Substituiu o campo de busca que a Biblioteca tinha só pra si
-(`#library-search`, removido) - agora é a única busca por nome do app.
-
-### Aba "📚 Biblioteca"
-
-Visualização (status iniciado/finalizado/platinado, nota) + edição
-inline de nota/tempo/iniciado/finalizado/platinado/observações direto
-no card. `GET /api/library` só lê `library_root/library.json`; `POST
-/api/library/update` grava um campo por vez (só os 6 editáveis,
-`core/library.EDITABLE_FIELDS` - nome/plataforma/fontes continuam só
-via CLI, pra não arriscar quebrar o `id`). Cadastro de jogo novo (nome/
-fonte) tem botão também (ver "Ações de fundo" abaixo) -
-`library-import-sheet` segue só CLI (migração pontual, não é ação do
-dia a dia). Diferente das fontes automatizadas (Heroic/Steam,
-PC-only), a edição inline é só leitura+escrita de arquivo local -
-funciona igual em modo Android (Termux). `observacoes` (comentário
-livre) já vinha da planilha importada mas não tinha campo na tela
-(27/08) - textarea no card corrige isso.
-
-Ações de importação (Heroic/Steam/Switch/Capas/+Lista) ficam dentro de
-um `<details>` retrátil, fechado por padrão (27/08, pedido do usuário
-de economizar espaço de tela - ver também o fix de `.hidden` em
-"Estrutura do projeto"/changelog: as barras de controle de leve/pesado
-ficavam vazando pra qualquer aba antes disso). Badge de plataforma/
-fonte só aparece quando diz algo que a linha de `plataforma` já não diz
-- jogo sem fonte de loja (badge = a própria plataforma) ou com fonte
-cujo rótulo é idêntico à plataforma gravada não duplica mais o texto.
-
-Jogo cujo nome **e** plataforma batem com uma ROM de verdade (leve ou
-pesada) não aparece aqui (27/08) - o dado passa a "morar" na aba da ROM
-correspondente em vez de duplicar a visualização (ver "Tracking
-universal" acima, inclusive o porquê de exigir plataforma também, não
-só nome). `GET /api/library` calcula isso a cada chamada
-(`rom_normalized_names_by_code` + `is_rom_backed` em `gui/server.py`) -
-nunca apaga o registro, só filtra essa UMA listagem. Um jogo com o
-mesmo nome mas plataforma de loja (Steam/Xbox/GOG/...) continua
-aparecendo normalmente, mesmo que exista uma ROM com esse nome em
-algum sistema - só sistemas com que a `plataforma` gravada
-literalmente corresponde entram na exclusão.
-
-Sub-abas por plataforma/loja (27/08, `#library-group-tabs`) substituem
-o antigo `<select>` de fonte - mesmo agrupamento de sempre
-(`libraryGroupsFor`: fonte de loja quando existe, senão a própria
-`plataforma`), só que virou navegação em vez de dropdown. Rótulo de
-fonte é amigável (`FONTE_LABELS` em `gui/static/app.js`: psn -> "PSN
-(digital)", heroic:epic -> "Epic Games", etc - só exibição, não muda o
-dado gravado) - jogo sem fonte de loja (veio só da planilha) usa a
-própria `plataforma` como agrupamento em vez de um "(sem fonte)"
-genérico, então uma aba "Arcade" ou "Xbox One" aparece do mesmo jeito
-que "Steam". `libraryTabGroupsFor` (27/08) aplica uma curadoria por
-cima disso só pra navegação - iOS+Android viram uma aba "Mobile", e
-Xbox/Xbox 360/Xbox One/Xbox Series S viram uma aba "Xbox" só
-(`GROUP_TAB_ALIASES`) - o modelo específico continua na linha de
-plataforma do card, só a lista de abas fica mais enxuta.
-
-Nota tem cor (27/08): `notaColor()` interpola entre as cores de tema
-`--err`/`--ok` proporcionalmente de 1 a 10, e usa `--warn` (dourado)
-acima de 10 - aplicado na borda+texto do campo de nota, tanto na
-Biblioteca quanto no tracking universal de ROM leve/pesada.
-
-Ranking: o mesmo select de ordenação (nome ou nota) - "por nota" filtra
-pra só quem já tem nota (sem nota não é "nota zero", só fica de fora do
-ranking) e numera #1, #2... do maior pro menor. Não é uma tela
-separada, é um jeito de olhar a mesma grade.
-
-Capas (`library-fetch-covers`, ou busca/upload manual pelo 🖼 do
-card), servidas por `GET /library-images/<caminho>` a partir do `capa`
-de cada registro (`gui/server.py`, com checagem de path traversal).
-Três fontes automáticas, nessa ordem (28/08):
-1. **CDN oficial da Steam** - a mesma arte 600x900 que o cliente da
-   Steam mostra, sem chave nem login, só com o `appid` que a API já
-   devolve (`steam_appid_index`/`find_cover_steam_cdn`). É a de melhor
-   qualidade e não depende de curadoria de terceiro, por isso vem
-   primeiro.
-2. **ScreenScraper** pras plataformas de console que ele cobre
-   (`PLATAFORMA_SCREENSCRAPER`) - curadoria melhor que o SteamGridDB, e
-   é o que resolve os jogos de Switch.
-3. **SteamGridDB** pro resto (Epic/GOG/...). Match exato como sempre,
-   mas varrendo TODOS os resultados da busca (não só o 1º) e com uma
-   segunda passada `loose` que ignora parênteses - nunca aplica capa de
-   outro jogo por aproximação.
-
-Dentro do passo 2/3, `nomes_alternativos_de_capa` (29/08) tenta de novo
-sem o **selo da linha de relançamento** quando o nome completo não acha
-nada - "ACA NEOGEO METAL SLUG" não existe no SteamGridDB, "METAL SLUG"
-existe. É FALLBACK, nunca substituição: o caso oposto também é real
-("SEGA AGES Out Run" tem capa própria e "Out Run" sozinho não), então
-trocar a busca em vez de acrescentar perderia metade dos casos. Continua
-match exato - só se tira um prefixo fixo conhecido, não uma aproximação.
-O resultado (CLI e GUI) lista o par (nome do jogo, nome buscado) pra
-quem quiser conferir visualmente.
-
-Toda capa baixada passa por `gravar_png()` (29/08) - grava só se o
-CONTEÚDO for PNG de verdade, senão converte via ImageMagick (mesma
-política de `core/launchbox.download_cover`, que já existia desde 02/08
-pro mesmo motivo: o metadado/extensão da fonte não garante o conteúdo
-real). Achado ao decompor coletâneas do Switch: 141 capas da Biblioteca
-tinham bytes JPEG num arquivo `.png` - RetroArch não mostra nada pra
-essas, sem erro visível, e o navegador tolera (fareja o conteúdo), então
-passava despercebido.
-
-O 🖼 de cada card abre um popup com **busca + upload** juntos, pra
-capear na mão o que nenhuma fonte resolveu (`/api/cover/search_sgdb` +
-`/api/cover/apply_url`) - funciona igual na Biblioteca e nas ROMs
-pesadas.
-
-Editar (✎ no card): formulário com TODOS os campos de texto do jogo -
-nome, plataforma, gênero, subgênero, desenvolvedora, datas, tempo, meta
-e comentário (`POST /api/library/edit`, grava tudo de uma vez ou nada).
-`nome`/`plataforma` são editáveis porque o `id` nunca é recalculado -
-ele é chave opaca desde a criação. `id` e `fontes` ficam de fora
-(`fontes` é posse confirmada por API, muda via `library-refresh`).
-
-Toda URL de capa sai do servidor com `?v=<mtime>` (`com_versao` em
-`gui/server.py`) - sem isso, trocar a capa não aparecia na tela: o
-arquivo mudava mas a URL não, e o navegador servia a imagem antiga do
-cache. Com a versão, arquivo trocado = URL nova = imagem nova na hora,
-e arquivo intocado segue cacheado.
-
-Ocultar (👁 no card, campo `oculto`): tira o jogo da listagem sem
-apagar nada - pra jogo online/de serviço que está na conta mas não faz
-sentido acompanhar. O filtro "👁 Mostrar ocultos" traz eles de volta pra
-desfazer; busca de capa, Ranking e Iniciados ignoram o que está oculto.
-
-Decompor (⧉ no card, `POST /api/library/decompor`, 29/08): separa uma
-coletânea em N jogos - pedido do usuário ("muitos jogos são
-collections, eventualmente vou decompondo eles"), primeiro caso real
-Portal Companion Collection -> Portal + Portal 2. O ponto crítico é o
-VÍNCULO: enquanto a pasta/fonte de origem existir com o nome da coletânea,
-a varredura casa por esse nome - sem preservar isso como
-`nomes_alt` de um dos jogos resultantes, o próximo `library-refresh`
-recria a coletânea do zero (aconteceu de verdade uma vez). Jogo que já
-existia é REAPROVEITADO, não duplicado (nota/progresso preservados),
-restrito à MESMA plataforma da coletânea - reaproveitar por nome
-cruzando plataforma repetiria o erro do Celeste (ver "Tracking
-universal"). A tela abre pré-preenchida com o conteúdo de dentro da
-pasta (`GET /api/switch/colecao` + `nomes_dentro_da_colecao`, hoje só
-implementado pra Switch) - três formatos reais de nome de arquivo
-tratados (subpasta por jogo, arquivo com title-id/versão, numeração de
-ordem "1. Jogo"), sempre como sugestão: o usuário corrige na mão o que
-o nome do arquivo não revela (coletânea de menu interno, tipo
-Castlevania Dominus, devolve ela mesma - decompor isso NÃO conta,
-mesmo critério do usuário).
-
-### Botões "🏅 Ranking" e "▶ Iniciados"
-
-Duas listas que cruzam a coleção INTEIRA de uma vez - ROM leve, pesada
-e Biblioteca juntas (`GET /api/ranking`, `GET /api/iniciados`) - o que
-só faz sentido porque, desde o tracking universal, `library.json` é a
-fonte única de progresso pra qualquer tipo de jogo. Ranking numera do
-maior pro menor com a nota colorida; Iniciados lista o que começou e
-ainda não terminou. Só leitura - pra editar, o card do jogo na aba
-dele. A capa é resolvida pelo servidor nos dois mundos (pasta do
-sistema pra ROM, `library_root/capas/` pra Biblioteca).
-
-### Botão "🎲 Sortear" na GUI
-
-Traz o comando `sortear` pra tela - `<select>` de sistema (leve+pesado
-juntos, via `GET /api/sortear/systems`) + botão "Sortear!"
-(`GET /api/sortear?system=<código>`). Reaproveita `core/sortear.py`
-inteiro, sem duplicar a lógica de pool/peso no servidor da GUI. O resultado
-oferece Jogar, Transmitir ou abrir a loja, conforme a plataforma/instalação.
-Se só existir no Drive, oferece continuar o download no modo TV, com confirmação.
-Primeiro item de trazer o resto do
-CLI (heavy-roms/organize/saves já tinham GUI; sortear era o que
-faltava mais visível). Mostra a capa do sorteado quando existe (mesma
-pasta que a galeria usa, incluindo pesado - `/images/<code>/<arquivo>`
-aceita os dois desde a unificação acima).
-
-**Segundo `<select>` de gênero** (12/09, pedido do usuário: "permitir
-combo de grupo/plataforma e gênero") - filtra o pool já montado, antes
-de sortear. ROM leve/pesada só entra no filtro se já tiver registro na
-Biblioteca com gênero preenchido (`find_for_rom`); sem registro, fica
-de fora quando o filtro está ativo. O grupo "Biblioteca" também ganhou
-sub-grupos por plataforma (`biblioteca:switch`/`biblioteca:xbox`/
-`biblioteca:playstation`/`biblioteca:pc`, ver `BIBLIOTECA_SUBGRUPOS`
-em `core/sortear.py`) - Xbox junta as 4 gerações gravadas, PlayStation
-junta PSN/PS3/PS4 (só ~40 jogos, não compensa separar por geração), PC
-é o resto (Steam/GOG/Epic/Amazon + os poucos Android/iOS).
-
-### Aba "🌟 Desejados" (lista de desejos)
-
-Jogos que só têm fontes `wishlist:*` aparecem apenas em **Desejados**,
-não nas abas da Biblioteca nem no sorteio. Um jogo já possuído em outra
-loja continua na Biblioteca, sem criar abas extras para suas marcas de desejo.
-Ao marcar **Comprado**, a Biblioteca atualiza imediatamente: PSN genérico
-vai para **PlayStation 4**, Xbox para **Xbox** e Steam para **Steam**.
-Uma plataforma específica já registrada (como PlayStation 3) é preservada.
-
-Steam/PSN/Xbox juntos, cada fonte na própria sub-aba. Steam sincroniza
-sozinha (endpoint público `IWishlistService/GetWishlist` + `appdetails`
-pra nome/gênero/capa), importando somente jogos: DLCs, demos e software
-ficam fora. PSN e Xbox não têm API de wishlist confiável -
-o usuário cola a lista direto na textarea da tela.
-
-Na Steam, `sync_wishlist()` (`core/library.py`) faz **diff de verdade** com a
-lista da API: nome que saiu perde a marca `wishlist:steam`, e o registro sem
-outra fonte é apagado. Se qualquer appid vier sem detalhes válidos, a leitura
-falha e a sincronização inteira é cancelada; uma resposta parcial nunca
-autoriza remoção. PSN e Xbox só acrescentam os nomes colados; a retirada é
-individual pelo editor do jogo.
-
-Nas wishlists, `™` e `®` não diferenciam títulos entre lojas. Essa regra
-preserva o registro e seu histórico; números, subtítulos e edições
-(como base e Deluxe) continuam distinguindo produtos.
-
-O campo de PSN/Xbox aceita só os nomes novos; os desejos anteriores permanecem.
-O incidente causado pela regra antiga está registrado em `docs/changelog.md`.
-O layout da lista é compacto (capa pequena, uma linha por item, mesmo padrão de Ranking/Jogando) -
-o grid de capa grande das outras abas quebra com centenas de itens.
-
-Cada item tem os mesmos ícones 🖼 (buscar/trocar capa) e ✎ (editar
-nome/plataforma/gênero/data/tempo/comentário) que Biblioteca/ROM usam -
-um item de Desejados É um registro de Biblioteca normal (tem `id`), só
-com a fonte `wishlist:<loja>` marcada, então o mesmo modal/endpoint
-(`/api/library/edit`) serve sem mudança nenhuma no servidor.
-`GET /api/wishlist` devolve o registro inteiro (não só id/nome/gênero/
-capa_url) justamente pra esse modal não zerar campo existente ao
-salvar.
-
-### Manutenção e ações de fundo na GUI
-
-Todo comando do CLI que ainda não tinha tela ganhou uma - decisão do
-usuário de cobertura completa em vez de deixar operação administrativa
-só no terminal. Mecanismo comum a todos: `_start_job` (`gui/server.py`)
-roda a função em thread separada emitindo linha de log
-(`{"type":"log","line":...}`) na mesma fila/stream SSE que a busca de
-capas já usava (`GET /api/fetch/stream?job=<id>`) - o mesmo texto que a
-CLI já imprimia, só que na tela. Front consome via `runJob()`, um
-wrapper genérico (evita reimplementar `EventSource` pra cada botão).
-
-**Concorrência corrigida em 15/09**: rotas, jobs e CLI compartilham um
-lock local entre threads/processos durante cada ciclo
-ler→modificar→gravar de `library.json`. Busca longa de capas não segura
-o lock durante a rede: aplica somente as capas novas sobre a versão mais
-recente em checkpoints. O mesmo vale para `covers_registry.json`, que
-também passou a gravação atômica. Isso fecha o mecanismo do incidente de
-12/09 (ver changelog); sincronização simultânea por duas máquinas físicas
-continua dependendo da serialização do serviço de nuvem.
-
-- **Biblioteca**: `🔄 Heroic`/`🔄 Steam` (`library-refresh`), `🖼 Capas`
-  (`library-fetch-covers`), `+ Lista` (`library-add` - textarea +
-  campo plataforma + campo fonte), na barra de controles que aparece
-  acima da grade quando a aba está ativa. Um checkbox "aplicar" único
-  governa os três - **sem marcar, só mostra o preview em memória, nunca
-  escreve** (mesmo princípio "simula por padrão" do resto do projeto;
-  psn/xbox não ganharam botão de propósito, ver seção acima).
-- **ROMs pesadas**: `🔄 Atualizar catálogo` (`heavy-catalog`), mesmo
-  esquema de barra de controles acima da grade.
-- **🛠 Manutenção** (modal novo): `backup-config`, `backup-saves`,
-  `sanitize-names`, `rebuild-playlist` (com `<select>` de sistema) e
-  `emu-sync` (com `<select>` de fonte) - cada um com seu próprio
-  checkbox "aplicar" local.
+- **Nome sozinho nunca decide que é o mesmo jogo.** Cruzar ROM com Biblioteca exige nome **e** plataforma compatíveis
+  (`core/library.find_for_rom` e `PLATAFORMA_ROM_CODES`): "Celeste" da Steam e `Celeste.gba` são jogos diferentes.
+- **Progresso é um só.** `library.json` é a fonte única; ROM sem cadastro ganha o registro na primeira marcação.
+- **Desejados (PSN e Xbox) só acrescentam.** Tirar da lista ou marcar "Comprado" é ação de um jogo por vez. Tratar o texto
+  colado como a lista inteira já apagou registros duas vezes.
+- **A sincronização da Steam nunca apaga card.** Traz só jogos (sem DLC, demo ou software) e, se um appid não puder ser
+  resolvido, cancela a rodada inteira. Consultas já feitas ficam em `cache/steam_appdetails.json`.
+- **`™` e `®` não diferenciam títulos** entre lojas; números, subtítulos e edições diferenciam.
+- **Decompor uma coletânea preserva o vínculo:** o nome antigo vira `nomes_alt`, senão a próxima atualização a recria.
 
 ## Servidor (a interface é o modo TV)
 
@@ -931,216 +568,45 @@ emitidos pelo SteamGridDB e têm limite de tamanho/tempo; `library.json`,
 registry e `config.toml` são gravados atomicamente e serializados entre GUI e
 CLI; sincronização revalida origem e destino imediatamente antes da cópia.
 
-O que tem até agora:
-- Galeria pra navegar pelas capas de cada sistema
-- Botões pra rodar `fetch-covers` e `fetch-covers-fallback` com progresso ao
-  vivo (via Server-Sent Events), incluindo o toggle simulação/aplicar de
-  verdade que os comandos de CLI já tinham
-- Zoom e badge da Biblioteca (✓/🏆/▶ + ★nota) direto na capa
-- **✎ Editar** - um popup só pras 3 ações que antes eram botão separado
-  (Renomear/Buscar/Trocar, unificadas 27/08 a pedido do usuário):
-  campo de renomear **com cascata** (tenta renomear a ROM e qualquer
-  save/state correspondente na mesma hora, inclusive corrigindo a
-  referência `.bin` dentro de `.cue`/`.gdi` pra PS/SDC - se a ROM não
-  for encontrada, cair em conflito, ou tiver mais de uma batendo, a
-  capa ainda é renomeada mas fica marcada `renamed_pending`), upload
-  manual, e busca visual nas duas fontes (ver seção de comandos acima
-  pro que cada uma faz)
-- **⚑ Marcar** - flag única (`Errada`/`Duplicada` eram 2 botões
-  separados até 27/08, unificados: "com a galeria mais consolidada, o
-  usuário mesmo decide se é duplicata ou capa errada")
-- **Apagar com cascata** (`🗑 Apagar`): apaga capa + ROM + save/state
-  de uma vez, com confirmação antes (ação irreversível). Único item por
-  vez - não agrupa discos múltiplos como o rename faz, por segurança
-  (apagar "Jogo (Disc 2)" não apaga o Disc 1/3 do mesmo jogo)
-- Filtros "⚑ só marcadas" / "só sem correspondência" / "só sem capa",
-  combináveis entre si (união, não interseção)
-- **💾/⏱ Save/State por jogo**: badges na própria capa quando o jogo
-  tem save e/ou state (`saves_root`/`states_root`, numa pasta por
-  sistema desde 22/10/2026 - `<raiz>/<código>/`, com a raiz achatada
-  antiga ainda lida como legado) - clicar apaga só aquele save ou state,
-  sem mexer na ROM/capa
-- Botão de busca em massa por fonte pra reprocessar sem_match/
-  marcadas erradas - "🔍 Buscar no LaunchBox" e "🔍 Buscar no
-  ScreenScraper", cada um roda só na fonte escolhida
-- ⌃/⌄ no topo esconde/mostra os menus em 2 etapas (1º clique: busca/
-  filtro de capas; 2º clique: topbar também; 3º: volta a mostrar tudo)
-  pra mais espaço de galeria - preferência salva
-- **Busca geral do acervo**: campo no topo pesquisa por nome em
-  qualquer sistema configurado de uma vez (não só o selecionado),
-  filtro opcional por console - clicar num resultado troca de sistema
-  e rola até a capa certa, com destaque temporário. Pro Arcade, busca
-  também pelo nome real do jogo, não só pelo código curto do romset
-- **📦 ROMs Pesadas**: modal separado (botão no topo) pra PS,
-  PS2, GameCube, Wii, PSP e 3DS - lista o que existe no PC, no celular
-  (via adb) e no **Google Drive** (via `rclone`, sem precisar de
-  celular conectado), e manda/baixa um item de cada vez sob demanda
-  (com progresso via SSE). Itens que só existem no Drive mostram botão
-  "⬇ Baixar do Drive" - no PC, o download vai primeiro pra uma pasta
-  de staging (`~/Downloads` por padrão) e só depois é movido pra
-  `roms_root/<CODIGO>/`, nunca direto na pasta sincronizada pelo Google
-  Drive Desktop (evita conflito entre os dois mexendo no mesmo arquivo
-  ao mesmo tempo). Renomear e apagar também disponíveis aqui, com a
-  mesma cascata de ROM/save/state. "🖼 Buscar capas" (28/08,
-  `POST /api/heavy/fetch_covers`, `run_heavy_fetch_covers_job`) roda 4
-  fontes em cascata, ordem = qualidade de curadoria: libretro-thumbnails
-  -> ScreenScraper -> LaunchBox -> SteamGridDB (a mais genérica, mas a
-  única que pega jogo obscuro/fan-art), cada passada só tentando o que a
-  anterior marcou `no_match` - pedido do usuário depois de notar que só
-  rodava SteamGridDB ("faz ele procurar em todas"). Capa de pesado é só
-  pra EXIBIÇÃO (galeria/Biblioteca), não afeta `--send`/`--download`.
-- **🗂 Organizar**: modal separado - lista o que está esperando em
-  `roms_root/0-Organizar/` (ver comando `organize` acima) com um
-  dropdown de sistema candidato por item (pré-selecionado se só bater
-  com um) e um botão "Mover".
-- **💾 Saves**: modal separado - editor de memory card PS1/PS2
-  (`core/memcard.py`, envelopa `ps1vmc-tool`/`ps2vmc-tool`). PS1 e PS2
-  juntos na mesma tela, uma seção por card configurado em
-  `config.toml [memcards]`, com o nome do jogo resolvido a partir do
-  serial (o card só guarda o serial, tipo "BASLUS-21672" -
-  `core/serials.py` cruza contra os DATs de redump do
-  libretro-database). Por save: exportar (PSU/MCS pra uma pasta de
-  staging), apagar, transferir pra outro card do mesmo console, e
-  importar um arquivo PSU/MCS/PSV pro card. Mais duas seções na mesma
-  aba pra **PPSSPP** (`core/emu_saves.py`; o Dolphin GameCube saiu em 16/10/2026, o GameCube não roda mais no celular) -
-  esses já guardam save individualizado por jogo nativamente (sem
-  memory card compartilhado), lista o que existe só no celular via adb
-  e baixa pra pasta local sob demanda.
+Os JSON grandes saem com gzip, o catálogo é reaproveitado enquanto os arquivos não mudam e as capas com `?v=` ficam no
+navegador por um dia.
 
-O que ainda não tem (fases futuras, ver [`docs/roadmap.md`](docs/roadmap.md)):
-revisão visual de fuzzy match lado a lado, auditoria completa de `.cue`
-fora do padrão (`fix-cues` como comando), importar/injetar save de
-volta no cartão (editor de memory card hoje só lista + exporta).
-
-## Comandos manuais equivalentes (saves/states - `sync` ainda só cobre capas)
-
-Cópias mais comuns entre PC e celular, via `adb`. Ajuste os caminhos aos
-do seu `config.toml` se forem diferentes dos exemplos abaixo.
-
-**Puxar saves do celular pro PC** (depois de uma sessão jogando no Android):
-```bash
-adb pull /storage/emulated/0/RetroArch/saves ~/Drive/Jogos/Saves/saves
-adb pull /storage/emulated/0/RetroArch/states ~/Drive/Jogos/Saves/states
-```
-
-**Mandar saves do PC pro celular** (depois de jogar no PC):
-```bash
-adb push ~/Drive/Jogos/Saves/saves /storage/emulated/0/RetroArch/saves
-adb push ~/Drive/Jogos/Saves/states /storage/emulated/0/RetroArch/states
-```
-
-**Sincronizar capas de um sistema específico pro celular** (depois de rodar
-`fetch-covers`):
-```bash
-adb push "~/Drive/Jogos/Capas/Sony - PlayStation/Named_Boxarts" \
-  "/storage/emulated/0/RetroArch/thumbnails/Sony - PlayStation/"
-```
-
-**Sincronizar TODAS as capas pro celular:**
-```bash
-cd ~/Drive/Jogos/Capas
-for d in */; do
-  sys="${d%/}"
-  adb push "$sys/Named_Boxarts" "/storage/emulated/0/RetroArch/thumbnails/$sys/"
-done
-```
-
-**Puxar o `retroarch.cfg` do celular pra conferir/editar:**
-```bash
-adb pull /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg \
-  ~/Drive/Jogos/retroarch_android.cfg
-```
-
-**Mandar de volta depois de editar** (o caminho é dentro da pasta privada do
-app - às vezes precisa primeiro mandar pra um caminho público e copiar por
-dentro do celular, dependendo de como o ambiente que roda o comando lida com
-permissão):
-```bash
-adb push ~/Drive/Jogos/retroarch_android.cfg \
-  /storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg
-```
-
-**Conferir se o celular está conectado e autorizado:**
-```bash
-adb devices -l
-```
+Saves e estados não são copiados à mão: vão pela nuvem, antes e depois do jogo ([`docs/nuvem.md`](docs/nuvem.md)). Não use
+`adb push`/`pull` de pasta para pasta com saves: se o destino já existe, o conteúdo é aninhado (`saves/saves/`).
 
 ## Estrutura do projeto
 
 ```
 PyRetro/
-├── retrosync.py          # CLI (argparse) - ponto de entrada
-├── config.example.toml   # template de configuração
-├── config.toml           # sua config real (git-ignored)
-├── core/
-│   ├── covers.py          # busca/substituição de capas - implementado
-│   ├── launchbox.py       # segunda fonte de capas (LaunchBox Games DB) - implementado
-│   ├── screenscraper.py   # terceira fonte de capas (busca + proxy de mídia) - implementado e testado
-│   ├── sanitize.py        # remove caracteres que o RetroArch não aceita - implementado
-│   ├── sync.py            # sincronização PC<->Android (só capas) - implementado e testado no aparelho
-│   ├── cues.py             # rename_disc_set (.cue/.gdi+.bin) - implementado; scan/auditoria - esqueleto
-│   ├── heavy_roms.py       # gestão de ROMs pesadas (PS/PS2/GC/Wii/PSP/3DS) - implementado
-│   ├── organize.py         # organiza "0-Organizar" pra roms_root/<CODIGO>/ - implementado
-│   ├── playlist.py         # monta playlist .lpl a partir do que existe de verdade (PC/Android) - implementado
-│   ├── config_backup.py    # snapshot datado de retroarch.cfg+config/+playlists/ - implementado
-│   ├── rom_rename.py       # rename e apagar com cascata (ROM+capa+save/state) - implementado e testado
-│   ├── memcard.py          # editor de memory card PS1/PS2 (ps1vmc-tool/ps2vmc-tool) - implementado e testado
-│   ├── serials.py          # serial -> nome do jogo (DAT de redump), usado por memcard.py/emu_saves.py - implementado e testado
-│   ├── emu_saves.py         # backup de save individualizado PPSSPP via adb - implementado e testado
-│   ├── texturas.py          # pacotes de textura HD (PCSX2, Dolphin e PPSSPP; o PS1 saiu com o DuckStation) - aba 🎨 Texturas
-│   ├── sortear.py           # sorteio aleatorio (leve local + pesado via catalogo cacheado) - implementado
-│   ├── library.py           # biblioteca de jogos fora de ROM (lojas + planilha importada) - implementado
-│   └── adb.py              # wrapper de adb com retry - implementado
+├── retrosync.py          # CLI (python3 retrosync.py --help)
+├── config.example.toml   # modelo; o config.toml real fica fora do Git
+├── core/                 # regras, sem interface (cada módulo explica a si mesmo no topo)
 ├── gui/
-│   ├── server.py          # servidor local da interface gráfica (Fase 1)
-│   └── static/             # HTML/CSS/JS do frontend
-├── docs/
-│   ├── roadmap.md                     # estado atual e próximos passos
-│   ├── changelog.md                   # histórico detalhado (bugs, testes, decisões)
-│   ├── fontes_de_capas.md             # pesquisa de fontes de capa alternativas
-│   ├── capas_sem_correspondencia.md   # capas não resolvidas por nenhuma fonte
-│   ├── memory_card_editor.md          # editor de memory card PS1/PS2 - pesquisa + implementação
-│   └── termux_setup.md                # rodar no Android - descontinuado 22/09
-├── cache/
-│   ├── covers_registry.json   # histórico do que já foi processado por fetch-covers
-│   └── heavy_catalog.json     # catálogo de pesados no Drive, gerado por heavy-catalog - usado pelo sortear
-└── logs/
+│   ├── server.py         # servidor HTTP local (stdlib)
+│   ├── app.py            # janela nativa (PyQt6) do modo TV
+│   └── static/           # modo TV (tv.html, tv/*.js) e diagnóstico
+├── android/              # app Kotlin
+├── tools/                # build do APK, controles e utilitários
+├── tests/                # unittest (Python) e test_app.html (JavaScript)
+├── docs/                 # documentação
+└── cache/                # regenerável, fora do Git
 ```
 
-## Status / próximos passos
+Os módulos de `core/` por assunto:
 
-| Módulo | Status |
+| Assunto | Módulos |
 |---|---|
-| `core/covers.py` | Implementado e testado - resolve exato, fuzzy (só relatório), DAT do FBNeo pro Arcade (também usado pra `arcade_display_name`, nome de exibição na GUI), fallback de download via API do GitHub, distingue rate-limit de sem_match real; `process_system_cloud` (24/08) busca a partir do catálogo no Drive em vez de `roms_root` local, testado ponta a ponta (Saturn 37/37, Dreamcast 9/9) |
-| `core/launchbox.py` | Implementado e testado - segunda fonte (LaunchBox Games DB) só pros sem_match do covers.py, exato + prefixo com trava de segurança |
-| `core/sanitize.py` | Implementado e testado - remove `&`/`:`/`*` de nomes de capa e ROM, nunca sobrescreve em conflito |
-| `core/screenscraper.py` | Implementado e testado com API real - `search_game`/`download_cover`, mapeamento de sistemas (`SYSTEM_MAP`), URLs de mídia com credencial embutida nunca vão pro cliente (proxy `/api/cover/ss_preview` + cache em memória em `gui/server.py`) |
-| `core/adb.py` | Implementado e testado contra o aparelho real - `run`/`shell`/`push`/`pull`/`ensure_connected` com retry via kill-server/start-server |
-| `core/sync.py` | Implementado e testado contra o aparelho real, só pra capas (`sync_capas`) - manifesto em `cache/sync_state.json`, classifica sem_mudança/pra PC/pro Android/conflito, nunca deleta. Extensão pra saves/states/runtime-logs **cancelada** (sempre vai usar Google Drive pra isso) |
-| `core/cues.py` | `rename_disc_set` implementado e testado (`.cue`/`.gdi` + sidecars `.bin`, corrige a referência de texto). Auditoria completa (`scan_folder`/`fix_all`) ainda esqueleto |
-| `core/heavy_roms.py` | Implementado e testado ponta a ponta com o celular real - identifica ROMs de PS/PS2/GameCube/Wii/PSP/3DS e envia sob demanda via adb, somando sidecars |
-| `core/organize.py` | Implementado e testado ponta a ponta via GUI - identifica ROMs em `0-Organizar/` pela extensão e move pro sistema certo, com desambiguação manual quando a extensão bate com mais de um sistema |
-| `core/rom_rename.py` | Implementado e testado ponta a ponta via GUI - rename e apagar com cascata (ROM + capa + save/state) pra sistemas leves e pesados, incluindo grupos multi-disco no rename (PS1/PS2); `find_flat_matches`/`delete_flat_matches` reaproveitados pela gestão de save/state na galeria |
-| `core/memcard.py` | Implementado e testado contra cartões reais - listar/exportar/apagar/importar/transferir save de memory card PS1/PS2 via `ps1vmc-tool`/`ps2vmc-tool` |
-| `core/serials.py` | Implementado e testado - serial → nome do jogo via DAT de redump do libretro-database (PS1/PS2/GameCube/PSP), usado pelo `memcard.py` e `emu_saves.py` |
-| `core/emu_saves.py` | Implementado e testado no aparelho real - lista/baixa save individualizado do PPSSPP via adb, espelhando a estrutura de pastas que o usuário já mantém manualmente |
-| `core/playlist.py` | Implementado e testado ponta a ponta com o celular real (24/08) - monta `.lpl` a partir do que existe em `roms_root`/`jogos_root`, `core_path`/`core_name` "DETECT" por item, PC e Android tratados separado (sistemas pesados não sincronizam sozinhos, cada lado pode ter jogos diferentes) |
-| `core/config_backup.py` | Implementado e testado ponta a ponta (24/08) - snapshot datado de `retroarch.cfg`+`config/`+`playlists/` pro PC (cópia local) e Android (`adb pull`), pasta nova por data, nunca sobrescreve |
-| `core/sortear.py` | Implementado e testado ponta a ponta contra a coleção real (27/08) - pool único leve+pesado com peso por jogo, catálogo de pesados lido do cache (`heavy_catalog.json`, gerado por `heavy-catalog`) pra não depender de `rclone` ao vivo a cada sorteio |
-| `core/library.py` | Implementado e testado ponta a ponta com dados reais (27/08). `library.json`: planilha (94) + heroic (198) + steam (102) via `library-refresh`, e PSN (9, digital+físico) + Xbox (55) via `library-add` (cadastro manual, listas levantadas pelo usuário) = **417 jogos**, merge por nome exato, fuzzy só reportado (nunca aplicado sozinho). `read_psn_library`/`read_psn_trophy_titles`/`read_xbox_library` (API) implementados e testados contra conta real mas não usados por decisão do usuário - ver `docs/changelog.md`. Capa via `library-fetch-covers` (SteamGridDB) testada nos 417: 340 baixadas, 76 sem match exato, 1 erro de rede. `get_or_create_for_rom` (27/08, revisado no mesmo dia pra exigir plataforma além de nome - ver `PLATAFORMA_ROM_CODES`) permite criar/achar registro por nome+plataforma, base do tracking universal na GUI; a aba Biblioteca mostra 405 dos 417 (12 já são ROM de verdade numa plataforma que bate de fato, filtrados dinamicamente - ver `docs/changelog.md`). Atualização (29/08): Switch cruzado por pasta local+Drive (314 jogos), decomposição de coletânea (⧉) mapeou as 154 pastas do NSW pelo title-id do dump e separou 13 em 177 jogos (mapa do acervo mantido fora do repositório) - **735 jogos** no total. Capa: fallback pro título sem o selo de relançamento (`nomes_alternativos_de_capa`) e gravação validando conteúdo PNG de verdade (`gravar_png`, achou 141 capas antigas com bytes JPEG). |
-| `retrosync.py` | `fetch-covers`, `fetch-covers-cloud` (leve + pesado), `fetch-covers-fallback`, `convert-covers`, `validate-covers`, `sanitize-names`, `sync covers`, `heavy-roms`, `heavy-catalog`, `sortear`, `library-import-sheet`, `library-refresh` (heroic/steam/psn/xbox), `library-add`, `library-fetch-covers`, `organize`, `rebuild-playlist` e `backup-config` conectados de verdade; `sync saves/states/metrics` (cancelado) e `fix-cues` (auditoria) levantam `NotImplementedError` |
+| Biblioteca e regras | `library`, `onde_roda`, `onde_igdb`, `mesmo_jogo`, `edicoes`, `colecao`, `fusao`, `filtro`, `sistemas`, `consoles`, `sortear`, `adicionar`, `igdb`, `generos`, `estatisticas`, `library_activity`, `playtime`, `recent` |
+| Nuvem e diário | `cloud`, `cloud_sync`, `cloud_saves`, `cloud_snapshots`, `cloud_covers`, `cloud_catalog`, `library_journal`, `journal_rules`, `file_lock` |
+| ROMs e armazenamento | `heavy_roms`, `organize`, `rom_bundles`, `rom_rename`, `rename_links`, `removal`, `sanitize`, `cues`, `arcade`, `playlist`, `storage`, `switch_upload`, `mobile_roms` |
+| Saves | `save_paths`, `save_layout`, `emu_saves`, `emu_sync`, `memcard`, `serials`, `game_save_ids`, `tv_saves` |
+| Capas e mídia | `covers`, `launchbox`, `screenscraper`, `logos`, `capas_emuladores`, `texturas`, `mobile_textures`, `tv_media` |
+| Modo TV e jogar | `tv`, `tv_home`, `tv_apps`, `catalog_cache`, `play`, `pc_games`, `game_actions`, `recomp`, `desktop_env`, `firstrun`, `diagnostics` |
+| Celular | `adb`, `sync` (só capas), `config_backup` |
 
-Roadmap atual e próximos passos: [`docs/roadmap.md`](docs/roadmap.md).
-Histórico detalhado (bugs achados, testes, decisões de desenho):
-[`docs/changelog.md`](docs/changelog.md). Outros documentos:
-pesquisa de fontes de capa alternativas
-([`docs/fontes_de_capas.md`](docs/fontes_de_capas.md)), pesquisa e
-notas de implementação do editor de memory card PS1/PS2
-([`docs/memory_card_editor.md`](docs/memory_card_editor.md)), rodar o
-PyRetro direto no Android
-([`docs/termux_setup.md`](docs/termux_setup.md) - trilha descontinuada em
-22/09/2026, nunca testada no aparelho; o celular é cliente da GUI, não
-servidor).
+Documentos ativos: [roadmap](docs/roadmap.md), [changelog](docs/changelog.md), [modo TV](docs/modo-tv.md),
+[nuvem](docs/nuvem.md), [armazenamento](docs/armazenamento.md), [gráficos dos emuladores](docs/emuladores-graficos.md),
+[fontes de capas](docs/fontes_de_capas.md) e [editor de memory card](docs/memory_card_editor.md).
 
 O mapa do acervo de Nintendo Switch por título-base e o plano de
 reorganização daquela pasta **não ficam no repositório**: são inventário

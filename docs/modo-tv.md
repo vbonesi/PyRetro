@@ -31,7 +31,8 @@ botão voltar do mouse) devolve à coleção e aos filtros de onde se veio. Só 
 
 ## Biblioteca única (desde 17/11/2026)
 
-Cinco destinos na barra lateral: Início, Biblioteca, Desejados, Apps e stream e Ferramentas. A Biblioteca reúne todos os jogos (PC, ROMs
+Desde 07/12/2026 os cinco destinos são **Sistemas** (início, um cartão por console), **Buscar**, **Sortear**, **Adicionar** e
+**Mais** ([plano](plano-sistemas-2026-12-07.md)). A lista de jogos (o antigo destino Biblioteca) reúne todos os jogos (PC, ROMs
 leves e pesadas, Switch) sem duplicar; filtros rápidos (LB/RB), painel de filtros (sistema, gênero, só neste PC, ordem) e pulo por inicial
 (`[`/`]` ou analógico direito) substituem as antigas coleções.
 
