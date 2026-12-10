@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from core import library as lib_mod
 from core import onde_roda as orr
 
 
@@ -149,20 +150,6 @@ def grupos(library: dict) -> dict:
     return {"claros": claros, "duvidosos": duvidosos, "retro": retro}
 
 
-def _segundos(t) -> int:
-    if isinstance(t, (int, float)):
-        return int(t)
-    try:
-        h, m, *s = [int(float(x)) for x in str(t).split(":")]
-        return h * 3600 + m * 60 + (s[0] if s else 0)
-    except (ValueError, TypeError):
-        return 0
-
-
-def _hms(seg: int) -> str:
-    return f"{seg // 3600:02d}:{seg % 3600 // 60:02d}:{seg % 60:02d}"
-
-
 def _completude(g: dict) -> int:
     return sum(1 for c in ("nota", "tempo", "capa", "sinopse", "genero", "desenvolvedora", "lancamento", "finalizado", "iniciado") if g.get(c) not in (None, "", False))
 
@@ -187,14 +174,14 @@ def fundir(library: dict, ids: list[str], via: dict | None = None) -> dict:
                 g["jogar"] = None
     for outro in cards[1:]:
         notas = [n for n in (base.get("nota"), outro.get("nota")) if n not in (None, "")]
-        tempo = _segundos(base.get("tempo")) + _segundos(outro.get("tempo"))
+        tempo = lib_mod.somar_tempos(base.get("tempo"), outro.get("tempo"))
         datas = [d for d in (base.get("data_final"), outro.get("data_final")) if d]
         obs = [t for t in (base.get("observacoes"), f"[{outro.get('plataforma')}] {outro['observacoes']}" if outro.get("observacoes") else None) if t]
         antigos = [outro["id"], *(outro.get("ids_antigos") or [])]
         orr.juntar(library, base["id"], outro["id"])
         if notas:
             base["nota"] = max(notas)
-        base["tempo"] = _hms(tempo) if tempo else base.get("tempo")
+        base["tempo"] = tempo
         base["data_final"] = max(datas) if datas else None
         base["observacoes"] = "\n".join(obs) or None
         alias = base.setdefault("ids_antigos", [])

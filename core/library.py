@@ -93,6 +93,27 @@ def tempo_para_horas(valor: str | None) -> float:
     return int(h) + int(mi) / 60 + int(s) / 3600
 
 
+def segundos_de_tempo(valor) -> int:
+    """`tempo` ("HH:MM:SS" ou "HH:MM") -> segundos; número conta como segundos; o que não se lê vale 0."""
+    if isinstance(valor, (int, float)):
+        return int(valor)
+    try:
+        h, m, *s = [int(float(x)) for x in str(valor).split(":")]
+        return h * 3600 + m * 60 + (s[0] if s else 0)
+    except (ValueError, TypeError):
+        return 0
+
+
+def segundos_para_tempo(seg: int) -> str:
+    return f"{seg // 3600:02d}:{seg % 3600 // 60:02d}:{seg % 60:02d}"
+
+
+def somar_tempos(a, b) -> str | None:
+    """Soma dois valores do campo `tempo` como duração (nunca como texto). Sem nada legível, preserva o que houver."""
+    total = segundos_de_tempo(a) + segundos_de_tempo(b)
+    return segundos_para_tempo(total) if total else (a or b or None)
+
+
 def minutos_para_tempo(minutos: int) -> str | None:
     """Inversa de tempo_para_horas - minutos (inteiro, como a Steam
     manda em playtime_forever) -> "HH:MM:00" no mesmo formato que o

@@ -271,8 +271,8 @@ class TestEdicoes(unittest.TestCase):
     def setUp(self):
         from core import edicoes
         self.ed = edicoes
-        self.ps2 = jogo("Shadow of the Colossus", "Sony - PlayStation 2", fontes=["rom:PS2"], nota=9, finalizado=True, tempo=12, observacoes="clássico")
-        self.ps4 = jogo("Shadow of the Colossus", "PlayStation 4", fontes=["wishlist:psn"], tempo=1)
+        self.ps2 = jogo("Shadow of the Colossus", "Sony - PlayStation 2", fontes=["rom:PS2"], nota=9, finalizado=True, tempo="12:00:00", observacoes="clássico")
+        self.ps4 = jogo("Shadow of the Colossus", "PlayStation 4", fontes=["wishlist:psn"], tempo="01:30:00")
         self.rondo = jogo("Castlevania - Rondo of Blood", "NEC - PC Engine CD - TurboGrafx-CD", fontes=["rom:PCECD"], iniciado=True)
         self.colecao = jogo("Castlevania Requiem", "PlayStation 4", fontes=["wishlist:psn"])
         self.lib = {"games": [self.ps2, self.ps4, self.rondo, self.colecao]}
@@ -280,12 +280,24 @@ class TestEdicoes(unittest.TestCase):
     def test_versao_migra_progresso_e_guarda_alias(self):
         fica = self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")
         self.assertEqual(len(self.lib["games"]), 3)
-        self.assertEqual((fica["nota"], fica["finalizado"], fica["tempo"]), (9, True, 13))
+        self.assertEqual((fica["nota"], fica["finalizado"], fica["tempo"]), (9, True, "13:30:00"))
         self.assertIn("clássico", fica["observacoes"])
         self.assertIn(self.ps2["id"], fica["ids_antigos"])
         self.assertEqual(self.ed.resolver_id(self.lib, self.ps2["id"]), self.ps4["id"])
         self.assertEqual(fica["edicoes"][1]["registro"]["nota"], 9)       # nada se perde
         self.assertEqual(fica["edicoes"][1]["rom"], "rom:PS2")
+
+    def test_tempo_soma_como_duracao_e_nao_como_texto(self):
+        self.ps2["tempo"], self.ps4["tempo"] = "30:00:00", "12:00:00"
+        self.assertEqual(self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")["tempo"], "42:00:00")
+
+    def test_tempo_de_um_lado_so_ou_ausente(self):
+        self.ps2["tempo"], self.ps4["tempo"] = None, "00:45"
+        self.assertEqual(self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")["tempo"], "00:45:00")
+        outro = jogo("Outro", "PlayStation 4", fontes=["wishlist:psn"], tempo=0)
+        self.lib["games"].append(outro)
+        self.rondo["tempo"] = None
+        self.assertIsNone(self.ed.unificar(self.lib, outro["id"], [self.rondo["id"]], "versao")["tempo"])
 
     def test_colecao_lista_item_rom_retro_e_so_nome(self):
         fica = self.ed.unificar(self.lib, self.colecao["id"], [self.rondo["id"]], "colecao",

@@ -10,6 +10,7 @@ Nada se perde: o registro completo de cada card absorvido fica em `edicoes[i]["r
 `ids_antigos` (alias). Este módulo só calcula e aplica em memória; gravar no banco é decisão posterior (V1)."""
 from __future__ import annotations
 import copy
+from core import library as lib_mod
 from core import onde_igdb as ig
 
 CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate", "fontes")
@@ -294,10 +295,7 @@ def _fundir_progresso(a: dict, b: dict) -> None:
         a[k] = bool(a.get(k) or b.get(k))
     if a.get("nota") in (None, "", 0) and b.get("nota") not in (None, "", 0):
         a["nota"] = b["nota"]
-    try:
-        a["tempo"] = (a.get("tempo") or 0) + (b.get("tempo") or 0)
-    except TypeError:
-        a["tempo"] = a.get("tempo") or b.get("tempo")
+    a["tempo"] = lib_mod.somar_tempos(a.get("tempo"), b.get("tempo"))
     if b.get("data_final") and (not a.get("data_final") or b["data_final"] > a["data_final"]):
         a["data_final"] = b["data_final"]
     if b.get("observacoes"):
@@ -372,7 +370,6 @@ CAMPOS_NOVO = ("genero", "sinopse", "lancamento", "desenvolvedora", "fontes", "o
 def criar_card_moderno(library: dict, spec: dict) -> dict:
     """Cria um card moderno (Switch, PS4, Xbox ou PC) a partir de `spec` (nome, plataforma e campos de CAMPOS_NOVO).
     `com_capa` pede o caminho padrão `capas/<id>.png` (quem chama grava o arquivo). Devolve o card já inserido."""
-    from core import library as lib_mod
     nome, plataforma = spec.get("nome"), spec.get("plataforma")
     if not nome or not plataforma:
         raise ValueError("card novo precisa de nome e plataforma")
