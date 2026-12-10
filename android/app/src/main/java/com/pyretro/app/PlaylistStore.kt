@@ -64,7 +64,7 @@ class PlaylistStore(private val store:LibraryStore) {
         if(!store.prefs.getBoolean("playlist-auto:$code",false))return ""
         return runCatching {
             val plan=plan(code)
-            require(store.prefs.getString("playlist-root:$code",null)==plan.root.toString()+"|"+plan.romTree) { "Pastas mudaram: reative a atualização de playlists." }
+            require(PlaylistRules.sameRoots(store.prefs.getString("playlist-root:$code",null),plan.root.toString(),plan.romTree) { runCatching { SpaceStore(store).documentKey(Uri.parse(it)) }.getOrDefault(it) }) { "Pastas mudaram: reative a atualização de playlists." }
             apply(plan,true);"Playlist atualizada."
         }.getOrElse { val message="ROM atualizada; playlist pendente: "+it.message;store.prefs.edit().putString("playlist-last",message).apply();message }
     }
