@@ -625,6 +625,37 @@ class TestRemoveGame(unittest.TestCase):
         self.assertEqual(len(lib["games"]), 1)
 
 
+class TestWishlistCardUnificado(unittest.TestCase):
+    def setUp(self):
+        self.card = lm._blank_game("Subnautica 2 (Game Preview)", "Xbox")
+        self.card.update(fontes=["wishlist:xbox"], nomes_alt=["Subnautica 2"], ids_antigos=["subnautica-2-steam"])
+        self.lib = {"games": [self.card]}
+
+    def test_nome_antigo_nao_recria_o_card(self):
+        r = lm.sync_wishlist(self.lib, "wishlist:steam", "Steam", ["Subnautica 2"])
+        self.assertEqual((len(self.lib["games"]), r["novos_ids"], r["saiu"]), (1, [self.card["id"]], []))
+        self.assertTrue(self.card["onde_roda"]["pc"]["existe"])
+        self.assertEqual(self.card["jogar"]["estado"], "quero")
+
+    def test_nome_vigente_ganha_do_apelido(self):
+        outro = lm._blank_game("Subnautica 2", "Steam", "outro")
+        self.lib["games"].append(outro)
+        lm.add_to_wishlist(self.lib, "wishlist:steam", "Steam", ["Subnautica 2"])
+        self.assertEqual((outro["fontes"], self.card["fontes"]), (["wishlist:steam"], ["wishlist:xbox"]))
+
+    def test_switch_vale_a_plataforma_da_edicao_absorvida(self):
+        self.card["edicoes"] = [{"nome": "Subnautica 2", "registro": {"plataforma": "Nintendo Switch"}}]
+        lm.add_to_wishlist(self.lib, "wishlist:switch", "Nintendo Switch", ["Subnautica 2"])
+        self.assertEqual(len(self.lib["games"]), 1)
+
+    def test_card_novo_nasce_com_situacao_e_sem_id_de_card_absorvido(self):
+        self.card["nomes_alt"] = []
+        lm.add_to_wishlist(self.lib, "wishlist:steam", "Steam", ["Subnautica 2"])
+        novo = self.lib["games"][1]
+        self.assertEqual(novo["id"], "subnautica-2-steam-2")
+        self.assertEqual((novo["jogar"]["estado"], novo["onde_roda"]["pc"]["existe"]), ("quero", True))
+
+
 class TestAddToWishlist(unittest.TestCase):
     """add_to_wishlist é o caminho de PSN/Xbox: só acrescenta, NUNCA
     tira. O teste que importa aqui é justamente o que não pode

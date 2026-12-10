@@ -174,7 +174,8 @@ def _unique_game_id(library: dict, nome: str, plataforma: str) -> str:
     entra nesse caso raro; o id original continua legível e estável.
     """
     base = _slug(nome, plataforma) or "jogo"
-    existing = {g.get("id") for g in library.get("games", [])}
+    # ID de card absorvido (`ids_antigos`) continua ocupado: reusá-lo deixaria o alias ambíguo.
+    existing = {i for g in library.get("games", []) for i in (g.get("id"), *(g.get("ids_antigos") or []))}
     if base not in existing:
         return base
     number = 2
@@ -877,9 +878,12 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
     """Acrescenta nomes a uma lista de desejos (`fonte` tipo
     "wishlist:steam"/"wishlist:psn"/"wishlist:xbox") sem NUNCA tirar
     nada: nome que já tem registro só ganha a marca da fonte, nome novo
-    vira registro novo. Casa por nome normalizado, igual `merge_owned` -
-    lista de desejos não tem o problema de "nome igual, plataforma
-    diferente" que ROM tem, então não precisa checar plataforma aqui.
+    vira registro novo. Casa por nome normalizado, igual `merge_owned`
+    (nome vigente antes de apelido, senão a lista recriaria um card já
+    unificado) - lista de desejos não tem o problema de "nome igual,
+    plataforma diferente" que ROM tem, então não precisa checar
+    plataforma aqui (exceto Switch). Card tocado ganha `onde_roda` e,
+    se ainda não tinha, `jogar`.
 
     É o caminho de PSN/Xbox, onde a lista é DIGITADA à mão: lá tratar o
     texto colado como "minha lista inteira agora é essa" apagou a lista
@@ -889,9 +893,19 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
     `mark_wishlist_owned`. `sync_wishlist` (Steam, lista que vem da API
     e é confiavelmente completa) reaproveita isso aqui pra parte de
     adicionar."""
+    from core import onde_roda as orr
     by_norm = {}
     for g in library["games"]:
         by_norm.setdefault(_wishlist_key(g["nome"]), []).append(g)
+    for g in library["games"]:
+        for apelido in g.get("nomes_alt", []):
+            chave = _wishlist_key(apelido)
+            if chave and chave not in by_norm:
+                by_norm[chave] = [g]
+
+    def plataformas(g):
+        # A edição absorvida continua valendo como plataforma do card (o Switch que virou entrada de outro card).
+        return {g["plataforma"], *((e.get("registro") or {}).get("plataforma") for e in g.get("edicoes") or [])}
 
     resultado = {"adicionados": 0, "ja_tinha": 0, "removidos": 0, "apagados": 0,
                  "novos_ids": []}
@@ -900,7 +914,7 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
         norm = _wishlist_key(nome)
         existentes = by_norm.get(norm)
         if existentes and fonte in WISHLIST_SO_DA_PLATAFORMA:
-            existentes = [g for g in existentes if g["plataforma"] == plataforma]
+            existentes = [g for g in existentes if plataforma in plataformas(g)]
         if existentes and fonte == "wishlist:psn":
             # Desejo de PS4 não entra num registro de ROM de outro console (Shadow of the Colossus do PS2 não é o remake do PS4).
             existentes = [g for g in existentes if not any(f.startswith("rom:") for f in g["fontes"])]
@@ -908,6 +922,7 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
             alvo = existentes[0]
             if fonte not in alvo["fontes"]:
                 alvo["fontes"].append(fonte)
+                orr.migrar_game(alvo)
                 resultado["adicionados"] += 1
                 resultado["novos_ids"].append(alvo["id"])
             else:
@@ -915,6 +930,7 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
             continue
         novo = _blank_game(nome, plataforma, _unique_game_id(library, nome, plataforma))
         novo["fontes"].append(fonte)
+        orr.migrar_game(novo)
         library["games"].append(novo)
         by_norm.setdefault(norm, []).append(novo)
         resultado["adicionados"] += 1
@@ -932,7 +948,7 @@ def sync_wishlist(library: dict, fonte: str, plataforma: str, nomes_atuais: list
     resultado = add_to_wishlist(library, fonte, plataforma, nomes_atuais)
     atuais_norm = {_wishlist_key(n) for n in nomes_atuais}
     resultado["saiu"] = [{"id": g["id"], "nome": g["nome"]} for g in library["games"]
-                         if fonte in g["fontes"] and _wishlist_key(g["nome"]) not in atuais_norm]
+                         if fonte in g["fontes"] and not atuais_norm & {_wishlist_key(n) for n in nomes_para_match(g)}]
     return resultado
 
 
