@@ -625,6 +625,17 @@ class TestRemoveGame(unittest.TestCase):
         self.assertEqual(len(lib["games"]), 1)
 
 
+class TestMarcasRegistradas(unittest.TestCase):
+    def test_compra_com_tm_casa_com_o_card_sem_tm(self):
+        lib = {"games": [lm._blank_game("The Sims 4", "Epic Games Store")]}
+        r = lm.merge_owned(lib, [{"nome": "The Sims™ 4", "plataforma": "Steam", "fonte": "steam"}])
+        self.assertEqual((r["added"], r["merged"], len(lib["games"])), (0, 1, 1))
+
+    def test_marcas_nao_viram_letras(self):
+        self.assertEqual(lm._normalize("Marvel's Midnight Suns™"), lm._normalize("Marvel's Midnight Suns"))
+        self.assertEqual(lm._normalize("LEGO®DUPLO℠"), "lego duplo")
+
+
 class TestWishlistCardUnificado(unittest.TestCase):
     def setUp(self):
         self.card = lm._blank_game("Subnautica 2 (Game Preview)", "Xbox")
