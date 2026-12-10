@@ -18,7 +18,9 @@
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     </queries>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="PyRetro" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
-        <activity android:name=".ShellActivity" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- Girar ou ligar o controle não recria a tela: ficha, página aberta e ações longas continuam. -->
+        <activity android:name=".ShellActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation" android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync"/>

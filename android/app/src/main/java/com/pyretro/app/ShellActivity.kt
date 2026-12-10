@@ -154,7 +154,16 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(this); work.shutdown(); actions.shutdown(); reader.shutdown(); super.onDestroy() }
 
     private val nav = NavStack()
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString(DESTINO, nav.current.name) }
+    /** Recriação que não passa pelo configChanges (fonte, tema, processo morto): a tela aberta volta do estado salvo. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState); outState.putString(DESTINO, nav.current.name)
+        outState.putString("shell-ficha", openKey); outState.putString("shell-desejo", wishKey)
+        outState.putBoolean("shell-situacao", showStatus); outState.putBoolean("shell-opcoes", showOptions)
+        // Capa e editar seguram o jogo em memória e não voltam; a página de ferramenta e a fila voltam.
+        val page = flows.page
+        outState.putString("shell-pagina", when { page is Page.Downloads -> "downloads"; page is Page.Tool && page.game == null -> page.id
+            page is Page.Saves && page.custom && page.game.key == "overview" -> "cloud-saves"; else -> null })
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = LibraryStore(this)
@@ -162,6 +171,11 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         gamepad = gamepadPresent(); (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(this, null)
         // Girar recria a Activity: o destino volta do estado salvo (antes a barra marcava Sistemas com a tela de Mais aberta).
         savedInstanceState?.getString(DESTINO)?.let { n -> Destination.values().firstOrNull { it.name == n }?.let(nav::select) }
+        savedInstanceState?.let { s ->
+            openKey = s.getString("shell-ficha"); wishKey = s.getString("shell-desejo")
+            showStatus = s.getBoolean("shell-situacao"); showOptions = s.getBoolean("shell-opcoes")
+            s.getString("shell-pagina")?.let(::openTool)
+        }
         setContent {
             PyRetroTheme {
                 var current by remember { mutableStateOf(nav.current) }
