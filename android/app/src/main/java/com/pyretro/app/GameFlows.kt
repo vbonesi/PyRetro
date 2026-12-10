@@ -207,14 +207,14 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
                     "Drive (${plan.drive.size}):\n" + plan.drive.joinToString("\n") { "• ${it.path}" },
                     if (plan.preserved.isEmpty()) "" else "Compartilhados preservados: ${plan.preserved.joinToString()}",
                     plan.warnings.joinToString("\n"), plan.blocked.joinToString("\n"),
-                    "Celular: lixeira recuperável em Opções. Drive: lixeira do Google.").filter { it.isNotBlank() }.joinToString("\n\n")
+                    "Celular: lixeira recuperável em Opções (o espaço só é liberado ao esvaziar). Drive: lixeira do Google.").filter { it.isNotBlank() }.joinToString("\n\n")
                 val allowed = plan.blocked.isEmpty() && (plan.local.isNotEmpty() || plan.drive.isNotEmpty())
                 notice = NoticeState("Prévia: ${game.name}", description, plan.confirmation.takeIf { allowed }, "Manter") {
                     // Remoção não tem prazo nem cancelamento: revalida a prévia e só então move para a lixeira.
                     withBusy("Revalidando a prévia e removendo…", timeoutMs = 0, cancelable = false, job = { RomRemoval(store).apply(game, plan, isRunning(game)) }) { done ->
                         done.onSuccess { rows ->
                             val failures = rows.filter { it.second.isFailure }
-                            notice = NoticeState("Remoção", "${rows.size - failures.size} arquivo(s) para a lixeira. " + if (failures.isEmpty()) "Versões recuperáveis; saves preservados." else failures.joinToString { "${it.first}: ${it.second.exceptionOrNull()?.message}" })
+                            notice = NoticeState("Remoção", "${rows.size - failures.size} arquivo(s) para a lixeira. " + if (failures.isEmpty()) "Versões recuperáveis; saves preservados." + if (scope != "drive") " Para liberar o espaço do celular, esvazie a lixeira em Opções e ferramentas." else "" else failures.joinToString { "${it.first}: ${it.second.exceptionOrNull()?.message}" })
                             if (scope != "drive" && plan.local.isNotEmpty() && failures.isEmpty()) onRemovedLocally(game.key)
                             changed()
                         }.onFailure { notice = NoticeState("Remoção", it.message ?: "Não foi possível remover.") }

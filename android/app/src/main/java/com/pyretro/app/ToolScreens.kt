@@ -109,14 +109,28 @@ private fun AppsTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
 
 @Composable
 private fun TrashTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
-    var items by remember { mutableStateOf(env.store.prefs.all.filterKeys { it.startsWith("rom-trash:") }) }
+    var items by remember { mutableStateOf<List<TrashEntry>?>(null) }
+    var rescan by remember { mutableIntStateOf(0) }
+    LaunchedEffect(rescan) { env.bg({ RomRemoval(env.store).trashEntries() }) { r -> r.onSuccess { items = it }.onFailure { env.fail(it); items = emptyList() } } }
     PageFrame("Lixeira de ROMs deste celular", onBack, modifier) {
-        Hint("Arquivos ficam na pasta original com nome .pyretro-trash-. Saves e estados não entram nesta lixeira. No Drive, recupere pela lixeira do Google.")
-        if (items.isEmpty()) Text("Nenhuma ROM nesta lixeira.", fontSize = 15.sp)
-        items.forEach { (key, value) ->
-            RingButton("Restaurar $value", Modifier.fillMaxWidth()) {
-                env.bg({ RomRemoval(env.store).restore(key.removePrefix("rom-trash:")) }) { r ->
-                    r.onSuccess { items = env.store.prefs.all.filterKeys { it.startsWith("rom-trash:") }; env.flows.notifyChanged() }.onFailure(env::fail)
+        Hint("Arquivos ficam na pasta original com nome .pyretro-trash- e continuam ocupando espaço até esvaziar a lixeira. Saves e estados não entram nesta lixeira. No Drive, recupere pela lixeira do Google.")
+        val list = items
+        if (list == null) { Text("Lendo a lixeira…", fontSize = 15.sp); return@PageFrame }
+        if (list.isEmpty()) { Text("Nenhuma ROM nesta lixeira.", fontSize = 15.sp); return@PageFrame }
+        val total = env.bytes(list.sumOf { it.size ?: 0 })
+        Text("${list.size} arquivo(s) · $total ocupados", fontSize = 15.sp)
+        list.forEach { entry ->
+            RingButton("Restaurar ${entry.original}" + (entry.size?.let { " · ${env.bytes(it)}" } ?: ""), Modifier.fillMaxWidth()) {
+                env.bg({ RomRemoval(env.store).restore(entry.record) }) { r ->
+                    r.onSuccess { rescan++; env.flows.notifyChanged() }.onFailure(env::fail)
+                }
+            }
+        }
+        RingButton("Esvaziar lixeira ($total)", Modifier.fillMaxWidth()) {
+            env.confirm("Esvaziar a lixeira?", "Apagar de vez ${list.size} arquivo(s), $total:\n" + list.joinToString("\n") { "• ${it.original}" } +
+                "\n\nNão há como recuperar neste celular. O Drive e os saves não são tocados.", "Apagar de vez") {
+                env.bg({ RomRemoval(env.store).empty(list.map { it.record }) }) { r ->
+                    r.onSuccess { (done, failed) -> env.toast("$done arquivo(s) apagado(s)." + if (failed.isEmpty()) "" else " Não consegui apagar: ${failed.joinToString()}"); rescan++; env.flows.notifyChanged() }.onFailure(env::fail)
                 }
             }
         }

@@ -78,6 +78,24 @@ class RomRemoval(private val store:LibraryStore) {
         };edit.apply()
         results
     }
+    /** O que está na lixeira deste celular, com o tamanho que ainda ocupa (null = não deu para ler). */
+    fun trashEntries():List<TrashEntry> = store.prefs.all.filterKeys { it.startsWith("rom-trash:") }.map { (key,value) ->
+        val record=key.removePrefix("rom-trash:")
+        TrashEntry(record,value.toString(),runCatching { SpaceStore(store).stamp(store.direct(Uri.parse(record))).size }.getOrNull())
+    }.sortedBy { it.original.lowercase() }
+    /** Apaga de vez os registros pedidos. Devolve quantos saíram e os nomes que falharam (continuam na lixeira). */
+    fun empty(records:List<String>):Pair<Int,List<String>> = synchronized(SpaceStore.mutationLock) {
+        var done=0;val failed=mutableListOf<String>()
+        for(record in records) {
+            val original=store.prefs.getString("rom-trash:$record",null) ?: continue
+            runCatching {
+                val target=store.direct(Uri.parse(record))
+                if(target.scheme=="file")require(LocalTrash.delete(java.io.File(target.path!!)))
+                else { require(LocalTrash.eligible(store.displayName(target)));require(saf.delete(target)) }
+            }.onSuccess { store.prefs.edit().remove("rom-trash:$record").commit();done++ }.onFailure { failed.add(original) }
+        }
+        done to failed
+    }
     fun restore(uri:String) {
         val original=store.prefs.getString("rom-trash:$uri",null) ?: error("Registro de lixeira ausente.")
         val target=store.direct(Uri.parse(uri));val current=store.displayName(target);require(current.startsWith(".pyretro-trash-"))
