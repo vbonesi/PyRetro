@@ -455,18 +455,69 @@ def _steam_get_json(url: str, timeout: int):
         _sleep(min(espera, _STEAM_RETRY_MAX_WAIT))
 
 
-def read_steam_wishlist(steam_cfg: dict, progress=None) -> list:
-    """[{"nome","appid","genero","capa_url"}] da lista de desejos
+def _load_steam_details(path) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_steam_details(path, data) -> None:
+    path = Path(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:  # sem o cache a coleta só fica mais lenta
+        logging.getLogger("pyretro").warning("não deu para guardar %s", path, exc_info=True)
+
+
+def _steam_detail_fresh(entry, appid) -> bool:
+    """Vale de 30 a 59 dias conforme o appid, para a lista inteira não vencer no mesmo dia."""
+    try:
+        dias = 30 + int(appid) % 30
+        return bool(entry["nome"] and entry["tipo"]) and time.time() - float(entry["em"]) < dias * 86400
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _steam_detail(appid) -> dict:
+    detail_url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l=portuguese"
+    try:
+        detail = _steam_get_json(detail_url, timeout=15)
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        raise RuntimeError(f"falha ao resolver appid {appid} da wishlist; sincronização cancelada: {e}") from e
+    if not isinstance(detail, dict):
+        raise RuntimeError(f"appid {appid} da wishlist teve resposta inválida; sincronização cancelada")
+    entry = detail.get(str(appid)) or {}
+    if not entry.get("success"):
+        raise RuntimeError(f"appid {appid} da wishlist não foi resolvido; sincronização cancelada")
+    info = entry.get("data") or {}
+    nome = info.get("name")
+    if not nome:
+        raise RuntimeError(f"appid {appid} da wishlist veio sem nome; sincronização cancelada")
+    tipo = info.get("type")
+    if not isinstance(tipo, str) or not tipo:
+        raise RuntimeError(f"appid {appid} da wishlist veio sem tipo válido; sincronização cancelada")
+    generos = info.get("genres") or []
+    return {"nome": nome, "tipo": tipo, "genero": generos[0]["description"] if generos else None, "em": time.time()}
+
+
+def read_steam_wishlist(steam_cfg: dict, progress=None, cache_path=None) -> list:
+    """[{"nome","appid","genero"}] da lista de desejos
     pública da Steam (pedido do usuário 11/09: "sincronizar com a
     Wishlist da Steam ... ela atualiza automático"). O endpoint antigo
     (store.steampowered.com/wishlist/.../wishlistdata) foi
     descontinuado pela Valve - redireciona pra home sem avisar erro
     nenhum; usa `IWishlistService/GetWishlist` (API pública oficial,
     sem api_key, só steamid64 - funciona com o perfil/lista pública)
-    que devolve só appid, então resolve nome/gênero/capa um por um via
-    `appdetails` (mesmo endpoint de `steam_genero`) e o CDN oficial
-    (`find_cover_steam_cdn`) - appid dá casamento exato, melhor que
-    adivinhar nome depois no SteamGridDB. Só importa o tipo `game`:
+    que devolve só appid, então resolve nome/gênero um por um via
+    `appdetails` (mesmo endpoint de `steam_genero`). Com `cache_path`,
+    o que já foi consultado é guardado por appid e só o novo (ou
+    vencido) vai à loja: sem ele a rodada leva minutos. Jogo ainda sem
+    gênero não é guardado. Só importa o tipo `game`:
     DLC, software, demos e outros produtos não contam como jogos.
     Tipo ausente cancela a coleta, para uma resposta parcial não
     autorizar retiradas. Cada consulta tenta de novo em 429/5xx/rede
@@ -486,41 +537,31 @@ def read_steam_wishlist(steam_cfg: dict, progress=None) -> list:
         raise RuntimeError("wishlist da Steam sem lista de itens válida; sincronização cancelada")
     itens = response["items"]
 
+    cache = _load_steam_details(cache_path) if cache_path else {}
     resultado = []
     total = len(itens)
-    for feitos, item in enumerate(itens):
-        if progress:
-            progress(feitos, total)
-        if not isinstance(item, dict):
-            raise RuntimeError("wishlist da Steam contém item inválido; sincronização cancelada")
-        appid = item.get("appid")
-        if not appid:
-            raise RuntimeError("wishlist da Steam contém item sem appid; sincronização cancelada")
-        detail_url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l=portuguese"
-        try:
-            detail = _steam_get_json(detail_url, timeout=15)
-        except (OSError, ValueError, http.client.HTTPException) as e:
-            raise RuntimeError(f"falha ao resolver appid {appid} da wishlist; sincronização cancelada: {e}") from e
-        if not isinstance(detail, dict):
-            raise RuntimeError(f"appid {appid} da wishlist teve resposta inválida; sincronização cancelada")
-        entry = detail.get(str(appid)) or {}
-        if not entry.get("success"):
-            raise RuntimeError(f"appid {appid} da wishlist não foi resolvido; sincronização cancelada")
-        info = entry.get("data") or {}
-        nome = info.get("name")
-        if not nome:
-            raise RuntimeError(f"appid {appid} da wishlist veio sem nome; sincronização cancelada")
-        tipo = info.get("type")
-        if not isinstance(tipo, str) or not tipo:
-            raise RuntimeError(f"appid {appid} da wishlist veio sem tipo válido; sincronização cancelada")
-        if tipo != "game":
-            continue
-        generos = info.get("genres") or []
-        resultado.append({
-            "nome": nome, "appid": appid,
-            "genero": generos[0]["description"] if generos else None,
-            "capa_url": find_cover_steam_cdn(appid),
-        })
+    changed = False
+    try:
+        for feitos, item in enumerate(itens):
+            if progress:
+                progress(feitos, total)
+            if not isinstance(item, dict):
+                raise RuntimeError("wishlist da Steam contém item inválido; sincronização cancelada")
+            appid = item.get("appid")
+            if not appid:
+                raise RuntimeError("wishlist da Steam contém item sem appid; sincronização cancelada")
+            detail = cache.get(str(appid))
+            if not _steam_detail_fresh(detail, appid):
+                detail = _steam_detail(appid)
+                if detail["genero"] or detail["tipo"] != "game":
+                    cache[str(appid)] = detail
+                    changed = True
+            if detail["tipo"] == "game":
+                resultado.append({"nome": detail["nome"], "appid": appid, "genero": detail.get("genero")})
+    finally:
+        # Também quando a rodada é cancelada no meio: a próxima continua de onde parou.
+        if cache_path and changed:
+            _save_steam_details(cache_path, cache)
     if progress:
         progress(total, total)
     return resultado

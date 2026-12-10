@@ -99,6 +99,7 @@ TV_PREFS_PATH = ROOT / "cache" / "tv_preferences.json"
 PLAYTIME_PATH = ROOT / 'cache' / 'playtime.json'
 TV_MEDIA_ROOT = ROOT / 'cache' / 'tv_media'
 KEY_ALIASES_PATH = ROOT / 'cache' / 'key_aliases.json'
+STEAM_DETAILS_PATH = ROOT / "cache" / "steam_appdetails.json"  # S8: appdetails por appid
 # {nome limpo: nome real da pasta} do Switch - listar a NSW inteira via
 # rclone leva minutos, inviável num clique da tela, então o mapa fica
 # cacheado e é atualizado junto com "🔄 Switch"/library-refresh switch.
@@ -1169,13 +1170,14 @@ def run_wishlist_sync_job(emit, source: str, texto: str, apply: bool) -> None:
 
     if source == "steam":
         try:
-            emit({"type": "log", "line": "consultando a lista da Steam (leva alguns minutos)..."})
+            emit({"type": "log", "line": "consultando a lista da Steam (a primeira vez leva alguns minutos)..."})
 
             def progresso(feitos, total):
                 if total and (feitos % 10 == 0 or feitos == total):
                     emit({"type": "log", "line": f"Steam: {feitos} de {total} jogos"})
 
-            itens = library_mod.read_steam_wishlist(cfg.get("steam", {}), progress=progresso)
+            itens = library_mod.read_steam_wishlist(cfg.get("steam", {}), progress=progresso,
+                                                   cache_path=STEAM_DETAILS_PATH)
         except (ValueError, RuntimeError) as e:
             emit({"type": "log", "line": f"erro: {e}"})
             return

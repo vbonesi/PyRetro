@@ -30,9 +30,8 @@ class TestSteamWishlistCompleta(unittest.TestCase):
             OSError("falha temporária"),
         ]
         with patch.object(lm.urllib.request, "urlopen", side_effect=respostas):
-            with patch.object(lm, "find_cover_steam_cdn", return_value=None):
-                with self.assertRaisesRegex(RuntimeError, "appid 2.*sincronização cancelada"):
-                    lm.read_steam_wishlist({"steamid64": "123"})
+            with self.assertRaisesRegex(RuntimeError, "appid 2.*sincronização cancelada"):
+                lm.read_steam_wishlist({"steamid64": "123"})
 
     def test_resposta_incompleta_nao_vira_lista_vazia(self):
         with patch.object(lm.urllib.request, "urlopen", return_value=io.BytesIO(b'{"response": {}}')):
@@ -46,11 +45,10 @@ class TestSteamWishlistCompleta(unittest.TestCase):
         respostas += [io.BytesIO(json.dumps({str(i): {"success": True, "data": {
             "name": f"Produto {i}", "type": tipo}}}).encode())
             for i, tipo in enumerate(tipos, 1)]
-        with patch.object(lm.urllib.request, "urlopen", side_effect=respostas), \
-                patch.object(lm, "find_cover_steam_cdn", return_value=None) as capas:
+        with patch.object(lm.urllib.request, "urlopen", side_effect=respostas) as rede:
             jogos = lm.read_steam_wishlist({"steamid64": "123"})
         self.assertEqual([g["appid"] for g in jogos], [1])
-        capas.assert_called_once_with(1)
+        self.assertEqual(rede.call_count, 5)  # a lista e um appdetails por item: nenhuma busca de capa
 
     def test_tipo_ausente_cancela_coleta_em_vez_de_excluir_jogo(self):
         respostas = [
@@ -60,6 +58,44 @@ class TestSteamWishlistCompleta(unittest.TestCase):
         with patch.object(lm.urllib.request, "urlopen", side_effect=respostas):
             with self.assertRaisesRegex(RuntimeError, "sem tipo válido.*sincronização cancelada"):
                 lm.read_steam_wishlist({"steamid64": "123"})
+
+
+class TestSteamAppdetailsGuardados(unittest.TestCase):
+    """S8: o que já foi consultado não volta à loja enquanto não vence."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.cache = Path(tmp.name) / "cache" / "steam.json"
+
+    def lista(self, *appids):
+        return io.BytesIO(json.dumps({"response": {"items": [{"appid": a} for a in appids]}}).encode())
+
+    def detalhe(self, appid, tipo="game", genero="RPG"):
+        data = {"name": f"Jogo {appid}", "type": tipo, "genres": [{"description": genero}] if genero else []}
+        return io.BytesIO(json.dumps({str(appid): {"success": True, "data": data}}).encode())
+
+    def ler(self, *respostas):
+        with patch.object(lm.urllib.request, "urlopen", side_effect=respostas) as rede:
+            jogos = lm.read_steam_wishlist({"steamid64": "1"}, cache_path=self.cache)
+        return [g["appid"] for g in jogos], rede.call_count
+
+    def test_so_o_novo_vai_a_loja(self):
+        self.assertEqual(self.ler(self.lista(1, 2), self.detalhe(1), self.detalhe(2, "dlc")), ([1], 3))
+        self.assertEqual(self.ler(self.lista(1, 2, 3), self.detalhe(3)), ([1, 3], 2))
+
+    def test_sem_genero_e_vencido_voltam_a_loja(self):
+        self.ler(self.lista(1), self.detalhe(1, genero=None))
+        self.assertEqual(self.ler(self.lista(1), self.detalhe(1))[1], 2)
+        guardado = json.loads(self.cache.read_text())
+        guardado["1"]["em"] -= 61 * 86400
+        self.cache.write_text(json.dumps(guardado))
+        self.assertEqual(self.ler(self.lista(1), self.detalhe(1))[1], 2)
+
+    def test_rodada_cancelada_aproveita_o_que_ja_veio(self):
+        with self.assertRaises(RuntimeError):
+            self.ler(self.lista(1, 2), self.detalhe(1), io.BytesIO(b"{}"))
+        self.assertEqual(self.ler(self.lista(1, 2), self.detalhe(2)), ([1, 2], 2))
 
 
 def jogo(nome, plataforma, **campos):

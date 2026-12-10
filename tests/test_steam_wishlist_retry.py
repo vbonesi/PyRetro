@@ -63,8 +63,7 @@ class TestSteamRetry(unittest.TestCase):
             detalhe(1, "Um"), _http(429), detalhe(2, "Dois"),
         ]
         progresso = []
-        with mock.patch.object(L.urllib.request, "urlopen", side_effect=respostas), \
-                mock.patch.object(L, "find_cover_steam_cdn", return_value=None):
+        with mock.patch.object(L.urllib.request, "urlopen", side_effect=respostas):
             r = L.read_steam_wishlist({"steamid64": "1"}, progress=lambda f, t: progresso.append((f, t)))
         self.assertEqual([j["nome"] for j in r], ["Um", "Dois"])
         self.assertEqual(progresso, [(0, 2), (1, 2), (2, 2)])

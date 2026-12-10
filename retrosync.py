@@ -574,7 +574,8 @@ def cmd_wishlist_sync(args) -> None:
 
     if args.source == "steam":
         try:
-            itens = library_mod.read_steam_wishlist(cfg.get("steam", {}))
+            itens = library_mod.read_steam_wishlist(cfg.get("steam", {}),
+                                                    cache_path=Path(__file__).parent / "cache" / "steam_appdetails.json")
         except (ValueError, RuntimeError) as e:
             sys.exit(str(e))
         nomes = [it["nome"] for it in itens]
