@@ -43,6 +43,43 @@ class TestGrupos(unittest.TestCase):
         self.assertIn("[Nintendo Switch] ótimo", base["observacoes"])
         self.assertEqual([t["rotulo"] for t in orr.tenhos(base)], ["Switch", "Steam"])
 
+    def test_fundir_nao_perde_sessoes_marcas_nem_joguei(self):
+        fica = card("Celeste", "Nintendo Switch", ["switch"], nota=9, capa="capas/a.png", _play_sessions={"e1": 60},
+                    joguei_em=[{"plataforma": "ps4", "loja": None, "via": "demo", "servico": None}])
+        sai = card("Celeste", "Steam", ["steam"], favorite=True, port=True, port_recomp={"id": "x"}, quem="thici",
+                   _play_sessions={"e1": 90, "e2": 120}, ids_antigos=["velho"],
+                   joguei_em=[{"plataforma": "xbox", "loja": None, "via": "assinatura", "servico": "Game Pass"}])
+        base = mj.fundir({"games": [fica, sai]}, [fica["id"], sai["id"]])
+        self.assertEqual(base["_play_sessions"], {"e1": 60, "e2": 120})  # conflito: vale o do card que fica
+        self.assertEqual((base["favorite"], base["port"], base["port_recomp"], base["quem"]), (True, True, {"id": "x"}, "thici"))
+        self.assertEqual([e["plataforma"] for e in base["joguei_em"]], ["ps4", "xbox"])
+        self.assertEqual(base["ids_antigos"], [sai["id"], "velho"])
+
+    def test_absorver_desejo_numa_posse_recalcula_jogar(self):
+        desejo = card("Hades", "PlayStation 4", ["wishlist:psn"], nota=9, capa="c", sinopse="s",
+                      jogar={"estado": "quero", "plataforma": None, "loja": None})
+        posse = card("Hades", "Steam", ["steam"])
+        lib = {"games": [desejo, posse]}
+        base = mj.fundir(lib, [desejo["id"], posse["id"]])
+        self.assertEqual((base["id"], base["jogar"]["estado"], base["jogar"]["plataforma"]), (desejo["id"], "tenho", "pc"))
+
+    def test_card_unificado_nunca_e_absorvido(self):
+        colecao = card("Mega Man", "Nintendo Switch", ["switch"], tipo_card="colecao", edicoes=[{"nome": "MM 1", "tipo": "item"}])
+        cheio = card("Mega Man", "Steam", ["steam"], nota=9, capa="c", sinopse="s", genero="Ação")
+        with self.assertRaises(ValueError):
+            orr.juntar({"games": [cheio, colecao]}, cheio["id"], colecao["id"])
+        lib = {"games": [colecao, cheio]}
+        base = mj.fundir(lib, [cheio["id"], colecao["id"]])  # menos completa, mas é ela que fica
+        self.assertEqual((base["id"], len(base["edicoes"]), len(lib["games"])), (colecao["id"], 1, 1))
+
+    def test_dois_unificados_sao_recusados_sem_mexer(self):
+        a = card("Doom", "Nintendo Switch", ["switch"], tipo_card="versao", edicoes=[{"nome": "Doom", "tipo": "atual"}])
+        b = card("Doom", "Steam", ["steam"], tipo_card="versao", edicoes=[{"nome": "Doom", "tipo": "atual"}])
+        lib = {"games": [a, b]}
+        with self.assertRaises(ValueError):
+            mj.fundir(lib, [a["id"], b["id"]], via={b["id"]: {"via": "demo"}})
+        self.assertEqual((len(lib["games"]), b["fontes"]), (2, ["steam"]))
+
     def test_texto_da_previa(self):
         lib = {"games": [card("Celeste", "Nintendo Switch", ["switch"]), card("Celeste", "Steam", ["steam"])]}
         t = mj.texto(mj.previa(lib))

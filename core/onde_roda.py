@@ -12,6 +12,8 @@ Tamanho em GB é ordem de grandeza, sem fonte.
 """
 from __future__ import annotations
 
+from core import fusao
+
 # Ordem de prioridade do card: Switch e PS4 primeiro.
 PLATAFORMAS = ("switch", "ps4", "xbox", "pc", "switch2")
 ROTULOS = {"switch": "Switch", "ps4": "PS4", "xbox": "Xbox Series S", "pc": "PC", "switch2": "Switch 2"}
@@ -464,12 +466,18 @@ _CAMPOS_VAZIOS = ("genero", "subgenero", "sinopse", "lancamento", "desenvolvedor
 
 
 def juntar(library: dict, manter_id: str, descartar_id: str) -> dict:
-    """Funde `descartar` em `manter`: une fontes/apelidos/onde_roda e completa campos vazios."""
+    """Funde `descartar` em `manter`: une fontes/apelidos/onde_roda, herda sessões e marcas (core/fusao.py), completa
+    campos vazios e reaplica a regra de situação. Não absorve card já unificado (edições ou coleção)."""
     jogos = library["games"]
     a = next((g for g in jogos if g["id"] == manter_id), None)
     b = next((g for g in jogos if g["id"] == descartar_id), None)
     if a is None or b is None or a is b:
         raise ValueError("ids inválidos para juntar")
+    if fusao.unificado(b):
+        raise ValueError(f"'{b['nome']}' é coleção ou versão unificada: ele tem que ser o card que fica")
+    fusao.herdar(a, b)
+    if not a.get("sinopse") and b.get("sinopse") and b.get("sinopse_lingua"):
+        a["sinopse_lingua"] = b["sinopse_lingua"]
     for f in b.get("fontes", []):
         if f not in a["fontes"]:
             a["fontes"].append(f)
@@ -494,6 +502,7 @@ def juntar(library: dict, manter_id: str, descartar_id: str) -> dict:
     if not a.get("jogar") and b.get("jogar"):
         a["jogar"] = b["jogar"]
     jogos.remove(b)
+    aplicar_regra(a)
     return a
 
 
@@ -502,9 +511,10 @@ def juntar_repetidos(library: dict, aplicar: bool = True) -> list[dict]:
     feitos = []
     for lista in grupos_repetidos(library):
         # Mantém o card que tem mais campos preenchidos (nota/capa/sinopse), depois o primeiro.
-        lista = sorted(lista, key=lambda g: -sum(1 for c in _CAMPOS_VAZIOS if g.get(c) not in (None, "", False)))
+        # Card já unificado é sempre o que fica; um segundo unificado no grupo não é absorvido.
+        lista = sorted(lista, key=lambda g: (not fusao.unificado(g), -sum(1 for c in _CAMPOS_VAZIOS if g.get(c) not in (None, "", False))))
         base = lista[0]
-        for outro in lista[1:]:
+        for outro in (g for g in lista[1:] if not fusao.unificado(g)):
             feitos.append({"manteve": base["id"], "juntou": outro["id"], "nome": base["nome"]})
             if aplicar:
                 juntar(library, base["id"], outro["id"])

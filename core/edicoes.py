@@ -10,7 +10,9 @@ Nada se perde: o registro completo de cada card absorvido fica em `edicoes[i]["r
 `ids_antigos` (alias). Este módulo só calcula e aplica em memória; gravar no banco é decisão posterior (V1)."""
 from __future__ import annotations
 import copy
+from core import fusao
 from core import library as lib_mod
+from core import onde_roda as orr
 from core import onde_igdb as ig
 
 CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate", "fontes")
@@ -334,10 +336,7 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
         for n in [g["nome"], *g.get("nomes_alt", [])]:
             if n != fica["nome"] and n not in alt:
                 alt.append(n)
-        fica.setdefault("ids_antigos", [])
-        for i in [g["id"], *g.get("ids_antigos", [])]:
-            if i not in fica["ids_antigos"]:
-                fica["ids_antigos"].append(i)
+        fusao.herdar(fica, g)  # sessões, favorito, "joguei em", port e IDs antigos
         jogos.remove(g)
     for x in extras or []:
         ed.append({"id": None, "nome": x["nome"], "plataforma": x.get("plataforma"), "tipo": "item", "fontes": [],
@@ -348,6 +347,7 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
         mantidos = sem_repetidos(itens)
         ids_m = {id(e) for e in mantidos}
         fica["edicoes"] = [e for e in ed if e.get("tipo") != "item" or id(e) in ids_m]
+    orr.aplicar_regra(fica)
     return fica
 
 

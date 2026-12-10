@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from core import fusao
 from core import library as lib_mod
 from core import onde_roda as orr
 
@@ -162,7 +163,10 @@ def fundir(library: dict, ids: list[str], via: dict | None = None) -> dict:
     cards = [next((g for g in library["games"] if g["id"] == i), None) for i in ids]
     if len(cards) < 2 or any(c is None for c in cards):
         raise ValueError("ids inválidos para fundir")
-    cards.sort(key=lambda g: -_completude(g))
+    # Card já unificado é o que fica; dois unificados não se fundem (recusa antes de mexer em qualquer um).
+    if sum(fusao.unificado(g) for g in cards) > 1:
+        raise ValueError("há mais de um card de coleção ou versão unificada: fundir apagaria as edições de um deles")
+    cards.sort(key=lambda g: (not fusao.unificado(g), -_completude(g)))
     base = cards[0]
     novos_joguei = []
     for g in cards:
@@ -177,20 +181,18 @@ def fundir(library: dict, ids: list[str], via: dict | None = None) -> dict:
         tempo = lib_mod.somar_tempos(base.get("tempo"), outro.get("tempo"))
         datas = [d for d in (base.get("data_final"), outro.get("data_final")) if d]
         obs = [t for t in (base.get("observacoes"), f"[{outro.get('plataforma')}] {outro['observacoes']}" if outro.get("observacoes") else None) if t]
-        antigos = [outro["id"], *(outro.get("ids_antigos") or [])]
         orr.juntar(library, base["id"], outro["id"])
         if notas:
             base["nota"] = max(notas)
         base["tempo"] = tempo
         base["data_final"] = max(datas) if datas else None
         base["observacoes"] = "\n".join(obs) or None
-        alias = base.setdefault("ids_antigos", [])
-        alias.extend(i for i in antigos if i not in alias)
     for plat, loja, v in novos_joguei:
         orr.marcar_joguei(base, plat, v["via"], loja, v.get("servico"))
     # Desejo de onde o jogo já é meu (ou que virou "joguei") deixa de ser desejo.
     donas = {orr.plataforma_da_fonte(f) for f in _posse_fontes(base)}
     base["fontes"] = [f for f in base["fontes"] if not (f.startswith("wishlist:") and orr.plataforma_da_fonte(f) in donas)]
+    orr.aplicar_regra(base)
     return base
 
 

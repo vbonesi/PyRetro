@@ -291,6 +291,12 @@ class TestEdicoes(unittest.TestCase):
         self.ps2["tempo"], self.ps4["tempo"] = "30:00:00", "12:00:00"
         self.assertEqual(self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")["tempo"], "42:00:00")
 
+    def test_unificar_herda_sessoes_e_favorito(self):
+        self.ps4["_play_sessions"] = {"a": 10}
+        self.ps2.update(_play_sessions={"b": 20}, favorite=True)
+        fica = self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")
+        self.assertEqual((fica["_play_sessions"], fica["favorite"]), ({"a": 10, "b": 20}, True))
+
     def test_tempo_de_um_lado_so_ou_ausente(self):
         self.ps2["tempo"], self.ps4["tempo"] = None, "00:45"
         self.assertEqual(self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")["tempo"], "00:45:00")
