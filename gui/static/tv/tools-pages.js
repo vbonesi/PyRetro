@@ -235,7 +235,8 @@ export async function toolDiagnostics(body) {
     hint(`Jogo aberto pelo PyRetro: ${{idle: "nenhum", running: "sim", starting: "abrindo", error: "erro na última sessão"}[r.play_state] || "desconhecido"}.`),
     ...r.limits.map(hint), hint(r.privacy),
     actions(button("Atualizar", () => toolDiagnostics(body))),
-    Object.assign(document.createElement("p"), {className: "hint", innerHTML: 'Versão para copiar e enviar: <a href="/diagnostics">/diagnostics</a>.'}));
+    // A página /diagnostics não tem suporte a controle (na janela nativa é um beco sem saída): o link some no modo controle.
+    Object.assign(document.createElement("p"), {className: "hint diag-link", innerHTML: 'Versão para copiar e enviar: <a href="/diagnostics">/diagnostics</a>.'}));
 }
 // Assistente de primeira execução (core/firstrun.py): só cria configuração e pastas vazias; programas são do setup.
 export async function toolSetup(body) {
@@ -247,7 +248,8 @@ export async function toolSetup(body) {
     hint(r.ready ? "Tudo no lugar para usar o PyRetro." : "Falta preparar o PyRetro neste computador."),
     ...r.steps.flatMap(step => [row(`${icon[step.state] || "?"} ${step.label}`), ...(step.detail ? [hint(step.detail)] : [])]),
     actions(...(fixable ? [button("Criar o que falta", async () => {
-        try { const done = await api("/api/setup/apply", {}); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
+        // O servidor só tem esta rota como GET (o POST dava 404 sem corpo e a tela mostrava erro de JSON).
+        try { const done = await api("/api/setup/apply"); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
         catch (e) { toolStatus(e.message, true); }
       })] : []),
       button("Verificar de novo", () => toolSetup(body)),
