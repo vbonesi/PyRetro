@@ -36,3 +36,23 @@ auditoria/
 # Inventario de acervo pessoal - nunca versionar
 docs/NSW-mapa.md
 docs/NSW-reorganizacao-plano.md
+
+# Atalhos do Insync (trazem e-mail e ID do documento) e pacotes avulsos em docs/
+*.gddoc
+*.gdsheet
+*.gdslides
+*.gddraw
+*.gdform
+docs/*.zip
+
+# Dados pessoais: Biblioteca, bancos, saves, backups e segredos nunca entram no repositório público
+library.json*
+*.db
+*.db-wal
+*.db-shm
+*.srm
+.env*
+backups/
+logs/*
+!logs/.gitkeep
+*.jks
