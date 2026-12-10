@@ -77,7 +77,7 @@ class TextureStore(private val store:LibraryStore) {
     fun install(zip:File,code:String,id:String,progress:(String)->Unit):Int {
         require(code=="PSP") { "Instalação nativa de texturas disponível só no PSP." }
         require(Regex("[A-Z]{4}[0-9]{5}").matches(id)) { "ID do jogo inválido." }
-        val tree=store.tree(code) ?: error("Escolha a pasta de $code em Opções primeiro.")
+        val tree=store.safTree(code) ?: error("Escolha a pasta Jogos em Opções primeiro.")
         require(tree.authority=="com.android.externalstorage.documents") { "Escolha a pasta local do emulador." }
         ZipFile(zip).use { archive -> require(archive.size() in 1..50000) { "Pacote vazio ou com arquivos demais." };val declared=archive.entries().asSequence().sumOf { it.size.coerceAtLeast(0) };require(declared<=limit) { "Pacote extraído grande demais." } }
         val staging=File(store.context.cacheDir,"textures-stage-"+UUID.randomUUID()).apply { mkdirs() }

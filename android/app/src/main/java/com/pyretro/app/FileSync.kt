@@ -26,7 +26,7 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
         prefs.getString("tree:$group",null)?.let { return Uri.parse(it) }
         val root=when {
             group.startsWith("retro-") -> prefs.getString("retroarch-tree",null)?.let(Uri::parse)
-            group.startsWith("psp-") -> store.tree("PSP")
+            group.startsWith("psp-") -> store.safTree("PSP")
             else -> null
         } ?: return null
         val suffix=when(group) { "retro-saves" -> "saves";"retro-states" -> "states";"retro-runtime" -> "playlists/logs";"psp-saves" -> "PSP/SAVEDATA";else -> "PSP/PPSSPP_STATE" }

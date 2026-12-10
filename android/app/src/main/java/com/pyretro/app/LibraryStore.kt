@@ -155,9 +155,12 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
     /** No modo caminho, um endereço local do seletor vira file://; sem o acesso, nada muda. */
     fun direct(uri:Uri):Uri = if(uri.scheme!="file" && pathMode())fileOf(uri)?.let { Uri.fromFile(it) } ?: uri else uri
     fun tree(code:String):Uri? {
-        val explicit=prefs.getString("tree:$code",null)?.let(Uri::parse)
-        if(pathMode())return Uri.fromFile(explicit?.let(::fileOf) ?: File(pathRoot(),code))
-        if(explicit!=null)return explicit
+        if(pathMode())return Uri.fromFile(prefs.getString("tree:$code",null)?.let(Uri::parse)?.let(::fileOf) ?: File(pathRoot(),code))
+        return safTree(code)
+    }
+    /** Endereço pela concessão do seletor, mesmo com o acesso a todos os arquivos: saves e texturas de PSP só trabalham por ela. */
+    fun safTree(code:String):Uri? {
+        prefs.getString("tree:$code",null)?.let { return Uri.parse(it) }
         val root=prefs.getString("tree:ROOT",null)?.let(Uri::parse) ?: return null
         return DocumentsContract.buildDocumentUriUsingTree(root,documentId(root)+"/"+code)
     }
