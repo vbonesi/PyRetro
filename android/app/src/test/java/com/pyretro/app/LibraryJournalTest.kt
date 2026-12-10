@@ -53,6 +53,20 @@ class LibraryJournalTest {
         memory.put("journal/pc/000000000007-000000000008.json",segment(7,9,1).toString().toByteArray())   // nome diz 7-8, conteúdo 7-9
         assertTrue(runCatching { diary.pull(store) }.isFailure)
     }
+    @Test fun unreadableSegmentStopsOnlyThatDeviceAndIsRetried() {
+        val memory=MemoryCloudStorage();val db=MemoryJournalDb();val journal=LibraryJournal(db,"celular");journal.seed(library(1))
+        fun segment(who:String,seq:Int,field:String,value:Int)=JSONObject("""{"device":"$who","from":$seq,"to":$seq,"changes":[{"seq":$seq,"at":${1000+seq},"op":"set","id":"a","field":"$field","value":$value}]}""").toString().toByteArray()
+        val first="journal/pc/000000000001-000000000001.json";val whole=segment("pc",1,"nota",5)
+        memory.put(first,whole.copyOf(20))
+        memory.put("journal/pc/000000000002-000000000002.json",segment("pc",2,"nota",7))
+        memory.put("journal/tablet/000000000001-000000000001.json",segment("tablet",1,"vezes",3))
+        assertEquals(1,journal.pull(memory));assertEquals(listOf(first),journal.unreadable)
+        assertEquals(null,db.meta("remote:pc"));assertEquals(1,JournalRules.games(journal.library()).getValue("a").getInt("nota"))
+        memory.put(first,whole,overwrite=true)
+        assertEquals(2,journal.pull(memory));assertTrue(journal.unreadable.isEmpty())
+        assertEquals(7,JournalRules.games(journal.library()).getValue("a").getInt("nota"))
+    }
+
     @Test fun publicationIsImmutableAndBackwardClockCannotWinOverANewerChange() {
         val store=MemoryCloudStorage();val db=MemoryJournalDb();var now=1000.0
         val diary=LibraryJournal(db,"phone",now={now});diary.seed(library(5));diary.record(library(8));assertEquals(1,diary.publish(store))

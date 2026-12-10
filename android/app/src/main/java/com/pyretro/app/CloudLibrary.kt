@@ -174,7 +174,7 @@ class CloudLibrary(private val store:LibraryStore) {
             }.onFailure { errors.add("$code: ${it.message}") }
             if(errors.isEmpty())store.prefs.edit().putLong("drive-index-at",System.currentTimeMillis()).apply()
         }
-        val message="Biblioteca na nuvem: $sent alteração(ões) enviada(s), $applied recebida(s)."+(if(errors.isEmpty())"" else " Índice parcial: ${errors.joinToString()}")
+        val message="Biblioteca na nuvem: $sent alteração(ões) enviada(s), $applied recebida(s)."+(if(journal.unreadable.isEmpty())"" else " Diário ilegível em ${journal.unreadable.size} aparelho(s); será tentado de novo.")+(if(errors.isEmpty())"" else " Índice parcial: ${errors.joinToString()}")
         store.prefs.edit().putLong("library-sync-at",System.currentTimeMillis()).putString("library-sync-result",message).putLong("updated",System.currentTimeMillis()).apply()
         message
     }

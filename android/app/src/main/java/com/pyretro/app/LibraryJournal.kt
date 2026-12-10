@@ -160,17 +160,26 @@ class LibraryJournal(private val db:JournalDb,val device:String,private val now:
             db.transaction { db.putMeta("published",maxOf(last,(db.meta("published") as? Number)?.toLong() ?: 0)) };sent+=rows.size
         }
     }
+    /** Segmentos que o último [pull] não conseguiu ler: o recibo daquele aparelho não avança e eles são tentados de novo. */
+    var unreadable:List<String> = emptyList();private set
     fun pull(store:CloudStorage):Int {
         var applied=0
+        val bad=mutableListOf<String>();val stopped=mutableSetOf<String>()
         val paths=store.list("journal").map { it.path }.filter { Regex("journal/[A-Za-z0-9][A-Za-z0-9_.-]{0,127}/[0-9]+-[0-9]+\\.json").matches(it) }.sorted()
         val ranges=Regex("/([0-9]+)-([0-9]+)\\.json$")
         for(path in paths) {
-            val who=path.split('/')[1];if(who==device)continue
+            val who=path.split('/')[1];if(who==device || who in stopped)continue
             // O nome do segmento já diz até onde ele vai: o que o recibo cobre não se baixa de novo (160 segmentos a cada sincronização
             // deixavam as mudanças novas, que ficam no fim da fila, para depois do prazo da sincronização em segundo plano).
             val named=ranges.find(path)?.groupValues
             if(named!=null && named[2].toLong()<=((db.meta("remote:$who") as? Number)?.toLong() ?: 0))continue
-            val segment=JSONObject(String(store.get(path),Charsets.UTF_8));val first=segment.getLong("from");val last=segment.getLong("to")
+            // Download truncado ou arquivo corrompido para só aquele aparelho (pular perderia as mudanças); o resto e o envio seguem.
+            val segment:JSONObject;val first:Long;val last:Long
+            try { segment=JSONObject(String(store.get(path),Charsets.UTF_8));first=segment.getLong("from");last=segment.getLong("to") }
+            catch(error:Exception) {
+                if(error !is CloudNotFound && error !is org.json.JSONException)throw error
+                bad.add(path);stopped.add(who);continue
+            }
             require(segment.getString("device")==who && first>0 && last>=first && (named==null || (named[1].toLong()==first && named[2].toLong()==last))) { "Segmento inválido; recibo preservado." }
             val rows=segment.getJSONArray("changes");require(rows.length()<=2000);val events=mutableListOf<JSONObject>();val sequences=mutableSetOf<Long>()
             for(i in 0 until rows.length()) {
@@ -189,6 +198,7 @@ class LibraryJournal(private val db:JournalDb,val device:String,private val now:
             }
         }
         db.transaction { val merged=JournalRules.merge(db.library(),emptyList(),db.meta("state") as? JSONObject ?: JSONObject());db.saveLibrary(merged.library);db.putMeta("state",merged.state);applied+=merged.applied }
+        unreadable=bad
         return applied
     }
 }
