@@ -23,6 +23,10 @@ class AndroidJournalDb(context:Context,name:String):SQLiteOpenHelper(context,nam
         return out.put("games",games)
     }
     fun game(id:String):JSONObject?=readableDatabase.rawQuery("SELECT data FROM games WHERE id=?",arrayOf(id)).use { if(it.moveToFirst())JSONObject(it.getString(0)) else null }
+    /** Todos os registros por id, numa consulta só (listas com milhares de jogos). */
+    fun games():Map<String,JSONObject> = HashMap<String,JSONObject>().also { out ->
+        readableDatabase.rawQuery("SELECT id,data FROM games",null).use { c -> while(c.moveToNext())out[c.getString(0)]=JSONObject(c.getString(1)) }
+    }
     override fun saveLibrary(value:JSONObject) {
         val db=writableDatabase;val wanted=JournalRules.games(value);val old=linkedMapOf<String,String>()
         db.rawQuery("SELECT id,data FROM games",null).use { c -> while(c.moveToNext())old[c.getString(0)]=c.getString(1) }

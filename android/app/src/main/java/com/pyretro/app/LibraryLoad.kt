@@ -11,9 +11,19 @@ fun LibraryStore.loadGames(catalog: List<Game> = cached()): LoadedGames {
 }
 
 /** Entrada da Biblioteca/Início a partir do jogo e do progresso guardado no celular. */
-fun LibraryStore.entryOf(game: Game): LibEntry {
-    val t = tracking(game)
-    return LibEntry(game.key, game.name, game.platform, game.localUri != null, t.optBoolean("iniciado"), t.optBoolean("finalizado"), favorite(game),
+fun LibraryStore.entryOf(game: Game): LibEntry = entryOf(game, cloudLibrary.game(game.id))
+
+/** Entradas de uma lista inteira: a Biblioteca é lida uma vez, não duas consultas por jogo. */
+fun LibraryStore.entriesOf(games: List<Game>): List<LibEntry> {
+    val rows = cloudLibrary.rows()
+    return games.map { entryOf(it, rows[it.id]) }
+}
+
+private fun LibraryStore.entryOf(game: Game, row: org.json.JSONObject?): LibEntry {
+    // favorite antes: tracking() pode acrescentar pendências ao próprio registro.
+    val favorito = favorite(game, row)
+    val t = tracking(game, row)
+    return LibEntry(game.key, game.name, game.platform, game.localUri != null, t.optBoolean("iniciado"), t.optBoolean("finalizado"), favorito,
         TrackingRules.value(t, "nota") as Double?, game.genre, Edicoes.lista(t).joinToString(" ") { it.nome }, OndeRoda.consoles(game.code, t, game.platform),
         OndeRoda.tenhoEm(t), OndeRoda.queroEm(t), retroRom(game) || OndeRoda.androidNativo(game.platform, t), retroRom(game), OndeRoda.maiorGb(t),
         OndeRoda.posse(t, rom = retroRom(game) || game.localUri != null || game.downloadable),

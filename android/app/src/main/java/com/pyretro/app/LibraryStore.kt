@@ -242,8 +242,11 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         prefs.edit().remove("rom:${game.key}").apply();game.localUri=null
     }
     fun download(game:Game,progress:(Long)->Unit):Uri = DownloadStore(this).download(game,progress=progress)
-    fun tracking(game:Game):JSONObject {
-        val value=cloudLibrary.game(game.id) ?: JSONObject(game.tracking.toString());val queued=prefs.getString("pending:${game.key}",null)?.let(::JSONObject)?.optJSONObject("campos")
+    fun tracking(game:Game):JSONObject = tracking(game,cloudLibrary.game(game.id))
+    /** [row] é o registro da Biblioteca já lido (null = jogo sem cadastro). */
+    fun tracking(game:Game,row:JSONObject?):JSONObject {
+        val queued=prefs.getString("pending:${game.key}",null)?.let(::JSONObject)?.optJSONObject("campos")
+        val value=row?.let { if(queued==null)it else JournalRules.copy(it) } ?: JSONObject(game.tracking.toString())
         queued?.keys()?.forEach { value.put(it,queued.opt(it)) };return value
     }
     fun setProgress(game:Game,field:String,value:Boolean) {
@@ -279,7 +282,8 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         prefs.edit().apply { keys.forEach(::remove) }.commit()
         return cloudLibrary.clearSessions(game.id)
     }
-    fun favorite(game:Game)=cloudLibrary.game(game.id)?.takeIf { it.has("favorite") }?.optBoolean("favorite") ?: prefs.getBoolean("favorite:${game.key}",false)
+    fun favorite(game:Game)=favorite(game,cloudLibrary.game(game.id))
+    fun favorite(game:Game,row:JSONObject?)=row?.takeIf { it.has("favorite") }?.optBoolean("favorite") ?: prefs.getBoolean("favorite:${game.key}",false)
     fun setPort(game:Game,value:Boolean) { if(game.id.isNotBlank())cloudLibrary.edit(game,JSONObject().put("port",value)) }
     fun setFavorite(game:Game,value:Boolean) { if(game.id.isNotBlank())cloudLibrary.edit(game,JSONObject().put("favorite",value));prefs.edit().putBoolean("favorite:${game.key}",value).apply() }
     fun pending():Int=cloudLibrary.journal.pending()+prefs.all.keys.count { it.startsWith("pending:") || it.startsWith("time-event:") }

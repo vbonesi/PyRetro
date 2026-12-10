@@ -15,6 +15,7 @@ class CloudLibrary(private val store:LibraryStore) {
     fun available()=db.meta("seeded")==true
     fun seed(legacy:List<Game>)=journal.seed(CloudCatalog.libraryFrom(legacy))
     fun game(id:String)=if(id.isBlank())null else db.game(id)
+    fun rows():Map<String,JSONObject> = db.games()
     /**
      * Zerar estatísticas (28/11/2026): tira as sessões de jogo deste celular do registro do jogo, sem gerar mudança no diário. O que já foi publicado antes fica
      * onde está (o notebook limpa o dele); aqui só some do que o app soma e mostra.

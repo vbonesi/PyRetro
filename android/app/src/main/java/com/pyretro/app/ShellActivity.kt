@@ -112,7 +112,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             val list = loaded?.games ?: emptyList()
             // F2b: favoritos, recentes e tempo dos cards absorvidos passam ao card que ficou.
             runCatching { store.migrateKeys(Edicoes.aliases(list)) }
-            val ent = list.map(store::entryOf)
+            val ent = store.entriesOf(list)
             val wishes = runCatching { extras.wishlist(false) }.getOrDefault(emptyList())
             val inf = runCatching { readInfo(loaded?.problems ?: emptyList(), list) }.getOrDefault(StatusInfo())
             // Volta do RecompLauncher: relê quais APKs de port existem e avisa os que chegaram.
@@ -133,7 +133,10 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
 
     /** Remoção local concluída: o jogo sai de "Neste celular" na hora, antes da recarga completa. */
     private fun removedLocally(key: String) {
-        games = RemovalView.afterLocalRemoval(games, key); entries = games.map(store::entryOf); info = info.copy(readyGames = games.count { it.localUri != null }, catalogSize = games.size)
+        games = RemovalView.afterLocalRemoval(games, key)
+        // Só o jogo removido muda: refazer a lista inteira aqui travava a tela.
+        val restantes = games.associateBy { it.key }
+        entries = entries.mapNotNull { e -> if (e.key == key) restantes[key]?.let(store::entryOf) else e }; info = info.copy(readyGames = games.count { it.localUri != null }, catalogSize = games.size)
         data = buildData(); rev++
     }
     private fun statusLine(catalogEmpty: Boolean) = AppSync.statusLine(store.online, store.prefs.getLong("updated", 0), catalogEmpty) {

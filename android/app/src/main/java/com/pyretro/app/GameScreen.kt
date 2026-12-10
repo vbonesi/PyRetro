@@ -47,7 +47,11 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     // Nota otimista: a tela muda na hora e a gravação (que reescreve a Biblioteca inteira) corre em segundo plano; só no fim recarrega.
     var nota by remember(game.key, rev) { mutableStateOf(TrackingRules.value(tracking, "nota") as Double?) }
     var prog by remember(game.key, rev) { mutableStateOf(listOf("iniciado", "finalizado", "platinado").associateWith { tracking.optBoolean(it) }) }
-    fun gravaNota(novo: Double?) { nota = novo; Gravador.grava("nota:${game.key}", { store.setNota(game, novo) }, onChanged) }
+    val falhou = avisaFalha()
+    fun gravaNota(novo: Double?) { nota = novo; Gravador.grava("nota:${game.key}", { store.setNota(game, novo) }, falhou, onChanged) }
+    // Favorito e port também são otimistas: a gravação reescreve a Biblioteca inteira e travava a tela.
+    var favorito by remember(game.key, rev, facts.favorite) { mutableStateOf(facts.favorite) }
+    var temPort by remember(game.key, rev) { mutableStateOf(tracking.optBoolean("port")) }
     val minutes = remember(game.key, rev) { store.prefs.getLong("time:${game.key}", 0) / 60 }
     val sinopse = tracking.optString("sinopse").takeUnless { tracking.isNull("sinopse") }.orEmpty()
     val primary = GameRules.primary(facts)
@@ -97,10 +101,12 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             ButtonFlow() {
                 // RL6 (08/12/2026): abre o APK do port pelo pacote (primeiro da fileira: o celular é onde o Victor mais joga); sem ele, o RecompLauncher para instalar.
                 RecompRules.port(tracking)?.takeIf { it.android }?.let { p -> item { PortButton(facts, p, rev, onAction) } }
-                item { RingButton(if (facts.favorite) "★ Favorito" else "☆ Favoritar", selected = facts.favorite) { store.setFavorite(game, !facts.favorite); onChanged() } }
+                item { RingButton(if (favorito) "★ Favorito" else "☆ Favoritar", selected = favorito) {
+                    val novo = !favorito; favorito = novo; Gravador.grava("fav:${game.key}", { store.setFavorite(game, novo) }, falhou, onChanged) } }
                 // Marca "tem port" (08/12/2026): só informa; o jogo fica no console e o port se acha no Recomp Launcher.
-                if (game.id.isNotBlank() && facts.posse != "quero") item { val port = tracking.optBoolean("port")
-                    RingButton(if (port) "Tem port" else "Marcar port", selected = port) { store.setPort(game, !port); onChanged() } }
+                if (game.id.isNotBlank() && facts.posse != "quero") item {
+                    RingButton(if (temPort) "Tem port" else "Marcar port", selected = temPort) {
+                        val novo = !temPort; temPort = novo; Gravador.grava("port:${game.key}", { store.setPort(game, novo) }, falhou, onChanged) } }
                 if (facts.rom) item { RingButton(if (facts.pinned) "Fixado" else "Fixar", selected = facts.pinned) {
                     runCatching { SpaceStore(store).setPinned(game, !facts.pinned) }; onChanged() } }
                 items(GameRules.secondary(facts)) { a -> RingButton(GameRules.label(a)) { onAction(a) } }
@@ -116,7 +122,9 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                             val novo = prog.toMutableMap().also { m -> GameLogic.progress(field, !on).forEach { (n, st) -> m[n] = st } }
                             prog = novo
                             val oferta = GameLogic.offerRemoval(antes, novo["finalizado"] == true, game.localUri != null) && !facts.pinned
-                            Gravador.grava("prog:${game.key}:$field", { store.setProgress(game, field, !on) }) { if (oferta) onAction(GameAction.REMOVE) else onChanged() }
+                            // Só oferece remover a ROM se o "finalizado" foi gravado de verdade.
+                            var gravou = false
+                            Gravador.grava("prog:${game.key}:$field", { store.setProgress(game, field, !on); gravou = true }, falhou) { if (oferta && gravou) onAction(GameAction.REMOVE) else onChanged() }
                         }
                     }
                 }
@@ -145,6 +153,13 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     FichaFrame(cover, game.name, onBack, modifier, focusBack = primary == null && !colecaoRetro) { Info() }
 }
 
+/** Aviso quando o Gravador não consegue guardar; usa o contexto do app, que vale mesmo com a tela já fechada. */
+@Composable
+private fun avisaFalha(): (Throwable) -> Unit {
+    val app = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    return { erro -> android.widget.Toast.makeText(app, "Não foi possível gravar: ${erro.message ?: "tente de novo."}", android.widget.Toast.LENGTH_LONG).show() }
+}
+
 /** Moldura da ficha (Biblioteca, Sortear e Desejados): capa ao lado em tela larga, em cima em tela estreita; sem capa, um placeholder pequeno. */
 @Composable
 fun FichaFrame(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, onBack: () -> Unit, modifier: Modifier = Modifier, focusBack: Boolean = false, content: @Composable () -> Unit) {
@@ -170,20 +185,6 @@ private fun FichaCover(cover: androidx.compose.ui.graphics.ImageBitmap?, name: S
     }
 }
 
-/** Grava fora da thread principal, em ordem, só a última por [tag]; quando a fila esvazia chama [done] na thread principal. A tela já mostrou o valor novo. */
-object Gravador {
-    private val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
-    private val ultimo = java.util.concurrent.ConcurrentHashMap<String, Any>()
-    private val pendentes = java.util.concurrent.atomic.AtomicInteger()
-    fun grava(tag: String, tarefa: () -> Unit, done: () -> Unit) {
-        val marca = Any(); ultimo[tag] = marca; pendentes.incrementAndGet()
-        exec.execute {
-            try { if (ultimo[tag] === marca) runCatching(tarefa) }
-            finally { if (pendentes.decrementAndGet() == 0) android.os.Handler(android.os.Looper.getMainLooper()).post(done) }
-        }
-    }
-}
-
 /**
  * Plataforma preferida de um card "quero" (ex.: Switch em vez de PS4): um botão por plataforma onde o jogo existe. Grava o campo `plataforma` pelo diário (mesma via da nota)
  * em segundo plano; a tela marca na hora.
@@ -192,14 +193,15 @@ object Gravador {
 fun PlataformaPreferida(store: LibraryStore, game: Game, tracking: org.json.JSONObject, onChanged: () -> Unit) {
     val existe = remember(tracking) { OndeRoda.existe(tracking) }
     if (existe.size < 2 || game.id.isBlank()) return
-    var escolhida by remember(game.key) { mutableStateOf(OndeRoda.preferida(tracking.optString("plataforma").ifBlank { game.platform })) }
+    val falhou = avisaFalha()
+    var escolhida by remember(game.key, tracking) { mutableStateOf(OndeRoda.preferida(tracking.optString("plataforma").ifBlank { game.platform })) }
     Text("Plataforma preferida", fontWeight = FontWeight.Bold, fontSize = 15.sp)
     ButtonFlow() {
         items(existe) { (id, label) ->
             RingButton(label, selected = escolhida == id) {
                 escolhida = id
                 val nome = OndeRoda.NOME_PLATAFORMA.getValue(id)
-                Gravador.grava("plat:${game.id}", { store.cloudLibrary.edit(game, org.json.JSONObject().put("plataforma", nome)) }, onChanged)
+                Gravador.grava("plat:${game.id}", { store.cloudLibrary.edit(game, org.json.JSONObject().put("plataforma", nome)) }, falhou, onChanged)
             }
         }
     }

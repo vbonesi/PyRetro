@@ -64,17 +64,24 @@ object AppSync {
         }
     }
 
+    /** Quem está no celular, é favorito ou fixado vem primeiro (e em rede medida só esses, até 300); [priority] roda uma vez por jogo. */
+    fun <T> prefetchOrder(games: List<T>, metered: Boolean, priority: (T) -> Boolean): List<T> {
+        val (first, rest) = games.partition(priority)
+        return if (metered) first.take(300) else first + rest
+    }
+
     private val prefetching = AtomicBoolean(false)
     private val prefetchPool = Executors.newFixedThreadPool(4) { r -> Thread(r).apply { isDaemon = true } }
 
     /** Capas dos jogos do celular, favoritos e fixados ficam no cache para o modo offline; com Wi-Fi, o resto da biblioteca. */
     fun prefetchCovers(context: Context, store: LibraryStore, drive: GoogleDrive, games: List<Game>) {
         if (!store.online && !drive.connected) return
-        val pinned = SpaceStore(store).pinnedChecker()
-        val metered = (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
-        val wanted = games.filter { it.id.isNotBlank() }.sortedByDescending { it.localUri != null || store.favorite(it) || pinned(it) }
-            .let { if (metered) it.filter { g -> g.localUri != null || store.favorite(g) || pinned(g) }.take(300) else it }
         if (!prefetching.compareAndSet(false, true)) return
+        val wanted = runCatching {
+            val pinned = SpaceStore(store).pinnedChecker(); val rows = store.cloudLibrary.rows()
+            val metered = (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
+            prefetchOrder(games.filter { it.id.isNotBlank() }, metered) { it.localUri != null || store.favorite(it, rows[it.id]) || pinned(it) }
+        }.getOrElse { prefetching.set(false); return }
         // Quatro trabalhadores dividem a fila; cada capa já guardada passa direto, então repetir a chamada é barato.
         val queue = ConcurrentLinkedQueue(wanted); val remaining = AtomicInteger(4)
         repeat(4) {
