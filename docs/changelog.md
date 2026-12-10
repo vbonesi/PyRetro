@@ -1,5 +1,13 @@
 # Changelog
 
+## 10/12/2026 — Auditoria, lote E1: integridade dos dados no Python (Claude)
+
+- **Unir cards não perde mais nada:** o tempo é somado como duração (antes concatenava texto), sessões, favorito, "joguei em", marca de port e IDs antigos passam ao card que fica, e a situação (tenho/quero/joguei) é recalculada. Card com edições ou coleção é sempre o que fica; dois assim não se fundem. Ao unificar, a posse e o desejo de loja do absorvido também passam ao card (a ROM continua só na entrada).
+- **Duplicatas:** a lista de desejos casa também pelos nomes antigos (não recria card já unificado) e o card novo já nasce com situação; nome com ™ não duplica entre lojas; `/api/library/track` tira plataforma e fonte do sistema configurado, não do cliente.
+- **Nada some calado:** mudança que o diário não registrou fica em `library-journal-pendente.json` e entra na gravação ou sincronização seguinte; segmento ilegível do diário é tentado de novo em vez de pulado; manifesto de saves ilegível não é sobrescrito nem usado para baixar save; essas falhas saem no log do serviço.
+- **Segurança:** o servidor recusa `Host` desconhecido (DNS rebinding).
+- 670 testes Python. Nenhum dado da base foi alterado; os cards já afetados estão listados no relatório privado da auditoria.
+
 ## 09/12/2026 (noite) — Android 0.45.0: acesso a todos os arquivos e ports instalados (Claude)
 
 - **Acesso a todos os arquivos** (`MANAGE_EXTERNAL_STORAGE`, app pessoal fora da Play Store): com a permissão dada, as ROMs são lidas, gravadas e removidas direto por caminho (`/storage/emulated/0/Jogos/<sistema>`, ou a pasta Jogos escolhida no seletor), sem passar pelo provedor de documentos do Android, que em 09/12 travou e devolvia as pastas vazias. Sem a permissão, tudo segue pelo seletor como antes. Opções › Pastas ganhou o botão "Permitir acesso a todos os arquivos" e a linha que diz qual modo está valendo.
