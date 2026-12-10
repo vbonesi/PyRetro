@@ -313,6 +313,21 @@ class TestTrackingDeROM(BaseAPI):
         self.assertEqual([g["nome"] for g in iniciados], ["Chrono Trigger"])
         self.assertIsNotNone(iniciados[0]["capa_url"], "não resolveu a capa da pasta do sistema")
 
+    def test_plataforma_e_fonte_do_cliente_sao_ignoradas(self):
+        for campo, valor in (("iniciado", True), ("nota", 9)):
+            status, _ = self.pedir("/api/library/track", {
+                "nome": "Chrono Trigger", "code": "SFC", "plataforma": "Qualquer coisa", "fonte": "steam",
+                "field": campo, "value": valor})
+            self.assertEqual(status, 200)
+        jogos = json.loads(self.lib_path.read_text())["games"]
+        self.assertEqual([(g["plataforma"], g["fontes"]) for g in jogos],
+                         [("Nintendo - Super Nintendo Entertainment System", ["rom:SFC"])])
+
+    def test_recusa_sistema_nao_configurado(self):
+        status, _ = self._track("Jogo", "XYZ", "Nintendo - Super Nintendo Entertainment System", "iniciado", True)
+        self.assertEqual(status, 400)
+        self.assertEqual(json.loads(self.lib_path.read_text())["games"], [])
+
     def test_exige_code(self):
         status, _ = self.pedir("/api/library/track", {
             "nome": "X", "plataforma": "Y", "fonte": "rom:SFC", "field": "iniciado", "value": True})

@@ -3330,15 +3330,22 @@ class Handler(BaseHTTPRequestHandler):
             # com nome igual em plataforma diferente é jogo DIFERENTE de
             # verdade, achado 27/08 sobre Celeste Xbox vs Celeste GBA -
             # ver core.library.PLATAFORMA_ROM_CODES); sem bater, cria um
-            # registro novo com plataforma/fonte "rom:<CODIGO>".
+            # registro novo com plataforma/fonte "rom:<CODIGO>". Plataforma e
+            # fonte saem do `code` configurado, nunca do cliente: texto livre
+            # criava um card novo a cada edição (ou fingia posse de loja).
             body = self._read_json_body()
             nome = (body.get("nome") or "").strip()
             code = (body.get("code") or "").strip()
-            plataforma = (body.get("plataforma") or "").strip()
-            fonte = (body.get("fonte") or "").strip()
-            if not nome or not code or not plataforma or not fonte:
-                return self._json({"error": "nome/code/plataforma/fonte obrigatorios"}, 400)
+            if not nome or not code:
+                return self._json({"error": "nome/code obrigatorios"}, 400)
             cfg = load_config()
+            info = heavy_mod.downloadable_systems(cfg).get(code)
+            if not info:
+                return self._json({"error": "sistema não configurado"}, 400)
+            plataforma = info.get("nome") or info.get("capas") or code
+            if library_mod.rom_code_for_plataforma(plataforma) != code:
+                return self._json({"error": "sistema sem plataforma de Biblioteca compatível"}, 400)
+            fonte = f"rom:{code}"
             library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
             library = library_mod.load_library(library_path)
             game = library_mod.get_or_create_for_rom(library, nome, code, plataforma, fonte)
