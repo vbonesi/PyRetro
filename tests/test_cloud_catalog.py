@@ -2,6 +2,7 @@ import tempfile
 import unittest
 import json
 from pathlib import Path
+from unittest import mock
 from core import cloud,cloud_catalog
 class TestCloudCatalog(unittest.TestCase):
     def test_only_cached_dependencies_are_published_without_rom_or_bios(self):
@@ -17,3 +18,14 @@ class TestCloudCatalog(unittest.TestCase):
             (folder/'Arcade only.dat').write_text('<datafile><game name="kof97"><description>The King of Fighters &apos;97</description></game></datafile>')
             store=cloud.MemoryStorage();cloud_catalog.publish_arcade({'pc':{'roms_root':str(root/'ROMs')}},store)
             self.assertEqual(json.loads(store.get('catalog/arcade.json'))['names'],{'kof97':"The King of Fighters '97"})
+    def test_unchanged_dats_are_not_reread_nor_downloaded_again(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);folder=root/'BIOS/RetroArch/fbneo';folder.mkdir(parents=True)
+            dat=folder/'Arcade only.dat';dat.write_text('<datafile><game name="kof97"/></datafile>')
+            cfg={'pc':{'roms_root':str(root/'ROMs')}};store=cloud.MemoryStorage();cloud_catalog.publish_arcade(cfg,store)
+            with mock.patch.object(cloud_catalog.arcade,'load_dat') as load, mock.patch.object(store,'get') as get:
+                cloud_catalog.publish_arcade(cfg,store)
+            load.assert_not_called();get.assert_not_called()
+            dat.write_text('<datafile><game name="kof97"/><game name="kof98"/></datafile>')
+            cloud_catalog.publish_arcade(cfg,store)
+            self.assertIn('kof98',json.loads(store.get('catalog/arcade.json'))['parents'])

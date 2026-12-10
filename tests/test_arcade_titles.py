@@ -1,9 +1,11 @@
 """ROM de Arcade (arquivo = código do set) reconhecida na Biblioteca pelo título completo do DAT."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import isolamento  # noqa: F401
 from core import arcade, library
 
 DAT = '''<?xml version="1.0"?><datafile>
@@ -22,6 +24,21 @@ class ArcadeTitles(unittest.TestCase):
             (Path(tmp) / 'FinalBurn Neo (ClrMame Pro XML, Arcade only).dat').write_text(DAT)
             self.assertEqual(arcade.load_titles(tmp)['kof97'], "The King of Fighters '97 (NGM-2320)")
         self.assertEqual(arcade.load_titles('/nao/existe'), {})
+
+    def test_config_is_read_again_only_when_it_changes(self):
+        import retrosync
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = Path(tmp) / 'config.toml'
+            conf.write_text('')
+            cfg = {'pc': {'roms_root': tmp + '/ROMs'}}
+            with mock.patch.object(retrosync, 'CONFIG_PATH', conf), mock.patch.dict(library._ARCADE_DIR, stamp=None), \
+                    mock.patch.object(retrosync, 'load_config', return_value=cfg) as load:
+                for _ in range(5):
+                    library._arcade_titles()
+                self.assertEqual(load.call_count, 1)
+                os.utime(conf, ns=(1, 1))
+                library._arcade_titles()
+                self.assertEqual(load.call_count, 2)
 
     def test_set_code_resolves_to_the_registered_game_ignoring_revision_code(self):
         index = library.index_by_rom_name(lib(("The King of Fighters '97", 'FBNeo - Arcade Games')))

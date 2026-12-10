@@ -1084,6 +1084,19 @@ def index_by_rom_name(library: dict) -> dict:
 
 
 _ARCADE_TITLES = {'stamp': None, 'data': {}}
+_ARCADE_DIR = {'stamp': None, 'folder': None}
+
+
+def _arcade_dat_dir():
+    """Pasta dos DATs do FBNeo. O config.toml só é reinterpretado quando muda: eram centenas de leituras
+    por montagem do catálogo (uma por ROM de arcade)."""
+    import retrosync
+    from core import arcade
+    path = retrosync.CONFIG_PATH
+    stamp = (str(path), path.stat().st_mtime_ns)
+    if _ARCADE_DIR['stamp'] != stamp:
+        _ARCADE_DIR.update(folder=arcade.dat_dir(retrosync.load_config()), stamp=stamp)
+    return _ARCADE_DIR['folder']
 
 
 def _arcade_titles() -> dict:
@@ -1091,9 +1104,8 @@ def _arcade_titles() -> dict:
     em cache e DAT do FBNeo): nunca acessa a rede nem derruba quem chama. Memoizado pela data dos
     arquivos, porque `find_for_rom` roda para cada jogo de uma listagem."""
     try:
-        import retrosync
         from core import arcade
-        folder = arcade.dat_dir(retrosync.load_config())
+        folder = _arcade_dat_dir()
         libretro = covers_mod.TREE_CACHE_DIR / (covers_mod.ROMNAME_DATS['ARCADE'][1] + '.dat')
         files = [libretro, *(p for g in arcade.DAT_GLOBS for p in sorted(folder.glob(g)))]
         stamp = tuple((str(f), f.stat().st_mtime_ns) for f in files if f.is_file())
