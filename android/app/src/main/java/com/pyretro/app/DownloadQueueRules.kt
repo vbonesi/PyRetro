@@ -15,3 +15,19 @@ object DownloadQueueRules {
     }
     fun removable(pinned:Boolean,queued:Boolean,extension:String)=!pinned && !queued && extension.lowercase() !in setOf("cue","m3u")
 }
+
+/** Liga/desliga do trabalhador da fila, sem Android. Quem usa chama tudo dentro da trava da fila. */
+class RunGate {
+    var running=false;private set
+    @Volatile var stopping=false;private set
+    private var again=false
+    /** true: quem chamou deve lançar o trabalhador agora. Pedido feito durante uma pausa fica guardado para quando ela terminar. */
+    fun request():Boolean {
+        if(!running) { running=true;stopping=false;again=false;return true }
+        if(stopping)again=true
+        return false
+    }
+    fun pause() { if(running)stopping=true;again=false }
+    /** O trabalhador saiu (sem item ou parado): true se há um pedido guardado para religar. */
+    fun exit():Boolean = again.also { running=false;stopping=false;again=false }
+}

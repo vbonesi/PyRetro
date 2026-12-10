@@ -30,3 +30,23 @@ class DownloadQueueRulesTest {
         for(extension in listOf("cue","CUE","m3u","M3U"))assertFalse(DownloadQueueRules.removable(false,false,extension))
     }
 }
+
+class RunGateTest {
+    @Test fun requestWhileRunningDoesNotStartASecondWorker() {
+        val gate=RunGate()
+        assertTrue(gate.request());assertFalse(gate.request())
+        assertFalse(gate.exit());assertFalse(gate.running);assertTrue(gate.request())
+    }
+    @Test fun requestDuringPauseRestartsAfterTheWorkerLeaves() {
+        val gate=RunGate();gate.request();gate.pause()
+        assertTrue(gate.stopping);assertFalse(gate.request())
+        assertTrue(gate.exit());assertFalse(gate.running);assertTrue(gate.request());assertFalse(gate.stopping)
+    }
+    @Test fun pauseAfterARequestCancelsTheRestart() {
+        val gate=RunGate();gate.request();gate.pause();gate.request();gate.pause()
+        assertFalse(gate.exit())
+    }
+    @Test fun pauseWithoutWorkerDoesNothing() {
+        val gate=RunGate();gate.pause();assertFalse(gate.stopping);assertTrue(gate.request())
+    }
+}

@@ -4,12 +4,11 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 
 data class QueuedDownload(val game:Game,val source:String,val tree:String,val state:DownloadState=DownloadState.WAITING,
     val bytes:Long=0,val total:Long?=null,val error:String="")
 
-/** Executor do processo, sem Activity retida e sem reinício automático/serviço em segundo plano. */
+/** Executor do processo, sem Activity retida e sem reinício automático; o [DownloadService] só acompanha, para o Android não matar o processo. */
 class DownloadQueue private constructor(private val store:LibraryStore) {
     companion object {
         private val instances=mutableMapOf<String,DownloadQueue>()
@@ -19,10 +18,14 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
     }
     private val lock=Any()
     private val worker=Executors.newSingleThreadExecutor()
-    private val stop=AtomicBoolean(false)
-    @Volatile var running=false;private set
-    val pausing:Boolean get()=running && stop.get()
+    private val gate=RunGate()
+    val running:Boolean get()=synchronized(lock) { gate.running }
+    val pausing:Boolean get()=synchronized(lock) { gate.running && gate.stopping }
     @Volatile var revision=0L;private set
+    /** Sobe quando um item sai de "baixando" (concluído, falhou ou pausou): a tela aberta relê a lista. */
+    @Volatile var settled=0L;private set
+    /** Concluídos antes da rodada atual: o aviso final fala só do que terminou agora. */
+    @Volatile var doneBeforeRun:Set<String> = emptySet();private set
     @Volatile var completedAt=store.prefs.getLong("queue-completed-at",0);private set
     private fun read():List<QueuedDownload> {
         val rows=JSONArray(store.prefs.getString("download-queue","[]")!!)
@@ -61,19 +64,31 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
         val rows=read();require(rows.any { it.game.key==key && it.state in setOf(DownloadState.FAILED,DownloadState.PAUSED) })
         save(rows.map { if(it.game.key==key)it.copy(state=DownloadState.WAITING,error="") else it })
     }
-    fun pause()=synchronized(lock) { stop.set(true);revision++ }
+    fun pause()=synchronized(lock) { gate.pause();revision++ }
     fun start(onProgress:(QueuedDownload)->Unit={})=synchronized(lock) {
-        require(!running) { "A fila está em andamento ou concluindo a pausa." }
+        require(!gate.running) { "A fila está em andamento ou concluindo a pausa." }
+        launch(onProgress)
+    }
+    /** Pedido de download: liga a fila se parada; no meio de uma pausa, religa quando ela terminar. */
+    fun ensureRunning()=synchronized(lock) { if(gate.running)gate.request() else launch {} }
+    /** Chamar dentro da trava, com a fila parada. */
+    private fun launch(onProgress:(QueuedDownload)->Unit) {
         val rows=read().map { if(it.state==DownloadState.PAUSED)it.copy(state=DownloadState.WAITING,error="") else it }
         require(rows.any { it.state==DownloadState.WAITING }) { "Nenhum download aguardando. Falhas exigem Tentar novamente." }
-        save(rows);stop.set(false);running=true;revision++
+        save(rows);doneBeforeRun=rows.filter { it.state==DownloadState.DONE }.map { it.game.key }.toSet()
+        gate.request();revision++
+        // Serviço em primeiro plano: sem ele o Android congela o processo com o app fora da tela. As filas de teste não sobem serviço.
+        if(store.preferenceName=="pyretro")DownloadService.follow(store.context.applicationContext)
         worker.execute {
+            var exited=false
             try {
-                while(!stop.get()) {
+                while(true) {
+                    // Decidir "acabou" e desligar a fila é uma coisa só: um item enfileirado agora não fica sem trabalhador.
                     val next=synchronized(lock) {
-                        val all=read();val key=DownloadQueueRules.next(all.map { QueuePosition(it.game.key,it.state) })
+                        val all=read();val key=if(gate.stopping)null else DownloadQueueRules.next(all.map { QueuePosition(it.game.key,it.state) })
                         val item=all.firstOrNull { it.game.key==key }
                         if(item!=null)save(all.map { if(it.game.key==key)it.copy(state=DownloadState.RUNNING,error="") else it })
+                        else { exited=true;val again=gate.exit();revision++;if(again)runCatching { launch(onProgress) } }
                         item
                     } ?: break
                     var last=0L
@@ -81,25 +96,27 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
                     try {
                         val tree=store.tree(next.game.code)
                         require(store.prefs.getString("cloud:${next.game.key}",null)==next.source && tree!=null && identity(tree.toString())==identity(next.tree)) { "Origem ou pasta mudou. Retire da fila e adicione novamente; parcial preservado." }
-                        val uri=DownloadStore(store).download(next.game,sourceOverride=Uri.parse(next.source),treeOverride=tree,cancelled={stop.get()},onSize={ size -> update { it.copy(total=size) } }) { bytes ->
+                        val uri=DownloadStore(store).download(next.game,sourceOverride=Uri.parse(next.source),treeOverride=tree,cancelled={gate.stopping},onSize={ size -> update { it.copy(total=size) } }) { bytes ->
                             val now=System.currentTimeMillis();if(now-last>=500) { last=now;update { it.copy(bytes=bytes) } }
                             onProgress(next.copy(state=DownloadState.RUNNING,bytes=bytes))
                         }
                         next.game.localUri=uri;SpaceStore(store).attachPin(next.game)
                         val playlist=PlaylistStore(store).afterChange(next.game.code)
                         update { it.copy(state=DownloadState.DONE,bytes=SpaceStore(store).stamp(uri).size ?: it.bytes,error=playlist) }
+                        settled++
                         // Baixou a ROM: traz/envia os saves dela agora (seguro, sem sobrescrever conflito). Falha aqui nunca derruba o download.
                         val saves=runCatching { GameSaveSync.run(store,GoogleDrive(store.context,store.prefs),next.game)?.takeIf { it.any }?.text() }.getOrNull()
                         store.prefs.edit().putString("save-sync-note",saves ?: "").apply()
                         completedAt=System.currentTimeMillis();store.prefs.edit().putLong("queue-completed-at",completedAt).apply()
                     } catch(error:Exception) {
-                        val paused=stop.get() || error is ResumableCopy.Paused
+                        val paused=gate.stopping || error is ResumableCopy.Paused
                         val partial=runCatching { DownloadStore(store).jobs().firstOrNull { it.getString("key")==next.game.key }?.getLong("bytes") }.getOrNull()
                         update { it.copy(state=if(paused)DownloadState.PAUSED else DownloadState.FAILED,bytes=partial ?: it.bytes,error=if(paused)"Cópia parcial preservada." else error.message ?: "Falha no download.") }
-                        stop.set(true)
+                        settled++
+                        synchronized(lock) { gate.pause() }
                     }
                 }
-            } finally { synchronized(lock) { running=false;revision++ } }
+            } finally { if(!exited)synchronized(lock) { gate.exit();revision++ } }
         }
     }
 }

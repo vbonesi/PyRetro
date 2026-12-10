@@ -104,6 +104,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
 
     /** Carrega os jogos como a tela antiga (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */
     private fun reload() {
+        // Ação longa que termina depois de a tela ser destruída: os executores já foram desligados e agendar neles derrubava o app.
+        if (isDestroyed || reader.isShutdown) return
         val generation = gate.next()
         reader.execute {
             val loaded = runCatching { store.loadGames() }.getOrNull()
@@ -179,6 +181,12 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     when { flows.page != null -> { flows.page = null; if (current == Destination.ADICIONAR) { nav.back(); current = nav.current } }; showOptions -> showOptions = false; wishKey != null -> wishKey = null; showStatus -> showStatus = false; openKey != null -> openKey = null; sub.isNotEmpty() -> sub = ""; else -> { nav.back(); current = nav.current } }
                 }
                 FlowDialogs(flows)
+                // A fila anda fora da tela: ao concluir (ou falhar) um download a lista é relida e a ficha troca "Na fila" por "Jogar" sozinha.
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    val queue = runCatching { DownloadQueue.get(store) }.getOrNull() ?: return@LaunchedEffect
+                    var seen = queue.settled
+                    while (true) { kotlinx.coroutines.delay(1000); if (queue.settled != seen) { seen = queue.settled; reload() } }
+                }
                 val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,

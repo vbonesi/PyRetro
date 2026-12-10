@@ -14,7 +14,7 @@ object DownloadFlow {
             existing.source == source -> if (existing.state != DownloadState.WAITING) helper.retry(game.key)
             else -> { helper.remove(game.key); helper.enqueue(game) }
         }
-        if (!helper.running) helper.start()
+        helper.ensureRunning()
     }
     fun linkNotebook(store: LibraryStore, game: Game, option: RomOption) {
         store.prefs.edit().putString("cloud:${game.key}", RomRef(game.code, option.file, option.etag, option.size).encoded()).remove("cloud-auto:${game.code}:${game.key}").apply()

@@ -75,7 +75,7 @@ class DownloadService:Service() {
     } }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         if(intent?.action==PAUSE)runCatching { queue.pause() }
-        if(doneBefore==null)doneBefore=runCatching { queue.snapshot() }.getOrDefault(emptyList()).filter { it.state==DownloadState.DONE }.map { it.game.key }.toSet()
+        if(doneBefore==null)doneBefore=runCatching { queue.doneBeforeRun }.getOrDefault(emptySet())
         val notice=DownloadNotice.of(runCatching { queue.snapshot() }.getOrDefault(emptyList()),true)!!
         if(Build.VERSION.SDK_INT>=29)startForeground(ONGOING,build(notice),ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ONGOING,build(notice))
         handler.removeCallbacks(tick);handler.post(tick)
