@@ -1,6 +1,7 @@
 package com.pyretro.app
 
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -57,17 +58,23 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
     init { require(device.isNotEmpty() && '/' !in device && !device.startsWith(".")) { "nome de dispositivo inválido" } }
 
     private fun manifestPath(who:String)="$group/devices/$who.json"
+    /** Aparelhos cujo manifesto está na nuvem e não deu para ler na última leitura. Não é o mesmo que não existir. */
+    var unreadable:Set<String> = emptySet();private set
+    private var planUnreadable:Set<String> = emptySet()
     fun manifests():Map<String,JSONObject> {
-        val out=linkedMapOf<String,JSONObject>()
+        val out=linkedMapOf<String,JSONObject>();val bad=linkedSetOf<String>()
         for(item in storage.list("$group/devices")) {
             val name=item.path.substringAfterLast('/')
             if(!name.endsWith(".json"))continue
-            val bytes=try { storage.get(item.path) } catch(_:CloudNotFound) { continue }
-            val data=runCatching { JSONObject(String(bytes,Charsets.UTF_8)) }.getOrNull() ?: continue
-            if(data.optJSONObject("files")!=null)out[name.removeSuffix(".json")]=data
+            val data=try { JSONObject(String(storage.get(item.path),Charsets.UTF_8)) } catch(_:CloudNotFound) { null } catch(_:JSONException) { null }
+            if(data?.optJSONObject("files")!=null)out[name.removeSuffix(".json")]=data else bad.add(name.removeSuffix(".json"))
         }
+        unreadable=bad
         return out
     }
+    /** O manifesto deste aparelho nunca é recriado por cima de um que não deu para ler (mesma regra do notebook). */
+    private fun requireOwn(bad:Set<String>) { check(device !in bad) { "O manifesto de saves deste aparelho está na nuvem mas não pôde ser lido; nada foi alterado, tente de novo." } }
+    private fun unreadableText(bad:Set<String>)="Manifesto de saves ilegível de "+bad.sorted().joinToString()
 
     /** {caminho local: {sha: [dispositivos]}}: só as cabeças. Uma entrada só substitui outra MAIS ANTIGA:
      *  duas que citam uma à outra não podem se anular (mesma regra do notebook). */
@@ -103,7 +110,7 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         return maxOf(now().toDouble(),Math.nextUp(seen))
     }
     fun plan(includeSame:Boolean=false):List<CloudItem> {
-        val manifests=manifests();val files=local.hashes();val heads=heads(manifests);val deleted=deletedHeads(manifests);val items=mutableListOf<CloudItem>()
+        val manifests=manifests();planUnreadable=unreadable;val files=local.hashes();val heads=heads(manifests);val deleted=deletedHeads(manifests);val items=mutableListOf<CloudItem>()
         for(rel in (files.keys+heads.keys).toSortedSet()) {
             val h=heads[rel].orEmpty();var action=CloudRules.decide(files[rel],baseline[rel],h.keys)
             if(h.isNotEmpty() && h.keys.all { it in deleted } && files[rel]==null && baseline[rel] in h)continue
@@ -114,13 +121,16 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         return items
     }
 
+    /** Com o manifesto de outro aparelho ilegível só sobe o que mudou aqui: baixar ou esquecer com a nuvem pela metade poderia voltar um save
+     *  no tempo, e reenviar o que não mudou (parece novo porque a versão do outro sumiu) viraria conflito falso depois. */
     fun apply(items:List<CloudItem> = plan()):List<CloudResult> {
-        val manifests=manifests();val stamp=nextAt(manifests)
+        val manifests=manifests();val bad=planUnreadable+unreadable;requireOwn(bad);val stamp=nextAt(manifests)
         val own=manifests[device] ?: JSONObject().put("version",1).put("device",device).put("generation",0).put("files",JSONObject())
         val results=mutableListOf<CloudResult>();var wrote=false
         for(item in items) {
             try {
                 require(CloudRules.safeRelative(item.path)) { "caminho de save inválido: ${item.path}" }
+                check(bad.isEmpty() || (item.action!="pull" && item.action!="forget" && !(item.action=="push" && item.local==item.baseline))) { unreadableText(bad)+"; tente de novo." }
                 when(item.action) {
                     "push" -> { push(item,own,stamp);wrote=true }
                     "pull" -> pull(item.path,item.heads.keys.first())
@@ -166,7 +176,7 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         }
     }
     fun forget(rel:String,expectedLocal:String?,expectedHeads:Set<String>):CloudResult {
-        require(CloudRules.safeRelative(rel));val manifests=manifests();val heads=heads(manifests)[rel].orEmpty();val current=local.hashes()[rel]
+        require(CloudRules.safeRelative(rel));val manifests=manifests();requireOwn(unreadable);check(unreadable.isEmpty()) { unreadableText(unreadable)+"; nada foi esquecido, tente de novo." };val heads=heads(manifests)[rel].orEmpty();val current=local.hashes()[rel]
         require(current==expectedLocal && heads.keys==expectedHeads) { "Save ou nuvem mudou; confira a prévia novamente." };require(current!=null || heads.isNotEmpty())
         if(current!=null) { val bytes=local.read(rel);require(CloudRules.sha256(bytes)==current);try { storage.put("$group/blobs/$current",bytes) } catch(_:CloudExists) {} }
         val marker=CloudRules.sha256(("deleted:"+java.util.UUID.randomUUID()).toByteArray())

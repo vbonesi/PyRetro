@@ -33,6 +33,40 @@ class CloudSavesTest {
         assertTrue(CloudRules.automatic("pull") && !CloudRules.automatic("conflict") && !CloudRules.automatic("forget"))
     }
 
+    @Test fun unreadableOwnManifestIsNeverRewritten() {
+        pc.put("x","1");a.apply();b.apply()
+        val path="saves/devices/celular.json";phone.put("x","2");b.apply()
+        val broken="{\"files\":".toByteArray();store.files[path]=broken
+        phone.put("y","novo")
+        assertThrows(IllegalStateException::class.java) { b.apply() }
+        assertThrows(IllegalStateException::class.java) { b.forget("y",phone.hashes()["y"],emptySet()) }
+        assertArrayEquals(broken,store.files[path])
+        assertEquals("2",String(phone.files.getValue("x")))
+    }
+
+    @Test fun unreadableOtherManifestBlocksPullAndForgetButNotPush() {
+        pc.put("x","1");a.apply();b.apply()
+        pc.put("x","2");a.apply()
+        val whole=store.files.getValue("saves/devices/pc.json")
+        store.files["saves/devices/pc.json"]=ByteArray(0)
+        phone.put("y","novo")
+        // Sem o manifesto do PC, x (que o celular não mudou) parece nunca enviado: não sobe; o save novo sobe.
+        val results=b.apply().associate { it.path to it.ok };assertEquals(mapOf("x" to false,"y" to true),results)
+        assertEquals("1",String(phone.files.getValue("x")))
+        assertThrows(IllegalStateException::class.java) { b.forget("y",phone.hashes()["y"],HashSet(listOf(CloudRules.sha256("novo".toByteArray())))) }
+        store.files["saves/devices/pc.json"]=whole
+        assertTrue(b.apply().all { it.ok });assertEquals("2",String(phone.files.getValue("x")))
+    }
+
+    @Test fun planWithUnreadableManifestDoesNotAllowPullLater() {
+        pc.put("x","1");a.apply();b.apply();pc.put("x","2");a.apply()
+        val third=CloudSavesEngine(store,"tablet",MemoryLocal(),now={ clock++ })
+        third.apply();val path="saves/devices/tablet.json";store.files[path]="lixo".toByteArray()
+        val items=b.plan();store.files.remove(path)
+        val pull=b.apply(items).single { it.path=="x" }
+        assertFalse(pull.ok);assertTrue(pull.error!!.contains("tablet"));assertEquals("1",String(phone.files.getValue("x")))
+    }
+
     @Test fun decideTableMatchesTheNotebook() {
         val cases=listOf(
             listOf(null,null,setOf<String>(),"none"),listOf("a",null,setOf<String>(),"push"),listOf("a","a",setOf("a"),"same"),
