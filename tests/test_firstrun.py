@@ -4,6 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import firstrun
 
 EXAMPLE = Path(__file__).resolve().parent.parent / 'config.example.toml'

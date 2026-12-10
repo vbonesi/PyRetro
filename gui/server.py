@@ -483,8 +483,21 @@ def _is_real_library(path):
     except Exception:
         logging.getLogger("pyretro").exception("não deu para saber se %s é a Biblioteca; fora do diário", path)
         return False
-library_mod.AFTER_SAVE.append(lambda _path: cloud_sync_mod.schedule_library_snapshot(lambda: load_config()) if _is_real_library(_path) else None)
-library_mod.AFTER_SAVE_DIFF.append(lambda _path, before, after: cloud_sync_mod.record_library_change(load_config(), before, after) if _is_real_library(_path) else None)
+def registrar_ganchos():
+    """Liga o diário e o envio à nuvem às gravações da Biblioteca. Chamado só pelo main(): importar este módulo
+    (testes) não pode agendar um Timer que dispara depois, já com o config.toml real (auditoria T1)."""
+    def agendar(path):
+        if _is_real_library(path):
+            cloud_sync_mod.schedule_library_snapshot(lambda: load_config())
+
+    def anotar(path, before, after):
+        if _is_real_library(path):
+            cloud_sync_mod.record_library_change(load_config(), before, after)
+    anotar.pyretro_diario = True  # instalar_diario() não duplica o gancho neste processo
+    if any(getattr(h, "pyretro_diario", False) for h in library_mod.AFTER_SAVE_DIFF):
+        return
+    library_mod.AFTER_SAVE.append(agendar)
+    library_mod.AFTER_SAVE_DIFF.append(anotar)
 
 
 def _removal_entry(cfg: dict, code: str, entry: str) -> str:
@@ -4523,6 +4536,7 @@ def main() -> None:
     logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")  # sai no journal do systemd
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
+    registrar_ganchos()
     LIBRARY_POLLER.start()
     print(f"PyRetro GUI rodando em http://{args.host}:{args.port}")
     try:

@@ -4,6 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from core import library as lm
 from core import onde_roda as orr

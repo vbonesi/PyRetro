@@ -2,6 +2,7 @@
 import json
 import unittest
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import colecao as col
 from core import library as lm
 from core import onde_roda as orr

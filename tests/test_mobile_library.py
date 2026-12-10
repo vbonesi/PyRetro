@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 import urllib.error
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from test_api import BaseAPI
 from core import library as lm
 

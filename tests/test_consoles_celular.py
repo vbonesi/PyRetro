@@ -1,6 +1,7 @@
 """S1 (Sortear "dá para jogar no celular") e S2 (console de cada card, inclusive entradas de coleção)."""
 import unittest
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import consoles as cs
 from core import library as lm
 from core import sortear

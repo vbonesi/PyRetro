@@ -2,6 +2,7 @@
 import random
 import unittest
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import filtro as fl
 from core import library as lm
 from tests.test_api import BaseAPI

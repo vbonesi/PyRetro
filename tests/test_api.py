@@ -24,6 +24,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "gui"))
 import server as srv
@@ -107,7 +108,7 @@ class BaseAPI(unittest.TestCase):
         cls.lib_path = cls.raiz / "Biblioteca" / "library.json"
         cls.servidor = ThreadingHTTPServer(("127.0.0.1", 0), srv.Handler)
         cls.url = f"http://127.0.0.1:{cls.servidor.server_address[1]}"
-        threading.Thread(target=cls.servidor.serve_forever, daemon=True).start()
+        threading.Thread(target=cls.servidor.serve_forever, args=(0.02,), daemon=True).start()  # shutdown() espera 1 ciclo
         with urllib.request.urlopen(cls.url + "/api/csrf", timeout=30) as r:
             cls.csrf_token = json.loads(r.read())["token"]
 

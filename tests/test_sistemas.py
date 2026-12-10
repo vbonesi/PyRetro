@@ -4,6 +4,7 @@ import urllib.request
 import unittest
 from pathlib import Path
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import library as lm
 from core import sistemas as si
 from tests.test_api import BaseAPI

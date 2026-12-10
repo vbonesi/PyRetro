@@ -240,7 +240,10 @@ def organize(roms_root: Path, sources: dict, item_id: str, code: str, trash, run
         raise LookupError("o item não está mais na pasta; atualize a lista")
     if src.suffix.lower() in PARTIAL:
         raise ValueError("download ainda em andamento")
-    with _tempfile.TemporaryDirectory(prefix="pyretro-organizar-", dir=str(Path.home() / ".cache")) as tmp:
+    # ~/.cache (e não /tmp) porque a ROM extraída pode ter gigabytes; num HOME novo a pasta ainda não existe.
+    cache = Path.home() / ".cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    with _tempfile.TemporaryDirectory(prefix="pyretro-organizar-", dir=str(cache)) as tmp:
         tmpdir = Path(tmp)
         if member:
             wanted = [member]

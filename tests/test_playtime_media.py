@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from unittest.mock import Mock, patch
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import play, playtime, recent, tv_media, library
 from test_api import BaseAPI
 import server as srv

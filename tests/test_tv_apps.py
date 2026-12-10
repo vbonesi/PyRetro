@@ -4,6 +4,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import tv_apps
 
 

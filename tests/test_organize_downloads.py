@@ -6,6 +6,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from core import organize as om
 from test_api import BaseAPI
 
