@@ -178,11 +178,13 @@ $("save").onclick = async () => {
   finally { state.busy = false; $("details").querySelectorAll("button").forEach(b => { b.disabled = b.dataset.unavailable === "true"; }); $("download").disabled = !!state.download; $("save").focus(); }
 };
 $("download").onclick = () => downloadGame(false);
+// playAfter: true abre o emulador ao concluir; "port" abre o port do RecompLauncher (play.js registra o gancho).
+export const afterDownload = {port: null};
 export async function downloadGame(playAfter) {
   if (state.download || state.busy) return;
   const b = $("download"); const g = state.selected;
-  if (!b.dataset.confirm) { showMoreMenu(); b.dataset.confirm = "yes"; b.textContent = "Confirmar download"; b.dataset.playAfter = String(playAfter); report(playAfter ? "Baixar este jogo e abrir o emulador ao concluir?" : "Baixar este jogo do seu Drive para o PC?", false, "detail-status"); return; }
-  playAfter = b.dataset.playAfter === "true";
+  if (!b.dataset.confirm) { showMoreMenu(); b.dataset.confirm = "yes"; b.textContent = "Confirmar download"; b.dataset.playAfter = String(playAfter); report(playAfter === "port" ? "Baixar a ROM e abrir o port ao concluir?" : playAfter ? "Baixar este jogo e abrir o emulador ao concluir?" : "Baixar este jogo do seu Drive para o PC?", false, "detail-status"); return; }
+  playAfter = b.dataset.playAfter;
   b.disabled = true; state.download = g;
   report(`Baixando ${g.name}…`, false, "download-status");
   try {
@@ -197,7 +199,7 @@ export async function downloadGame(playAfter) {
       if (data.type === "job_done") {
         if (success && !failure) { g.local = true; g.downloadName = null; render(); finish(`${g.name}: download concluído.`, false);
           if (state.selected === g && $("details").open) refreshPlayOptions(g);
-          if (playAfter) playDownloaded(g); }
+          if (playAfter === "true") playDownloaded(g); else if (playAfter === "port") afterDownload.port?.(g); }
         else finish(`${g.name}: ${failure || "download não confirmado"}.`, true);
       }
     };

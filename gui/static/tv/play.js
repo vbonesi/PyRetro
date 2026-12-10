@@ -1,7 +1,7 @@
 import {api} from "./api.js";
 import {launchApp, render} from "./catalog.js";
 import {$, button, formatTime, report} from "./dom.js";
-import {downloadGame} from "./game.js";
+import {downloadGame, afterDownload} from "./game.js";
 import {setGameIndicator} from "./sidebar.js";
 import {state, ui} from "./state.js";
 let playRequest = 0, sessionTimer, sessionGame, launchedAt = 0, openName = "";
@@ -62,9 +62,12 @@ function portButton(g, request) {
 async function playPort(g, instalado) {
   if (state.busy) return;
   // A ROM precisa estar inteira no PC: o RecompLauncher só enxerga as ROMs baixadas (pastas do PyRetro).
+  // Sem a ROM, baixa do Drive (pede confirmação como o "Baixar e jogar") e abre o port ao concluir.
   if (instalado && g.code && !g.local) {
-    if (g.driveName) { g.downloadName = g.driveName; $("download").hidden = false; $("download").focus(); }
-    return report("Baixe a ROM para este PC antes de jogar o port.", true, "detail-status");
+    if (!g.driveName) return report("A ROM não está no Drive: copie-a para este PC antes de jogar o port.", true, "detail-status");
+    g.downloadName = g.driveName; $("download").hidden = false; $("download").dataset.confirm = "";
+    afterDownload.port = d => playPort(d, true);  // registrado aqui: no carregamento, game.js ainda não terminou (import circular)
+    downloadGame("port"); $("download").focus(); return;
   }
   state.busy = true;
   try {
