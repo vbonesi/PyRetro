@@ -297,6 +297,23 @@ class TestEdicoes(unittest.TestCase):
         fica = self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")
         self.assertEqual((fica["_play_sessions"], fica["favorite"]), ({"a": 10, "b": 20}, True))
 
+    def test_unificar_leva_posse_ao_card_e_tira_o_desejo_correspondente(self):
+        colecao = jogo("Collection of Mana", "Nintendo Switch", fontes=["wishlist:switch", "wishlist:steam"],
+                       jogar={"estado": "quero", "plataforma": None, "loja": None})
+        trials = jogo("Trials of Mana", "Nintendo Switch", fontes=["switch", "rom:SFC"])
+        self.lib["games"] += [colecao, trials]
+        fica = self.ed.unificar(self.lib, colecao["id"], [trials["id"]], "colecao")
+        self.assertEqual(fica["fontes"], ["wishlist:steam", "switch"])   # rom: fica só na entrada
+        self.assertEqual((fica["jogar"]["estado"], fica["jogar"]["plataforma"]), ("tenho", "switch"))
+        self.assertEqual(fica["edicoes"][0]["rom"], "rom:SFC")
+
+    def test_unificar_leva_o_desejo_do_absorvido(self):
+        genesis = jogo("Sega Genesis Classics", "Nintendo Switch", fontes=["switch"])
+        sonic = jogo("Sonic 3D Blast", "Steam", fontes=["wishlist:steam"])
+        self.lib["games"] += [genesis, sonic]
+        fica = self.ed.unificar(self.lib, genesis["id"], [sonic["id"]], "colecao")
+        self.assertEqual(fica["fontes"], ["switch", "wishlist:steam"])
+
     def test_tempo_de_um_lado_so_ou_ausente(self):
         self.ps2["tempo"], self.ps4["tempo"] = None, "00:45"
         self.assertEqual(self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")["tempo"], "00:45:00")

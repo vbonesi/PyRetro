@@ -12,8 +12,6 @@ Tamanho em GB é ordem de grandeza, sem fonte.
 """
 from __future__ import annotations
 
-from core import fusao
-
 # Ordem de prioridade do card: Switch e PS4 primeiro.
 PLATAFORMAS = ("switch", "ps4", "xbox", "pc", "switch2")
 ROTULOS = {"switch": "Switch", "ps4": "PS4", "xbox": "Xbox Series S", "pc": "PC", "switch2": "Switch 2"}
@@ -468,6 +466,7 @@ _CAMPOS_VAZIOS = ("genero", "subgenero", "sinopse", "lancamento", "desenvolvedor
 def juntar(library: dict, manter_id: str, descartar_id: str) -> dict:
     """Funde `descartar` em `manter`: une fontes/apelidos/onde_roda, herda sessões e marcas (core/fusao.py), completa
     campos vazios e reaplica a regra de situação. Não absorve card já unificado (edições ou coleção)."""
+    from core import fusao
     jogos = library["games"]
     a = next((g for g in jogos if g["id"] == manter_id), None)
     b = next((g for g in jogos if g["id"] == descartar_id), None)
@@ -508,6 +507,7 @@ def juntar(library: dict, manter_id: str, descartar_id: str) -> dict:
 
 def juntar_repetidos(library: dict, aplicar: bool = True) -> list[dict]:
     """Junta os grupos de `grupos_repetidos`; devolve o que foi (ou seria) fundido."""
+    from core import fusao
     feitos = []
     for lista in grupos_repetidos(library):
         # Mantém o card que tem mais campos preenchidos (nota/capa/sinopse), depois o primeiro.

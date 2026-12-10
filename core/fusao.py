@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import copy
 
+from core import onde_roda as orr
+
 
 def herdar(fica: dict, sai: dict) -> None:
     """Passa de `sai` para `fica`, em memória. Em conflito vale o que `fica` já tem."""
@@ -27,6 +29,18 @@ def herdar(fica: dict, sai: dict) -> None:
     for i in [sai["id"], *(sai.get("ids_antigos") or [])]:
         if i != fica["id"] and i not in antigos:
             antigos.append(i)
+
+
+def herdar_fontes(fica: dict, sai: dict) -> None:
+    """Posse e desejo de loja do absorvido passam a valer no card que fica (a edição guarda a cópia dela).
+    `rom:` não passa: a ROM continua só na entrada, e no card faria um jogo moderno virar retrô. Desejo numa
+    plataforma em que o card agora é meu deixa de existir."""
+    novas = [f for f in sai.get("fontes") or [] if not f.startswith("rom:") and f not in fica.get("fontes", [])]
+    if not novas:
+        return
+    fontes = [*fica.get("fontes", []), *novas]
+    donas = {orr.plataforma_da_fonte(f) for f in fontes if not f.startswith(("wishlist:", "rom:"))} - {None}
+    fica["fontes"] = [f for f in fontes if not (f.startswith("wishlist:") and orr.plataforma_da_fonte(f) in donas)]
 
 
 def unificado(card: dict) -> bool:
