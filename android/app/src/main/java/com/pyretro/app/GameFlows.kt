@@ -366,6 +366,10 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
         }
     }
     fun notificationSettings() = runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, activity.packageName)) }.onFailure(::failure)
+    /** "Acesso a todos os arquivos" (MANAGE_EXTERNAL_STORAGE): ROMs por caminho, sem depender do provedor de documentos. */
+    fun allFilesSettings() = runCatching {
+        activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:" + activity.packageName)))
+    }.recoverCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }.onFailure(::failure)
     fun notificationsAllowed() = android.os.Build.VERSION.SDK_INT < 33 || activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /** Estatísticas da Biblioteca (vêm do notebook; ficam guardadas para ver offline). */

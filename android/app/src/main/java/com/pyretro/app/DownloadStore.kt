@@ -41,11 +41,12 @@ class DownloadStore(private val store:LibraryStore) {
     }
     private fun cleanStage(job:JSONObject) {
         val value=job.optString("stage");if(value.isBlank())return
-        val tree=Uri.parse(job.getString("tree"));val parent=storage.folder(tree,false) ?: error("Pasta do download indisponível.")
-        val candidate=storage.children(tree,parent).entries.find { it.value.toString()==value }
+        val tree=store.direct(Uri.parse(job.getString("tree")));val parent=storage.folder(tree,false) ?: error("Pasta do download indisponível.")
+        val stageId=runCatching { store.documentId(Uri.parse(value)) }.getOrNull()
+        val candidate=storage.children(tree,parent).entries.find { it.value.toString()==value || runCatching { store.documentId(it.value) }.getOrNull()==stageId }
         if(candidate!=null) {
             require(candidate.key.matches(Regex("\\.pyretro-stage-[0-9a-f-]{36}"))) { "Arquivo temporário mudou; confira a pasta." }
-            require(DocumentsContract.deleteDocument(resolver,candidate.value))
+            require(storage.delete(candidate.value))
         }
         job.remove("stage");save(job)
     }
@@ -93,8 +94,8 @@ class DownloadStore(private val store:LibraryStore) {
         val sourceText=sourceOverride?.toString() ?: store.prefs.getString("cloud:${game.key}",null) ?: error("Vincule a ROM ou indexe a nuvem primeiro.")
         BundleRules.parse(sourceText)?.let { bundle -> // conjunto de discos (CUE/M3U): vários arquivos, entry por último
             require(bundle.code==game.code) { "Origem pertence a outro sistema." }
-            val tree=treeOverride ?: store.tree(game.code) ?: error("Escolha uma pasta local de ${game.code}.")
-            require(tree.authority=="com.android.externalstorage.documents")
+            val tree=treeOverride?.let(store::direct) ?: store.tree(game.code) ?: error("Escolha uma pasta local de ${game.code}.")
+            require(tree.scheme=="file" || tree.authority==LocalPaths.AUTHORITY)
             require(store.accepts(game.code,bundle.entry.substringAfterLast('/'))) { "Este sistema não abre ${bundle.entry.substringAfterLast('.')} no celular." }
             onSize(bundle.size)
             val entry=BundleStore(store,storage).download(game.key,bundle,tree,{ paused.get() || cancelled() },progress)
@@ -103,8 +104,8 @@ class DownloadStore(private val store:LibraryStore) {
         val remote=RomSource.parse(sourceText);val drive=DriveSource.parse(sourceText);val source=Uri.parse(sourceText)
         require(remote!=null || drive!=null || source.scheme=="content") { "Escolha um arquivo pelo seletor Android." }
         require(remote==null || remote.code==game.code) { "Origem pertence a outro sistema." }
-        val tree=treeOverride ?: store.tree(game.code) ?: error("Escolha uma pasta local de ${game.code}.")
-        require(tree.authority=="com.android.externalstorage.documents")
+        val tree=treeOverride?.let(store::direct) ?: store.tree(game.code) ?: error("Escolha uma pasta local de ${game.code}.")
+        require(tree.scheme=="file" || tree.authority==LocalPaths.AUTHORITY)
         // Notebook: nome/tamanho/etag vêm da origem guardada e são conferidos pelo servidor a cada pedido.
         val meta=when { remote!=null -> JSONObject().put("name",remote.name).put("size",remote.size).put("modified",remote.etag)
             drive!=null -> JSONObject().put("name",drive.name).put("size",drive.size).put("modified",drive.md5)
@@ -113,7 +114,10 @@ class DownloadStore(private val store:LibraryStore) {
         require(name !in listOf(".","..") && !name.contains('/') && !name.contains('\\'))
         val saved=record(game.key)
         val job=if(saved.exists())JSONObject(saved.readText()) else JSONObject().put("key",game.key).put("code",game.code).put("title",game.name).put("source",sourceText).put("tree",tree.toString()).put("metadata",meta)
-        require(job.getString("source")==sourceText && job.getString("tree")==tree.toString() && job.getString("code")==game.code) { "Origem ou destino mudou. Descarte o download anterior em Downloads antes de reiniciar." }
+        // Mesma pasta pelo seletor ou por caminho (acesso a todos os arquivos ligado no meio do download) não é destino novo.
+        val sameTree=job.getString("tree")==tree.toString() || runCatching { SpaceStore(store).documentKey(Uri.parse(job.getString("tree")))==SpaceStore(store).documentKey(tree) }.getOrDefault(false)
+        require(job.getString("source")==sourceText && sameTree && job.getString("code")==game.code) { "Origem ou destino mudou. Descarte o download anterior em Downloads antes de reiniciar." }
+        job.put("tree",tree.toString())
         val before=job.getJSONObject("metadata")
         require(listOf("name","size","modified").all { before.get(it).toString()==meta.get(it).toString() }) { "Origem mudou. A cópia parcial está preservada; descarte-a para reiniciar." }
         save(job);cleanStage(job)

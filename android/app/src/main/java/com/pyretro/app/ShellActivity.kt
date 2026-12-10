@@ -48,6 +48,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private val logosDir by lazy { java.io.File(filesDir, "logos") }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var games = emptyList<Game>()
+    /** Ports instalados na última leitura; null até a primeira lista carregada (sem aviso de "novo" na abertura). */
+    private var portsInstalados: Set<String>? = null
     /** Trabalho de fundo (recarregar a lista, sincronizar, Desejados): pode demorar na rede. */
     private val work = java.util.concurrent.Executors.newSingleThreadExecutor()
     /** Ações do usuário (remover, baixar, saves, capa, editar, testar conexão…): nunca esperam a sincronização de fundo. */
@@ -86,7 +88,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Desejados = todo quero: os de wishlist (cards "wish:") e os quero do catálogo sem wishlist ("Sem loja").
         val wishIds = wish.map { it.id }.toSet(); val queroKeys = shown.filter { it.posse == "quero" }.map { it.key }.toSet()
         val semLoja = games.filter { it.key in queroKeys && (it.id.isBlank() || it.id !in wishIds) }.sortedBy { it.name.lowercase() }
-        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info, semLoja)
+        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info, semLoja, portsInstalados.orEmpty())
     }
     private fun date(t: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
@@ -111,7 +113,14 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             val ent = list.map(store::entryOf)
             val wishes = runCatching { extras.wishlist(false) }.getOrDefault(emptyList())
             val inf = runCatching { readInfo(loaded?.problems ?: emptyList(), list) }.getOrDefault(StatusInfo())
-            runOnUiThread { if (!isDestroyed && gate.isCurrent(generation)) { games = list; entries = ent; wishItems = queroItens(wishes); info = inf; status = statusLine(list.isEmpty()); data = buildData(); flows.deliverSession() } }
+            // Volta do RecompLauncher: relê quais APKs de port existem e avisa os que chegaram.
+            val inst = runCatching { RecompRules.instalados(list) { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null } }.getOrNull()
+            runOnUiThread { if (!isDestroyed && gate.isCurrent(generation)) {
+                if (inst != null && list.isNotEmpty()) {
+                    RecompRules.avisoNovos(RecompRules.novos(list, portsInstalados, inst))?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
+                    portsInstalados = inst
+                }
+                games = list; entries = ent; wishItems = queroItens(wishes); info = inf; status = statusLine(list.isEmpty()); data = buildData(); flows.deliverSession() } }
         }
         if (store.online) work.execute {
             runCatching { extras.wishlist(true) }.onSuccess { fresh ->

@@ -51,7 +51,9 @@ import kotlinx.coroutines.withContext
 
 /** Tudo o que as telas em Compose leem; os jogos vêm do mesmo `LibraryStore` da tela antiga. */
 class ShellData(val store: LibraryStore, val games: List<Game>, val entries: List<LibEntry>, val loaded: Boolean, val status: String = "",
-    val wish: List<Game> = emptyList(), val wishItems: Map<String, WishItem> = emptyMap(), val info: StatusInfo = StatusInfo(), val quero: List<Game> = emptyList()) {
+    val wish: List<Game> = emptyList(), val wishItems: Map<String, WishItem> = emptyMap(), val info: StatusInfo = StatusInfo(), val quero: List<Game> = emptyList(),
+    /** Pacotes de ports instalados neste celular (relido a cada volta ao app). */
+    val portsInstalados: Set<String> = emptySet()) {
     val statusLabel get() = SituationRules.buttonLabel(info)
     /** Montado uma vez: o card não procura o jogo na lista a cada recomposição. */
     val entryByKey: Map<String, LibEntry> by lazy { entries.associateBy { it.key } }
@@ -108,7 +110,7 @@ private fun whereLabel(game: Game) = when {
 internal fun cardWidth() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) 108.dp else 132.dp
 
 @Composable
-fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modifier = Modifier, screen: String = "") {
+fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modifier = Modifier, screen: String = "", selo: String? = null) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     val favorite = data.entryByKey[game.key]?.favorite == true
@@ -125,7 +127,7 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
             Text((if (favorite) "★ " else "") + game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(if (pai != null) "em ${pai.name}" else listOf(game.platform, whereLabel(game)).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val posse = OndeRoda.seloPosse(OndeRoda.posse(game.tracking, rom = data.entryByKey[game.key]?.retroRom == true || game.localUri != null || game.downloadable))
-            val selos = remember(game.key, game.tracking, posse) { listOfNotNull(posse) + OndeRoda.selos(game.tracking).filter { posse == null || it != "♡ Quero jogar" } }
+            val selos = remember(game.key, game.tracking, posse, selo) { listOfNotNull(selo, posse) + OndeRoda.selos(game.tracking).filter { posse == null || it != "♡ Quero jogar" } }
             Text(selos.joinToString(" · ").ifEmpty { " " }, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }

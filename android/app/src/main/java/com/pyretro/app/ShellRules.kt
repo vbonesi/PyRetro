@@ -46,6 +46,10 @@ object SituationRules {
         else -> "Offline. Biblioteca local, jogos do celular e acesso direto ao Drive continuam disponíveis."
     }
     fun drive(i: StatusInfo) = if (i.driveConnected) "Conectada: ${i.driveEmail.ifBlank { "conta Google" }}. ROMs do Drive baixam direto, sem o notebook." else "Conta Google não conectada."
+    /** Linha das Opções sobre o acesso por caminho (09/12/2026); sem ele, tudo segue pelo seletor de pasta. */
+    fun acessoDireto(ligado: Boolean, pasta: String) =
+        if (ligado) "Acesso a todos os arquivos: ligado. ROMs lidas e gravadas direto em $pasta (o seletor fica de reserva)."
+        else "Acesso a todos os arquivos: desligado. As ROMs passam pelo seletor de pasta do Android."
     fun folder(access: FolderAccess) = when (access) {
         FolderAccess.READ_WRITE -> "✓ pronta"; FolderAccess.READ_ONLY -> "somente leitura"; FolderAccess.RESELECT -> "permissão expirada"; FolderAccess.UNSELECTED -> "não escolhida"
     }

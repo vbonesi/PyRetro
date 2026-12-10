@@ -43,4 +43,23 @@ class RecompRulesTest {
         assertEquals("ROM para o port: ROMs/GBA/Golden Sun.gba", RecompRules.rom(true, "primary:ROMs/GBA/Golden Sun.gba"))
         assertTrue(RecompRules.rom(false, null).startsWith("Baixe a ROM"))
     }
+
+    private fun port(key: String, nome: String, pacote: String?) =
+        Game(key, key, nome, "SFC", tracking = t("""{"port_recomp":{"id":"$key","nome":"$nome","android":true,"pacote":${if (pacote == null) "null" else "\"$pacote\""}}}"""))
+
+    @Test fun `instalados so com pacote existente`() {
+        val games = listOf(port("m", "Super Mario All-Stars PC Port", "com.darhkfox.allstars"), port("z", "Zelda", "a.zelda"), port("x", "Sem pacote", null))
+        val inst = RecompRules.instalados(games) { it == "com.darhkfox.allstars" }
+        assertEquals(setOf("com.darhkfox.allstars"), inst)
+        assertTrue(RecompRules.instalado(games[0], inst)); assertFalse(RecompRules.instalado(games[1], inst)); assertFalse(RecompRules.instalado(games[2], inst))
+    }
+
+    @Test fun `novos so depois da primeira leitura`() {
+        val games = listOf(port("m", "Mario All-Stars", "com.darhkfox.allstars"), port("z", "Zelda", "a.zelda"))
+        assertEquals(emptyList<String>(), RecompRules.novos(games, null, setOf("a.zelda")))
+        assertEquals(listOf("Mario All-Stars"), RecompRules.novos(games, setOf("a.zelda"), setOf("a.zelda", "com.darhkfox.allstars")))
+        assertEquals(emptyList<String>(), RecompRules.novos(games, setOf("a.zelda"), emptySet()))
+        assertNull(RecompRules.avisoNovos(emptyList()))
+        assertTrue(RecompRules.avisoNovos(listOf("Mario All-Stars"))!!.startsWith("Port instalado: Mario All-Stars"))
+    }
 }

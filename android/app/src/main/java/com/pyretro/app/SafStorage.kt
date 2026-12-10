@@ -6,9 +6,14 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
-/** Operações locais limitadas à concessão SAF, com publicação e histórico. */
+/**
+ * Operações locais limitadas à concessão SAF, com publicação e histórico. Endereços file:// (modo "Acesso a todos os
+ * arquivos", 09/12/2026) seguem as mesmas regras por caminho, sem passar pelo provedor de documentos do Android.
+ */
 class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1024*1024) {
     private val resolver=store.context.contentResolver
+    private fun isPath(uri:Uri)=uri.scheme=="file"
+    private fun file(uri:Uri)=File(requireNotNull(uri.path))
     fun hash(file:File):String=file.inputStream().use { input ->
         val digest=MessageDigest.getInstance("SHA-256");val buffer=ByteArray(1024*1024)
         while(true) { val n=input.read(buffer);if(n<0)break;digest.update(buffer,0,n) }
@@ -21,7 +26,8 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
     }
     fun hash(bytes:ByteArray):String=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     fun fingerprint(uri:Uri):SyncFile {
-        fun metadata():Pair<Long,Long> = resolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED),null,null,null)?.use { c -> require(c.moveToFirst()) { "Arquivo desapareceu." };c.getLong(0) to c.getLong(1) } ?: error("Sem permissão para ler o arquivo.")
+        fun metadata():Pair<Long,Long> = if(isPath(uri))file(uri).let { require(it.isFile) { "Arquivo desapareceu." };it.length() to it.lastModified() }
+            else resolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED),null,null,null)?.use { c -> require(c.moveToFirst()) { "Arquivo desapareceu." };c.getLong(0) to c.getLong(1) } ?: error("Sem permissão para ler o arquivo.")
         val before=metadata();require(before.first<=maxBytes) { "Arquivo excede o limite deste grupo." }
         val digest=MessageDigest.getInstance("SHA-256");var total=0L
         resolver.openInputStream(uri).use { source -> requireNotNull(source);val buffer=ByteArray(1024*1024);while(true) { val n=source.read(buffer);if(n<0)break;total+=n;require(total<=maxBytes);digest.update(buffer,0,n) } }
@@ -29,12 +35,38 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
         return SyncFile(uri,digest.digest().joinToString("") { "%02x".format(it) },total,before.second)
     }
     fun children(root:Uri,parent:Uri):Map<String,Uri> {
-        val result=linkedMapOf<String,Uri>();val query=DocumentsContract.buildChildDocumentsUriUsingTree(root,store.documentId(parent))
+        val result=linkedMapOf<String,Uri>()
+        if(isPath(parent)) {
+            val list=file(parent).listFiles() ?: error("Pasta indisponível: ${parent.path}. Confira o acesso a todos os arquivos.")
+            for(child in list.sortedBy { it.name })result[child.name]=Uri.fromFile(child)
+            return result
+        }
+        val query=DocumentsContract.buildChildDocumentsUriUsingTree(root,store.documentId(parent))
         resolver.query(query,arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_DOCUMENT_ID),null,null,null)?.use { c -> while(c.moveToNext()) { val name=c.getString(0);require(name !in result) { "Dois arquivos têm o mesmo nome; análise cancelada." };result[name]=DocumentsContract.buildDocumentUriUsingTree(root,c.getString(1)) } } ?: error("Selecione novamente a pasta: permissão indisponível.")
         return result
     }
+    fun isDirectory(uri:Uri):Boolean = if(isPath(uri))file(uri).isDirectory else resolver.getType(uri)==DocumentsContract.Document.MIME_TYPE_DIR
+    /** Subpasta [name] de [parent]; devolve o endereço criado ou null. */
+    fun mkdir(parent:Uri,name:String):Uri? {
+        require(LocalPaths.safeName(name))
+        if(isPath(parent)) { val dir=File(file(parent),name);return if(dir.isDirectory || dir.mkdir())Uri.fromFile(dir) else null }
+        return DocumentsContract.createDocument(resolver,parent,DocumentsContract.Document.MIME_TYPE_DIR,name)
+    }
+    /** Renomeia na mesma pasta; devolve o novo endereço ou null. */
+    fun rename(uri:Uri,name:String):Uri? {
+        require(LocalPaths.safeName(name))
+        if(isPath(uri)) { val from=file(uri);val to=File(from.parentFile,name);if(to.exists())return null;return if(from.renameTo(to))Uri.fromFile(to) else null }
+        return DocumentsContract.renameDocument(resolver,uri,name)
+    }
+    fun delete(uri:Uri):Boolean = if(isPath(uri))file(uri).delete() else DocumentsContract.deleteDocument(resolver,uri)
     fun folder(root:Uri,create:Boolean):Uri? {
-        require(root.authority=="com.android.externalstorage.documents") { "Escolha uma pasta local." }
+        if(isPath(root)) {
+            val dir=file(root)
+            if(dir.isDirectory)return root
+            if(!create)return null
+            require(dir.mkdirs() || dir.isDirectory) { "Não foi possível criar a pasta ${dir.path}." };return root
+        }
+        require(root.authority==LocalPaths.AUTHORITY) { "Escolha uma pasta local." }
         val granted=DocumentsContract.getTreeDocumentId(root);val target=store.documentId(root)
         require(target==granted || target.startsWith(granted+"/"))
         var current=DocumentsContract.buildDocumentUriUsingTree(root,granted)
@@ -48,12 +80,14 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
         return current
     }
     fun publish(root:Uri,parent:Uri,name:String,temp:File,expected:String,expectedLocal:String?,onStage:(Uri)->Unit={}) {
-        require(root.authority=="com.android.externalstorage.documents")
-        require(name.isNotEmpty() && name !in listOf(".","..") && !name.contains('/') && !name.contains('\\'))
+        require(isPath(root) || root.authority==LocalPaths.AUTHORITY)
+        require(isPath(root)==isPath(parent))
+        require(LocalPaths.safeName(name))
         require(hash(temp)==expected) { "Checksum do arquivo recebido não confere." }
             val existing=children(root,parent)[name]
             require(existing?.let { fingerprint(it).sha256 }==expectedLocal) { "Arquivo local mudou depois da análise." }
-            val stage=DocumentsContract.createDocument(resolver,parent,"application/octet-stream",".pyretro-stage-${UUID.randomUUID()}") ?: error("Não foi possível preparar o arquivo.")
+            val stage=(if(isPath(parent))File(file(parent),".pyretro-stage-${UUID.randomUUID()}").let { require(it.createNewFile()) { "Não foi possível preparar o arquivo." };Uri.fromFile(it) }
+                else DocumentsContract.createDocument(resolver,parent,"application/octet-stream",".pyretro-stage-${UUID.randomUUID()}")) ?: error("Não foi possível preparar o arquivo.")
             var previous:Uri?=null;var published=false
             try {
                 onStage(stage)
@@ -62,16 +96,16 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
                 val latest=children(root,parent)[name]
                 require(latest?.let { fingerprint(it).sha256 }==expectedLocal) { "Arquivo mudou antes da conclusão." }
                 if(latest!=null) {
-                    previous=DocumentsContract.renameDocument(resolver,latest,".pyretro-previous-${System.currentTimeMillis()}-${UUID.randomUUID()}-$name") ?: error("Não foi possível preservar a versão anterior.")
+                    previous=rename(latest,".pyretro-previous-${System.currentTimeMillis()}-${UUID.randomUUID()}-$name") ?: error("Não foi possível preservar a versão anterior.")
                     require(fingerprint(previous).sha256==expectedLocal) { "Arquivo mudou ao guardar a versão anterior." }
                 }
                 require(children(root,parent)[name]==null) { "Outro processo criou o arquivo; versões preservadas." }
-                val ready=DocumentsContract.renameDocument(resolver,stage,name) ?: error("Não foi possível concluir o arquivo.")
+                val ready=rename(stage,name) ?: error("Não foi possível concluir o arquivo.")
                 require(store.displayName(ready)==name && fingerprint(ready).sha256==expected) { "Destino mudou; confira as versões preservadas na pasta." };published=true
             } finally {
                 if(!published) {
-                    runCatching { DocumentsContract.deleteDocument(resolver,stage) }
-                    if(previous!=null && children(root,parent)[name]==null)runCatching { DocumentsContract.renameDocument(resolver,previous,name) }
+                    runCatching { delete(stage) }
+                    if(previous!=null && children(root,parent)[name]==null)runCatching { rename(previous,name) }
                 }
             }
     }

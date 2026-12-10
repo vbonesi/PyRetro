@@ -44,7 +44,7 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
         require(game.code in store.folders)
         val source=store.prefs.getString("cloud:${game.key}",null) ?: error("Vincule a ROM no Drive antes de adicionar à fila.")
         val tree=store.tree(game.code) ?: error("Escolha a pasta local deste sistema primeiro.")
-        require(tree.authority=="com.android.externalstorage.documents") { "Escolha uma pasta local de destino." }
+        require(tree.scheme=="file" || tree.authority==LocalPaths.AUTHORITY) { "Escolha uma pasta local de destino." }
         val rows=read();require(rows.none { it.state!=DownloadState.DONE && (it.game.key==game.key || (identity(it.source)==identity(source) && identity(it.tree)==identity(tree.toString()))) }) { "Este arquivo já está na fila para esta pasta." }
         val remaining=rows.filter { it.game.key!=game.key };require(remaining.size<200) { "Fila cheia (200 itens). Retire registros concluídos." }
         save(remaining+QueuedDownload(game.copy(localUri=null),source,tree.toString()))
@@ -79,8 +79,9 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
                     var last=0L
                     fun update(transform:(QueuedDownload)->QueuedDownload)=synchronized(lock) { save(read().map { if(it.game.key==next.game.key)transform(it) else it }) }
                     try {
-                        require(store.prefs.getString("cloud:${next.game.key}",null)==next.source && store.tree(next.game.code).toString()==next.tree) { "Origem ou pasta mudou. Retire da fila e adicione novamente; parcial preservado." }
-                        val uri=DownloadStore(store).download(next.game,sourceOverride=Uri.parse(next.source),treeOverride=Uri.parse(next.tree),cancelled={stop.get()},onSize={ size -> update { it.copy(total=size) } }) { bytes ->
+                        val tree=store.tree(next.game.code)
+                        require(store.prefs.getString("cloud:${next.game.key}",null)==next.source && tree!=null && identity(tree.toString())==identity(next.tree)) { "Origem ou pasta mudou. Retire da fila e adicione novamente; parcial preservado." }
+                        val uri=DownloadStore(store).download(next.game,sourceOverride=Uri.parse(next.source),treeOverride=tree,cancelled={stop.get()},onSize={ size -> update { it.copy(total=size) } }) { bytes ->
                             val now=System.currentTimeMillis();if(now-last>=500) { last=now;update { it.copy(bytes=bytes) } }
                             onProgress(next.copy(state=DownloadState.RUNNING,bytes=bytes))
                         }

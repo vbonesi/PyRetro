@@ -1,5 +1,13 @@
 # Changelog
 
+## 09/12/2026 (noite) — Android 0.45.0: acesso a todos os arquivos e ports instalados (Claude)
+
+- **Acesso a todos os arquivos** (`MANAGE_EXTERNAL_STORAGE`, app pessoal fora da Play Store): com a permissão dada, as ROMs são lidas, gravadas e removidas direto por caminho (`/storage/emulated/0/Jogos/<sistema>`, ou a pasta Jogos escolhida no seletor), sem passar pelo provedor de documentos do Android, que em 09/12 travou e devolvia as pastas vazias. Sem a permissão, tudo segue pelo seletor como antes. Opções › Pastas ganhou o botão "Permitir acesso a todos os arquivos" e a linha que diz qual modo está valendo.
+- O caminho e o endereço do seletor apontam o mesmo arquivo (`LocalPaths`): fixações, fila, downloads em andamento, playlists e a lixeira antiga continuam valendo depois de ligar o acesso. RetroArch segue recebendo o caminho; o PPSSPP recebe o endereço da concessão da pasta Jogos (um `file://` não pode ser passado a outro app).
+- Conferido no celular com o controle: com o acesso ligado, "Neste celular" lista as ROMs, a prévia de remoção do Mario mostra "Celular (1)", a remoção foi para a lixeira (`.pyretro-trash-…` na mesma pasta) e voltou pela Lixeira de ROMs, e o After Burner II (MD) baixou do Drive para `Jogos/MD` e abriu no RetroArch. Os registros novos ficaram `file://`, sem a concessão do seletor.
+- **Ports instalados:** em Mais › Tem port no celular, o card mostra "✓ Instalado" quando o APK do port existe no aparelho (pelos apps com ícone já visíveis no `<queries>`, sem `QUERY_ALL_PACKAGES`), o cabeçalho conta os instalados e o botão "Só instalados" filtra. Ao voltar do RecompLauncher, o app avisa o port que chegou e a ficha troca "Instalar no RecompLauncher" por "Jogar o port". Super Mario All-Stars PC Port aparece como instalado; foco do controle conferido (filtro → card, volta da ficha ao mesmo card).
+- 226 testes JVM. 0.45.0 (code 109) instalada.
+
 ## 09/12/2026 — Android 0.44.4: a barra não volta a Sistemas ao girar (Claude)
 
 - Girar o celular recriava a tela e a barra marcava Sistemas com a subtela de Mais ainda aberta: o destino agora vai no estado salvo. Compilado (218 testes JVM); falta instalar e conferir no celular.

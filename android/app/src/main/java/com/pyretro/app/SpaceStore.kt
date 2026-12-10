@@ -11,7 +11,8 @@ data class SpaceSnapshot(val roms:List<SpaceRom>,val errors:List<String>,val pri
 /** Só enumera ROMs concedidas e metadados. Fixação protege todas as rotas de remoção. */
 class SpaceStore(private val store:LibraryStore) {
     companion object { val mutationLock=Any() }
-    fun documentKey(uri:Uri):String=uri.authority+"|"+store.documentId(uri)
+    /** Mesma identidade para o arquivo pelo seletor ou por caminho (fixações valem nos dois modos). */
+    fun documentKey(uri:Uri):String=(if(uri.scheme=="file")LocalPaths.AUTHORITY else uri.authority)+"|"+store.documentId(uri)
     /** Mesmo critério de [pinned], lendo as preferências uma vez só (listas com milhares de jogos). */
     fun pinnedChecker():(Game)->Boolean {
         val all=store.prefs.all;val identities=all.filterKeys { it.startsWith("keep:") }.values.toSet()
@@ -34,7 +35,8 @@ class SpaceStore(private val store:LibraryStore) {
         require(edit.commit()) { "Não foi possível guardar a fixação." }
     }
     fun attachPin(game:Game) { if(store.prefs.contains("keep:${game.key}"))setPinned(game,true) }
-    fun stamp(uri:Uri):RomStamp=store.context.contentResolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED),null,null,null)?.use { c ->
+    fun stamp(uri:Uri):RomStamp=if(uri.scheme=="file")java.io.File(uri.path!!).let { require(it.isFile) { "ROM indisponível. Atualize a lista." };RomStamp(it.name,it.length(),it.lastModified()) }
+    else store.context.contentResolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED),null,null,null)?.use { c ->
         require(c.moveToFirst()) { "ROM indisponível. Atualize a lista." }
         RomStamp(c.getString(0),if(c.isNull(1))null else c.getLong(1),if(c.isNull(2))null else c.getLong(2))
     } ?: error("Sem permissão para conferir a ROM.")

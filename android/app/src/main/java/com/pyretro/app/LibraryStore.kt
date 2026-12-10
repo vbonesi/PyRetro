@@ -142,15 +142,50 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
     }
     fun extensionsFor(code:String)=extensions[code] ?: emptySet()
     fun accepts(code:String,name:String):Boolean=name.substringAfterLast('.').lowercase() in (extensions[code] ?: emptySet())
+    /** "Acesso a todos os arquivos" concedido: ROMs lidas, gravadas e removidas por caminho, sem o provedor de documentos (09/12/2026). */
+    fun pathMode():Boolean = android.os.Build.VERSION.SDK_INT>=30 && android.os.Environment.isExternalStorageManager()
+    /** Pasta Jogos por caminho: a escolhida no seletor (memória interna ou cartão) ou /storage/emulated/0/Jogos. */
+    fun pathRoot():File = prefs.getString("tree:ROOT",null)?.let { fileOf(Uri.parse(it)) } ?: File(LocalPaths.PRIMARY,"Jogos")
+    /** Arquivo real de um endereço local (file:// ou do provedor de armazenamento); null se não for local. */
+    fun fileOf(uri:Uri):File? = when {
+        uri.scheme=="file" -> uri.path?.let(::File)
+        uri.authority==LocalPaths.AUTHORITY -> runCatching { LocalPaths.path(documentId(uri)) }.getOrNull()?.let(::File)
+        else -> null
+    }
+    /** No modo caminho, um endereço local do seletor vira file://; sem o acesso, nada muda. */
+    fun direct(uri:Uri):Uri = if(uri.scheme!="file" && pathMode())fileOf(uri)?.let { Uri.fromFile(it) } ?: uri else uri
     fun tree(code:String):Uri? {
-        prefs.getString("tree:$code",null)?.let { return Uri.parse(it) }
+        val explicit=prefs.getString("tree:$code",null)?.let(Uri::parse)
+        if(pathMode())return Uri.fromFile(explicit?.let(::fileOf) ?: File(pathRoot(),code))
+        if(explicit!=null)return explicit
         val root=prefs.getString("tree:ROOT",null)?.let(Uri::parse) ?: return null
         return DocumentsContract.buildDocumentUriUsingTree(root,documentId(root)+"/"+code)
     }
-    fun documentId(uri:Uri):String = if(DocumentsContract.isDocumentUri(context,uri))DocumentsContract.getDocumentId(uri) else DocumentsContract.getTreeDocumentId(uri)
+    fun documentId(uri:Uri):String = when {
+        uri.scheme=="file" -> LocalPaths.documentId(requireNotNull(uri.path))
+        DocumentsContract.isDocumentUri(context,uri) -> DocumentsContract.getDocumentId(uri)
+        else -> DocumentsContract.getTreeDocumentId(uri)
+    }
     fun saveTree(code:String,uri:Uri) { prefs.edit().putString("tree:$code",uri.toString()).apply() }
+    private fun scanPath(code:String,dir:File,strict:Boolean):List<RomFile> {
+        val result=mutableListOf<RomFile>();var visited=0
+        if(strict)require(dir.isDirectory) { "Pasta de ROMs indisponível: ${dir.path}." }
+        fun scan(folder:File,depth:Int) {
+            if(strict)require(depth<=16 && result.size<20000) { "Pasta excede os limites da análise." } else if(depth>2 || result.size>=20000)return
+            val children=folder.listFiles() ?: if(strict)error("Pasta indisponível: ${folder.path}.") else return
+            for(child in children.sortedBy { it.name }) {
+                if(strict)require(result.size<20000 && ++visited<=50000) { "Pasta excede os limites da análise." } else if(result.size>=20000)return
+                if(child.name.startsWith(".pyretro-"))continue
+                if(child.isDirectory)scan(child,depth+1)
+                else if(accepts(code,child.name) && child.length()>0)result.add(RomFile(code,child.name,Uri.fromFile(child)))
+            }
+        }
+        scan(dir,0);return result
+    }
     fun files(code:String,strict:Boolean=false):List<RomFile> {
-        val root=tree(code) ?: if(strict)error("Selecione a pasta de ROMs.") else return emptyList();val result=mutableListOf<RomFile>();var visited=0
+        val root=tree(code) ?: if(strict)error("Selecione a pasta de ROMs.") else return emptyList()
+        if(root.scheme=="file")return scanPath(code,File(requireNotNull(root.path)),strict)
+        val result=mutableListOf<RomFile>();var visited=0
         fun scan(document:String,depth:Int) {
             if(strict)require(depth<=16 && result.size<20000) { "Pasta excede os limites da análise." } else if(depth>2 || result.size>=20000)return
             val children=DocumentsContract.buildChildDocumentsUriUsingTree(root,document)
@@ -176,20 +211,22 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         val owners=matches.values.flatten().groupingBy { it.uri }.eachCount()
         for(game in games) {
             val pinned=prefs.getString("rom:${game.key}",null)
-            game.localUri=(if(pinned!=null)Uri.parse(pinned).takeIf(::localReadable) else null) ?: matches[game.key]?.singleOrNull()?.takeIf { owners[it.uri]==1 }?.uri
+            game.localUri=(if(pinned!=null)direct(Uri.parse(pinned)).takeIf(::localReadable) else null) ?: matches[game.key]?.singleOrNull()?.takeIf { owners[it.uri]==1 }?.uri
             game.localUri?.let(used::add)
         }
         for(rom in roms.filter { it.uri !in used })games.add(Game("",GameLogic.localKey(rom.code,rom.uri.toString()),GameLogic.fileLabel(rom.name),folders[rom.code] ?: rom.code,rom.code,rom.name,localUri=rom.uri))
         // Sobras sem sistema, sem id e sem arquivo (fixtures/índice antigo) não são jogos.
         return games.filterNot { it.id.isBlank() && it.localUri==null && (it.platform.isBlank() || it.platform=="?") }.sortedBy { it.name.lowercase() }
     }
-    private fun localReadable(uri:Uri):Boolean = uri.authority=="com.android.externalstorage.documents" && runCatching {
+    private fun localReadable(uri:Uri):Boolean = if(uri.scheme=="file")runCatching { File(uri.path!!).let { it.isFile && it.length()>0 } }.getOrDefault(false)
+    else uri.authority==LocalPaths.AUTHORITY && runCatching {
         context.contentResolver.query(uri,arrayOf(OpenableColumns.SIZE),null,null,null)?.use { it.moveToFirst() && (it.isNull(0) || it.getLong(0)>0) } ?: false
     }.getOrDefault(false)
-    fun displayName(uri:Uri):String=context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst())it.getString(0) else "ROM" } ?: "ROM"
+    fun displayName(uri:Uri):String = if(uri.scheme=="file")File(uri.path ?: "ROM").name
+        else context.contentResolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst())it.getString(0) else "ROM" } ?: "ROM"
     fun removeLocal(game:Game,expected:RomStamp?=null) {
         val uri=game.localUri ?: error("Este jogo não tem ROM no celular.")
-        require(uri.authority=="com.android.externalstorage.documents") { "Somente a cópia local pode ser removida." }
+        require(uri.scheme=="file" || uri.authority==LocalPaths.AUTHORITY) { "Somente a cópia local pode ser removida." }
         val name=displayName(uri)
         require(accepts(game.code,name) && name.substringAfterLast('.').lowercase() !in setOf("cue","m3u")) { "CUE/M3U têm arquivos associados. Remova o conjunto pelo gerenciador do notebook, após conferir as faixas/discos." }
         require(files(game.code).any { documentId(it.uri)==documentId(uri) }) { "Arquivo fora da pasta local escolhida. Nenhum arquivo foi removido." }
@@ -197,7 +234,7 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         synchronized(SpaceStore.mutationLock) {
             require(!SpaceStore(this).pinned(game)) { "Jogo fixado para manter baixado. Desfixe antes de remover a ROM." }
             if(expected!=null)require(SpaceStore(this).stamp(uri)==expected) { "ROM mudou desde a análise. Atualize a lista antes de remover." }
-            require(DocumentsContract.deleteDocument(context.contentResolver,uri)) { "Não foi possível remover a ROM." }
+            require(SafStorage(this).delete(uri)) { "Não foi possível remover a ROM." }
         }
         prefs.edit().remove("rom:${game.key}").apply();game.localUri=null
     }

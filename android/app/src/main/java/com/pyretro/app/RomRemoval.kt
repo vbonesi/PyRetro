@@ -13,7 +13,7 @@ class RomRemoval(private val store:LibraryStore) {
             for((name,uri) in saf.children(tree,parent)) {
                 if(name.startsWith('.'))continue
                 require(BundleRules.safe(name));val path=prefix+name
-                if(store.context.contentResolver.getType(uri)==DocumentsContract.Document.MIME_TYPE_DIR)walk(uri,"$path/",depth+1) else out[path]=uri
+                if(saf.isDirectory(uri))walk(uri,"$path/",depth+1) else out[path]=uri
             }
         }
         walk(base,"",0);return out
@@ -65,7 +65,7 @@ class RomRemoval(private val store:LibraryStore) {
         val results=RemovalRules.apply(current,confirmed.token,confirmed.confirmation,local={ file ->
             val uri=Uri.parse(file.id);val old=store.displayName(uri)
             require(saf.fingerprint(uri).sha256==file.fingerprint) { "Arquivo local mudou depois da prévia." }
-            val renamed=DocumentsContract.renameDocument(store.context.contentResolver,uri,".pyretro-trash-${UUID.randomUUID()}-$old") ?: error("Não foi possível mover para a lixeira local.")
+            val renamed=saf.rename(uri,".pyretro-trash-${UUID.randomUUID()}-$old") ?: error("Não foi possível mover para a lixeira local.")
             store.prefs.edit().putString("rom-trash:$renamed",old).commit()
         },remote={ file -> val latest=drive.metadata(file.id);require(latest.size==file.size && latest.md5==file.fingerprint) { "Arquivo do Drive mudou depois da prévia." };drive.trash(file.id) })
         val edit=store.prefs.edit()
@@ -80,7 +80,11 @@ class RomRemoval(private val store:LibraryStore) {
     }
     fun restore(uri:String) {
         val original=store.prefs.getString("rom-trash:$uri",null) ?: error("Registro de lixeira ausente.")
-        val target=Uri.parse(uri);val current=store.displayName(target);require(current.startsWith(".pyretro-trash-"))
+        val target=store.direct(Uri.parse(uri));val current=store.displayName(target);require(current.startsWith(".pyretro-trash-"))
+        if(target.scheme=="file") {
+            val file=java.io.File(target.path!!);require(!java.io.File(file.parentFile,original).exists()) { "Já existe um arquivo com esse nome; as duas versões foram preservadas." }
+            check(saf.rename(target,original)!=null) { "Não foi possível restaurar a ROM." };store.prefs.edit().remove("rom-trash:$uri").apply();return
+        }
         val parentId=store.documentId(target).substringBeforeLast('/');val root=store.tree("ROOT") ?: store.folders.keys.mapNotNull { store.tree(it) }.firstOrNull { store.documentId(target).startsWith(store.documentId(it)+"/") } ?: error("Escolha a pasta Jogos novamente.")
         val parent=DocumentsContract.buildDocumentUriUsingTree(root,parentId)
         require(original !in saf.children(root,parent)) { "Já existe um arquivo com esse nome; as duas versões foram preservadas." }

@@ -21,9 +21,11 @@ class StatusStore(private val store:LibraryStore) {
         val granted=grants();val sync=FileSync(store)
         fun access(resolve:()->Uri?):FolderAccess=runCatching {
             val uri=resolve()
+            // Modo caminho: a pasta do sistema pode ainda não existir; vale a pasta Jogos (criada no 1º download).
+            if(uri?.scheme=="file")return@runCatching if(java.io.File(uri.path!!).isDirectory || store.pathRoot().isDirectory)FolderAccess.READ_WRITE else FolderAccess.UNSELECTED
             if(uri==null)FolderAccess.UNSELECTED else identity(uri)?.let { StatusRules.access(it,granted) } ?: FolderAccess.RESELECT
         }.getOrDefault(FolderAccess.RESELECT)
-        return listOf(FolderStatus("ROOT","Pasta Jogos",access { store.prefs.getString("tree:ROOT",null)?.let(Uri::parse) }))+
+        return listOf(FolderStatus("ROOT","Pasta Jogos",access { if(store.pathMode())Uri.fromFile(store.pathRoot()) else store.prefs.getString("tree:ROOT",null)?.let(Uri::parse) }))+
             store.folders.map { (code,label) -> FolderStatus(code,label,access { store.tree(code) }) }+
             listOf(FolderStatus("retroarch","Pasta RetroArch",access { sync.retroarchTree() }))+
             sync.groups.map { (code,label) -> FolderStatus(code,label,access { sync.tree(code) }) }

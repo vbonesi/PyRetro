@@ -62,16 +62,23 @@ fun SearchScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun PortsScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
-    val jogos = remember(data.games) { RecompRules.noCelular(data.games) }
+    val todos = remember(data.games) { RecompRules.noCelular(data.games) }
+    val inst = data.portsInstalados
+    val nInst = remember(todos, inst) { todos.count { RecompRules.instalado(it, inst) } }
+    var soInstalados by rememberSaveable { mutableStateOf(false) }
+    val jogos = remember(todos, inst, soInstalados) { if (soInstalados) todos.filter { RecompRules.instalado(it, inst) } else todos }
     // Foco no 1º card ao abrir e no card de onde veio ao voltar da ficha (sem isso caía em "Sistemas" na barra).
     val gridState = rememberLazyGridState()
     val (focusKey, focusRequester) = rememberRestore("ports", jogos.map { it.key }, gridState)
     Column(modifier.fillMaxSize()) {
-        ScreenHeader("Tem port no celular", "${jogos.size} jogo(s) · o port abre pela ficha", onStatus, data.statusLabel) {}
-        if (jogos.isEmpty()) Text(if (data.loaded) "Nenhum port confirmado no PC tem versão para o celular." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ScreenHeader("Tem port no celular", "${todos.size} jogo(s) · $nInst instalado(s) · o port abre pela ficha", onStatus, data.statusLabel) {
+            // Botão compacto não muda de cor quando ligado: o ✓ no rótulo mostra o filtro ativo.
+            RingButton((if (soInstalados) "✓ " else "") + "Só instalados ($nInst)", compact = true) { soInstalados = !soInstalados }
+        }
+        if (jogos.isEmpty()) Text(if (!data.loaded) "Carregando…" else if (soInstalados) "Nenhum port instalado neste celular. Instale pelo RecompLauncher (ficha › Instalar no RecompLauncher)." else "Nenhum port confirmado no PC tem versão para o celular.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyVerticalGrid(GridCells.Adaptive(cardWidth()), Modifier.fillMaxSize().focusRestorer(), state = gridState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(jogos, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "ports") }
+            items(jogos, key = { it.key }) { g -> GameCard(data, g, onOpen, if (g.key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, "ports", if (RecompRules.instalado(g, inst)) "✓ Instalado" else null) }
         }
     }
 }
@@ -211,8 +218,11 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
         BackBar(onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Opções", style = MaterialTheme.typography.headlineSmall)
-            Block("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves e estados): ${SituationRules.folder(i.retroarchFolder)}\nROMs ficam em Jogos/<sistema>; saves e estados, por sistema na pasta RetroArch.") {
+            val direto = flows.store.pathMode()
+            Block("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves e estados): ${SituationRules.folder(i.retroarchFolder)}\nROMs ficam em Jogos/<sistema>; saves e estados, por sistema na pasta RetroArch.\n" +
+                SituationRules.acessoDireto(direto, flows.store.pathRoot().path)) {
                 ButtonFlow() {
+                    item { RingButton(if (direto) "Acesso a todos os arquivos ✓" else "Permitir acesso a todos os arquivos") { flows.allFilesSettings() } }
                     item { RingButton("Escolher pasta Jogos") { flows.pickFolder("ROOT") } }
                     item { RingButton("Escolher pasta RetroArch") { flows.pickSyncFolder("retroarch") } }
                 }

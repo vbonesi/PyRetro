@@ -118,7 +118,7 @@ class BundleStore(private val store:LibraryStore,private val storage:SafStorage)
     }
     private fun folder(tree:Uri,base:Uri,parts:List<String>,create:Boolean):Uri? {
         var current=base
-        for(part in parts) current=storage.children(tree,current)[part] ?: if(create)(DocumentsContract.createDocument(store.context.contentResolver,current,DocumentsContract.Document.MIME_TYPE_DIR,part) ?: error("Não foi possível criar a pasta $part.")) else return null
+        for(part in parts) current=storage.children(tree,current)[part] ?: if(create)(storage.mkdir(current,part) ?: error("Não foi possível criar a pasta $part.")) else return null
         return current
     }
     /** Arquivos da pasta do sistema no celular (caminho relativo → Uri), até 4 níveis, sem ocultos. */
@@ -127,7 +127,7 @@ class BundleStore(private val store:LibraryStore,private val storage:SafStorage)
         fun scan(folder:Uri,prefix:String,depth:Int) {
             for((name,uri) in storage.children(tree,folder)) {
                 if(name.startsWith("."))continue
-                val isDir=store.context.contentResolver.getType(uri)==DocumentsContract.Document.MIME_TYPE_DIR
+                val isDir=storage.isDirectory(uri)
                 if(isDir) { if(depth<4)scan(uri,"$prefix$name/",depth+1) } else { require(out.size<20000);out["$prefix$name"]=uri }
             }
         }
@@ -136,7 +136,7 @@ class BundleStore(private val store:LibraryStore,private val storage:SafStorage)
     /** Prévia de remoção de um conjunto no celular, refeita do zero a cada chamada. */
     fun removalPlan(tree:Uri,entryUri:Uri):Pair<String,BundleRemoval> {
         val files=inventory(tree)
-        val entry=files.entries.firstOrNull { DocumentsContract.getDocumentId(it.value)==DocumentsContract.getDocumentId(entryUri) }?.key ?: error("O arquivo principal não está mais na pasta.")
+        val entry=files.entries.firstOrNull { store.documentId(it.value)==store.documentId(entryUri) }?.key ?: error("O arquivo principal não está mais na pasta.")
         return entry to BundleRules.removalPlan(entry,files.keys) { path -> String(storage.read(files.getValue(path),1024*1024),Charsets.UTF_8) }
     }
     /** Remove exatamente a prévia confirmada; se algo mudou na pasta, não apaga nada. */
@@ -144,7 +144,7 @@ class BundleStore(private val store:LibraryStore,private val storage:SafStorage)
         val (_,now)=removalPlan(tree,entryUri)
         require(now==confirmed && now.complete) { "A pasta mudou desde a prévia. Nada foi removido; abra a remoção de novo." }
         val files=inventory(tree);var removed=0
-        for(path in now.remove) { require(DocumentsContract.deleteDocument(store.context.contentResolver,files.getValue(path))) { "Não foi possível remover $path; o resto foi mantido." };removed++ }
+        for(path in now.remove) { require(storage.delete(files.getValue(path))) { "Não foi possível remover $path; o resto foi mantido." };removed++ }
         return removed
     }
     /** Baixa e publica; devolve o Uri do arquivo principal (o que o emulador abre). */

@@ -26,6 +26,26 @@ object RecompRules {
     /** Cartões com port para o celular, por nome (lista de Mais). */
     fun noCelular(games: List<Game>): List<Game> = games.filter { port(it.tracking)?.android == true }.sortedBy { it.name.lowercase() }
 
+    /** Pacotes dos ports da lista que estão instalados neste celular ([existe] consulta o Android; os pacotes saem do <queries> de apps com ícone). */
+    fun instalados(games: List<Game>, existe: (String) -> Boolean): Set<String> =
+        noCelular(games).mapNotNull { port(it.tracking)?.pacote }.toSet().filter(existe).toSet()
+
+    fun instalado(game: Game, instalados: Set<String>): Boolean = port(game.tracking)?.pacote?.let { it in instalados } == true
+
+    /** Nomes dos ports que apareceram desde a última leitura (voltar do RecompLauncher); vazio na primeira leitura. */
+    fun novos(games: List<Game>, antes: Set<String>?, agora: Set<String>): List<String> {
+        if (antes == null) return emptyList()
+        val chegaram = agora - antes
+        return noCelular(games).mapNotNull { g -> port(g.tracking)?.takeIf { it.pacote in chegaram }?.nome }.distinct()
+    }
+
+    /** Aviso ao voltar ao app com port novo instalado. */
+    fun avisoNovos(nomes: List<String>): String? = when (nomes.size) {
+        0 -> null
+        1 -> "Port instalado: ${nomes[0]}. Já aparece em Mais › Tem port no celular."
+        else -> "Ports instalados: ${nomes.joinToString()}. Já aparecem em Mais › Tem port no celular."
+    }
+
     enum class Passo { JOGAR, INSTALAR, BAIXAR_ROM }
 
     /** Instalar não depende da ROM; jogar um port de ROM retrô exige o arquivo no celular (o port o pede pelo seletor). */
