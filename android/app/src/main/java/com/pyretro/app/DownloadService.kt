@@ -23,6 +23,8 @@ object DownloadNotice {
             val percent=active.total?.takeIf { it>0 }?.let { (active.bytes*100/it).toInt().coerceIn(0,100) }
             return DownloadNoticeText("Baixando ${active.game.name}",(percent?.let { "$it%" } ?: "em andamento")+(if(waiting>0)" · mais $waiting na fila" else ""),percent,true)
         }
+        // Sem item baixando nem esperando, a fila ainda confere os saves do que acabou de chegar.
+        if(running && waiting==0 && rows.any { it.state==DownloadState.DONE })return DownloadNoticeText("Downloads do PyRetro","Sincronizando saves…",null,true)
         if(running)return DownloadNoticeText("Downloads do PyRetro","Preparando a fila…",null,true)
         val failed=rows.filter { it.state==DownloadState.FAILED };val paused=rows.count { it.state==DownloadState.PAUSED }
         return when {
