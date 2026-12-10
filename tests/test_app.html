@@ -1290,8 +1290,9 @@ teste("modo TV: Sortear desta lista nunca sai do filtro e a página Sortear é u
     igual([...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho), ["tudo", "retro", "ps4", "xbox", "pc", "aqui", "switch", "desejos", "continuar"]);
     doc.querySelector('[data-atalho="switch"]').click();
     await esperar(() => doc.getElementById("details").open, "atalho não sorteou");
-    igual(fichas(doc), ["Switch ✕", "Tenho ✕", "Limpar"], "o atalho só preenche o filtro");
-    verdade(["Zelda", "Celeste"].some(n => doc.getElementById("details").textContent.includes(n)));
+    igual(fichas(doc), ["Switch ✕", "Sem o que já tenho em outro ✕", "Limpar"], "o atalho só preenche o filtro");
+    // Celeste já é meu no PC; Hades só aparece aqui porque o mock não o tira da Biblioteca como "quero".
+    verdade(["Zelda", "Hades"].some(n => doc.getElementById("details").textContent.includes(n)));
     doc.getElementById("close").click();
     // Desejados: atalho com escolha de plataforma
     await app.load("draw");
@@ -1979,6 +1980,262 @@ teste("modo TV: Sortear tem os escopos e Adicionar abre como página", async () 
     verdade(doc.getElementById("tool-dialog").open, "Adicionar não abriu a página");
     igual(doc.querySelector('#destinations [aria-current="page"]').dataset.destination, "add");
     app.closeTool(); igual(doc.querySelector('#destinations [aria-current="page"]').dataset.destination, "draw", "fechar Adicionar devolve a marca à tela de baixo");
+  } finally { frame.remove(); }
+});
+
+// --- auditoria de 10/12/2026 (lote E4) ----------------------------------
+// Módulo do modo TV já carregado no iframe (a CSP não deixa usar eval; um <script type="module"> serve).
+async function modulo(app, nome) {
+  const chave = `__e4_${nome.replace(/\W/g, "_")}`, script = app.document.createElement("script");
+  script.type = "module"; script.textContent = `import * as m from "/static/tv/${nome}.js"; window.${chave} = m;`;
+  app.document.head.append(script);
+  await esperar(() => app[chave], `módulo ${nome} não carregou`);
+  return app[chave];
+}
+const e4Ps4 = (name, tracking = {}, extra = {}) => ({key: `pc:${name}`, id: name, name, platform: "PlayStation 4", consoles: ["ps4"], tracking: {onde_roda: {ps4: {existe: true}}, ...tracking}, local: false, ...extra});
+const e4Colecao = () => {
+  const rom = {key: "rom:GBA:Mega Turrican", name: "Mega Turrican", code: "GBA", platform: "Nintendo - Game Boy Advance", romName: "Mega Turrican", local: false, downloadName: "Mega Turrican.gba", driveName: "Mega Turrican.gba", tracking: {}};
+  const card = {key: "pc:tf", id: "tf", name: "Turrican Flashback", platform: "Nintendo Switch", consoles: ["switch"], local: false,
+    tracking: {onde_roda: {switch: {existe: true}}, tipo_card: "colecao", edicoes: [{nome: "Mega Turrican", tipo: "item", plataforma: "GBA", rom: "rom:GBA", progresso: {}}]}};
+  const versao = {key: "pc:v", id: "v", name: "Versão", platform: "Nintendo Switch", consoles: ["switch"], local: false,
+    tracking: {onde_roda: {switch: {existe: true}}, tipo_card: "versao", edicoes: [{nome: "Mega Turrican", tipo: "versao", plataforma: "GBA", rom: "rom:GBA"}]}};
+  return {rom, card, versao, rotas: url => url === "/api/tv/catalog" ? [card, versao, rom] : url.startsWith("/api/filtro") ? {ids: [], itens: []} : url === "/api/wishlist" ? {}
+    : url.startsWith("/api/play/options?") ? {launcher: true, emulators: [], options: []} : url.startsWith("/api/pc/options") ? {available: false} : undefined};
+};
+
+teste("E4/B1+B2: pela grade do sistema a ficha usa a largura toda e a coleção tem ▶; B volta à coleção no mesmo botão", async () => {
+  const {rotas} = e4Colecao();
+  const {frame, app, doc} = await abrirTV(rotas);
+  try {
+    await app.load("system", "switch");
+    igual(doc.querySelectorAll("#gallery .game").length, 2, "a grade do Switch não traz a ROM de GBA");
+    const abrir = nome => [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes(nome));
+    const cartao = abrir("Flashback"); cartao.focus(); cartao.click();
+    igual(app.getComputedStyle(doc.querySelector("main")).display, "block", "a ficha ficaria presa na coluna do Em foco");
+    const jogar = () => [...doc.querySelectorAll("#colecao-itens button")].find(b => b.textContent === "▶ Jogar");
+    await esperar(jogar, "sem ▶ na coleção aberta pela grade");
+    jogar().focus(); jogar().click();
+    igual(doc.getElementById("game-title").textContent, "Mega Turrican");
+    app.action("back");
+    igual(doc.getElementById("game-title").textContent, "Turrican Flashback", "B deveria voltar à ficha da coleção");
+    verdade(doc.getElementById("details").open);
+    await esperar(() => doc.activeElement === jogar(), "o foco não voltou ao ▶");
+    app.action("back"); verdade(!doc.getElementById("details").open);
+    igual(doc.activeElement.dataset.key, "pc:tf", "o foco não voltou à capa");
+    // edição retrô (card que não é coleção): o mesmo
+    abrir("Versão").click();
+    await esperar(() => doc.querySelector("#edicoes-actions button"), "sem ▶ na edição retrô aberta pela grade");
+    doc.querySelector("#edicoes-actions button").click();
+    app.action("back"); igual(doc.getElementById("game-title").textContent, "Versão");
+  } finally { frame.remove(); }
+});
+
+teste("E4/B3+A3: B fecha o que está por cima antes da ficha ou da ferramenta e devolve o foco ao botão", async () => {
+  const {rotas, rom} = e4Colecao();
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [{...rom, local: true}] : url.startsWith("/api/tv/saves") ? {items: []}
+    : url === "/api/diagnostics" ? {checks: [], limits: [], privacy: "x", play_state: "idle"} : rotas(url), "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelector("#gallery .game"), "sem jogo"); doc.querySelector("#gallery .game").click();
+    const ficha = doc.getElementById("details");
+    for (const [toggle, painel] of [["saves-toggle", "saves-fields"], ["progress-toggle", "progress-fields"], ["more-toggle", "more-menu"], ["edit-toggle", "edit-fields"]]) {
+      doc.getElementById(toggle).click(); verdade(!doc.getElementById(painel).hidden, `${painel} não abriu`);
+      app.action("back");
+      verdade(doc.getElementById(painel).hidden && ficha.open, `B deveria fechar só ${painel}`);
+      igual(doc.activeElement.id, toggle);
+    }
+    // dentro de dois níveis: um de cada vez
+    doc.getElementById("progress-toggle").click(); doc.getElementById("time-toggle").click(); app.action("back");
+    verdade(doc.getElementById("time-fields").hidden && !doc.getElementById("progress-fields").hidden, "B fechou o progresso junto");
+    app.action("back"); app.action("back"); verdade(!ficha.open, "sem nada por cima, B fecha a ficha");
+    app.openTool("Diagnóstico", body => { body.textContent = ""; });
+    doc.getElementById("settings-open").click(); verdade(doc.getElementById("settings-dialog").open);
+    app.action("back");
+    verdade(!doc.getElementById("settings-dialog").open && doc.getElementById("tool-dialog").open, "B deveria fechar primeiro o diálogo");
+  } finally { frame.remove(); }
+});
+
+teste("E4/A2: pesquisar com a ficha aberta fecha a ficha e mostra a lista", async () => {
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [e4Ps4("Zelda"), e4Ps4("Outro")] : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "Biblioteca não carregou");
+    doc.querySelector("#gallery .game").click(); app.action("search");
+    doc.getElementById("search-input").value = "zel"; doc.getElementById("search-apply").click();
+    await esperar(() => !doc.getElementById("details").open && doc.querySelectorAll("#gallery .game").length === 1, "a ficha continuou na frente");
+  } finally { frame.remove(); }
+});
+
+teste("E4/B16+B18: port a instalar e desejo recebem o foco na ação principal", async () => {
+  const comPort = e4Ps4("Com Port", {}, {recomp: {nome: "Port", instalado: false}});
+  const desejo = {id: "d", nome: "Desejo", plataforma: "PlayStation 4", fontes: ["wishlist:psn"]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [comPort] : url === "/api/wishlist" ? {psn: [desejo]}
+    : url.startsWith("/api/pc/options") ? {available: false} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelector("#gallery .game"), "sem jogo"); doc.querySelector("#gallery .game").click();
+    await esperar(() => doc.activeElement.textContent === "Instalar no RecompLauncher", "o foco ficou fora do botão do port");
+    verdade(doc.activeElement.classList.contains("primary"));
+    app.action("back");
+    await app.openLinkedGame("pc:d");
+    igual(doc.activeElement.id, "wishlist-bought");
+    const botoes = doc.getElementById("wishlist-actions");
+    verdade(botoes.compareDocumentPosition(doc.getElementById("onde-actions")) & app.Node.DOCUMENT_POSITION_FOLLOWING, "Comprado deveria vir antes de Onde jogar");
+  } finally { frame.remove(); }
+});
+
+teste("E4/A1: LT/RT não ficam presos em Adicionar", async () => {
+  const {frame, app, doc} = await abrirTV(url => url === "/api/adicionar/plataformas" ? {plataformas: []} : undefined, "#/biblioteca");
+  try {
+    const atual = () => doc.querySelector('#destinations [aria-current="page"]')?.dataset.destination;
+    await esperar(() => atual() === "library", "Biblioteca não carregou");
+    for (const [tecla, destino] of [["next", "draw"], ["next", "add"], ["next", "tools"], ["previous", "add"], ["previous", "draw"]]) {
+      app.action(tecla); await esperar(() => atual() === destino, `${tecla} deveria levar a ${destino}, ficou em ${atual()}`);
+      await new Promise(r => setTimeout(r, 100));
+    }
+  } finally { frame.remove(); }
+});
+
+teste("E4/A4+B10: cartão Jogando abre o total, os chips batem com a lista e o filtro do Buscar fica guardado", async () => {
+  const jogos = [e4Ps4("A", {iniciado: true}), {key: "pc:B", id: "B", name: "B", platform: "Nintendo Switch", tracking: {iniciado: true, onde_roda: {switch: {existe: true}}}, local: false}];
+  const sistemas = {total: 2, grupos: [{id: "listas", nome: "Listas", cartoes: [{code: "jogando", nome: "Jogando", contagem: 2, cor: "#333", silhueta: "play", logo: "jogando"}]}]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? jogos : url === "/api/tv/systems" ? sistemas : undefined);
+  try {
+    const chip = () => doc.querySelector('#quick [data-quick="playing"]');
+    await app.load("library"); filtro(doc, app, "PS4 (");
+    chip().click(); igual(chip().textContent, "Jogando (1)", "o chip tem de contar o que a lista mostra");
+    await app.load("systems"); doc.querySelector('[data-system="jogando"]').click();
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "o cartão abriu com o filtro guardado");
+    igual(chip().textContent, "Jogando (2)");
+    await esperar(() => doc.activeElement.closest("#gallery .game"), "o foco deveria cair na 1ª capa");
+    await app.load("systems"); await app.load("library");
+    igual(fichas(doc), ["PS4 ✕", "Limpar"], "o filtro do Buscar se perdeu");
+  } finally { frame.remove(); }
+});
+
+teste("E4/A9+A6: \"Tenho\" vale no console do cartão e os atalhos seguem a regra sem_outra do Python", async () => {
+  const {frame, app} = await abrirTV(() => undefined);
+  try {
+  const {situacaoNo} = await modulo(app, "systemgrid");
+  const g = (tracking, extra = {}) => ({id: "x", name: "x", tracking, ...extra});
+  const noSwitch = g({tenho_em: [{plataforma: "switch", rotulo: "Switch"}]});
+  igual(situacaoNo(noSwitch, "switch"), "Tenho");
+  igual(situacaoNo(noSwitch, "ps4"), "Tenho no Switch");
+  igual(situacaoNo(g({joguei_em: [{plataforma: "pc"}]}), "ps4"), "Joguei");
+  igual(situacaoNo(g({}, {desejo: true}), "ps4"), "Quero");
+  const {ATALHOS, aplicar, vazio} = await modulo(app, "filtro");
+  const ps4 = ATALHOS.find(a => a.id === "ps4").filtro;
+  verdade(ps4.sem_outra && !ps4.situacao.length && ATALHOS.find(a => a.id === "switch").filtro.sem_outra);
+  const itens = [g({onde_roda: {ps4: {existe: true}}}, {id: "livre"}), g({onde_roda: {ps4: {existe: true}}, tenho_em: [{plataforma: "switch"}]}, {id: "no-switch"}),
+    g({onde_roda: {ps4: {existe: true}}, tenho_em: [{plataforma: "ps4"}]}, {id: "no-ps4"})];
+  igual(aplicar(itens, {...vazio(), ...ps4}).map(x => x.id), ["livre", "no-ps4"]);
+  } finally { frame.remove(); }
+});
+
+teste("E4/A10: redesenhar a lista (fim de download) mantém o foco no mesmo jogo", async () => {
+  const jogos = [e4Ps4("Um"), e4Ps4("Dois"), e4Ps4("Três")];
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? jogos : url === "/api/tv/favorite" ? {key: "pc:Dois", favorites: [], theme: "dark"} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 3, "Biblioteca não carregou");
+    const cartao = () => doc.querySelector('#gallery .game[data-key="pc:Dois"]');
+    cartao().focus();
+    const antes = cartao(), {render} = await modulo(app, "catalog");
+    render();
+    verdade(!antes.isConnected && doc.activeElement === cartao(), "o foco saiu do jogo");
+    jogos.splice(1, 1); const {state} = await modulo(app, "state");
+    state.items = jogos; render();
+    verdade(doc.activeElement.closest("#gallery .game"), "o jogo saiu da lista: o foco deveria ficar no vizinho");
+  } finally { frame.remove(); }
+});
+
+teste("E4/A13: botão armado desarma ao perder o foco", async () => {
+  const {confirmButton} = await import("/static/tv/dom.js");
+  let rodou = 0;
+  const b = confirmButton("Apagar", "Confirmar: apagar", () => rodou++);
+  document.body.append(b);
+  try {
+    b.click(); igual(b.textContent, "Confirmar: apagar");
+    b.dispatchEvent(new FocusEvent("focusout", {bubbles: true}));
+    igual(b.textContent, "Apagar"); b.click(); igual(rodou, 0, "apagou sem pedir de novo");
+    b.click(); igual(rodou, 1);
+  } finally { b.remove(); }
+});
+
+teste("E4/A11: uma falha ao consultar o emulador não prende o \"Em jogo\"", async () => {
+  let consultas = 0;
+  const {frame, app, doc} = await abrirTV(url => {
+    if (url === "/api/play/status" && ++consultas === 2) throw new Error("servidor reiniciando");
+  });
+  try {
+    await esperar(() => consultas === 1, "consulta inicial");
+    app.watchSession({status: "running", code: "PS2", name: "Jogo", apps: []});
+    for (let i = 0; i < 100 && doc.getElementById("game-indicator"); i++) await new Promise(r => setTimeout(r, 100));
+    verdade(!doc.getElementById("game-indicator") && consultas >= 3, `não tentou de novo (${consultas} consultas)`);
+  } finally { frame.remove(); }
+});
+
+teste("E4/A15: minutos mudam pelo controle com − e +", async () => {
+  const {frame, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [e4Ps4("Um")] : url.startsWith("/api/pc/options") ? {available: false} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelector("#gallery .game"), "sem jogo"); doc.querySelector("#gallery .game").click();
+    doc.getElementById("progress-toggle").click(); doc.getElementById("time-toggle").click();
+    igual(doc.activeElement.id, "time-more");
+    const campo = doc.getElementById("time-minutes");
+    doc.getElementById("time-more").click(); igual(campo.value, "35");
+    doc.getElementById("time-less").click(); doc.getElementById("time-less").click(); igual(campo.value, "25");
+    campo.value = "3"; doc.getElementById("time-less").click(); igual(campo.value, "1");
+  } finally { frame.remove(); }
+});
+
+teste("E4/A5+B12: \"Criar o que falta\" usa a rota que existe e o link do diagnóstico some no controle", async () => {
+  const pedidos = [];
+  const {frame, app, doc, posts} = await abrirTV(url => {
+    pedidos.push(url);
+    if (url === "/api/setup/status") return {ready: !pedidos.includes("/api/setup/apply") && pedidos.filter(u => u === url).length === 1, steps: [{label: "Pastas", state: "missing", fixable: true}]};
+    if (url === "/api/setup/apply") return {created: ["ROMs"]};
+    if (url === "/api/diagnostics") return {checks: [], limits: [], privacy: "x", play_state: "idle"};
+  });
+  try {
+    app.openTool("Primeiros passos", (await modulo(app, "tools-pages")).toolSetup);
+    const criar = () => [...doc.querySelectorAll("#tool-body button")].find(b => b.textContent === "Criar o que falta");
+    await esperar(criar, "sem o botão"); criar().click();
+    await esperar(() => doc.getElementById("tool-status").textContent === "Criado: ROMs.", doc.getElementById("tool-status").textContent);
+    igual(posts, []);
+    app.openTool("Diagnóstico", (await modulo(app, "tools-pages")).toolDiagnostics);
+    await esperar(() => doc.querySelector("#tool-body .diag-link"), "sem o link");
+    doc.body.dataset.input = "pad"; igual(doc.querySelector(".diag-link").getClientRects().length, 0);
+    doc.body.dataset.input = "mouse"; verdade(doc.querySelector(".diag-link").getClientRects().length > 0);
+  } finally { frame.remove(); }
+});
+
+teste("E4/B9+F3: carrossel que cabe não rola e ↓ na grade anda uma linha", async () => {
+  const sistemas = {total: 2, grupos: [{id: "modernos", nome: "Modernos", cartoes: ["switch", "ps4"].map(code => ({code, nome: code, contagem: 1, cor: "#333", silhueta: "pad", logo: code}))}]};
+  const jogos = Array.from({length: 20}, (_, i) => e4Ps4(`J${String(i).padStart(2, "0")}`));
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? jogos : url === "/api/tv/systems" ? sistemas : undefined);
+  try {
+    await esperar(() => doc.querySelector('[data-system="ps4"]'), "Sistemas não carregou");
+    const row = doc.querySelector(".sys-row");
+    doc.querySelector('[data-system="switch"]').focus(); app.action("right");
+    const {alignShelf} = await modulo(app, "focus");
+    alignShelf(doc.activeElement); await new Promise(r => setTimeout(r, 400));
+    igual(row.scrollLeft, 0, "o Switch saiu da vista");
+    await app.load("library");
+    const cards = [...doc.querySelectorAll("#gallery > .game")], colunas = cards.filter(c => c.offsetTop === cards[0].offsetTop).length;
+    cards[1].focus(); app.action("down"); igual(doc.activeElement, cards[1 + colunas]);
+    app.action("up"); igual(doc.activeElement, cards[1]);
+  } finally { frame.remove(); }
+});
+
+teste("E4/F4: o aviso do controle só é escrito quando muda", async () => {
+  const {frame, app, doc} = await abrirTV(() => undefined);
+  try {
+    const {padStatus} = await modulo(app, "input");
+    padStatus("Controle conectado: teste");
+    let mudancas = 0;
+    const olho = new app.MutationObserver(l => { mudancas += l.length; });
+    olho.observe(doc.getElementById("controller"), {childList: true, attributes: true, characterData: true, subtree: true});
+    // o laço do próprio app roda ao lado e escreve o aviso dele; aqui só importa repetir o mesmo texto
+    olho.takeRecords();
+    const atual = doc.getElementById("controller").textContent;
+    padStatus(atual, doc.getElementById("controller").classList.contains("warning"));
+    igual(olho.takeRecords().length, 0); olho.disconnect();
   } finally { frame.remove(); }
 });
 
