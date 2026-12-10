@@ -12,6 +12,8 @@ Tamanho em GB é ordem de grandeza, sem fonte.
 """
 from __future__ import annotations
 
+import logging
+
 # Ordem de prioridade do card: Switch e PS4 primeiro.
 PLATAFORMAS = ("switch", "ps4", "xbox", "pc", "switch2")
 ROTULOS = {"switch": "Switch", "ps4": "PS4", "xbox": "Xbox Series S", "pc": "PC", "switch2": "Switch 2"}
@@ -157,6 +159,7 @@ def tem_posse_oficial(game: dict) -> bool:
 # (roms_root/<sistema>). `None` = ainda não carregado; carregado sob demanda e renovado quando os arquivos mudam.
 _INDICE_ROMS: dict | None = None
 _INDICE_ASSINATURA: tuple | None = None
+_INDICE_ERRO: str | None = None  # o índice é pedido card a card: o mesmo erro vai ao log uma vez só
 
 
 def indice_de_roms(catalogo: dict, locais: dict[str, list[str]] | None = None) -> dict[str, set[str]]:
@@ -182,7 +185,7 @@ def usar_indice_roms(indice: dict | None) -> None:
 
 def _carregar_indice() -> dict | None:
     """Índice real (catálogo do Drive + ROMs do PC); None se não der para saber (sem catálogo): aí todas contam como presentes."""
-    global _INDICE_ROMS, _INDICE_ASSINATURA
+    global _INDICE_ROMS, _INDICE_ASSINATURA, _INDICE_ERRO
     from pathlib import Path
     if _INDICE_ROMS is not None and _INDICE_ASSINATURA is None:
         return _INDICE_ROMS  # índice fixado por `usar_indice_roms`
@@ -201,7 +204,10 @@ def _carregar_indice() -> dict | None:
         _INDICE_ROMS = indice_de_roms(sortear_mod.load_heavy_catalog(cat), locais)
         _INDICE_ASSINATURA = assinatura
         return _INDICE_ROMS
-    except Exception:
+    except Exception as error:
+        if repr(error) != _INDICE_ERRO:
+            _INDICE_ERRO = repr(error)
+            logging.getLogger("pyretro").warning("índice de ROMs não atualizado; vale o anterior", exc_info=True)
         return _INDICE_ROMS
 
 

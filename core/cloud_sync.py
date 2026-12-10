@@ -5,6 +5,8 @@
     device   = "pc"                           # nome deste dispositivo
     saves_dir = "~/Games/PyRetro/Saves"       # padrão: a pasta de saves em vigor
 """
+import json
+import logging
 import threading
 import time
 from pathlib import Path
@@ -16,6 +18,7 @@ from core import library_journal as journal_mod
 from core import file_lock
 
 EXCLUDE = ('runtime-logs',)
+log = logging.getLogger('pyretro')
 
 
 def is_state(path):
@@ -102,10 +105,51 @@ def journal(cfg):
     return journal_mod.Journal(library_file(cfg).with_name('library-journal.db'), (cfg.get('cloud') or {}).get('device') or 'pc')
 
 
+def _pending_file(cfg):
+    """Estado anterior à primeira mudança que o diário não conseguiu registrar; só existe enquanto há pendência."""
+    return library_file(cfg).with_name('library-journal-pendente.json')
+
+
+def _read_pending(path):
+    """(há pendência?, estado anterior). Pendência corrompida sai do caminho, sem ser apagada."""
+    try:
+        return True, json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return False, None
+    except ValueError:
+        log.exception('pendência do diário ilegível, guardada em %s.ilegivel', path)
+        path.replace(path.with_name(path.name + '.ilegivel'))
+        return False, None
+
+
 def record_library_change(cfg, before, after):
-    """Chamado a cada gravação da Biblioteca: registra o que mudou no diário local (sem rede)."""
-    if enabled(cfg):
-        journal(cfg).record(before, after)
+    """Chamado a cada gravação da Biblioteca: registra o que mudou no diário local (sem rede).
+
+    Se o diário falhar (banco travado, disco cheio), o estado anterior fica em disco e a próxima gravação, ou a próxima
+    rodada de sincronização, registra tudo desde ele: a mudança não some calada."""
+    if not enabled(cfg):
+        return
+    pending = _pending_file(cfg)
+    waiting, older = _read_pending(pending)
+    base = older if waiting else before
+    try:
+        journal(cfg).record(base, after)
+    except Exception:
+        if not waiting:  # fica o estado mais antigo ainda não registrado
+            temporary = pending.with_name(pending.name + '.tmp')
+            temporary.write_text(json.dumps(base, ensure_ascii=False), encoding='utf-8')
+            temporary.replace(pending)
+        raise
+    pending.unlink(missing_ok=True)
+
+
+def flush_pending(cfg):
+    """Registra o que ficou pendente (chamar com a trava da Biblioteca). Devolve True se havia pendência."""
+    waiting, older = _read_pending(_pending_file(cfg))
+    if waiting:
+        from core import library as library_mod
+        record_library_change(cfg, older, library_mod.load_library(library_file(cfg)))
+    return waiting
 
 
 def emitir_adds_faltantes(cfg):
@@ -199,6 +243,7 @@ def pull_library(cfg, store=None):
     diary = journal(cfg)
     fetched = diary.fetch(store or storage(cfg))
     with file_lock.exclusive(path):
+        flush_pending(cfg)  # o que é daqui e não entrou no diário vai antes das mudanças de fora
         _, applied = diary.pull(fetched, library_mod.load_library(path),
                                       save=lambda merged: library_mod.save_library(path, merged, hooks=False))
     return {'applied': applied}
@@ -240,8 +285,9 @@ class LibraryPoller:
                     cfg = self.load_config()
                     if enabled(cfg):
                         sync_library(cfg)
-                except Exception:
-                    pass  # LAST_LIBRARY guarda erro; a próxima tentativa preserva a fila
+                except Exception as error:  # a próxima tentativa preserva a fila
+                    LAST_LIBRARY.update(ok=False, error=str(error), at=time.time())
+                    log.warning('sincronização da Biblioteca falhou; tenta de novo em %ss', self.interval, exc_info=True)
                 self.wake.wait(self.interval); self.wake.clear()
         self.thread = threading.Thread(target=run, daemon=True, name='pyretro-library')
         self.thread.start()
@@ -264,6 +310,7 @@ def schedule_library_snapshot(load_config, delay=30):
                 LAST_SNAPSHOT.clear(); LAST_SNAPSHOT.update(sync_library(cfg), ok=True)
         except Exception as error:  # noqa: BLE001 - erro de rede não pode derrubar o servidor
             LAST_SNAPSHOT.clear(); LAST_SNAPSHOT.update(ok=False, error=str(error))
+            log.warning('envio da Biblioteca para a nuvem falhou', exc_info=True)
 
     with _timer_lock:
         if _timer is not None:

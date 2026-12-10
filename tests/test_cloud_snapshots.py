@@ -79,7 +79,8 @@ class TestLibraryHook(unittest.TestCase):
             raise RuntimeError("rede caiu")
         lm.AFTER_SAVE.extend([boom, calls.append]); self.addCleanup(lambda: [lm.AFTER_SAVE.remove(h) for h in (boom, calls.append) if h in lm.AFTER_SAVE])
         path = tmp / "library.json"
-        lm.save_library(path, {"games": []})
+        with self.assertLogs("pyretro", "ERROR"):
+            lm.save_library(path, {"games": []})
         self.assertEqual(json.loads(path.read_text()), {"games": []})
         self.assertEqual(calls, [path])
 
@@ -110,6 +111,33 @@ class TestLibraryJournalFlow(unittest.TestCase):
         self.assertNotIn("library", second)                      # sem compactar de novo: só o diário subiu
         self.assertEqual(len(snap.versions(self.store, "library")), 1)
         self.assertEqual(len([p for p in self.store.files if p.startswith("journal/pc/")]), 2)
+
+    def test_a_change_the_journal_failed_to_record_enters_on_the_next_save(self):
+        from unittest import mock
+        from core import library_journal as lj
+        game = {"id": "a", "nome": "A", "nota": 5}
+        self.lm.save_library(self.path, {"games": [game]})
+        pending = self.path.with_name("library-journal-pendente.json")
+        with mock.patch.object(lj.Journal, "record", side_effect=OSError("disco cheio")), self.assertLogs("pyretro", "ERROR"):
+            self.lm.save_library(self.path, {"games": [{**game, "nota": 9}]})
+            self.lm.save_library(self.path, {"games": [{**game, "nota": 9, "tempo": "01:00:00"}]})
+        self.assertTrue(pending.exists())
+        self.lm.save_library(self.path, {"games": [{**game, "nota": 9, "tempo": "01:00:00"}, {"id": "b", "nome": "B"}]})
+        self.assertFalse(pending.exists())
+        rows = self.cs.journal(self.cfg).rows()
+        self.assertEqual(sorted((r["op"], r["game_id"], r["field"]) for r in rows),
+                         [("add", "a", None), ("add", "b", None), ("set", "a", "nota"), ("set", "a", "tempo")])
+
+    def test_pending_change_is_recorded_by_the_next_sync_even_without_a_new_save(self):
+        from unittest import mock
+        from core import library_journal as lj
+        game = {"id": "a", "nome": "A", "nota": 5}
+        self.lm.save_library(self.path, {"games": [game]})
+        with mock.patch.object(lj.Journal, "record", side_effect=OSError("travado")), self.assertLogs("pyretro", "ERROR"):
+            self.lm.save_library(self.path, {"games": [{**game, "nota": 9}]})
+        self.cs.pull_library(self.cfg, self.store)
+        self.assertEqual([(r["op"], r["field"]) for r in self.cs.journal(self.cfg).rows()], [("add", None), ("set", "nota")])
+        self.assertFalse(self.cs.flush_pending(self.cfg))
 
     def test_pull_merges_another_device_without_echoing_it_back(self):
         from core import library_journal as lj

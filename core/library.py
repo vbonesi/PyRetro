@@ -24,6 +24,7 @@ import csv
 import difflib
 import http.client
 import json
+import logging
 import re
 import subprocess
 import time
@@ -35,6 +36,8 @@ from datetime import datetime
 from pathlib import Path
 
 from core import covers as covers_mod
+
+log = logging.getLogger("pyretro")
 
 
 def _slug(nome: str, plataforma: str) -> str:
@@ -192,7 +195,7 @@ def load_library(path: Path) -> dict:
 
 
 # Ganchos chamados depois de cada gravação do library.json (ex.: snapshot na nuvem, ver core/cloud_sync).
-# Um gancho que falha nunca atrapalha a gravação.
+# Um gancho que falha nunca atrapalha a gravação (vai para o log).
 AFTER_SAVE: list = []
 # Ganchos que recebem também o antes e o depois: hook(path, antes, depois). Só lê o arquivo antigo se houver algum.
 AFTER_SAVE_DIFF: list = []
@@ -233,12 +236,12 @@ def save_library(path: Path, library: dict, hooks: bool = True) -> None:
         try:
             hook(path)
         except Exception:  # noqa: BLE001
-            pass
+            log.exception("gancho depois de gravar a Biblioteca falhou")
     for hook in (list(AFTER_SAVE_DIFF) if hooks else []):
         try:
             hook(path, before, library)
         except Exception:  # noqa: BLE001
-            pass
+            log.exception("gancho do diário da Biblioteca falhou")
 
 
 def import_sheet_csv(library: dict, csv_path: Path) -> dict:

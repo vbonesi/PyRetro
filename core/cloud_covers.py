@@ -2,11 +2,13 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import logging
 from pathlib import Path
 import threading
 from core import cloud
 
 MAX_BYTES=8*1024*1024
+log=logging.getLogger('pyretro')
 _pool=ThreadPoolExecutor(max_workers=2,thread_name_prefix='pyretro-cover')
 _pending=set()
 _completed={}
@@ -57,7 +59,8 @@ def displayed(cfg,identity,path):
             with _lock:
                 _completed[stamp]=True
                 if len(_completed)>2000:_completed.pop(next(iter(_completed)))
-        except Exception as error:LAST.update(ok=False,error=str(error))
+        except Exception as error:
+            LAST.update(ok=False,error=str(error));log.warning('publicação de capa falhou: %s',identity,exc_info=True)
         finally:
             with _lock:_pending.discard(stamp)
     _pool.submit(run)

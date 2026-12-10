@@ -15,6 +15,7 @@ import base64
 import bisect
 import copy
 import json
+import logging
 import queue
 import re
 import secrets
@@ -478,6 +479,7 @@ def _is_real_library(path):
     try:
         return Path(path).resolve() == cloud_sync_mod.library_file(load_config()).resolve()
     except Exception:
+        logging.getLogger("pyretro").exception("não deu para saber se %s é a Biblioteca; fora do diário", path)
         return False
 library_mod.AFTER_SAVE.append(lambda _path: cloud_sync_mod.schedule_library_snapshot(lambda: load_config()) if _is_real_library(_path) else None)
 library_mod.AFTER_SAVE_DIFF.append(lambda _path, before, after: cloud_sync_mod.record_library_change(load_config(), before, after) if _is_real_library(_path) else None)
@@ -4486,6 +4488,7 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1",
                    help="endereço de escuta (padrão seguro: somente localhost)")
     args = p.parse_args()
+    logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")  # sai no journal do systemd
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     LIBRARY_POLLER.start()
