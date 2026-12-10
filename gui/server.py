@@ -14,12 +14,14 @@ precisam estar na mesma rede).
 import base64
 import bisect
 import copy
+import ipaddress
 import json
 import logging
 import queue
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 from glob import escape as glob_escape
 import sys
@@ -1629,7 +1631,33 @@ def run_emu_sync_job(emit, source: str, apply: bool) -> None:
         emit({"type": "log", "line": f"total: {len(all_actions)} ação(ões) (modo simulação)"})
 
 
+def host_permitido(host: str) -> bool:
+    """Contra DNS rebinding: um site que aponta o próprio domínio para 127.0.0.1 viraria "mesma origem", leria o token
+    CSRF e faria qualquer POST. Passam: endereço IP, localhost, o nome desta máquina e nomes do Tailscale (`*.ts.net`,
+    cujo DNS só o Tailscale controla). Sem `Host` não é navegador."""
+    if not host:
+        return True
+    try:
+        nome = (urllib.parse.urlsplit("//" + host.strip()).hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    maquina = socket.gethostname().lower().split(".")[0]
+    if nome in ("localhost", maquina, maquina + ".local") or nome.endswith((".localhost", ".ts.net")):
+        return True
+    try:
+        ipaddress.ip_address(nome)
+        return True
+    except ValueError:
+        return False
+
+
 class Handler(BaseHTTPRequestHandler):
+    def _host_recusado(self) -> bool:
+        if host_permitido(self.headers.get("Host", "")):
+            return False
+        self._json({"error": "host não permitido"}, 403)
+        return True
+
     def log_message(self, fmt, *args):
         pass  # silencioso - o terminal já mostra o suficiente sem isso
 
@@ -1818,6 +1846,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if self._host_recusado():
+                return
             return self._do_GET()
         except Exception as e:
             return self._responder_erro(e)
@@ -2898,6 +2928,8 @@ class Handler(BaseHTTPRequestHandler):
         self.__dict__.pop("_cached_body", None)  # corpo é por requisição
         rota = tuple(p for p in urllib.parse.urlparse(self.path).path.split("/") if p)
         try:
+            if self._host_recusado():
+                return
             try:
                 content_length = int(self.headers.get("Content-Length", 0))
             except ValueError:

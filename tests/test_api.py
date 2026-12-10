@@ -334,6 +334,28 @@ class TestTrackingDeROM(BaseAPI):
         self.assertEqual(status, 400)
 
 
+class TestHost(BaseAPI):
+    def _status(self, host, rota="/api/csrf", corpo=None):
+        req = urllib.request.Request(self.url + rota, data=corpo, headers={"Host": host, "X-PyRetro-CSRF": self.csrf_token})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code
+
+    def test_nome_de_fora_nao_le_o_token_nem_faz_post(self):
+        for host in ("mal.exemplo:8000", "ts.net.mal.exemplo", "127.0.0.1.mal.exemplo"):
+            self.assertEqual(self._status(host), 403, host)
+            self.assertEqual(self._status(host, "/api/library/track", b"{}"), 403, host)
+
+    def test_enderecos_de_uso_real_passam(self):
+        import socket
+        for host in ("127.0.0.1:8000", "localhost:8000", "[::1]:8000", "192.168.15.10:8000",
+                     "maquina.tailnet.ts.net:8443", socket.gethostname() + ":8000"):
+            self.assertEqual(self._status(host), 200, host)
+
+
 class TestDecomporColecao(BaseAPI):
     """Coletânea decomposta não pode voltar na próxima varredura - o
     nome da PASTA continua existindo pra sempre, e a varredura casa por
