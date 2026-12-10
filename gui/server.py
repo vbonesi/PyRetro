@@ -15,6 +15,7 @@ import base64
 import bisect
 import copy
 import ipaddress
+import gzip
 import json
 import logging
 import queue
@@ -38,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 from core import adb as adb_mod
+from core import catalog_cache
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
 from core import desktop_env as desktop_env_mod
@@ -1664,6 +1666,22 @@ def host_permitido(host: str) -> bool:
         return False
 
 
+CATALOGO = catalog_cache.Cache(ttl=30)
+GZIP_MINIMO = 32 * 1024  # abaixo disso a compressão não paga o custo
+
+
+def _assinatura_catalogo(cfg, library_path):
+    """Tudo de que o catálogo da TV depende e que um `stat` percebe (ver core/catalog_cache.py)."""
+    pc = cfg["pc"]
+    roms, capas = Path(pc["roms_root"]).expanduser(), Path(pc["capas_root"]).expanduser()
+    paths = [library_path, HEAVY_CATALOG_PATH, recomp_mod.PASTA / "cache/pc-catalog.json", recomp_mod.PASTA / "library.json"]
+    covers = [library_path.parent / "capas"]  # a URL da capa leva o mtime do arquivo (?v=)
+    for code, info in {**cfg.get("systems", {}), **cfg.get("heavy_systems", {})}.items():
+        paths.append(roms / code)
+        covers.append(capas / info.get("capas", "") / "Named_Boxarts")
+    return repr(cfg), catalog_cache.assinatura(paths), tuple(map(catalog_cache.assinatura_pasta, covers))
+
+
 class Handler(BaseHTTPRequestHandler):
     def _host_recusado(self) -> bool:
         if host_permitido(self.headers.get("Host", "")):
@@ -1675,9 +1693,19 @@ class Handler(BaseHTTPRequestHandler):
         pass  # silencioso - o terminal já mostra o suficiente sem isso
 
     def _json(self, obj, status=200):
+        if self.command == "POST":
+            CATALOGO.invalidar()  # antes de responder: o próximo GET já vê o que o POST fez
         body = json.dumps(obj).encode()
+        grande = len(body) > GZIP_MINIMO
+        compactar = grande and "gzip" in self.headers.get("Accept-Encoding", "")
+        if compactar:
+            body = gzip.compress(body, 1)
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        if grande:
+            self.send_header("Vary", "Accept-Encoding")
+        if compactar:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self._security_headers()
         self.end_headers()
@@ -1731,9 +1759,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _tv_catalog(self):
         cfg = load_config()
-        lib = library_mod.load_library(Path(cfg['pc']['library_root']).expanduser() / 'library.json')
-        # RL1 (08/12/2026): port de fã do RecompLauncher por cartão, só leitura dos arquivos dele.
-        return recomp_mod.anotar(tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE')), lib)
+        library_path = Path(cfg['pc']['library_root']).expanduser() / 'library.json'
+
+        def montar():
+            lib = library_mod.load_library(library_path)
+            # RL1 (08/12/2026): port de fã do RecompLauncher por cartão, só leitura dos arquivos dele.
+            return recomp_mod.anotar(tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE')), lib)
+        return CATALOGO.obter(_assinatura_catalogo(cfg, library_path), montar)
 
     def _follow_rename(self, cfg, code, old_label, new_label):
         """Depois da ROM renomeada: vínculo da Biblioteca e dados do modo TV/Android
@@ -1822,7 +1854,7 @@ class Handler(BaseHTTPRequestHandler):
         return Path(path).expanduser(), console.upper()
 
     def _file(self, path: Path, content_type: str, no_cache: bool = False,
-              allow_inline_script: bool = False):
+              allow_inline_script: bool = False, max_age: int = 0):
         if not path.is_file():
             self.send_response(404)
             self.end_headers()
@@ -1841,6 +1873,8 @@ class Handler(BaseHTTPRequestHandler):
             # refresh. Não se aplica a /images (capas já usam
             # cache-bust por query param, ver buildCoverCard).
             self.send_header("Cache-Control", "no-store")
+        elif max_age:
+            self.send_header("Cache-Control", f"private, max-age={max_age}")
         self.end_headers()
         self.wfile.write(data)
 
@@ -2277,7 +2311,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._file(Path("/nonexistent"), "image/png")
             ctype = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
             cloud_covers.displayed_rom(cfg,code,path.stem,path)
-            return self._file(path, ctype)
+            # URL com ?v=<mtime> muda junto com a capa; um dia (e não para sempre) para a publicação poder repetir.
+            return self._file(path, ctype, max_age=86400 if "v" in query else 0)
 
         if parts[:1] == ["library-images"] and len(parts) >= 2:
             # g.capa em library.json já guarda o caminho relativo
@@ -2290,7 +2325,7 @@ class Handler(BaseHTTPRequestHandler):
             if library_root not in path.parents:
                 return self._file(Path("/nonexistent"), "image/png")
             cloud_covers.displayed_library(cfg,rel_path,path)
-            return self._file(path, "image/png")
+            return self._file(path, "image/png", max_age=86400 if "v" in query else 0)
 
         if parts == ["api", "settings"]:
             cfg = load_config()
