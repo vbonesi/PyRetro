@@ -16,6 +16,7 @@ O estado local guarda só a linha de base (o hash da última sincronização de 
 """
 import hashlib
 import json
+import logging
 import os
 import time
 import math
@@ -36,6 +37,9 @@ class Conflict(ValueError):
 
 def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
+
+
+log = logging.getLogger('pyretro')
 
 
 def sha256_file(path):
@@ -84,6 +88,7 @@ class CloudSaves:
         self.exclude = set(exclude)  # pastas de topo que nunca sobem (ex.: runtime-logs)
         self.path_filter = path_filter or (lambda path: True)
         self.state_path = Path(state_path) if state_path else self.root / '.pyretro-cloud' / f'{group}.json'
+        self.unreadable = set()  # aparelhos cujo manifesto está na nuvem mas não deu para ler (ver `manifests`)
 
     # --- estado local -------------------------------------------------------------------
     def _baseline(self):
@@ -137,7 +142,9 @@ class CloudSaves:
         return f'{self.group}/devices/{device}.json'
 
     def manifests(self):
-        out = {}
+        """{aparelho: manifesto}. Manifesto que existe e não deu para ler entra em `self.unreadable`: não é o mesmo que
+        não existir, e quem altera alguma coisa tem que olhar (`_check_readable`)."""
+        out, self.unreadable = {}, set()
         for item in self.storage.list(f'{self.group}/devices'):
             name = item['path'].rsplit('/', 1)[-1]
             if not name.endswith('.json'):
@@ -145,10 +152,19 @@ class CloudSaves:
             try:
                 data = json.loads(self.storage.get(item['path']))
             except (ValueError, cloud_mod.NotFound):
-                continue  # manifesto ilegível não derruba os outros dispositivos
+                data = None  # não derruba a prévia nem os outros aparelhos
             if isinstance(data, dict) and isinstance(data.get('files'), dict):
                 out[name[:-5]] = data
+            else:
+                self.unreadable.add(name[:-5])
+                log.warning('manifesto de saves ilegível: %s', item['path'])
         return out
+
+    def _check_readable(self, unreadable):
+        """O manifesto deste aparelho nunca é recriado por cima de um que não deu para ler."""
+        if self.device in unreadable:
+            raise ValueError('o manifesto de saves deste aparelho está na nuvem mas não pôde ser lido; '
+                             'nada foi alterado, tente de novo')
 
     @staticmethod
     def heads(manifests):
@@ -213,9 +229,14 @@ class CloudSaves:
 
     def apply(self, items=None):
         """Executa a prévia. Conflitos não são resolvidos aqui (ver `resolve`). Devolve um resultado por
-        arquivo; um erro num arquivo não interrompe os demais."""
-        items = self.plan() if items is None else items
+        arquivo; um erro num arquivo não interrompe os demais. Com o manifesto de outro aparelho ilegível só
+        sobem arquivos: baixar ou esquecer com a nuvem pela metade poderia voltar um save no tempo."""
+        unreadable = set()
+        if items is None:
+            items = self.plan(); unreadable = set(self.unreadable)
         baseline, manifests = self._baseline(), self.manifests()
+        unreadable |= self.unreadable
+        self._check_readable(unreadable)
         own = manifests.get(self.device) or {'version': 1, 'device': self.device, 'generation': 0, 'files': {}}
         results, wrote = [], False
         pushes = []
@@ -226,6 +247,8 @@ class CloudSaves:
                 safe_relative(rel)
                 if action == 'push':
                     pushes.append({**item,'at':stamp}); continue  # o envio dos blobs roda em paralelo, logo abaixo
+                if action in ('pull', 'forget') and unreadable:
+                    raise ValueError('manifesto ilegível de ' + ', '.join(sorted(unreadable)) + '; tente de novo')
                 if action == 'pull':
                     self._pull(rel, next(iter(item['heads'])), baseline)
                 elif action == 'forget':
@@ -326,6 +349,8 @@ class CloudSaves:
         safe_relative(rel)
         if not self.path_filter(rel):raise ValueError('save fora deste grupo')
         manifests=self.manifests();heads=self.heads(manifests).get(rel,{})
+        self._check_readable(self.unreadable)
+        if self.unreadable:raise ValueError('manifesto ilegível de '+', '.join(sorted(self.unreadable))+'; nada foi esquecido, tente de novo')
         local=self.local_files().get(rel)
         if local!=expected_local or set(heads)!=set(expected_heads):raise Conflict('save ou nuvem mudou; confira a prévia novamente')
         if local is None and not heads:raise ValueError('save não encontrado')

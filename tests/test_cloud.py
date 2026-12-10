@@ -164,6 +164,29 @@ class Devices(unittest.TestCase):
         self.assertFalse(result[0]["ok"]); self.assertIn("não confere", result[0]["error"])
         self.assertFalse((self.b_root / "Jogo.srm").exists())
 
+    def test_unreadable_own_manifest_stops_the_sync_instead_of_being_rewritten(self):
+        self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply()
+        self.storage.put("saves/devices/pc.json", b'{"files": {', overwrite=True)  # truncado
+        self.write(self.a_root, "Outro.srm", b"x")
+        with self.assertLogs("pyretro", "WARNING"), self.assertRaises(ValueError):
+            self.a.apply()
+        self.assertEqual(self.storage.get("saves/devices/pc.json"), b'{"files": {')
+
+    def test_unreadable_manifest_of_another_device_blocks_pulls_but_not_pushes(self):
+        self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply(); self.b.apply()
+        self.write(self.b_root, "Jogo.srm", b"v2"); self.b.apply()
+        whole = self.storage.get("saves/devices/celular.json")
+        self.storage.put("saves/devices/celular.json", b"", overwrite=True)
+        (self.a_root / "Jogo.srm").unlink()
+        self.write(self.a_root, "Novo.srm", b"n")
+        with self.assertLogs("pyretro", "WARNING"):
+            result = {r["path"]: r for r in self.a.apply()}
+        self.assertEqual((result["Jogo.srm"]["ok"], result["Novo.srm"]["ok"]), (False, True))
+        self.assertFalse((self.a_root / "Jogo.srm").exists())  # o v1 antigo não voltou
+        self.storage.put("saves/devices/celular.json", whole, overwrite=True)
+        self.a.apply()
+        self.assertEqual((self.a_root / "Jogo.srm").read_bytes(), b"v2")
+
     def test_two_entries_that_cite_each_other_keep_the_newer_one_as_the_only_head(self):
         a, b = "a" * 64, "b" * 64
         manifests = {"pc": {"files": {"Jogo.srm": {"sha256": b, "base": [a], "at": 100}}},

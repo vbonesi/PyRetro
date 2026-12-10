@@ -73,8 +73,10 @@ def status(cfg, store=None, include_same=False):
 def sync(cfg, store=None):
     """Aplica pulls e pushes; conflitos ficam pendentes para o usuário."""
     results = [{**row, 'group': engine.group} for engine in engines(cfg, store) for row in engine.apply()]
-    return {'results': results, 'conflicts': [r for r in results if r.get('conflict')],
-            'errors': [r for r in results if not r['ok'] and not r.get('conflict')]}
+    errors = [r for r in results if not r['ok'] and not r.get('conflict')]
+    for row in errors:  # a sincronização automática não tem tela: sem isto o erro sumia
+        log.warning('save não sincronizado: %s (%s)', row['path'], row.get('error'))
+    return {'results': results, 'conflicts': [r for r in results if r.get('conflict')], 'errors': errors}
 
 
 def resolve(cfg, path, choice, sha=None, store=None, group='saves'):
