@@ -171,7 +171,12 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
     // O pedido de foco vale uma vez por abertura: a fileira recomposta ao rolar de volta não puxa o foco de novo.
     val focoPedido = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     val lista = remember(rows.isEmpty()) { androidx.compose.foundation.lazy.LazyListState(maxOf(rows.indexOfFirst { "inicio:${it.first}" == ativa }, 0)) }
-    Column(modifier.fillMaxSize().focusProperties { enter = { if (rows.firstOrNull()?.second?.any { byKey[it] != null } == true) firstShelf else FocusRequester.Default } }.focusGroup()) {
+    // Quem entra pelo controle cai na 1ª fileira; o pedido que devolve o foco à fileira usada não pode ser desviado para ela.
+    val devolvendo = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val devolverFoco: (FocusRequester) -> Unit = { alvo ->
+        if (focoPedido.compareAndSet(false, true)) { devolvendo.set(true); runCatching { alvo.requestFocus() }; devolvendo.set(false) }
+    }
+    Column(modifier.fillMaxSize().focusProperties { enter = { if (!devolvendo.get() && lista.firstVisibleItemIndex == 0 && rows.firstOrNull()?.second?.any { byKey[it] != null } == true) firstShelf else FocusRequester.Default } }.focusGroup()) {
         ScreenHeader("Início", listOf("${data.games.size} jogos", data.status).filter { it.isNotBlank() }.joinToString(" · "), onStatus, data.statusLabel)
         LazyColumn(Modifier.fillMaxSize().focusRestorer(), state = lista, contentPadding = PaddingValues(top = 6.dp, bottom = 48.dp)) {
             if (rows.isEmpty()) item {
@@ -180,7 +185,7 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
             }
             itemsIndexed(rows, key = { _, r -> r.first }) { rowIndex, (title, keys) ->
                 Text(title, Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Shelf(data, "inicio:$title", keys, byKey, onOpen, onSeeAll, if (rowIndex == 0) firstShelf else null, focusOnOpen = "inicio:$title" == ativa, claim = { focoPedido.compareAndSet(false, true) })
+                Shelf(data, "inicio:$title", keys, byKey, onOpen, onSeeAll, if (rowIndex == 0) firstShelf else null, focusOnOpen = "inicio:$title" == ativa, restore = devolverFoco)
             }
             item {
                 // Stream deixou de ser um destino: são três atalhos para os clientes de transmissão.
@@ -290,14 +295,14 @@ fun wishEntry(g: Game): LibEntry {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String, Game>, onOpen: (Game) -> Unit, onSeeAll: () -> Unit, entry: FocusRequester?, focusOnOpen: Boolean = entry != null, claim: () -> Boolean = { true }) {
+fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String, Game>, onOpen: (Game) -> Unit, onSeeAll: () -> Unit, entry: FocusRequester?, focusOnOpen: Boolean = entry != null, restore: (FocusRequester) -> Unit = { runCatching { it.requestFocus() } }) {
     val memory = remember { FocusMemory.get(screen)?.let { keys.indexOf(it) } ?: -1 }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(memory, 0))
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    val start = entry ?: remember { FocusRequester() }
-    if (focusOnOpen) LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); if (claim()) runCatching { start.requestFocus() } }
-    LazyRow(Modifier.focusRestorer().onPreviewKeyEvent { e ->
+    val start = remember { FocusRequester() }
+    if (focusOnOpen) LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); restore(start) }
+    LazyRow(Modifier.then(if (entry != null) Modifier.focusRequester(entry) else Modifier).focusRestorer().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false
         else when (e.key) {
             Key.ButtonR1, Key.ButtonL1 -> { val dir = if (e.key == Key.ButtonR1) FocusDirection.Right else FocusDirection.Left; repeat(maxOf(state.layoutInfo.visibleItemsInfo.size - 1, 1)) { focusManager.moveFocus(dir) }; true }

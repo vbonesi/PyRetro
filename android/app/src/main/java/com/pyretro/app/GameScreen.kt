@@ -31,8 +31,10 @@ internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: B
     when {
         primary -> Button(onClick, m.fillMaxWidth().heightIn(min = 56.dp)) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         compact -> OutlinedButton(onClick, m.heightIn(min = 40.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(label, fontSize = 14.sp, maxLines = 1) }
-        selected -> FilledTonalButton(onClick, m) { Text(label) }
-        else -> OutlinedButton(onClick, m) { Text(label) }
+        // Um botão só para marcado e desmarcado: trocar de componente ao marcar destruía o focado e o controle caía em "‹ Voltar".
+        else -> OutlinedButton(onClick, m,
+            colors = if (selected) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.outlinedButtonColors(),
+            border = if (selected) null else ButtonDefaults.outlinedButtonBorder(true)) { Text(label) }
     }
 }
 
