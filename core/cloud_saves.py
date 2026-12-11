@@ -29,6 +29,7 @@ from core import cloud as cloud_mod
 SKIP_DIRS = {'.pyretro-pending', '.pyretro-history', '.pyretro-cloud', '.pyretro-conflicts'}
 PART = '.pyretro-part'
 MAX_BYTES = 512 * 1024 * 1024
+HISTORY_KEEP = 10  # versões anteriores guardadas por arquivo em .pyretro-history
 
 
 class Conflict(ValueError):
@@ -307,13 +308,24 @@ class CloudSaves:
         target = self.root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.is_file():  # a versão local vai para o histórico antes de ser substituída
-            history = self.root / '.pyretro-history' / rel
-            history.mkdir(parents=True, exist_ok=True)
-            os.replace(target, history / f'{time.time_ns()}.previous')
+            self._keep_history(rel, target)
         temporary = target.with_name(target.name + PART)
         temporary.write_bytes(data)
         os.replace(temporary, target)
         baseline[rel] = sha
+
+    def _keep_history(self, rel, target):
+        """Move a versão local para `.pyretro-history/<rel>/` e fica só com as HISTORY_KEEP mais recentes. A idade
+        é a do nome (hora em que saiu de uso), não a data do arquivo, que continua a da gravação do save."""
+        history = self.root / '.pyretro-history' / rel
+        history.mkdir(parents=True, exist_ok=True)
+        os.replace(target, history / f'{time.time_ns()}.previous')
+        versions = sorted((p for p in history.glob('*.previous') if p.stem.isdigit()), key=lambda p: int(p.stem))
+        for old in versions[:-HISTORY_KEEP]:
+            try:
+                old.unlink()
+            except OSError as error:  # a poda nunca impede a sincronização
+                log.warning('não deu para podar o histórico de %s: %s', rel, error)
 
     def resolve(self, rel, choice, sha=None):
         """Resolve um conflito. `choice='local'`: a versão deste dispositivo vence e passa a substituir
@@ -346,9 +358,7 @@ class CloudSaves:
         if target.is_symlink() or not target.resolve().is_relative_to(self.root.resolve()):raise ValueError('arquivo fora da pasta de saves')
         actual=sha256_file(target) if target.is_file() else None
         if actual!=expected:raise Conflict('save mudou depois da prévia; nada foi esquecido localmente')
-        if actual is not None:
-            history=self.root/'.pyretro-history'/rel;history.mkdir(parents=True,exist_ok=True)
-            os.replace(target,history/f'{time.time_ns()}.previous')
+        if actual is not None:self._keep_history(rel,target)
 
     def forget(self,rel,expected_local,expected_heads):
         safe_relative(rel)

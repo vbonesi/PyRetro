@@ -128,6 +128,18 @@ class Devices(unittest.TestCase):
         history = list((self.a_root / ".pyretro-history/Jogo.srm").iterdir())
         self.assertEqual([p.read_bytes() for p in history], [b"v1"])
 
+    def test_history_keeps_only_the_ten_newest_versions_per_file(self):
+        """3.4: .pyretro-history crescia sem limite."""
+        for n in range(1, 15):
+            self.write(self.a_root, "SFC/Jogo.srm", b"v%d" % n); self.a.apply()
+            if n <= 2:
+                self.write(self.a_root, "Outro.srm", b"o%d" % n); self.a.apply()
+            self.b.apply()
+        history = self.b_root / ".pyretro-history/SFC/Jogo.srm"
+        kept = sorted(history.iterdir(), key=lambda p: int(p.stem))
+        self.assertEqual([p.read_bytes() for p in kept], [b"v%d" % n for n in range(4, 14)])
+        self.assertEqual([p.read_bytes() for p in (self.b_root / ".pyretro-history/Outro.srm").iterdir()], [b"o1"])
+
     def test_divergence_is_a_conflict_and_nothing_is_overwritten(self):
         self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply(); self.b.apply()
         self.write(self.a_root, "Jogo.srm", b"do-pc"); self.write(self.b_root, "Jogo.srm", b"do-celular")
