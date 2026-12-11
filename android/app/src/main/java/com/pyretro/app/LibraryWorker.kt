@@ -14,7 +14,7 @@ class LibraryWorker(context:Context,params:WorkerParameters):Worker(context,para
         catch(error:Exception) {
             store.prefs.edit().putString("library-sync-result","Biblioteca pendente: ${error.message}").apply()
             if(error is GoogleConsentNeeded)Result.failure() else Result.retry()
-        } finally { store.closeJournal() }
+        }
     }
     companion object {
         private fun constraints()=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()

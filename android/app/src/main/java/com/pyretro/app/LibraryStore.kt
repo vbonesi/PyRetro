@@ -30,7 +30,8 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
     val prefs=context.getSharedPreferences(preferenceName,Context.MODE_PRIVATE)
     private val cloudLibraryDelegate=lazy { CloudLibrary(this) }
     val cloudLibrary get()=cloudLibraryDelegate.value
-    fun closeJournal() { if(cloudLibraryDelegate.isInitialized())cloudLibrary.db.close() }
+    /** Só para testes: o banco do diário é um por processo e fica aberto enquanto o app vive. */
+    fun closeJournal() { AndroidJournalDb.release(preferenceName+"-library.db") }
     val folders=linkedMapOf("NDS" to "Nintendo DS", "PS" to "PlayStation", "PSP" to "PSP",
         "FC" to "NES", "SFC" to "Super Nintendo", "GB" to "Game Boy", "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance",
         "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD", "ARCADE" to "Arcade")

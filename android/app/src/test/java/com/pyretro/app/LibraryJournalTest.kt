@@ -5,20 +5,6 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
-class MemoryJournalDb:JournalDb {
-    var data=JSONObject().put("games",JSONArray());var values=JSONObject();var events=mutableListOf<JournalRow>();var seq=0L
-    override fun <T> transaction(action:()->T):T {
-        val oldData=JournalRules.copy(data);val oldValues=JournalRules.copy(values);val oldRows=events.toMutableList();val oldSeq=seq
-        return try { action() } catch(e:Throwable) { data=oldData;values=oldValues;events=oldRows;seq=oldSeq;throw e }
-    }
-    override fun library()=JournalRules.copy(data)
-    override fun saveLibrary(value:JSONObject) { data=JournalRules.copy(value) }
-    override fun meta(key:String):Any?=values.opt(key)
-    override fun putMeta(key:String,value:Any) { values.put(key,value) }
-    override fun append(event:JSONObject,origin:String):Long { seq++;events.add(JournalRow(seq,origin,JournalRules.copy(event).apply { if(origin=="local")put("seq",seq) }));return seq }
-    override fun rows(since:Long,origin:String?)=events.filter { it.localSeq>since && (origin==null || origin==it.origin) }
-}
-
 class LibraryJournalTest {
     @Test fun sharedPythonKotlinFixtureConvergesInBothOrders() {
         val fixture=JSONObject(javaClass.getResource("/journal-parity.json")!!.readText());val rows=fixture.getJSONArray("changes");val events=(0 until rows.length()).map { rows.getJSONObject(it) }

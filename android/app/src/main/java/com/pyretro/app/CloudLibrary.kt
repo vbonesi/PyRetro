@@ -6,8 +6,12 @@ import java.util.UUID
 
 /** Biblioteca local e diário; só segmentos imutáveis são enviados pelo celular. */
 class CloudLibrary(private val store:LibraryStore) {
-    companion object { private val syncLock=Any() }
-    val db=AndroidJournalDb(store.context,store.preferenceName+"-library.db")
+    companion object {
+        private val syncLock=Any()
+        /** Uma thread para reconferir capas no processo inteiro (antes, uma por instância, nunca desligada). */
+        private val refresher=java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r,"capas").apply { isDaemon=true } }
+    }
+    val db=AndroidJournalDb.open(store.context,store.preferenceName+"-library.db")
     val journal=LibraryJournal(db,store.prefs.getString("library-device",null) ?: ("android-"+UUID.randomUUID()).also { store.prefs.edit().putString("library-device",it).commit() })
     val drive=GoogleDrive(store.context,store.prefs)
     private val remote get()=DriveCloudStorage(drive,maxBytes=32*1024*1024)
@@ -23,23 +27,25 @@ class CloudLibrary(private val store:LibraryStore) {
     fun clearSessions(id:String):Int {
         if(id.isBlank())return 0
         return db.transaction {
-            val library=db.library();val rows=JournalRules.games(library);val row=rows[id] ?: return@transaction 0
+            val row=db.game(id) ?: return@transaction 0
             val removed=row.optJSONObject("_play_sessions")?.length() ?: 0
-            if(removed>0) { row.remove("_play_sessions");library.put("games",JSONArray(rows.values.toList()));db.saveLibrary(library) }
+            if(removed>0) { row.remove("_play_sessions");db.putGame(row) }
             removed
         }
     }
+    /** Semeia com o catálogo antigo só na primeira vez (antes, cada edição lia e interpretava o catalog.json inteiro). */
+    private fun seedOnce() { if(!available())seed(store.legacyCached()) }
+    /** Lê e grava só o registro do jogo: favoritar ou dar nota não relê nem compara a Biblioteca inteira. */
     fun edit(game:Game,fields:JSONObject) {
-        seed(store.legacyCached())
+        seedOnce()
         db.transaction {
-            val library=journal.library();val rows=JournalRules.games(library)
-            val row=rows[game.id] ?: CloudCatalog.libraryFrom(listOf(game)).getJSONArray("games").getJSONObject(0).also { rows[game.id]=it }
+            val row=db.game(game.id) ?: CloudCatalog.libraryFrom(listOf(game)).getJSONArray("games").getJSONObject(0)
             for(field in fields.keys()) {
                 if(field=="_play_sessions") { val merged=row.optJSONObject(field) ?: JSONObject();val incoming=fields.getJSONObject(field)
                     for(event in incoming.keys()) { require(!merged.has(event) || merged.getLong(event)==incoming.getLong(event));merged.put(event,incoming.getLong(event)) };row.put(field,merged)
                 } else row.put(field,fields.opt(field) ?: JSONObject.NULL)
             }
-            library.put("games",JSONArray(rows.values.toList()));journal.record(library)
+            journal.recordGames(mapOf(game.id to row))
         }
         if(store.preferenceName=="pyretro" && AppSync.enabled && drive.connected)LibraryWorker.enqueue(store.context)
     }
@@ -70,20 +76,21 @@ class CloudLibrary(private val store:LibraryStore) {
     fun files():Map<String,List<DriveRef>> = store.folders.keys.associateWith { code ->
         val rows=JSONArray(store.prefs.getString("drive-index:$code","[]"));(0 until rows.length()).map { rows.getJSONObject(it) }.map { DriveRef(it.getString("id"),it.getString("name"),it.getLong("size"),it.optString("md5")) }
     }
-    fun catalog()=CloudCatalog.games(journal.library(),store.legacyCached(),files(),JSONObject(store.prefs.getString("arcade-names","{}")),store::accepts)
+    /** [library] já lida pela recarga (uma leitura serve ao catálogo, às entradas e aos Desejados). */
+    fun catalog(library:JSONObject=journal.library())=CloudCatalog.games(library,store.legacyCached(),files(),JSONObject(store.prefs.getString("arcade-names","{}")),store::accepts)
     fun leaveWishlist(item:WishItem,bought:Boolean) {
         db.transaction { journal.record(LibraryView.leaveWishlist(journal.library(),item,bought)) }
         if(store.preferenceName=="pyretro" && AppSync.enabled && drive.connected)LibraryWorker.enqueue(store.context)
     }
     fun register(game:Game,name:String):JSONObject {
-        seed(store.legacyCached());require(game.code in store.folders && name.isNotBlank())
+        seedOnce();require(game.code in store.folders && name.isNotBlank())
         require(!DownloadQueue.get(store).contains(game.key)) { "Aguarde o download ou retire o jogo da fila antes de cadastrar." }
         var id="";var created=false
         db.transaction {
             val data=journal.library();val rows=JournalRules.games(data)
             val candidates=rows.values.filter { CloudCatalog.code(it)==game.code && CloudCatalog.titleKey(it.optString("nome"))==CloudCatalog.titleKey(name) }
             require(candidates.size<=1) { "Mais de um cadastro com este nome; escolha o correto na Biblioteca." }
-            val row=candidates.singleOrNull() ?: JSONObject().apply {
+            val row=candidates.singleOrNull()?.let(JournalRules::copy) ?: JSONObject().apply {
                 put("id","android-"+UUID.randomUUID());put("nome",name);put("plataforma",store.folders.getValue(game.code))
                 for(field in listOf("subgenero","genero","nota","data_final","tempo","meta","observacoes","sinopse","lancamento","desenvolvedora","capa"))put(field,JSONObject.NULL)
                 for(field in listOf("iniciado","finalizado","platinado","savestate","oculto"))put(field,false)
@@ -92,7 +99,7 @@ class CloudLibrary(private val store:LibraryStore) {
             id=row.getString("id")
             store.prefs.getString("pending:${game.key}",null)?.takeUnless { store.prefs.getString("conflict:pending:${game.key}",null)==it }?.let { raw -> val fields=JSONObject(raw).getJSONObject("campos");for(field in fields.keys())row.put(field,fields.get(field)) }
             if(store.prefs.contains("favorite:${game.key}"))row.put("favorite",store.prefs.getBoolean("favorite:${game.key}",false))
-            journal.record(data.put("games",JSONArray(rows.values.toList())))
+            journal.recordGames(mapOf(id to row))
         }
         if(store.prefs.getString("conflict:pending:${game.key}",null)==null)store.prefs.edit().remove("pending:${game.key}").apply()
         for((key,raw) in store.prefs.all.filterKeys { it.startsWith("time-event:") }) {
@@ -112,7 +119,6 @@ class CloudLibrary(private val store:LibraryStore) {
         @Suppress("DEPRECATION") bitmap.compress(android.graphics.Bitmap.CompressFormat.WEBP,85,out)
         bitmap.recycle();return out.toByteArray().takeIf { it.isNotEmpty() && it.size<bytes.size } ?: bytes
     }
-    private val refresher=java.util.concurrent.Executors.newSingleThreadExecutor()
     /** Exibir uma capa nunca espera o Drive quando ela já está guardada: devolve o arquivo na hora e, se passou 24 h, reconfere em segundo plano. */
     fun cover(game:Game,publish:Boolean=true):java.io.File? {
         if(game.id.isBlank())return null
@@ -147,7 +153,7 @@ class CloudLibrary(private val store:LibraryStore) {
     }
     fun sync(forceIndex:Boolean=false):String=synchronized(syncLock) {
         require(drive.connected) { "Conecte a conta Google em Opções para sincronizar a Biblioteca sem o notebook." }
-        seed(store.legacyCached())
+        seedOnce()
         val account=drive.accountId();val previous=db.meta("account") as? String
         require(previous==null || account==previous) { "Outra conta Google: a Biblioteca e a fila atuais foram preservadas. Reconecte a conta anterior." }
         db.transaction { db.putMeta("account",account) }
@@ -160,7 +166,7 @@ class CloudLibrary(private val store:LibraryStore) {
             journal.bootstrap(JSONObject(String(bytes,Charsets.UTF_8)),pointer.optJSONObject("journal") ?: JSONObject())
         }
         migratePending()
-        val applied=journal.pull(cloud);val sent=journal.publish(cloud)
+        val applied=journal.pull(cloud);val sent=journal.publish(cloud);journal.compact();db.vacuumIfPending()
         try {
             val bytes=cloud.get("catalog/arcade.json");require(bytes.size<=4*1024*1024);val data=JSONObject(String(bytes,Charsets.UTF_8));val parents=ArcadeRules.parse(data)
             val names=data.optJSONObject("names") ?: JSONObject();require(names.length()<=100000)
