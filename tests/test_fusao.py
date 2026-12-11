@@ -34,6 +34,11 @@ class TestSomarProgresso(unittest.TestCase):
         fusao.completar(fica, {"genero": "RPG", "nota": 8}, ("genero", "nota"))
         self.assertEqual(fica, {"genero": "RPG", "nota": 5})
 
+    def test_completar_nao_troca_nota_zero(self):
+        fica = {"nota": 0, "tempo": 0}
+        fusao.completar(fica, {"nota": 8, "tempo": "01:00:00"}, ("nota", "tempo"))
+        self.assertEqual(fica, {"nota": 0, "tempo": "01:00:00"})
+
     def test_politica_desconhecida_recusa(self):
         with self.assertRaises(ValueError):
             fusao.somar_progresso({}, {}, nota="media")

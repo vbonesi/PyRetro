@@ -17,7 +17,11 @@ from core import onde_roda as orr
 
 MARCAS_PROGRESSO = ("iniciado", "finalizado", "platinado", "savestate")
 PROGRESSO = (*MARCAS_PROGRESSO, "nota", "tempo", "data_final", "observacoes")
-_VAZIO = (None, "", False)
+
+
+def _vazio(campo: str, valor) -> bool:
+    """Nota 0 é nota (1.3); tempo 0 é "sem tempo"."""
+    return valor is None or valor == "" or valor is False or (valor == 0 and campo == "tempo")
 
 
 def unir_marcas(fica: dict, sai: dict) -> None:
@@ -28,7 +32,7 @@ def unir_marcas(fica: dict, sai: dict) -> None:
 def completar(fica: dict, sai: dict, campos) -> None:
     """Preenche em `fica` os `campos` vazios com o valor de `sai`."""
     for c in campos:
-        if fica.get(c) in _VAZIO and sai.get(c) not in _VAZIO:
+        if _vazio(c, fica.get(c)) and not _vazio(c, sai.get(c)):
             fica[c] = sai[c]
 
 
