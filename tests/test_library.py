@@ -241,6 +241,20 @@ class TestMergeDeFontes(unittest.TestCase):
             self.assertEqual([g["nome"] for g in lm.read_switch_library(roms)], ["Jogo Velho"])
 
 
+class TestSistemasMapeiamParaSiMesmos(unittest.TestCase):
+    """Revisão #6: o ✎/progresso de ROM sem card recusa sistema cujo rótulo não está em PLATAFORMA_ROM_CODES."""
+
+    def test_rotulos_de_exemplo_e_padrao(self):
+        import tomllib
+        from core import heavy_roms
+        raiz = Path(__file__).parent.parent
+        cfg = tomllib.loads((raiz / "config.example.toml").read_text())
+        sistemas = {**cfg.get("systems", {}), **cfg.get("heavy_systems", {}), **heavy_roms.DEFAULT_HEAVY_SYSTEMS}
+        for code, info in sistemas.items():
+            rotulo = info.get("nome") or info.get("capas") or code
+            self.assertEqual(lm.rom_code_for_plataforma(rotulo), code, f"{code}: {rotulo!r}")
+
+
 class TestTempoValidado(unittest.TestCase):
     """1.18: tempo aceitava qualquer texto e virava 0 h nas estatísticas."""
 
@@ -702,6 +716,13 @@ class TestWishlistCardUnificado(unittest.TestCase):
         self.assertEqual((len(self.lib["games"]), r["novos_ids"], r["saiu"]), (1, [self.card["id"]], []))
         self.assertTrue(self.card["onde_roda"]["pc"]["existe"])
         self.assertEqual(self.card["jogar"]["estado"], "quero")
+
+    def test_apelido_que_e_nome_vigente_de_outro_nao_segura_o_desejo(self):
+        """Revisão #7: "Foo" na lista casa com o card de nome "Foo"; o card antigo com apelido "Foo" saiu."""
+        antigo = jogo("Foo Remaster", "Steam", fontes=["wishlist:steam"], nomes_alt=["Foo"])
+        atual = jogo("Foo", "Steam", fontes=["wishlist:steam"])
+        r = lm.sync_wishlist({"games": [antigo, atual]}, "wishlist:steam", "Steam", ["Foo"])
+        self.assertEqual(r["saiu"], [{"id": antigo["id"], "nome": "Foo Remaster"}])
 
     def test_nome_vigente_ganha_do_apelido(self):
         outro = lm._blank_game("Subnautica 2", "Steam", "outro")

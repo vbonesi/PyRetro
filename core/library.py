@@ -1002,8 +1002,17 @@ def sync_wishlist(library: dict, fonte: str, plataforma: str, nomes_atuais: list
     saiu da wishlist da Steam só entra em `saiu`, para o job avisar."""
     resultado = add_to_wishlist(library, fonte, plataforma, nomes_atuais)
     atuais_norm = {_wishlist_key(n) for n in nomes_atuais}
-    resultado["saiu"] = [{"id": g["id"], "nome": g["nome"]} for g in library["games"]
-                         if fonte in g["fontes"] and not atuais_norm & {_wishlist_key(n) for n in nomes_para_match(g)}]
+    vigentes: dict = {}
+    for g in library["games"]:
+        vigentes.setdefault(_wishlist_key(g["nome"]), set()).add(g["id"])
+
+    def na_lista(g):
+        # O apelido só segura o card se o nome não é o nome vigente de outro card: aí o desejo é daquele (revisão #7).
+        if _wishlist_key(g["nome"]) in atuais_norm:
+            return True
+        return any(k in atuais_norm and not vigentes.get(k, set()) - {g["id"]}
+                   for k in (_wishlist_key(n) for n in g.get("nomes_alt", [])))
+    resultado["saiu"] = [{"id": g["id"], "nome": g["nome"]} for g in library["games"] if fonte in g["fontes"] and not na_lista(g)]
     return resultado
 
 

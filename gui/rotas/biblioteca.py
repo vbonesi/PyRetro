@@ -261,7 +261,10 @@ def library_track(h, parts, query):
         return h._json({"error": "sistema não configurado"}, 400)
     plataforma = info.get("nome") or info.get("capas") or code
     if library_mod.rom_code_for_plataforma(plataforma) != code:
-        return h._json({"error": "sistema sem plataforma de Biblioteca compatível"}, 400)
+        # Aceitar daria um card que find_for_rom nunca acha (um card novo a cada edição): o rótulo tem de entrar
+        # na tabela PLATAFORMA_ROM_CODES ao configurar o sistema (revisão #6; tests/test_library.py confere os de exemplo).
+        return h._json({"error": f"o sistema {code} ({plataforma}) ainda não tem plataforma de Biblioteca: "
+                                 "acrescente o rótulo em PLATAFORMA_ROM_CODES (core/library.py)"}, 400)
     fonte = f"rom:{code}"
     library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
     library = library_mod.load_library(library_path)
