@@ -9,6 +9,13 @@ class DownloadQueueRulesTest {
         assertEquals("b",DownloadQueueRules.next(rows))
         assertNull(DownloadQueueRules.next(rows.take(2)))
     }
+    @Test fun ordinaryFailureMarksTheItemAndTheNextOneStillRuns() {
+        assertEquals(DownloadState.FAILED,DownloadQueueRules.afterError(stopping=false,pausedCopy=false))
+        assertEquals(DownloadState.PAUSED,DownloadQueueRules.afterError(stopping=true,pausedCopy=false))
+        assertEquals(DownloadState.PAUSED,DownloadQueueRules.afterError(stopping=false,pausedCopy=true))
+        val rows=listOf(QueuePosition("a",DownloadQueueRules.afterError(false,false)),QueuePosition("b",DownloadState.WAITING))
+        assertEquals("b",DownloadQueueRules.next(rows))
+    }
     @Test fun processRecoveryDoesNotRestartInterruptedTransfer() {
         assertEquals(DownloadState.PAUSED,DownloadQueueRules.recover(DownloadState.RUNNING))
         for(state in DownloadState.entries.filter { it!=DownloadState.RUNNING })assertEquals(state,DownloadQueueRules.recover(state))

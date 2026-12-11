@@ -6,6 +6,8 @@ data class QueuePosition(val key:String,val state:DownloadState)
 object DownloadQueueRules {
     fun recover(state:DownloadState)=if(state==DownloadState.RUNNING)DownloadState.PAUSED else state
     fun next(rows:List<QueuePosition>)=rows.firstOrNull { it.state==DownloadState.WAITING }?.key
+    /** Estado do item que falhou. Só pausa quando a fila está parando (ou a cópia parou por isso); senão o item falha e o próximo segue. */
+    fun afterError(stopping:Boolean,pausedCopy:Boolean)=if(stopping || pausedCopy)DownloadState.PAUSED else DownloadState.FAILED
     fun move(rows:List<QueuePosition>,key:String,step:Int):List<QueuePosition> {
         require(step in listOf(-1,1))
         val index=rows.indexOfFirst { it.key==key };require(index>=0)

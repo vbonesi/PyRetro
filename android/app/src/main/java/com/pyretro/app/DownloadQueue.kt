@@ -109,11 +109,13 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
                         store.prefs.edit().putString("save-sync-note",saves ?: "").apply()
                         completedAt=System.currentTimeMillis();store.prefs.edit().putLong("queue-completed-at",completedAt).apply()
                     } catch(error:Exception) {
-                        val paused=gate.stopping || error is ResumableCopy.Paused
+                        // Falha comum marca só este item e a fila segue; pausa (pedida, ou a cópia parou por ela) sai no próximo giro.
+                        val state=DownloadQueueRules.afterError(gate.stopping,error is ResumableCopy.Paused)
+                        val paused=state==DownloadState.PAUSED
                         val partial=runCatching { DownloadStore(store).jobs().firstOrNull { it.getString("key")==next.game.key }?.getLong("bytes") }.getOrNull()
-                        update { it.copy(state=if(paused)DownloadState.PAUSED else DownloadState.FAILED,bytes=partial ?: it.bytes,error=if(paused)"Cópia parcial preservada." else error.message ?: "Falha no download.") }
+                        update { it.copy(state=state,bytes=partial ?: it.bytes,error=if(paused)"Cópia parcial preservada." else error.message ?: "Falha no download.") }
                         settled++
-                        synchronized(lock) { gate.pause() }
+                        if(paused && !gate.stopping)synchronized(lock) { gate.pause() } // já parando: não apaga um pedido de religar
                     }
                 }
             } finally { if(!exited)synchronized(lock) { gate.exit();revision++ } }
