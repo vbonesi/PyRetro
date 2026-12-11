@@ -4,6 +4,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from core import cloud, cloud_saves
 from core.cloud_saves import CloudSaves, decide
@@ -214,6 +215,18 @@ class Devices(unittest.TestCase):
         self.storage.put("saves/devices/celular.json", whole, overwrite=True)
         self.a.apply()
         self.assertEqual((self.a_root / "Jogo.srm").read_bytes(), b"v2")
+
+    def test_manifest_removed_between_list_and_get_is_not_unreadable(self):
+        """Revisão da rodada 2, #4: aparelho esquecido no meio da rodada não bloqueia baixar nem esquecer."""
+        self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply(); self.b.apply()
+        get = self.storage.get
+        def some(path):
+            if path == "saves/devices/celular.json":
+                raise cloud.NotFound(path)
+            return get(path)
+        with mock.patch.object(self.storage, "get", side_effect=some):
+            manifests = self.a.manifests()
+        self.assertEqual((set(manifests), self.a.unreadable), ({"pc"}, set()))
 
     def test_unreadable_manifest_of_another_device_does_not_resend_an_unchanged_save(self):
         """E3b: o save baixado do PC e não mudado parecia sem versão na nuvem e era reenviado; depois virava conflito falso."""

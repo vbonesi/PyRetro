@@ -152,7 +152,9 @@ class CloudSaves:
                 continue
             try:
                 data = json.loads(self.storage.get(item['path']))
-            except (ValueError, cloud_mod.NotFound):
+            except cloud_mod.NotFound:
+                continue  # sumiu entre a listagem e a leitura (aparelho esquecido): não existe (revisão r2 #4)
+            except ValueError:
                 data = None  # não derruba a prévia nem os outros aparelhos
             if isinstance(data, dict) and isinstance(data.get('files'), dict):
                 out[name[:-5]] = data
