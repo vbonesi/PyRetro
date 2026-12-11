@@ -1,5 +1,15 @@
 # Changelog
 
+## 11/12/2026 — Decisões da auditoria e Android 0.47.3 (code 115) (Claude)
+
+- **PC:** jogo com ★ Favorito no modo TV não pode ser removido por "Remover…" (PC, Drive ou os dois) nem pelo "Apagar" da ficha; a tela diz o motivo. `.pyretro-history` dos saves guarda as 10 versões mais recentes de cada arquivo.
+- **Limpeza:** saíram de `tools/` as 12 ferramentas de rodada única de novembro, as rotas `onde-roda/` que só elas usavam (`unificar`, `reparar-edicoes`, `retro-moderno`, `limpar-roms`, `ajustar`, `pesquisa`) e o código que ficou sem uso. `onde-roda/migrar` ficou (único caminho que junta cards repetidos só de desejo).
+- **Android 0.47.2:** remover a ROM "Só deste celular" apaga o arquivo de vez, como a ferramenta Espaço; a remoção do Drive continua indo para a lixeira do Google. A Lixeira de ROMs só aparece enquanto sobrar algo das versões antigas. O histórico local de saves, estados e playlists (`.pyretro-previous-*`) guarda as 10 versões mais recentes de cada arquivo.
+- **Android 0.47.3:** foco do controle volta ao mesmo jogo nos Destaques ao sair da ficha e fica no botão ao marcar/desmarcar favorito, port, fixar e progresso; ↑ a partir da barra com os Destaques rolados não fecha mais o app. **Instalada** no celular (a 0.47.1 migrou o diário v1→v2 sem erro) e conferida com o controle; a remoção que apaga de vez e a Lixeira sem itens antigos não foram exercitadas no aparelho. Falta: foco ao voltar da Lixeira cai em "‹ Voltar".
+- **Dados:** aplicadas as correções da auditoria aprovadas pelo Victor (A e B, 398 itens; dúvidas C, 72 itens), com backup e diário publicado; cards de 2.341 para 2.322. Restam 4 dúvidas que dependem dele.
+- **Wishlist do Xbox pela regra:** 42 desejos saíram do Xbox (32 ganharam a marca do PS4, 1 a do Switch, 9 já tinham a do PS4); a lista caiu de 133 para 91. O Victor tira da loja à mão.
+- 725 testes Python, 104 JS, testes JVM e lint verdes.
+
 ## 11/12/2026 — Auditoria, lote E5: correções da revisão, servidor dividido e regra única de fusão (Claude)
 
 - **Correções da revisão da rodada 1:** unificar um item numa coleção não leva mais IGDB, port nem "quem" do item para o card; no Android, uma falha comum de download não para a fila e os seguintes continuam (**0.47.1, code 113, compilada, não instalada**); no modo TV, Enter segurado não clica de novo num botão (o "Comprado" não se confirma sozinho).
