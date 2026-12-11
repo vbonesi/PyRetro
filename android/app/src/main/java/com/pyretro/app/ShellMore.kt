@@ -250,8 +250,10 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
                 if (i.driveConnected) RingButton("Desconectar conta Google") { flows.disconnectGoogle() } else RingButton("Conectar conta Google") { flows.connectGoogle() }
             }
             if (!flows.notificationsAllowed()) Block("Notificações", "Sem permissão, o download em segundo plano não mostra o progresso.") { RingButton("Permitir notificações de download") { flows.notificationSettings() } }
-            Block("Ferramentas", "Espaço, lixeira, saves, organizar, texturas, índice do Drive, playlists, pastas e pendências.") {
-                listOf("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
+            // A11: a remoção "Só deste celular" apaga direto; a Lixeira só aparece enquanto sobrar algo das versões antigas.
+            val lixeira = LocalTrash.any(flows.store.prefs)
+            Block("Ferramentas", "Espaço, ${if (lixeira) "lixeira, " else ""}saves, organizar, texturas, índice do Drive, playlists, pastas e pendências.") {
+                listOfNotNull("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", ("Lixeira de ROMs deste celular" to "trash").takeIf { lixeira }, "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
                     "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
                     "Apps instalados" to "apps", "Alterações pendentes" to "pending").chunked(2).forEach { pair ->
                     ButtonFlow() { items(pair) { (l, id) -> RingButton(l) { onTool(id) } } }

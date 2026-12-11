@@ -1,9 +1,11 @@
 package com.pyretro.app
 import android.net.Uri
 import android.provider.DocumentsContract
-import java.util.UUID
 
-/** Prévia refeita antes de agir. Local vai para nomes de lixeira recuperáveis na mesma pasta. */
+/**
+ * Prévia refeita antes de agir. A cópia do celular é apagada de vez (decisão do Victor, 11/12/2026: o espaço volta na hora,
+ * como na ferramenta Espaço); a do Drive vai para a lixeira do Google. A lixeira local só guarda o que versões antigas renomearam.
+ */
 class RomRemoval(private val store:LibraryStore) {
     private val saf=SafStorage(store,12L*1024*1024*1024);private val drive=GoogleDrive(store.context,store.prefs)
     private fun localFiles(code:String):Map<String,Uri> {
@@ -62,15 +64,14 @@ class RomRemoval(private val store:LibraryStore) {
     }
     fun apply(game:Game,confirmed:RemovalPlan,running:Boolean=false):List<Pair<String,Result<Unit>>> {
         // A9: a prévia refeita (que lista o Drive) e as chamadas ao Drive ficam fora do mutationLock; só cada arquivo local é
-        // movido com a trava, refazendo ali as proteções que podem ter mudado desde a prévia (fixar, fila).
+        // apagado com a trava, refazendo ali as proteções que podem ter mudado desde a prévia (fixar, fila).
         val current=plan(game,confirmed.scope,running)
         val results=RemovalRules.apply(current,confirmed.token,confirmed.confirmation,local={ file -> synchronized(SpaceStore.mutationLock) {
             require(!SpaceStore(store).pinned(game)) { "Jogo fixado para manter baixado." }
             require(!DownloadQueue.get(store).contains(game.key)) { "Jogo entrou na fila de downloads." }
-            val uri=Uri.parse(file.id);val old=store.displayName(uri)
+            val uri=Uri.parse(file.id)
             require(saf.fingerprint(uri).sha256==file.fingerprint) { "Arquivo local mudou depois da prévia." }
-            val renamed=saf.rename(uri,".pyretro-trash-${UUID.randomUUID()}-$old") ?: error("Não foi possível mover para a lixeira local.")
-            store.prefs.edit().putString("rom-trash:$renamed",old).commit()
+            require(saf.delete(uri)) { "Não foi possível apagar o arquivo do celular." }
         } },remote={ file -> val latest=drive.metadata(file.id);require(latest.size==file.size && latest.md5==file.fingerprint) { "Arquivo do Drive mudou depois da prévia." };drive.trash(file.id) })
         val edit=store.prefs.edit()
         if(results.any { it.first.startsWith("Celular:") && it.second.isSuccess })edit.remove("rom:${game.key}")
@@ -84,6 +85,8 @@ class RomRemoval(private val store:LibraryStore) {
         if(results.any { it.first.startsWith("Celular:") && it.second.isSuccess })PlaylistStore(store).afterChange(game.code)
         return results
     }
+    /** Há algo na lixeira antiga deste celular (remoções feitas antes da 0.47.2)? Lê só as preferências. */
+    fun hasTrash():Boolean = LocalTrash.any(store.prefs)
     /** O que está na lixeira deste celular, com o tamanho que ainda ocupa (null = não deu para ler). */
     fun trashEntries():List<TrashEntry> = store.prefs.all.filterKeys { it.startsWith("rom-trash:") }.map { (key,value) ->
         val record=key.removePrefix("rom-trash:")

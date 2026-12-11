@@ -16,4 +16,11 @@ class RemovalRulesTest {
         val plan=RemovalRules.plan("both",listOf(a),listOf(b));val result=RemovalRules.apply(plan,plan.token,plan.confirmation,{}, {error("Offline")})
         assertTrue(result[0].second.isSuccess);assertTrue(result[1].second.isFailure)
     }
+    @Test fun textosDizemQueOCelularApagaDeVez() {
+        assertFalse(RemovalRules.outcome("local").contains("lixeira"));assertTrue(RemovalRules.outcome("local").contains("apagados de vez"))
+        assertFalse(RemovalRules.outcome("drive").contains("Celular"));assertTrue(RemovalRules.outcome("both").contains("lixeira do Google"))
+        val rows=listOf("Celular: a.cue" to Result.success(Unit),"Celular: a.bin" to Result.failure<Unit>(IllegalStateException("x")),"Drive: a.cue" to Result.success(Unit))
+        assertEquals("1 arquivo(s) apagado(s) do celular; 1 arquivo(s) do Drive na lixeira do Google.",RemovalRules.summary(rows))
+        assertEquals("1 arquivo(s) apagado(s) do celular.",RemovalRules.summary(rows.take(1)))
+    }
 }

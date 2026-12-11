@@ -22,6 +22,17 @@ object RemovalRules {
         if(scope=="local" && remote==null)warnings.add("Cópia no Drive não conferida; a ROM pode ser a última cópia.")
         return RemovalPlan(scope,if(scope=="drive")emptyList() else local.sortedBy { it.path },if(scope=="local")emptyList() else remote.orEmpty().sortedBy { it.path },preserved.sorted(),errors,warnings)
     }
+    /** O que acontece com cada lado, para a prévia: o celular apaga de vez (sem lixeira local), o Drive vai à lixeira do Google. */
+    fun outcome(scope:String):String = listOfNotNull(
+        "Celular: os arquivos são apagados de vez e o espaço volta na hora.".takeIf { scope!="drive" },
+        "Drive: vai para a lixeira do Google (recuperável por 30 dias).".takeIf { scope!="local" }).joinToString("\n")
+    /** Resumo depois de aplicar: quantos saíram de cada lado. */
+    fun summary(rows:List<Pair<String,Result<Unit>>>):String {
+        val phone=rows.count { it.first.startsWith("Celular:") && it.second.isSuccess };val drive=rows.count { it.first.startsWith("Drive:") && it.second.isSuccess }
+        val parts=listOfNotNull("$phone arquivo(s) apagado(s) do celular".takeIf { rows.any { it.first.startsWith("Celular:") } },
+            "$drive arquivo(s) do Drive na lixeira do Google".takeIf { rows.any { it.first.startsWith("Drive:") } })
+        return (parts.ifEmpty { listOf("Nada removido") }).joinToString("; ")+"."
+    }
     fun apply(current:RemovalPlan,token:String,confirmation:String,local:(RemovalFile)->Unit,remote:(RemovalFile)->Unit):List<Pair<String,Result<Unit>>> {
         require(current.blocked.isEmpty()) { current.blocked.joinToString("\n") }
         require(current.token==token && current.confirmation==confirmation) { "Conteúdo ou confirmação mudou; confira a prévia novamente." }

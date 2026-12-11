@@ -113,7 +113,7 @@ private fun TrashTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) {
     var rescan by remember { mutableIntStateOf(0) }
     LaunchedEffect(rescan) { env.bg({ RomRemoval(env.store).trashEntries() }) { r -> r.onSuccess { items = it }.onFailure { env.fail(it); items = emptyList() } } }
     PageFrame("Lixeira de ROMs deste celular", onBack, modifier) {
-        Hint("Arquivos ficam na pasta original com nome .pyretro-trash- e continuam ocupando espaço até esvaziar a lixeira. Saves e estados não entram nesta lixeira. No Drive, recupere pela lixeira do Google.")
+        Hint("ROMs removidas por versões antigas do app: ficam na pasta original com nome .pyretro-trash- e ocupam espaço até esvaziar. Remover agora apaga direto; esta tela some quando a lixeira ficar vazia. Saves e estados não entram aqui. No Drive, recupere pela lixeira do Google.")
         val list = items
         if (list == null) { Text("Lendo a lixeira…", fontSize = 15.sp); return@PageFrame }
         if (list.isEmpty()) { Text("Nenhuma ROM nesta lixeira.", fontSize = 15.sp); return@PageFrame }
