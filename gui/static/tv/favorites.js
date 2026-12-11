@@ -7,6 +7,7 @@ function focusedGame() { return $("details").open ? state.selected : cardGames.g
 export function updateFavoriteButton(g) { $("favorite").textContent = g.favorite ? "★ Favorito" : "☆ Favoritar"; $("favorite").setAttribute("aria-pressed", String(!!g.favorite)); }
 export async function toggleFavorite(g = focusedGame()) {
   if (!g || state.busy) return;
+  if (g.guardado) return report("Conferindo o jogo; tente de novo em instantes.");  // esboço do "Continuar" guardado
   state.busy = true; const active = document.activeElement; const identity = active.dataset?.key; const shelf = active.closest?.("[data-shelf]")?.dataset.shelf;
   try {
     const preferences = await api("/api/tv/favorite", {key: g.key, id: g.id, code: g.code, name: g.romName, favorite: !g.favorite});

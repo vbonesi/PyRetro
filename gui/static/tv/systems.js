@@ -52,11 +52,17 @@ function continuarRow(games, verTudo) {
   section.append(heading, row); return section;
 }
 // Guardado neste aparelho: na abertura a fileira já nasce pronta (um A para continuar) e é conferida em seguida.
+// Só o que desenha o cartão (chave, nome, capa, plataforma); o resto vem do servidor, e a ficha abre pela chave
+// (`guardado` marca o esboço), senão nota e situação velhas apareceriam na ficha antes da conferência.
 const CHAVE = "pyretro-continuar";
+const esboco = g => ({key: g.key, name: g.name, cover: g.cover, platform: g.platform, code: g.code, favorite: !!g.favorite, guardado: true});
 export function continuarGuardado() {
-  try { const lista = JSON.parse(localStorage.getItem(CHAVE) || "[]"); return Array.isArray(lista) ? lista : []; } catch (_) { return []; }
+  try {
+    const lista = JSON.parse(localStorage.getItem(CHAVE) || "[]");
+    return Array.isArray(lista) ? lista.filter(g => g && typeof g.key === "string" && typeof g.name === "string").slice(0, CONTINUAR).map(esboco) : [];
+  } catch (_) { return []; }
 }
-function guardarContinuar(games) { try { localStorage.setItem(CHAVE, JSON.stringify(games.slice(0, CONTINUAR))); } catch (_) { /* só nesta sessão */ } }
+function guardarContinuar(games) { try { localStorage.setItem(CHAVE, JSON.stringify(games.slice(0, CONTINUAR).map(esboco))); } catch (_) { /* só nesta sessão */ } }
 // Troca só a fileira (sem redesenhar os consoles, que recarregariam os logos). O foco volta ao mesmo jogo; quem ainda
 // não saiu do primeiro cartão da tela vai para o primeiro "Continuar".
 export function atualizarContinuar(games, verTudo) {
@@ -64,7 +70,9 @@ export function atualizarContinuar(games, verTudo) {
   const box = $("systems"), antiga = box.querySelector('[data-shelf="continuar"]');
   const foco = document.activeElement, primeiro = box.querySelector("button");
   const chaves = lista => lista.map(g => g.key).join("\n");
-  if (antiga && chaves([...antiga.querySelectorAll(".game")].map(c => cardGames.get(c))) === chaves(games.slice(0, CONTINUAR))) {
+  // Cartões esboçados (vindos do guardado) são sempre trocados pelos inteiros.
+  const atuais = antiga ? [...antiga.querySelectorAll(".game")].map(c => cardGames.get(c)) : [];
+  if (antiga && !atuais.some(g => g?.guardado) && chaves(atuais) === chaves(games.slice(0, CONTINUAR))) {
     [...antiga.querySelectorAll(".game")].forEach((c, i) => Object.assign(cardGames.get(c), games[i]));
     return;
   }

@@ -2328,6 +2328,30 @@ teste("E7/B19: Sistemas abre com o Continuar e o foco no jogo em andamento", asy
   } finally { frame.remove(); }
 });
 
+teste("rodada 3 (#7): o Continuar guardado traz só o necessário e a ficha abre pelo jogo inteiro", async () => {
+  const velho = e4Ps4("Em andamento", {iniciado: true, nota: 9, onde_roda: {ps4: {existe: true}}});
+  const atual = e4Ps4("Em andamento", {iniciado: true, nota: 5});
+  const sistemas = {total: 1, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "ps4", nome: "PS4", contagem: 1, cor: "#333", silhueta: "pad", logo: "ps4"}]}]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/home" ? {recent: [], continue: [velho], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/tv/catalog" ? [atual] : undefined);
+  try {
+    await esperar(() => doc.querySelector('[data-shelf="continuar"] .game'), "Continuar não apareceu");
+    await esperar(() => app.localStorage.getItem("pyretro-continuar"), "o Continuar não foi guardado");
+    const guardado = JSON.parse(app.localStorage.getItem("pyretro-continuar"));
+    verdade(Object.keys(guardado[0]).every(k => ["code", "cover", "favorite", "guardado", "key", "name", "platform"].includes(k)), "o guardado só leva o que desenha o cartão");
+    igual(guardado[0].tracking, undefined);
+    // formato antigo (jogo inteiro) é reduzido ao ler; entrada sem chave ou nome é descartada
+    app.localStorage.setItem("pyretro-continuar", JSON.stringify([velho, {name: "sem chave"}, null]));
+    const {continuarGuardado, renderSystems} = await modulo(app, "systems"), lido = continuarGuardado();
+    igual(lido.length, 1); igual(lido[0].tracking, undefined); igual(lido[0].key, "pc:Em andamento");
+    renderSystems(sistemas, () => {}, lido, () => {});
+    const {state} = await modulo(app, "state");
+    doc.querySelector('[data-shelf="continuar"] .game').click();
+    await esperar(() => state.selected?.tracking, "a ficha não abriu pela chave");
+    igual(state.selected.tracking.nota, 5, "a ficha deveria vir do catálogo atual, não do guardado");
+    verdade(!state.selected.guardado, "a ficha abriu o esboço");
+  } finally { frame.remove(); }
+});
+
 teste("E7/B20+B14+B18+B4+B17: ficha em duas colunas, sem botão nem frase à toa", async () => {
   const rom = {key: "rom:SFC:Jogo", name: "Jogo", code: "SFC", platform: "Nintendo - Super Nintendo Entertainment System", romName: "Jogo", local: true, tracking: {}};
   const desejo = e4Ps4("Desejo", {jogar: {estado: "quero"}});

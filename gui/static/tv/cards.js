@@ -1,7 +1,8 @@
-import {$, button, nomePlataforma} from "./dom.js";
+import {$, button, nomePlataforma, report} from "./dom.js";
 import {coverFrame} from "./cover-frame.js";
 import {openContextMenu} from "./context.js";
 import {openGame} from "./game.js";
+import {findGameByKey} from "./catalog.js";
 import {showSpotlight} from "./home.js";
 import {showHero} from "./systemgrid.js";
 import {RODA, badgeKey, cardGames, observedSaves, posseTexto, rodaOf, state} from "./state.js";
@@ -46,8 +47,15 @@ export function refreshBadges(g) {
   }
   if (state.selected === g) fillBadges($('game-badges'), g);
 }
+// Cartão esboçado (fileira "Continuar" guardada neste aparelho): a ficha abre pelo jogo inteiro, achado pela chave.
+async function inteiro(g) {
+  if (!g.guardado) return g;
+  const real = await findGameByKey(g.key).catch(() => null);
+  if (!real) report("Este jogo não está mais no catálogo.", true);
+  return real;
+}
 export function gameCard(g) {
-    const card = button("", () => openGame(g, card)); card.className = "game";
+    const card = button("", async () => { if (!g.guardado) return openGame(g, card); const real = await inteiro(g); if (real) openGame(real, card); }); card.className = "game";
     cardGames.set(card, g); card.dataset.key = g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`);
     card.addEventListener("focus", () => { if (state.kind === "home") showSpotlight(g); else if (state.kind === "system") showHero(g); });
     // Mouse: botão direito favorita, igual ao X do controle.
@@ -55,7 +63,8 @@ export function gameCard(g) {
     card.addEventListener("contextmenu", e => {
       e.preventDefault(); card.focus();
       const box = card.getBoundingClientRect(), keyboard = !e.clientX && !e.clientY;
-      openContextMenu(g, card, keyboard ? box.left + box.width / 2 : e.clientX, keyboard ? box.top + box.height / 2 : e.clientY);
+      const x = keyboard ? box.left + box.width / 2 : e.clientX, y = keyboard ? box.top + box.height / 2 : e.clientY;
+      if (g.guardado) inteiro(g).then(real => { if (real) openContextMenu(real, card, x, y); }); else openContextMenu(g, card, x, y);
     });
     if (g.cover) card.append(coverFrame(g.cover));
     else { const art = document.createElement("div"); art.className = "art placeholder"; art.textContent = "✦"; card.append(art); }
