@@ -17,7 +17,6 @@ from core import library as library_mod
 from core import rom_rename as rom_rename_mod
 from core import sanitize as sanitize_mod
 from core import screenscraper as screenscraper_mod
-from core import tv_home as tv_home_mod
 
 from rotas import rota, srv
 
@@ -269,8 +268,9 @@ def cover_delete(h, parts, query):
         return h._json({"error": "sistema desconhecido"}, 404)
 
     cfg = srv.load_config()
-    if srv._pinned_rom(cfg, code, [label]):
-        return h._json({"error": "protegido: " + tv_home_mod.PINNED_REASON}, 409)
+    recusa = srv._recusa_protegido(cfg, code, label)
+    if recusa:
+        return h._json({"error": recusa}, 409)
     roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
     saves_dir = Path(cfg["pc"]["saves_root"]).expanduser()
     states_dir = Path(cfg["pc"]["states_root"]).expanduser()

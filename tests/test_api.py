@@ -488,6 +488,34 @@ class TestSegurancaHTTP(BaseAPI):
             self.assertIn("fixado no Início", resposta["error"])
         self.assertTrue(leve.is_file() and (ps2 / "Fixado.iso").is_file())
 
+    def test_apagar_rom_de_jogo_iniciado_e_nao_finalizado_e_recusado(self):
+        """O "Apagar" da ficha protege como o "Remover…": iniciado e não finalizado não sai (rodada 3)."""
+        ps2 = self.raiz / "ROMs" / "PS2"
+        ps2.mkdir(exist_ok=True)
+        pesada, leve = ps2 / "Iniciado.iso", self.raiz / "ROMs" / "SFC" / "Iniciado.sfc"
+        for f in (pesada, leve):
+            f.write_bytes(b"rom")
+            self.addCleanup(f.unlink, missing_ok=True)
+        cards = []
+        for code, plat in (("PS2", "Sony - PlayStation 2"), ("SFC", "Nintendo - Super Nintendo Entertainment System")):
+            card = lm._blank_game("Iniciado", plat, f"iniciado-{code.lower()}")
+            card["fontes"] = [f"rom:{code}"]
+            card["iniciado"] = True
+            cards.append(card)
+        self.gravar_biblioteca(cards)
+        self.addCleanup(self.gravar_biblioteca, [])
+        for rota, code in (("/api/heavy/delete", "PS2"), ("/api/cover/delete", "SFC")):
+            status, resposta = self.pedir(rota, {"code": code, "label": "Iniciado"})
+            self.assertEqual(status, 409, rota)
+            self.assertEqual(resposta["error"], "protegido: jogo iniciado e não finalizado: Iniciado")
+        self.assertTrue(leve.is_file() and pesada.is_file())
+        for card in cards:
+            card["finalizado"] = True
+        self.gravar_biblioteca(cards)
+        status, _ = self.pedir("/api/heavy/delete", {"code": "PS2", "label": "Iniciado"})
+        self.assertEqual(status, 200)
+        self.assertFalse(pesada.exists())
+
     def test_post_sem_csrf_e_bloqueado(self):
         dados = json.dumps({"code": "PS2", "label": "Jogo"}).encode()
         req = urllib.request.Request(

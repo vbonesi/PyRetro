@@ -524,12 +524,32 @@ def _drive_files_for(cfg: dict, code: str, entry: str, local: dict | None) -> li
     return [inventory[path] for path in members]
 
 
-def _pinned_rom(cfg: dict, code: str, names: list) -> bool:
+def _pinned_rom(cfg: dict, code: str, names: list, index: dict | None = None) -> bool:
     """Jogo fixado no modo TV não é removido por nenhum caminho (auditoria 1.14)."""
-    lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
-    index = library_mod.index_by_rom_name(library_mod.load_library(lib_path)) if lib_path.is_file() else {}
+    if index is None:
+        lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+        index = library_mod.index_by_rom_name(library_mod.load_library(lib_path)) if lib_path.is_file() else {}
     info = heavy_mod.downloadable_systems(cfg).get(code) or cfg.get("systems", {}).get(code) or {}
     return tv_home_mod.rom_pinned(code, names, info.get("exts", []), index, tv_home_mod.load(TV_PREFS_PATH)["favorites"])
+
+
+def _protecoes(cfg: dict, code: str, label: str, names: list) -> list:
+    """Motivos que protegem uma ROM de sair do PC, pelo "Remover…" ou pelo "Apagar" da ficha: jogo iniciado e
+    não finalizado, ou fixado (★ Favorito). `label` é o nome sem extensão; `names`, os arquivos considerados."""
+    lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    index = library_mod.index_by_rom_name(library_mod.load_library(lib_path)) if lib_path.is_file() else {}
+    motivos = [f"jogo iniciado e não finalizado: {record.get('nome')}"
+               for record in library_mod.records_for_rom(index, label, code)
+               if record.get("iniciado") and not record.get("finalizado")]
+    if _pinned_rom(cfg, code, names, index):
+        motivos.append(tv_home_mod.PINNED_REASON)
+    return motivos
+
+
+def _recusa_protegido(cfg: dict, code: str, label: str):
+    """Texto de recusa do "Apagar" (o mesmo do "Remover…"), ou None se a ROM pode sair."""
+    motivos = _protecoes(cfg, code, label, [label])
+    return "; ".join(f"protegido: {m}" for m in motivos) or None
 
 
 def _removal_plan(cfg: dict, scope: str, code: str, entry: str) -> dict:
@@ -551,15 +571,7 @@ def _removal_plan(cfg: dict, scope: str, code: str, entry: str) -> dict:
         users = arcade.dependents(entry, [p.name for p in root.glob("*.zip")], arcade.load_dat(arcade.dat_dir(cfg)))
         if users:
             local = {**local, "remove": [f for f in local["remove"] if f != entry], "preserve": [*local["preserve"], entry]}
-    protected = []
-    lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
-    if lib_path.is_file():
-        index = library_mod.index_by_rom_name(library_mod.load_library(lib_path))
-        for record in library_mod.records_for_rom(index, Path(entry).stem, code):
-            if record.get("iniciado") and not record.get("finalizado"):
-                protected.append(f"jogo iniciado e não finalizado: {record.get('nome')}")
-    if _pinned_rom(cfg, code, [entry, *(local["remove"] if local else [])]):
-        protected.append(tv_home_mod.PINNED_REASON)
+    protected = _protecoes(cfg, code, Path(entry).stem, [entry, *(local["remove"] if local else [])])
     can_write = bool(cfg.get("rclone", {}).get("can_write"))
     drive_list = _drive_files_for(cfg, code, entry, local) if scope in ("drive", "both") and can_write else None
     return removal_mod.plan(scope, code, entry, local_plan=local, drive_list=drive_list, protected=protected,
