@@ -65,7 +65,7 @@ Ficam para o 1.1 o "onde parei" mais rico (estado com captura, RetroAchievements
 
 - V0 e A0 começam já, ao fim da navegação por sistemas.
 - B1 vem primeiro, porque costuma revelar problemas de saves.
-- B2 e B3 podem correr em paralelo, porque B2 mexe em saves e B3 mexe em catálogo e ROMs. Só um escritor por arquivo: `gui/static/tv/tools-pages.js` e `ToolScreens.kt` são comuns, então quem chegar depois rebaseia.
+- B2 e B3 podem correr em paralelo, porque B2 mexe em saves e B3 mexe em catálogo e ROMs. Só um escritor por arquivo: as telas de Ferramentas do modo TV (antes `tools-pages.js`, hoje dividido em `gui/static/tv/tools-add.js`, `tools-library.js`, `tools-saves.js` e `tools-system.js`) e `ToolScreens.kt` são comuns, então quem chegar depois rebaseia.
 - Os atritos A<n> entram entre os itens, nunca acumulam mais de uma semana.
 
 ## Regras
