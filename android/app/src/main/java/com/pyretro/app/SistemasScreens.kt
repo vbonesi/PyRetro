@@ -148,11 +148,12 @@ fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStat
     }
 }
 
-/** Chips da grade do sistema (iguais aos do modo TV): Todos, Tenho, Quero, Jogando, Finalizado. */
+/** Chips da grade do sistema (iguais aos do modo TV): Todos, Tenho, Quero, Joguei, Jogando, Finalizado. Joguei = jogou sem ter ("joguei em…"). */
 object SistemaChips {
-    val CHIPS = listOf("todos" to "Todos", "tenho" to "Tenho", "quero" to "Quero", "jogando" to "Jogando", "finalizado" to "Finalizado")
+    val CHIPS = listOf("todos" to "Todos", "tenho" to "Tenho", "quero" to "Quero", "joguei" to "Joguei", "jogando" to "Jogando", "finalizado" to "Finalizado")
     fun casa(e: LibEntry, chip: String) = when (chip) {
-        "tenho" -> e.posse == "tenho" || e.posse == "joguei"
+        "tenho" -> e.posse == "tenho"
+        "joguei" -> e.posse == "joguei" || e.jogueiEm.isNotEmpty()
         "quero" -> e.posse == "quero"
         "jogando" -> e.started && !e.finished
         "finalizado" -> e.finished

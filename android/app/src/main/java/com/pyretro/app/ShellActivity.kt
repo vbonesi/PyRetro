@@ -349,7 +349,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             game.downloadable, game.pcLocal, game.drive, store.online, drive.connected, GameLogic.remotePackage(game.platform),
             packageManager.getLaunchIntentForPackage("com.github.stenzek.duckstation") != null,
             ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game, row),
-            posse, OndeRoda.rotulos(OndeRoda.tenhoEm(t)), OndeRoda.existe(t).map { it.second })
+            posse, OndeRoda.rotulos(OndeRoda.tenhoEm(t)), OndeRoda.existe(t).map { it.second }, OndeRoda.jogueiLabels(t))
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {

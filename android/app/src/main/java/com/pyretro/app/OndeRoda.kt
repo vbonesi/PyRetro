@@ -53,7 +53,29 @@ object OndeRoda {
     /** Posse do card (contrato S3, `situacao`): "tenho", "quero" ou "" (retrô sem ROM). Retrô com ROM no Drive, baixada ou local é tenho. */
     fun posse(tracking: JSONObject, rom: Boolean = false): String = if (ehRetro(tracking)) (if (rom) "tenho" else "") else estadoRegra(tracking)
     fun seloPosse(posse: String): String? = when (posse) { "tenho" -> "Tenho"; "quero" -> "Quero ♡"; "joguei" -> "Joguei ✓"; else -> null }
-    fun rotulos(ids: Collection<String>): List<String> = PLATAFORMAS.filter { it.first in ids }.map { it.second }
+    /** Rótulos de onde tem, na ordem das plataformas e o celular por último (comprado na loja do celular). */
+    fun rotulos(ids: Collection<String>): List<String> = PLATAFORMAS.filter { it.first in ids }.map { it.second } + listOfNotNull("Celular".takeIf { CELULAR in ids })
+
+    /**
+     * "Joguei em…" (core/onde_roda.joguei_em, 11/12/2026): onde o Victor jogou sem ter o jogo. Vias e rótulos iguais aos do Python e do modo TV
+     * (casos em tests/fixtures/sistemas_casos.json). Valor desconhecido (de um PC mais novo) mostra o código e não quebra.
+     */
+    const val CELULAR = "celular"
+    val VIAS = linkedMapOf("emprestimo" to "empréstimo", "assinatura" to "assinatura", "demo" to "demo", "pirata" to "pirata", "gratis" to "grátis", "emulacao" to "emulação")
+    /** Xbox 360 e celular só existem no "joguei em" (o celular também como posse, pela fonte `celular`); nunca em `onde_roda`. */
+    val EXTRAS_JOGUEI = listOf("xbox360" to "Xbox 360", CELULAR to "Celular")
+    private val ROTULO_PLATAFORMA: Map<String, String> by lazy { mapOf("switch" to "Switch", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC", "switch2" to "Switch 2") +
+        EXTRAS_JOGUEI + CONSOLES.filter { it.first !in PLATAFORMAS.map { p -> p.first } } }
+    fun jogueiEm(t: JSONObject): List<JSONObject> = t.optJSONArray("joguei_em")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } } ?: emptyList()
+    fun jogueiPlataformas(t: JSONObject): Set<String> = jogueiEm(t).map { it.optString("plataforma") }.filter { it.isNotEmpty() }.toSet()
+    private fun texto(o: JSONObject, k: String) = if (o.isNull(k)) "" else o.optString(k)
+    fun rotuloJoguei(e: JSONObject): String {
+        val plat = texto(e, "plataforma")
+        val base = if (plat == "pc" && texto(e, "loja").isNotEmpty()) texto(e, "loja") else ROTULO_PLATAFORMA[plat] ?: plat
+        val detalhe = texto(e, "servico").ifEmpty { VIAS[texto(e, "via")].orEmpty() }
+        return if (detalhe.isNotEmpty()) "$base ($detalhe)" else base
+    }
+    fun jogueiLabels(t: JSONObject): List<String> = jogueiEm(t).map(::rotuloJoguei).filter { it.isNotEmpty() }
 
     /** Os quatro grupos do Sortear, iguais aos do PC (core/sortear.py): retrô; quero jogar no Switch/PS4; já tenho no PS4/Xbox/PC; todos. */
     enum class Grupo(val label: String) { RETRO("Jogos retrô"), CELULAR("Dá para jogar no celular"), ENTRE("Entre gerações"), QUERO("Quero jogar (Switch/PS4)"), TENHO("Já tenho (PS4/Xbox/PC)"), TODOS("Todos") }
@@ -81,12 +103,21 @@ object OndeRoda {
     fun sistemaDaPlataforma(p: String?): String? = PLATAFORMA_SISTEMA[p.orEmpty().trim().lowercase()]
     private fun noFiltro(c: String) = retro(c) || c in ENTRE_GERACOES
     fun consoles(code: String, tracking: JSONObject, plataforma: String = ""): Set<String> {
-        val out = existe(tracking).map { it.first }.toMutableSet()
+        val modernas = existe(tracking).map { it.first }.toMutableSet()
+        val out = mutableSetOf<String>()
         if (noFiltro(code)) out += code
         listOf(plataforma, tracking.optString("plataforma")).mapNotNull(::sistemaDaPlataforma).forEach { out += it }
         tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeIf { it.startsWith("rom:") }?.removePrefix("rom:")?.takeIf(::noFiltro)?.let { out += it } }
         Edicoes.lista(tracking).filter { it.tipo == "item" }.forEach { e -> e.rom?.removePrefix("rom:")?.takeIf(::retro)?.let { out += it } }
-        return out
+        // 11/12/2026: onde jogou sem ter (Xbox 360, celular, retrô emulado…) e a compra na loja do celular (fonte `celular`), como core/consoles.de_card.
+        val extras = mutableSetOf<String>()
+        for (p in jogueiPlataformas(tracking)) when {
+            p in PLATAFORMAS.map { it.first } -> modernas += p
+            noFiltro(p) && p !in setOf("3DS", "NGC", "WII") -> out += p
+            EXTRAS_JOGUEI.any { it.first == p } -> extras += p
+        }
+        if (CELULAR in fontes(tracking)) extras += CELULAR
+        return (PLATAFORMAS.map { it.first }.filter { it in modernas } + out.filter { it !in modernas } + EXTRAS_JOGUEI.map { it.first }.filter { it in extras }).toCollection(LinkedHashSet())
     }
     /** Card Android nativo com posse (core/sortear._pool_celular): plataforma Android, não oculto, fora do que é só desejo. */
     fun androidNativo(plataforma: String, tracking: JSONObject): Boolean {
@@ -117,12 +148,12 @@ object OndeRoda {
     fun lojasPc(t: JSONObject): Set<String> = t.optJSONArray("tenho_em")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }
         .filter { it.optString("plataforma") == "pc" }.map { it.optString("loja").ifEmpty { it.optString("rotulo") } }.toSet() } ?: emptySet()
     fun plataformaDaFonte(fonte: String): String? = FONTE_PLATAFORMA[fonte] ?: if (fonte.startsWith("heroic:")) "pc" else null
-    /** Onde o Victor tem o jogo (core/onde_roda.tenhos): fontes de posse e o "tenho em…" marcado. */
+    /** Onde o Victor tem o jogo (core/onde_roda.tenhos): fontes de posse e o "tenho em…" marcado; `celular` = comprado na loja do celular. */
     fun tenhoEm(tracking: JSONObject): Set<String> {
         val out = mutableSetOf<String>()
-        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeUnless { it.startsWith("wishlist:") || it.startsWith("rom:") }?.let { plataformaDaFonte(it)?.let(out::add) } }
+        tracking.optJSONArray("fontes")?.let { f -> for (i in 0 until f.length()) f.optString(i).takeUnless { it.startsWith("wishlist:") || it.startsWith("rom:") }?.let { (if (it == CELULAR) CELULAR else plataformaDaFonte(it))?.let(out::add) } }
         val j = tracking.optJSONObject("jogar")
-        if (j?.optString("estado") == "tenho" && j.optString("plataforma") in PLATAFORMAS.map { it.first }) out += j.optString("plataforma")
+        if (j?.optString("estado") == "tenho" && (j.optString("plataforma") in PLATAFORMAS.map { it.first } || j.optString("plataforma") == CELULAR)) out += j.optString("plataforma")
         return out
     }
     /** Onde o desejo vale (core/filtro._quero_plataformas): onde o jogo existe, ou a plataforma escolhida. */

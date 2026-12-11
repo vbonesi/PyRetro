@@ -8,6 +8,8 @@ data class GameFacts(
     val duckStation: Boolean = false, val coverTarget: Boolean = false, val pinned: Boolean = false, val favorite: Boolean = false,
     /** "tenho", "quero" ou "" (contrato S3); [tenhoLabels] = consoles onde tem; [ondeLabels] = plataformas onde o jogo existe (`onde_roda`). */
     val posse: String = "", val tenhoLabels: List<String> = emptyList(), val ondeLabels: List<String> = emptyList(),
+    /** Onde jogou sem ter ("Xbox 360 (pirata)", "Celular (grátis)"…), de `joguei_em`. */
+    val jogueiLabels: List<String> = emptyList(),
 ) {
     /** Jogo de PC: o único que o Moonlight abre (instalado no notebook ou plataforma PC). */
     val pc get() = pcLocal || Regex("\\b(pc|windows|steam|epic|gog)\\b", RegexOption.IGNORE_CASE).containsMatchIn(platform)
@@ -64,7 +66,7 @@ object GameRules {
         f.pcLocal -> "Instalado no notebook"
         f.rom && !f.retro -> "Sem ROM no Drive · veja onde jogar"
         f.posse == "quero" -> "Quero jogar"
-        f.posse == "joguei" -> "Já joguei"
+        f.posse == "joguei" -> "Já joguei" + if (f.jogueiLabels.isNotEmpty()) " no " + f.jogueiLabels.joinToString(" · ") else ""
         f.posse == "tenho" -> "Tenho" + if (f.tenhoLabels.isNotEmpty()) " no " + f.tenhoLabels.joinToString(" · ") else ""
         else -> "Só no catálogo"
     }
@@ -73,6 +75,7 @@ object GameRules {
     fun notes(f: GameFacts): List<String> = listOfNotNull(
         "Abrir o jogo direto não é possível: escolha-o no console depois de conectar.".takeIf { f.streamPackage != null },
         "O notebook não tem esta ROM. Escolha o arquivo no Drive uma vez; depois o download é direto.".takeIf { f.rom && f.retro && !f.onPhone && !f.waiting && !f.linked && !f.downloadable },
+        ("Joguei também no " + f.jogueiLabels.joinToString(" · ")).takeIf { f.posse != "joguei" && f.jogueiLabels.isNotEmpty() },
     )
 
     /** Fileira secundária (visível): saves, capa, editar, texturas… O que é raro vai para [more]. */

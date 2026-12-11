@@ -25,7 +25,7 @@ private fun LibraryStore.entryOf(game: Game, row: org.json.JSONObject?): LibEntr
         TrackingRules.value(t, "nota") as Double?, game.genre, Edicoes.lista(t).joinToString(" ") { it.nome }, OndeRoda.consoles(game.code, t, game.platform),
         OndeRoda.tenhoEm(t), OndeRoda.queroEm(t), retroRom(game) || OndeRoda.androidNativo(game.platform, t), retroRom(game), OndeRoda.maiorGb(t),
         OndeRoda.posse(t, rom = retroRom(game) || game.localUri != null || game.downloadable),
-        OndeRoda.fontes(t).toSet(), OndeRoda.lojasPc(t))
+        OndeRoda.fontes(t).toSet(), OndeRoda.lojasPc(t), OndeRoda.jogueiPlataformas(t))
 }
 /** ROM retrô no Drive, baixada ou no aparelho: o que "Neste aparelho" e "tenho" contam como retrô. */
 private fun retroRom(game: Game) = OndeRoda.retro(game.code) && (game.downloadable || game.localUri != null)

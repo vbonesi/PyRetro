@@ -2,7 +2,7 @@ package com.pyretro.app
 
 /**
  * Filtro único da Biblioteca (S3, plano de 27/11/2026), espelho de core/filtro.py: quatro seções combinadas por E; dentro de cada uma, as opções marcadas por OU.
- * `onde`: "aqui" (neste aparelho), moderno (switch ps4 xbox pc switch2) ou "retro:CODE". `situacao`: tenho quero jogando nao_comecei finalizado.
+ * `onde`: "aqui" (neste aparelho), moderno (switch ps4 xbox pc switch2) ou "retro:CODE". `situacao`: tenho quero joguei jogando nao_comecei finalizado.
  * `favoritos` é só do app (sem equivalente no servidor).
  */
 data class Filtro(val onde: Set<String> = emptySet(), val situacao: Set<String> = emptySet(), val genero: Set<String> = emptySet(), val q: String = "",
@@ -22,8 +22,8 @@ data class Filtro(val onde: Set<String> = emptySet(), val situacao: Set<String> 
         }
         val ORDENS = listOf("nome" to "A–Z", "nota" to "Nota", "tamanho" to "Tamanho", "plataforma" to "Plataforma")
         /** A Biblioteca não tem "Quero": o que é quero mora só nos Desejados (contrato S3, 29/11/2026). */
-        val SITUACOES_BIBLIOTECA = listOf("tenho" to "Tenho", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
-        val SITUACOES = listOf("tenho" to "Tenho", "quero" to "Quero", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
+        val SITUACOES_BIBLIOTECA = listOf("tenho" to "Tenho", "joguei" to "Joguei", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
+        val SITUACOES = listOf("tenho" to "Tenho", "quero" to "Quero", "joguei" to "Joguei", "jogando" to "Jogando", "nao_comecei" to "Não comecei", "finalizado" to "Finalizado")
         val MODERNAS = OndeRoda.PLATAFORMAS.map { it.first }.toSet()
     }
 }
@@ -46,6 +46,8 @@ object FiltroRules {
             when (s) {
                 "tenho" -> if (modernas.isNotEmpty()) e.tenhoEm.any { it in modernas } else e.tenhoEm.isNotEmpty() || e.retroRom
                 "quero" -> if (modernas.isNotEmpty()) e.queroEm.any { it in modernas } else e.queroEm.isNotEmpty()
+                // core/filtro._joguei: com plataforma moderna em `onde`, jogou nela sem ter; sem, qualquer "joguei em…" ou a situação "joguei".
+                "joguei" -> if (modernas.isNotEmpty()) e.jogueiEm.any { it in modernas } else e.jogueiEm.isNotEmpty() || e.posse == "joguei"
                 "jogando" -> e.started && !e.finished
                 "nao_comecei" -> !e.started && !e.finished
                 "finalizado" -> e.finished
