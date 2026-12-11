@@ -14,8 +14,6 @@ Renomear só tag de região ("Aladdin" → "Aladdin (USA)") não muda a chave
 normalizada, então nada aqui é necessário nesse caso.
 """
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from core import covers as covers_mod
@@ -24,19 +22,13 @@ from core import library as library_mod
 from core import playtime as playtime_mod
 from core import recent as recent_mod
 from core import tv_media as tv_media_mod
+from core import arquivos
 
 MAX_ALIASES = 5000
 
 
 def _write_json(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name + '-')
-    try:
-        with os.fdopen(fd, 'w') as output:
-            json.dump(data, output, ensure_ascii=False)
-        os.replace(name, path)
-    finally:
-        Path(name).unlink(missing_ok=True)
+    arquivos.gravar_atomico(path, json.dumps(data, ensure_ascii=False))
 
 
 def rom_key(code: str, label: str) -> str:

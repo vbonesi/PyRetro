@@ -4,13 +4,12 @@ Não mexe em `tempo` (o tempo manual do Victor), nota nem progresso."""
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from pathlib import Path
 
 from core import file_lock
 from core import playtime as playtime_mod
 from core import recent as recent_mod
+from core import arquivos
 
 
 def chaves(game: dict) -> list[str]:
@@ -25,14 +24,7 @@ def chaves(game: dict) -> list[str]:
 
 
 def _gravar(path: Path, texto: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".estat-")
-    try:
-        with os.fdopen(fd, "w") as saida:
-            saida.write(texto)
-        os.replace(name, path)
-    finally:
-        Path(name).unlink(missing_ok=True)
+    arquivos.gravar_atomico(path, texto)
 
 
 def zerar(game: dict, last_played_path, playtime_path) -> dict:

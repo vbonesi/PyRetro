@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from core import adb as adb_mod
+from core import arquivos
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
 from core import emu_sync as emu_sync_mod
@@ -50,9 +51,7 @@ TRANSFER_LOCK_KEY = Path(__file__).parent / "cache" / "transferencias"
 def save_registry(registry: dict) -> None:
     """Grava o registry atomicamente; o chamador segura o lock do ciclo."""
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = REGISTRY_PATH.with_name(REGISTRY_PATH.name + ".tmp")
-    tmp.write_text(json.dumps(registry, indent=1, ensure_ascii=False))
-    tmp.replace(REGISTRY_PATH)
+    arquivos.gravar_atomico(REGISTRY_PATH, json.dumps(registry, indent=1, ensure_ascii=False))
 
 
 def load_config() -> dict:

@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from core import arquivos
 from core import covers as covers_mod
 from core import file_lock
 
@@ -38,6 +39,4 @@ def touch(path, key, now=None):
         data = load(path)
         data[key] = (now or datetime.now()).isoformat(timespec='seconds')
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + '.tmp')
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
-        tmp.replace(path)
+        arquivos.gravar_atomico(path, json.dumps(data, ensure_ascii=False, indent=1))

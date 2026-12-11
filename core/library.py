@@ -35,6 +35,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from core import arquivos
 from core import covers as covers_mod
 
 log = logging.getLogger("pyretro")
@@ -243,9 +244,7 @@ def save_library(path: Path, library: dict, hooks: bool = True) -> None:
             before = json.loads(path.read_text())
         except (OSError, ValueError):
             before = None
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(library, indent=1, ensure_ascii=False))
-    tmp.replace(path)
+    arquivos.gravar_atomico(path, json.dumps(library, indent=1, ensure_ascii=False))
     for hook in (list(AFTER_SAVE) if hooks else []):
         try:
             hook(path)
@@ -481,9 +480,7 @@ def _save_steam_details(path, data) -> None:
     path = Path(path)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(data), encoding="utf-8")
-        tmp.replace(path)
+        arquivos.gravar_atomico(path, json.dumps(data))
     except OSError:  # sem o cache a coleta só fica mais lenta
         logging.getLogger("pyretro").warning("não deu para guardar %s", path, exc_info=True)
 

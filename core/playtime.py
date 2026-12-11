@@ -2,12 +2,11 @@
 from datetime import datetime, timezone
 import json
 import math
-import os
 from pathlib import Path
-import tempfile
 import uuid
 
 from core import file_lock
+from core import arquivos
 
 
 def load(path):
@@ -46,14 +45,7 @@ def record(path, key, seconds, source='manual', event=None):
         # Uma fila offline antiga pode ser reenviada depois de muitas sessões.
         # Não expirar IDs já confirmados: o retry continua sendo idempotente.
         game['_events'].append(event)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=path.parent, prefix='.playtime-')
-        try:
-            with os.fdopen(fd, 'w') as output:
-                json.dump({'version': 1, 'games': games}, output, ensure_ascii=False)
-            os.replace(name, path)
-        finally:
-            Path(name).unlink(missing_ok=True)
+        arquivos.gravar_atomico(path, json.dumps({'version': 1, 'games': games}, ensure_ascii=False))
         return game
 
 

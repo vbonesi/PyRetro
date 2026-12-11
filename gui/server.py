@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 from core import adb as adb_mod
+from core import arquivos as arquivos_mod
 from core import catalog_cache
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
@@ -715,9 +716,7 @@ def write_settings_paths(updates: dict) -> None:
 
 
 def _save_config_text(text: str) -> None:
-    tmp = CONFIG_PATH.with_name(CONFIG_PATH.name + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(CONFIG_PATH)
+    arquivos_mod.gravar_atomico(CONFIG_PATH, text)
 
 
 def validar_settings_paths(updates: dict) -> str | None:
@@ -808,9 +807,7 @@ def load_registry() -> dict:
 
 def save_registry(registry: dict) -> None:
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = REGISTRY_PATH.with_name(REGISTRY_PATH.name + ".tmp")
-    tmp.write_text(json.dumps(registry, indent=1, ensure_ascii=False))
-    tmp.replace(REGISTRY_PATH)
+    arquivos_mod.gravar_atomico(REGISTRY_PATH, json.dumps(registry, indent=1, ensure_ascii=False))
 
 
 def run_fetch_job(job_id: str, code: str, apply: bool, fallback_source: str) -> None:

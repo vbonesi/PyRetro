@@ -1,10 +1,9 @@
 """Preferências e tela inicial do console. Persistência local, fora da Biblioteca."""
 import json
-import os
 from pathlib import Path
-import tempfile
 
 from core import file_lock, recent, playtime, tv_media, library, library_activity
+from core import arquivos
 
 
 def item_key(game):
@@ -46,14 +45,7 @@ def update(path, *, key=None, favorite=None, theme=None):
                 data['favorites'].append(key)
         if theme is not None:
             data['theme'] = theme
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=path.parent, prefix='.tv-preferences-')
-        try:
-            with os.fdopen(fd, 'w') as output:
-                json.dump(data, output, ensure_ascii=False)
-            os.replace(name, path)
-        finally:
-            Path(name).unlink(missing_ok=True)
+        arquivos.gravar_atomico(path, json.dumps(data, ensure_ascii=False))
         return data
 
 
