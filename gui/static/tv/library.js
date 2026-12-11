@@ -52,7 +52,7 @@ export function libraryStats(items) {
 }
 export function statsLine(items) {
   const s = libraryStats(items), n = v => v.toLocaleString("pt-BR");
-  return [`${n(s.total)} jogos`, `${n(s.playing)} jogando`, `${n(s.finished)} finalizados`, `${n(s.platinum)} platinados`, `${n(s.local)} neste PC`,
+  return [`${n(s.playing)} jogando`, `${n(s.finished)} finalizados`, `${n(s.platinum)} platinados`, `${n(s.local)} neste PC`,
     s.average == null ? "" : `nota média ${s.average.toFixed(2).replace(".", ",")}`].filter(Boolean).join(" · ");
 }
 

@@ -500,7 +500,7 @@ html{scroll-padding-top:1rem}
   :root[data-tight] #gallery{grid-template-columns:repeat(auto-fill,minmax(calc(150px*var(--u,1)),1fr));gap:.9rem}
   :root[data-tight] .game strong{padding:.4rem .5rem 0;margin-bottom:.3rem;font-size:.8rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   :root[data-tight] .game small{padding:0 .5rem;margin-bottom:.3rem;font-size:.65rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  :root[data-tight] .game>.badges{padding:0 .5rem .5rem;flex-wrap:nowrap;overflow:hidden;font-size:.6rem}
+  :root[data-tight] .game>.badges{padding:0 .5rem;margin-bottom:.5rem;overflow:hidden;font-size:.6rem;max-height:calc(3em + .7rem + 4px)}
   :root[data-tight] .shelf .game{flex-basis:clamp(calc(125px*var(--u,1)),11.5vw,calc(160px*var(--u,1)))}
   :root[data-tight] .shelf::after{flex-basis:max(1rem,calc(100% - clamp(calc(125px*var(--u,1)),11.5vw,calc(160px*var(--u,1))) - 1.35rem))}
   :root[data-tight] .shelf-heading{min-height:0}
@@ -509,7 +509,7 @@ html{scroll-padding-top:1rem}
   :root[data-tight] .home-section h3{margin:.3rem 0 .1rem}
   :root[data-tight] .shelf{padding:.5rem .35rem .6rem}
   :root[data-tight] #quick button,:root[data-tight] .filterbar button,:root[data-tight] #tools button{min-height:calc(40px*var(--u,1));padding:.3rem .8rem}
-  :root[data-tight] #quick{margin:.2rem 0}#title{display:none}#message{min-height:0;margin:.3rem 0}#library-stats{margin:.2rem 0;font-size:.7rem}
+  :root[data-tight] #quick{margin:.2rem 0}#title{display:none}#message{min-height:0;margin:.3rem 0}#message:empty{margin:0}:root[data-tight] #library-stats{display:none}
   :root[data-tight] .system-card{min-height:calc(130px*var(--u,1))}.system-symbol{min-height:calc(70px*var(--u,1))}
   :root[data-tight] .home-screen #spotlight{min-height:calc(100px*var(--u,1))}
   :root[data-tight] .home-screen .spotlight-content{padding:.6rem 1.1rem}

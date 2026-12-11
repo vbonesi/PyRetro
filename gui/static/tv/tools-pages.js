@@ -338,9 +338,19 @@ export async function toolRecomp(body) {
   body.replaceChildren(hint("Lendo o catálogo do RecompLauncher…"));
   const r = await api("/api/recomp/revisao");
   if (!r.disponivel) return body.replaceChildren(hint("RecompLauncher não encontrado neste PC (ou ainda sem catálogo baixado). Abra o app uma vez para ele baixar a lista de ports."));
+  // Três abas (eram ~250 botões numa lista só): o que falta marcar, o que já está marcado e o que só casa pelo nome.
+  const abas = [
+    ["marcar", "A marcar", () => r.certos.filter(x => !x.marcado), "Casados pelo IGDB que ainda não têm a marca."],
+    ["marcados", "Marcados", () => [...r.certos, ...r.duvidas].filter(x => x.marcado), "Já têm a marca \"Tem port\"; o botão desmarca."],
+    ["duvidas", "Dúvidas", () => r.duvidas.filter(x => !x.marcado), "Só o nome bate: confira se é o mesmo jogo antes de marcar."]];
+  let aba = "marcar";
+  const tabs = document.createElement("div"); tabs.className = "filterbar recomp-abas";
+  const lista = document.createElement("div"); lista.className = "recomp-lista";
+  const contar = () => { for (const [i, [, label, itens]] of abas.entries()) tabs.children[i].textContent = `${label} (${itens().length})`; };
   const send = async (linhas, ligar) => {
     const d = await api("/api/recomp/marcar", {cartoes: linhas.map(x => x.cartao), ligar});
     for (const x of linhas) { x.marcado = ligar; x.draw?.(); }
+    contar();
     toolStatus(d.mudou ? `${ligar ? "Marcados" : "Desmarcados"}: ${d.mudou}.` : "Nada mudou.");
   };
   const linha = x => {
@@ -348,13 +358,15 @@ export async function toolRecomp(body) {
     x.draw = () => { b.textContent = x.marcado ? "Tem port" : x.manual ? "Guardar este port" : "Marcar port"; if (x.marcado) x.manual = false; b.setAttribute("aria-pressed", String(x.marcado)); };
     x.draw(); return row(`${x.nome} (${x.plataforma}) → ${recompDesc(x.port)}${x.manual ? " · já marcado à mão" : ""}`, b);
   };
-  const faltam = r.certos.filter(x => !x.marcado);
-  body.replaceChildren(
-    hint("Port de fã não substitui a ROM: o port precisa dela, e o jogo continua no console. Confirmar liga a marca \"Tem port\" e guarda qual port é."),
-    heading(`Pelo IGDB (${r.certos.length})`),
-    actions(confirmButton(`Marcar os ${faltam.length} que faltam`, "Confirmar: marcar todos", async () => { try { await send(faltam.filter(x => !x.marcado), true); } catch (e) { toolStatus(e.message, true); } })),
-    ...r.certos.map(linha),
-    heading(`Dúvidas: só o nome bate (${r.duvidas.length})`),
-    hint("Confira se é o mesmo jogo antes de marcar."),
-    ...r.duvidas.map(linha));
+  // A linha marcada continua na aba (para desfazer); trocar de aba redistribui.
+  const abrir = id => {
+    aba = id; const [, , itens, dica] = abas.find(a => a[0] === id), linhas = itens();
+    for (const [i, b] of [...tabs.children].entries()) b.setAttribute("aria-pressed", String(abas[i][0] === aba));
+    const todos = id === "marcar" && linhas.length ? [actions(confirmButton(`Marcar os ${linhas.length} desta aba`, "Confirmar: marcar todos", async () => {
+      try { await send(linhas.filter(x => !x.marcado), true); } catch (e) { toolStatus(e.message, true); } }))] : [];
+    lista.replaceChildren(hint(dica), ...todos, ...linhas.map(linha), ...(linhas.length ? [] : [hint("Nada nesta aba.")]));
+  };
+  for (const [id] of abas) { const b = button("", () => abrir(id)); b.dataset.aba = id; tabs.append(b); }
+  body.replaceChildren(hint("Port de fã não substitui a ROM: o port precisa dela, e o jogo continua no console. Confirmar liga a marca \"Tem port\" e guarda qual port é."), tabs, lista);
+  contar(); abrir(aba);
 }

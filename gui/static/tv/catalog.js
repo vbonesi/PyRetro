@@ -268,7 +268,7 @@ function desenhar() {
     gallery.append(podium(items));
     for (const g of items.slice(3)) gallery.append(gameCard(g));
   } else for (const g of items) gallery.append(gameCard(g));
-  report(items.length ? `${items.length} jogos · escolha uma capa` : state.quick === "favorites" ? `Escolha um jogo e pressione ${glifos().X} para guardar nos favoritos.` : "Nenhum jogo nesta seleção.");
+  report(items.length ? "" : state.quick === "favorites" ? `Escolha um jogo e pressione ${glifos().X} para guardar nos favoritos.` : "Nenhum jogo nesta seleção.");
 }
 // Grade de um sistema: chips, ordem e a capa em foco ao lado (systemgrid.js).
 function renderSystemGrid() {
@@ -277,7 +277,7 @@ function renderSystemGrid() {
   for (const g of items) gallery.append(gameCard(g));
   const focused = cardGames.get(document.activeElement?.closest?.("#gallery .game"));
   showHero(focused || items[0]);
-  report(items.length ? `${items.length} jogos · escolha uma capa` : "Nenhum jogo nesta seleção.");
+  report(items.length ? "" : "Nenhum jogo nesta seleção.");
 }
 // Top 3 da seleção atual (depois de filtro e busca); 2-1-3 em tela larga, 1-2-3 em retrato (CSS).
 function podium(ranked) {

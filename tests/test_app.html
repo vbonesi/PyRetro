@@ -546,7 +546,8 @@ teste("modo TV: Biblioteca única filtra, ordena e pula por letra", async () => 
     const atual = () => doc.activeElement.querySelector("strong").textContent.replace(/^★ /, "");
     const rapido = id => doc.querySelector(`#quick [data-quick="${id}"]`);
     igual(nomes(), ["Abacaxi", "Água", "Beta", "Zeta"], "ordem por nome, sem acento");
-    verdade(doc.getElementById("library-stats").textContent.includes("4 jogos") && doc.getElementById("library-stats").textContent.includes("1 jogando"));
+    verdade(doc.getElementById("head-count").textContent.includes("4 jogos") && doc.getElementById("library-stats").textContent.includes("1 jogando"));
+    verdade(!doc.getElementById("library-stats").textContent.includes("jogos") && !doc.getElementById("message").textContent.includes("jogos"), "a contagem aparece uma vez só");
     igual([...doc.querySelectorAll("#quick button")].map(b => b.textContent), ["Tudo (4)", "Jogando (1)", "Neste PC (1)", "Favoritos (1)", "Ranking (2)", "Finalizados (1)"]);
     rapido("playing").click(); igual(nomes(), ["Beta"]);
     rapido("local").click(); igual(nomes(), ["Água"]);
@@ -1379,7 +1380,7 @@ teste("modo TV: Y busca, teclado virtual, páginas, filtros locais e Apps", asyn
   try {
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 80, "Biblioteca única não mostrou os 80 jogos");
     verdade(doc.querySelector('#quick [data-quick="local"]').textContent.includes("(1)"), "contagem do filtro Neste PC");
-    verdade(doc.getElementById("library-stats").textContent.includes("80 jogos"), "estatísticas no cabeçalho");
+    verdade(doc.getElementById("head-count").textContent.includes("80 jogos"), "contagem no cabeçalho");
     pad.buttons[3].pressed = true;
     await esperar(() => doc.getElementById("search-dialog").open, "Y não abriu busca");
     pad.buttons[3].pressed = false;
@@ -2326,6 +2327,26 @@ teste("E7/B5: no filtro, LB/RB saltam de seção e as setas andam na grade de op
     app.action("page-up"); app.action("page-up"); igual(foco(), "quem", "o salto dá a volta");
     app.action("page-down"); igual(foco(), "ordem");
     app.action("back"); verdade(!doc.getElementById("panel").open);
+  } finally { frame.remove(); }
+});
+
+teste("E7/B11: ports do RecompLauncher em abas (a marcar, marcados, dúvidas)", async () => {
+  const port = (cartao, marcado) => ({cartao, nome: cartao, plataforma: "N64", marcado, manual: false, port: {nome: `Port ${cartao}`, linux: true}});
+  const revisao = {disponivel: true, certos: [port("A", false), port("B", true)], duvidas: [port("C", false)]};
+  const {frame, app, doc, posts} = await abrirTV(url => url === "/api/recomp/revisao" ? revisao : url === "/api/recomp/marcar" ? {mudou: 1} : undefined);
+  try {
+    app.openTool("Ports", (await modulo(app, "tools-pages")).toolRecomp);
+    const abas = () => [...doc.querySelectorAll(".recomp-abas button")].map(b => b.textContent);
+    const linhas = () => [...doc.querySelectorAll(".recomp-lista [aria-pressed]")].map(b => b.closest(".recomp-lista > *").textContent);
+    await esperar(() => doc.querySelector(".recomp-abas"), "sem abas");
+    igual(abas(), ["A marcar (1)", "Marcados (1)", "Dúvidas (1)"]);
+    verdade(linhas().length === 1 && linhas()[0].includes("A (N64)"));
+    doc.querySelector(".recomp-lista [aria-pressed]").click();
+    await esperar(() => abas()[1] === "Marcados (2)", "a contagem não mudou");
+    igual(posts.map(p => [p.url, p.body.cartoes, p.body.ligar]), [["/api/recomp/marcar", ["A"], true]]);
+    doc.querySelector('[data-aba="marcados"]').click(); igual(linhas().length, 2);
+    doc.querySelector('[data-aba="duvidas"]').click(); verdade(linhas().length === 1 && linhas()[0].includes("C (N64)"));
+    verdade(!doc.querySelector(".recomp-lista .actions"), "marcar todos só em A marcar");
   } finally { frame.remove(); }
 });
 
