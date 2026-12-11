@@ -1,5 +1,23 @@
 # Changelog
 
+## 11/12/2026 — Android 0.47.0 (code 112): auditoria, lote E6 (Claude)
+
+- Diário e Biblioteca numa só conexão SQLite por processo; o estado do diário passou a ser guardado por registro (banco v2, migrado do formato antigo sem perda) e as linhas já publicadas são compactadas. Sincronização sem novidade não grava nada; edições gravam só o jogo alterado.
+- A Biblioteca é lida uma vez por recarga e montada fora da thread principal (Desejados incluídos); contagem de pendências e pré-busca de capas fora da tela, com pausa de 30 min entre pré-buscas.
+- Foco: o Início volta à última fileira usada; Sistemas começa no primeiro cartão.
+- Download confere o espaço da cópia final e avisa quanto falta; a publicação lê o arquivo 3 vezes em vez de 5.
+- Remover, apagar ou restaurar ROM atualiza a playlist do RetroArch (com a atualização automática ligada); a remoção não segura mais a trava global durante o Drive.
+- Token do Drive reaproveitado por 5 minutos; sessão de jogo divergente diz o jogo e os tempos.
+- Compilada, testes JVM e lint verdes. **Não instalada** (celular desconectado); no aparelho segue a 0.46.0.
+
+## 11/12/2026 — Modo TV: auditoria, rodada 2, lote E7 (Claude)
+
+- Ficha em duas colunas com capa grande; Sistemas abre com a fileira "Continuar"; abrir um sistema reaproveita o catálogo já carregado.
+- Filtro com Ordem e Gênero no alto, opções em colunas e salto por LB/RB. Biblioteca com uma contagem só e selos sem corte; Ports do RecompLauncher em abas.
+- Confirmações ignoram o toque repetido e trocar a capa pede confirmação (dois toques no A). "Marcar port" não aparece em card de console atual sem port marcado; "✕" virou "⊖" nos filtros ativos e em "Tirar da lista".
+- Erros de rede em português; console inexistente volta aos Sistemas; `catalog.js` e `tools-pages.js` divididos por tela.
+- 102 testes JS; conferido no navegador em 720p e 1080p com teclado. Falta o controle real na TV.
+
 ## 10/12/2026 — Auditoria, lote E2: eficiência, testes e repositório (Claude)
 
 - **Repositório público:** saíram do índice o atalho do Insync com e-mail e o pacote antigo de revisão (continuam no disco e no histórico: reescrever ou não é decisão do Victor). O `.gitignore` cobre atalhos do Google, pacotes em `docs/`, Biblioteca, bancos, saves, backups e segredos, e o teste de documentos públicos recusa os três casos.
