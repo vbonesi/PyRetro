@@ -429,6 +429,7 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
             val label = SaveRules.label(game.localUri?.let { runCatching { store.displayName(it) }.getOrNull() } ?: game.romName.substringAfterLast('/').ifBlank { game.name }, store.extensionsFor(game.code))
             val mine: ((String, String) -> Boolean)? = if (useCustom) custom else { g, path -> g in setOf("retro-saves", "retro-states") && SaveRules.belongs(path, game.code, label) }
             val p = flows.phone(); val analysis = p.mapCatching { it.analyze(mine, showAll) }
+            val aviso = p.getOrNull()?.unreadableNotice()
             flows.runUi {
                 phone = p; filter = mine; busy = false
                 val res = analysis.getOrElse { info = "Não foi possível comparar: ${it.message}"; return@runUi }
@@ -439,6 +440,7 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
                 info = if (counts.isEmpty() && failed.isEmpty()) "Tudo em dia com a nuvem." else
                     "Enviar: ${counts["push"] ?: 0} · Baixar: ${counts["pull"] ?: 0} · Guardar no histórico: ${counts["forget"] ?: 0} · Conflitos: ${counts["conflict"] ?: 0}" +
                         if (failed.isEmpty()) "" else "\nErro em: ${failed.map { "${it.key}: ${it.value.exceptionOrNull()?.message}" }.joinToString()}"
+                aviso?.let { info = (if (counts.isEmpty() && failed.isEmpty()) "Nada a aplicar agora." else info) + "\n" + it }
             }
         }
     }

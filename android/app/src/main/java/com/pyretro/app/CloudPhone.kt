@@ -41,7 +41,17 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
         baselineOf(prefs.getString(baselineKey(group),null)),namespace(group),prefixes.getValue(group))
 
     /** Prévia por grupo; um grupo ilegível vira erro de texto, não derruba os outros. */
-    fun analyze(filter:((String,String)->Boolean)?=null,includeSame:Boolean=false):Map<String,Result<List<CloudItem>>> = groups().associateWith { group -> runCatching { engine(group).plan(includeSame).filter { filter==null || filter(group,it.path) } } }
+    fun analyze(filter:((String,String)->Boolean)?=null,includeSame:Boolean=false):Map<String,Result<List<CloudItem>>> {
+        val bad=sortedSetOf<String>()
+        val out=groups().associateWith { group -> runCatching { val engine=engine(group);engine.plan(includeSame).filter { filter==null || filter(group,it.path) }.also { bad+=engine.unreadable } } }
+        lastUnreadable=bad.toList()
+        // A Situação mostra o último que se viu (revisão da rodada 1, #4); some na próxima comparação sem manifesto ilegível.
+        store.prefs.edit().apply { if(bad.isEmpty())remove("saves-unreadable") else putString("saves-unreadable",bad.joinToString("\n")) }.apply()
+        return out
+    }
+    /** Aparelhos com manifesto ilegível na última [analyze]. */
+    @Volatile var lastUnreadable:List<String> = emptyList();private set
+    fun unreadableNotice():String? = SaveRules.unreadableNotice(lastUnreadable,device)
 
     fun apply(only:Set<String>?=null,filter:((String,String)->Boolean)?=null,safeOnly:Boolean=false):Map<String,Result<List<CloudResult>>> = groups().filter { only==null || it in only }.associateWith { group ->
         runCatching {

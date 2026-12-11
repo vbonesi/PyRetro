@@ -151,6 +151,11 @@ class CloudLibrary(private val store:LibraryStore) {
             return file
         } catch(error:Exception) { if(file.isFile)return file;throw error }
     }
+    /**
+     * Libera o espaço da migração v1→v2. O VACUUM segura a conexão de escrita (segundos num banco de dezenas de MB) e uma nota dada no meio
+     * esperava por ele: por isso roda só no [LibraryWorker], com a tela fechada, e nunca no meio de uma sincronização.
+     */
+    fun vacuumIfPending()=synchronized(syncLock) { db.vacuumIfPending() }
     fun sync(forceIndex:Boolean=false):String=synchronized(syncLock) {
         require(drive.connected) { "Conecte a conta Google em Opções para sincronizar a Biblioteca sem o notebook." }
         seedOnce()
@@ -166,7 +171,7 @@ class CloudLibrary(private val store:LibraryStore) {
             journal.bootstrap(JSONObject(String(bytes,Charsets.UTF_8)),pointer.optJSONObject("journal") ?: JSONObject())
         }
         migratePending()
-        val applied=journal.pull(cloud);val sent=journal.publish(cloud);journal.compact();db.vacuumIfPending()
+        val applied=journal.pull(cloud);val sent=journal.publish(cloud);journal.compact()
         try {
             val bytes=cloud.get("catalog/arcade.json");require(bytes.size<=4*1024*1024);val data=JSONObject(String(bytes,Charsets.UTF_8));val parents=ArcadeRules.parse(data)
             val names=data.optJSONObject("names") ?: JSONObject();require(names.length()<=100000)
@@ -181,7 +186,9 @@ class CloudLibrary(private val store:LibraryStore) {
             if(errors.isEmpty())store.prefs.edit().putLong("drive-index-at",System.currentTimeMillis()).apply()
         }
         val message="Biblioteca na nuvem: $sent alteração(ões) enviada(s), $applied recebida(s)."+(if(journal.unreadable.isEmpty())"" else " Diário ilegível em ${journal.unreadable.size} aparelho(s); será tentado de novo.")+(if(errors.isEmpty())"" else " Índice parcial: ${errors.joinToString()}")
-        store.prefs.edit().putLong("library-sync-at",System.currentTimeMillis()).putString("library-sync-result",message).putLong("updated",System.currentTimeMillis()).apply()
+        val stopped=journal.unreadable.map { it.split('/').getOrElse(1) { it } }.distinct()
+        store.prefs.edit().apply { if(stopped.isEmpty())remove("library-unreadable") else putString("library-unreadable",stopped.joinToString("\n")) }
+            .remove("library-sync-error").putLong("library-sync-at",System.currentTimeMillis()).putString("library-sync-result",message).putLong("updated",System.currentTimeMillis()).apply()
         message
     }
 }

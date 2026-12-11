@@ -8,6 +8,9 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** O banco do diário é de uma versão do app mais nova que esta; nada é lido nem gravado nele. */
+class JournalFromNewerApp(val found:Int,val supported:Int):IllegalStateException(JournalRules.newerAppMessage(found,supported))
+
 /**
  * Jogos, eventos e estado da junção em tabelas distintas; cada edição regrava apenas as linhas alteradas.
  * Uma instância por arquivo no processo ([open]): a tela, a fila de downloads e a sincronização em segundo plano usam a mesma conexão,
@@ -32,6 +35,11 @@ class AndroidJournalDb private constructor(context:Context,name:String):SQLiteOp
     }
     /** Versão 1 → 2 (0.47.0): o estado de 7 MB num JSON só vira linhas (versões e apagados); as mudanças recebidas, que nunca eram relidas, saem. */
     override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int) { if(oldVersion<2) { createState(db);JournalMigration.toRecords(Sql(db)) } }
+    /**
+     * Banco gravado por uma versão mais nova do app (APK antiga instalada por cima): o SQLiteOpenHelper derrubava o app com
+     * "Can't downgrade database". Agora a casca mostra [JournalFromNewerApp] e não toca no banco (revisão da rodada 2, item A).
+     */
+    override fun onDowngrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int) { throw JournalFromNewerApp(oldVersion,newVersion) }
     /** Libera o espaço das linhas apagadas pela migração e pela compactação; tenta de novo na próxima sincronização se o banco estiver ocupado. */
     fun vacuumIfPending() { if(meta("vacuum-pending")==true && runCatching { writableDatabase.execSQL("VACUUM") }.isSuccess)transaction { removeMeta("vacuum-pending") } }
 

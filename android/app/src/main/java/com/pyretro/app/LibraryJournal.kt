@@ -62,6 +62,10 @@ interface MergeTarget {
 
 /** Espelho de core/journal_rules.py e library_journal.diff; sem dependência Android. */
 object JournalRules {
+    /** Texto da tela quando o banco é de uma versão mais nova do app (APK antiga instalada por cima). */
+    fun newerAppMessage(found:Int,supported:Int)=
+        "A Biblioteca deste celular foi gravada por uma versão mais nova do PyRetro (banco v$found; esta versão lê até a v$supported). " +
+        "Instale de novo a versão mais nova: nada foi apagado. Para ficar nesta versão é preciso limpar os dados do app, o que perde as mudanças ainda não enviadas."
     val ops=setOf("add","remove","set","unset","meta","session")
     fun copy(value:JSONObject)=JSONObject(value.toString())
     fun same(a:Any?,b:Any?):Boolean {

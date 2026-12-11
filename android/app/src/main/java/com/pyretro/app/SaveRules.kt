@@ -5,6 +5,12 @@ package com.pyretro.app
  *  Só sufixo de extensão vale: "Super Mario Bros" não leva "Super Mario Bros. 3.srm".
  *  Arquivos soltos na raiz ficam de fora: o mesmo nome pode ser de outro sistema. */
 object SaveRules {
+    /** Aviso da prévia de saves quando um manifesto da nuvem não pôde ser lido (revisão da rodada 1, #4); nulo quando todos leram. */
+    fun unreadableNotice(bad:Collection<String>,device:String):String? = when {
+        bad.isEmpty() -> null
+        device in bad -> "⚠ O manifesto de saves deste celular está na nuvem mas não pôde ser lido: nada será aplicado até ele voltar a ser lido."
+        else -> "⚠ Manifesto de saves ilegível de ${bad.sorted().joinToString()}: baixar e esquecer ficam bloqueados; só sobe o que mudou neste celular."
+    }
     private val suffix=Regex("[A-Za-z0-9]+(\\.[A-Za-z0-9]+){0,2}")
     fun belongs(path:String,code:String,label:String):Boolean {
         val parts=path.split('/');if(parts.size<2 || parts.first()!=code || label.isBlank())return false

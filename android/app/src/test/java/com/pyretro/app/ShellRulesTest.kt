@@ -42,6 +42,22 @@ class ShellRulesTest {
         assertEquals("3 na fila · 1 com falha · 1 pausado(s).", SituationRules.downloads(i)); assertEquals("Fila vazia.", SituationRules.downloads(StatusInfo()))
         assertEquals("pronta".let { "✓ $it" }, SituationRules.folder(FolderAccess.READ_WRITE)); assertEquals("não escolhida", SituationRules.folder(FolderAccess.UNSELECTED))
     }
+    @Test fun `diario e manifesto ilegiveis aparecem na Situacao`() {
+        val date = { t: Long -> "d$t" }
+        val i = StatusInfo(journalUnreadable = listOf("BonisArch"), savesUnreadable = listOf("celular-a"), syncProblem = "Última sincronização em segundo plano falhou: sem rede")
+        val texto = SituationRules.tracking(i, date)
+        assertTrue(texto.startsWith("Tudo enviado. Última sincronização: ainda não."))
+        assertTrue(texto.contains("⚠ Última sincronização em segundo plano falhou: sem rede"))
+        assertTrue(texto.contains("Diário ilegível na nuvem (BonisArch)"))
+        assertTrue(texto.contains("Manifesto de saves ilegível (celular-a)"))
+        assertEquals("Situação · 2", SituationRules.buttonLabel(i))
+        assertEquals("", SituationRules.unreadable(StatusInfo()))
+    }
+    @Test fun `aviso da previa de saves com manifesto ilegivel`() {
+        assertNull(SaveRules.unreadableNotice(emptyList(), "celular"))
+        assertTrue(SaveRules.unreadableNotice(listOf("pc", "celular"), "celular")!!.contains("deste celular"))
+        assertEquals("⚠ Manifesto de saves ilegível de a, pc: baixar e esquecer ficam bloqueados; só sobe o que mudou neste celular.", SaveRules.unreadableNotice(listOf("pc", "a"), "celular"))
+    }
     @Test fun `o botao Situacao conta o que pede atencao`() {
         assertEquals("Situação", SituationRules.buttonLabel(StatusInfo()))
         assertEquals("Situação · 4", SituationRules.buttonLabel(StatusInfo(pending = 2, failedDownloads = 1, folderProblems = listOf("x"))))

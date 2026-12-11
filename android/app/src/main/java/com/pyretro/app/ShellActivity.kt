@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Casca nova (A1): barra inferior em retrato, lateral em paisagem ou com controle, navegação com pilha e o tema do modo TV.
@@ -31,6 +32,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private var showOptions by mutableStateOf(false)
     private var statusNote by mutableStateOf("")
     private var wishKey by mutableStateOf<String?>(null)
+    /** Banco da Biblioteca de uma versão mais nova do app: a casca só mostra o aviso (item A da revisão da rodada 2). */
+    private var newerDb by mutableStateOf<String?>(null)
     // Lidos também pelas threads de recarga, que montam o ShellData fora da tela.
     @Volatile private var wishItems = emptyList<WishItem>()
     @Volatile private var entries = emptyList<LibEntry>()
@@ -94,13 +97,15 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private fun date(t: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
     /** Tudo o que Situação e opções mostra, lido fora da thread principal. */
+    private fun lines(key: String) = store.prefs.getString(key, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
     private fun readInfo(problems: List<String>, list: List<Game>): StatusInfo {
         val folders = runCatching { StatusStore(store).folders() }.getOrDefault(emptyList())
         val rows = runCatching { DownloadQueue.get(store).snapshot().filter { it.state != DownloadState.DONE } }.getOrDefault(emptyList())
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${(if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong())})" } }.getOrDefault("")
         return StatusInfo(list.count { it.localUri != null }, list.size, store.prefs.getLong("updated", 0), problems, store.base().isBlank(), store.online, drive.connected, drive.email,
             folders.firstOrNull { it.code == "ROOT" }?.access ?: FolderAccess.UNSELECTED, folders.firstOrNull { it.code == "retroarch" }?.access ?: FolderAccess.UNSELECTED,
-            store.pending(), store.prefs.getLong("library-sync-at", 0), rows.size, rows.count { it.state == DownloadState.FAILED }, rows.count { it.state == DownloadState.PAUSED }, version)
+            store.pending(), store.prefs.getLong("library-sync-at", 0), rows.size, rows.count { it.state == DownloadState.FAILED }, rows.count { it.state == DownloadState.PAUSED }, version,
+            lines("library-unreadable"), lines("saves-unreadable"), store.prefs.getString("library-sync-error", null)?.let { "Última sincronização em segundo plano falhou: $it" }.orEmpty())
     }
 
     /** Carrega os jogos (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */
@@ -109,6 +114,10 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (isDestroyed || reader.isShutdown) return
         val generation = gate.next()
         reader.execute {
+            // Abre (e, numa versão nova, migra) o banco aqui fora da tela; um banco de versão mais nova vira aviso em vez de queda.
+            (runCatching { store.cloudLibrary.db.readableDatabase }.exceptionOrNull() as? JournalFromNewerApp)?.let { e ->
+                runOnUiThread { if (!isDestroyed) newerDb = e.message }; return@execute
+            }
             // Uma leitura da Biblioteca por recarga: catálogo, entradas e Desejados saem dela (antes eram três leituras inteiras).
             val library = runCatching { store.cloudLibrary.takeIf { it.available() }?.journal?.library() }.getOrNull()
             val loaded = runCatching { store.loadGames(library?.let(store.cloudLibrary::catalog) ?: store.cached()) }.getOrNull()
@@ -166,6 +175,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     override fun onResume() { super.onResume(); rev++; reload(); syncNow(force = false); flows.onResume() }
     override fun onPause() { flows.onPause(); super.onPause() }
+    override fun onStart() { super.onStart(); AppSync.visible = true }
+    override fun onStop() { AppSync.visible = false; super.onStop() }
     override fun onDestroy() { handler.removeCallbacksAndMessages(null); (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(this); work.shutdown(); actions.shutdown(); reader.shutdown(); super.onDestroy() }
 
     private val nav = NavStack()
@@ -193,6 +204,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         }
         setContent {
             PyRetroTheme {
+                newerDb?.let { NewerDbScreen(it); return@PyRetroTheme }
                 var current by remember { mutableStateOf(nav.current) }
                 var sub by rememberSaveable { mutableStateOf("") }
                 val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -360,3 +372,12 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
 }
 
 private const val DESTINO = "shell-destino"
+
+/** Aviso de banco gravado por versão mais nova do app: nada abre por cima dele, para não ler nem gravar o diário. */
+@Composable
+private fun NewerDbScreen(message: String) {
+    Column(Modifier.fillMaxSize().padding(24.dp).statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Versão do app mais antiga que a Biblioteca", style = MaterialTheme.typography.headlineSmall)
+        Text(message, fontSize = 16.sp)
+    }
+}

@@ -18,6 +18,8 @@ object AppSync {
     const val STALE_MS = 6 * 60 * 60 * 1000L
     /** Instrumentação desliga (navegar não pode baixar catálogo nem enviar progresso). */
     @Volatile var enabled = true
+    /** Casca na tela (onStart…onStop): o VACUUM do diário só roda com ela fechada (revisão da rodada 2, #8). */
+    @Volatile var visible = false
     @Volatile private var last = 0L
 
     enum class Step { WORKER_AND_TRACKING, TRACKING, CATALOG, NONE }

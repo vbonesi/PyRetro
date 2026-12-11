@@ -10,10 +10,10 @@ class LibraryWorker(context:Context,params:WorkerParameters):Worker(context,para
         if(!AppSync.enabled)return Result.retry()
         val store=LibraryStore(applicationContext)
         if(!store.prefs.getBoolean("google:connected",false))return Result.success()
-        return try { store.cloudLibrary.sync();Result.success() }
+        return try { store.cloudLibrary.sync();if(!AppSync.visible)runCatching { store.cloudLibrary.vacuumIfPending() };Result.success() }
         catch(error:Exception) {
-            store.prefs.edit().putString("library-sync-result","Biblioteca pendente: ${error.message}").apply()
-            if(error is GoogleConsentNeeded)Result.failure() else Result.retry()
+            store.prefs.edit().putString("library-sync-result","Biblioteca pendente: ${error.message}").putString("library-sync-error",error.message ?: error.javaClass.simpleName).apply()
+            if(error is GoogleConsentNeeded || error is JournalFromNewerApp)Result.failure() else Result.retry()
         }
     }
     companion object {
