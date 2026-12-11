@@ -2371,6 +2371,19 @@ teste("E7/A13: dois A seguidos não confirmam uma ação", async () => {
   } finally { b.remove(); confirmGuard.ms = 0; }
 });
 
+teste("revisão #11: Enter segurado não clica de novo num botão", async () => {
+  await import("/static/tv/dom.js");
+  const b = document.createElement("button"); document.body.append(b);
+  try {
+    const tecla = repeat => { const e = new KeyboardEvent("keydown", {key: "Enter", repeat, bubbles: true, cancelable: true}); b.dispatchEvent(e); return e.defaultPrevented; };
+    igual(tecla(false), false, "o primeiro Enter tem de valer");
+    igual(tecla(true), true, "a repetição clicou");
+    const campo = document.createElement("input"); document.body.append(campo);
+    const e = new KeyboardEvent("keydown", {key: "Enter", repeat: true, bubbles: true, cancelable: true}); campo.dispatchEvent(e);
+    igual(e.defaultPrevented, false, "campo de texto não é botão"); campo.remove();
+  } finally { b.remove(); }
+});
+
 teste("E7/A16+A20+B15: erro em português, console desconhecido volta aos Sistemas e a tela tem nome", async () => {
   const sistemas = {total: 1, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "ps4", nome: "PS4", contagem: 1, cor: "#333", silhueta: "pad", logo: "ps4"}]}]};
   const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/catalog" ? [] : url === "/api/wishlist" ? {} : undefined);

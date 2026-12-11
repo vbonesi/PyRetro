@@ -33,6 +33,11 @@ document.addEventListener("click", e => {
   const b = e.target.closest?.("button");
   if (b?.dataset.confirm && performance.now() - (armadoEm.get(b) ?? -Infinity) < confirmGuard.ms) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
+// Enter segurado: o navegador repete o clique a cada repetição da tecla, e a guarda acima só adia a confirmação
+// (segurar mais de meio segundo confirmaria). Como o A do controle, só a borda vale; Espaço já clica só ao soltar.
+document.addEventListener("keydown", e => {
+  if (e.repeat && e.key === "Enter" && e.target instanceof HTMLButtonElement) e.preventDefault();
+}, true);
 export function arm(b, texto) { b.dataset.label = b.textContent; markArmed(b); b.textContent = texto; }
 export function disarm(b) {
   if (!b.dataset.confirm) return;
