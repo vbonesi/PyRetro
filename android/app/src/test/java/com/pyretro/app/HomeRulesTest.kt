@@ -39,4 +39,13 @@ class HomeRulesTest {
         assertFalse(TrackingRules.same(7.5,null))
         assertEquals("Sem nota",TrackingRules.label(null))
     }
+    @Test fun onlyOneShelfTakesTheFocus() {
+        val shelves = listOf("inicio:Jogando", "inicio:Favoritos")
+        val memory = mapOf("inicio:Favoritos" to "x")
+        assertEquals("inicio:Favoritos", HomeRules.activeShelf("inicio:Favoritos", shelves) { memory[it] })
+        assertEquals("inicio:Jogando", HomeRules.activeShelf(null, shelves) { memory[it] })
+        assertEquals("inicio:Jogando", HomeRules.activeShelf("inicio:Sumiu", shelves) { memory[it] })
+        assertEquals("inicio:Jogando", HomeRules.activeShelf("inicio:Jogando", shelves) { null })
+        assertEquals(null, HomeRules.activeShelf(null, emptyList()) { null })
+    }
 }

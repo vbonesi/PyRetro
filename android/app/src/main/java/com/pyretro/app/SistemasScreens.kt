@@ -117,7 +117,12 @@ private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Mod
 fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
     val entradas = remember(data.entries, data.wish, data.quero) { sistemasEntradas(data) }
     val grupos = remember(entradas) { SistemasRules.cartoes(entradas) }
-    val lembrado = remember { FocusMemory.get("sistemas") }
+    val memoria = remember { FocusMemory.get("sistemas") }
+    // Sem memória (ou com o cartão lembrado fora da lista), o foco começa no 1º cartão (C6): antes ficava na barra.
+    val lembrado = remember(grupos) {
+        val codigos = grupos.flatMap { g -> g.second.map { it.first.code } }
+        memoria?.takeIf { it in codigos } ?: codigos.firstOrNull()
+    }
     val alvo = remember { FocusRequester() }
     val paisagem = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
     // Pede o foco depois do restaurador da fileira (que devolvia o card focado antes do último movimento).

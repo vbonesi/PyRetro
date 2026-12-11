@@ -18,4 +18,10 @@ object HomeRules {
         )
         return rows.map { (title,list) -> title to list.take(limit).map { it.key } }.filter { it.second.isNotEmpty() }
     }
+    /**
+     * Fileira do Início que recebe o foco ao abrir: a usada por último, se ainda existe e o card lembrado ainda está nela;
+     * senão a primeira. [shelves] são as chaves de memória das fileiras, na ordem da tela.
+     */
+    fun activeShelf(last: String?, shelves: List<String>, remembered: (String) -> String?): String? =
+        last?.takeIf { it in shelves && remembered(it) != null } ?: shelves.firstOrNull()
 }

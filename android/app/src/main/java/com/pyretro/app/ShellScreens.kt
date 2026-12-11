@@ -166,16 +166,21 @@ fun HomeScreen(data: ShellData, onOpen: (Game) -> Unit, onStatus: () -> Unit, on
     }
     val rows = remember(homeEntries) { HomeRules.rows(homeEntries) }
     val firstShelf = remember { FocusRequester() }
+    // Uma memória só do Início (C5): volta à fileira usada por último; cada fileira pedindo o foco fazia vencer a última composta.
+    val ativa = remember(rows.isEmpty()) { HomeRules.activeShelf(FocusMemory.get("inicio"), rows.map { "inicio:${it.first}" }) { FocusMemory.get(it) } }
+    // O pedido de foco vale uma vez por abertura: a fileira recomposta ao rolar de volta não puxa o foco de novo.
+    val focoPedido = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val lista = remember(rows.isEmpty()) { androidx.compose.foundation.lazy.LazyListState(maxOf(rows.indexOfFirst { "inicio:${it.first}" == ativa }, 0)) }
     Column(modifier.fillMaxSize().focusProperties { enter = { if (rows.firstOrNull()?.second?.any { byKey[it] != null } == true) firstShelf else FocusRequester.Default } }.focusGroup()) {
         ScreenHeader("Início", listOf("${data.games.size} jogos", data.status).filter { it.isNotBlank() }.joinToString(" · "), onStatus, data.statusLabel)
-        LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(top = 6.dp, bottom = 48.dp)) {
+        LazyColumn(Modifier.fillMaxSize().focusRestorer(), state = lista, contentPadding = PaddingValues(top = 6.dp, bottom = 48.dp)) {
             if (rows.isEmpty()) item {
                 Text(if (data.loaded) "Escolha a pasta Jogos em Situação e opções ou carregue o catálogo. Jogos iniciados, abertos por aqui e favoritos aparecem em fileiras."
                     else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             itemsIndexed(rows, key = { _, r -> r.first }) { rowIndex, (title, keys) ->
                 Text(title, Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Shelf(data, "inicio:$title", keys, byKey, onOpen, onSeeAll, if (rowIndex == 0) firstShelf else null)
+                Shelf(data, "inicio:$title", keys, byKey, onOpen, onSeeAll, if (rowIndex == 0) firstShelf else null, focusOnOpen = "inicio:$title" == ativa, claim = { focoPedido.compareAndSet(false, true) })
             }
             item {
                 // Stream deixou de ser um destino: são três atalhos para os clientes de transmissão.
@@ -285,13 +290,13 @@ fun wishEntry(g: Game): LibEntry {
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String, Game>, onOpen: (Game) -> Unit, onSeeAll: () -> Unit, entry: FocusRequester?) {
+fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String, Game>, onOpen: (Game) -> Unit, onSeeAll: () -> Unit, entry: FocusRequester?, focusOnOpen: Boolean = entry != null, claim: () -> Boolean = { true }) {
     val memory = remember { FocusMemory.get(screen)?.let { keys.indexOf(it) } ?: -1 }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(memory, 0))
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val start = entry ?: remember { FocusRequester() }
-    if (memory >= 0 || entry != null) LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); runCatching { start.requestFocus() } }
+    if (focusOnOpen) LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); if (claim()) runCatching { start.requestFocus() } }
     LazyRow(Modifier.focusRestorer().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false
         else when (e.key) {
@@ -303,7 +308,7 @@ fun Shelf(data: ShellData, screen: String, keys: List<String>, byKey: Map<String
             byKey[key]?.let { g ->
                 val mine = if (memory >= 0) index == memory else index == 0
                 GameCard(data, g, onOpen, Modifier.width(cardWidth()).then(if (mine) Modifier.focusRequester(start) else Modifier)
-                    .onFocusChanged { if (it.hasFocus) { FocusMemory.set(screen, key); scope.launch { state.animateScrollToItem(index) } } }, screen = "")
+                    .onFocusChanged { if (it.hasFocus) { FocusMemory.set(screen, key); FocusMemory.set("inicio", screen); scope.launch { state.animateScrollToItem(index) } } }, screen = "")
             }
         }
         item(key = "ver-tudo") { RingButton("Ver tudo →", Modifier.width(cardWidth()).padding(vertical = 40.dp)) { onSeeAll() } }
