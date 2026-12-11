@@ -1,5 +1,9 @@
 # Changelog
 
+## 11/12/2026 — Android 0.48.1 (code 117) (Claude)
+
+- Ficha sem ação principal (card só "joguei", por exemplo) abre com o foco em "☆ Favoritar", não em "‹ Voltar"; ↑ continua levando ao Voltar. Instalada e conferida com o controle (FIFA 14 no Xbox 360; ActRaiser 2 segue abrindo em "▶ Jogar neste celular").
+
 ## 11/12/2026 — "Joguei em" com celular, retrô, pirata e grátis; Android 0.48.0 (code 116) (Claude)
 
 - "Joguei em" aceita as vias pirata, grátis e emulação, e as plataformas Xbox 360, celular e os sistemas retrô (PS1, PS2, PSP, DS, arcade, NES, SNES, Mega Drive, Master System, Game Gear, GB, GBC, GBA, N64, PC Engine). `onde_roda` e o IGDB não mudam.

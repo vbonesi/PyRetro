@@ -68,6 +68,8 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     val edicoes = Edicoes.lista(tracking)
     val abrem = edicoes.map { openEdition(it) }
     val colecaoRetro = Edicoes.colecao(tracking) && abrem.any { it != null }
+    // Sem ação principal (ex.: card só "joguei"), o foco inicial vai para a fileira de ações, não para "‹ Voltar".
+    val semPrincipal = primary == null && !colecaoRetro
 
     @Composable fun Info() {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -103,7 +105,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
             ButtonFlow() {
                 // RL6 (08/12/2026): abre o APK do port pelo pacote (primeiro da fileira: o celular é onde o Victor mais joga); sem ele, o RecompLauncher para instalar.
                 RecompRules.port(tracking)?.takeIf { it.android }?.let { p -> item { PortButton(facts, p, rev, onAction) } }
-                item { RingButton(if (favorito) "★ Favorito" else "☆ Favoritar", selected = favorito) {
+                item { RingButton(if (favorito) "★ Favorito" else "☆ Favoritar", if (semPrincipal) Modifier.focusRequester(firstFocus) else Modifier, selected = favorito) {
                     val novo = !favorito; favorito = novo; Gravador.grava("fav:${game.key}", { store.setFavorite(game, novo) }, falhou, onChanged) } }
                 // Marca "tem port" (08/12/2026): só informa; o jogo fica no console e o port se acha no Recomp Launcher.
                 if (game.id.isNotBlank() && facts.posse != "quero") item {
@@ -152,7 +154,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
         }
     }
 
-    FichaFrame(cover, game.name, onBack, modifier, focusBack = primary == null && !colecaoRetro) { Info() }
+    FichaFrame(cover, game.name, onBack, modifier) { Info() }
 }
 
 /** Aviso quando o Gravador não consegue guardar; usa o contexto do app, que vale mesmo com a tela já fechada. */
