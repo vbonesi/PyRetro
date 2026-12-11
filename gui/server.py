@@ -523,6 +523,14 @@ def _drive_files_for(cfg: dict, code: str, entry: str, local: dict | None) -> li
     return [inventory[path] for path in members]
 
 
+def _pinned_rom(cfg: dict, code: str, names: list) -> bool:
+    """Jogo fixado no modo TV não é removido por nenhum caminho (auditoria 1.14)."""
+    lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    index = library_mod.index_by_rom_name(library_mod.load_library(lib_path)) if lib_path.is_file() else {}
+    info = heavy_mod.downloadable_systems(cfg).get(code) or cfg.get("systems", {}).get(code) or {}
+    return tv_home_mod.rom_pinned(code, names, info.get("exts", []), index, tv_home_mod.load(TV_PREFS_PATH)["favorites"])
+
+
 def _removal_plan(cfg: dict, scope: str, code: str, entry: str) -> dict:
     """Prévia de remover um jogo (core/removal.py): arquivos exclusivos no PC, cópias no Drive,
     proteções e permissões. A escrita no Drive só vale com `[rclone] can_write = true` (o rclone
@@ -549,6 +557,8 @@ def _removal_plan(cfg: dict, scope: str, code: str, entry: str) -> dict:
         for record in library_mod.records_for_rom(index, Path(entry).stem, code):
             if record.get("iniciado") and not record.get("finalizado"):
                 protected.append(f"jogo iniciado e não finalizado: {record.get('nome')}")
+    if _pinned_rom(cfg, code, [entry, *(local["remove"] if local else [])]):
+        protected.append(tv_home_mod.PINNED_REASON)
     can_write = bool(cfg.get("rclone", {}).get("can_write"))
     drive_list = _drive_files_for(cfg, code, entry, local) if scope in ("drive", "both") and can_write else None
     return removal_mod.plan(scope, code, entry, local_plan=local, drive_list=drive_list, protected=protected,

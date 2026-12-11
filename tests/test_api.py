@@ -469,6 +469,25 @@ class TestSegurancaHTTP(BaseAPI):
             self.assertEqual(status, 404, f"aceitou label perigoso {label!r}")
         self.assertFalse(list(self.raiz.glob("PWNED*")), "gravou fora da pasta de capas")
 
+    def test_apagar_rom_fixada_no_modo_tv_e_recusado(self):
+        """1.14: os botões "apagar" da ficha (leve e pesada) também respeitam o ★."""
+        from core import tv_home
+        ps2 = self.raiz / "ROMs" / "PS2"
+        ps2.mkdir(exist_ok=True)
+        (ps2 / "Fixado.iso").write_bytes(b"rom")
+        leve = self.raiz / "ROMs" / "SFC" / "Fixado.sfc"
+        leve.write_bytes(b"rom")
+        tv_home.update(srv.TV_PREFS_PATH, key="rom:PS2:fixado", favorite=True)
+        tv_home.update(srv.TV_PREFS_PATH, key="rom:SFC:fixado", favorite=True)
+        self.addCleanup(srv.TV_PREFS_PATH.unlink, missing_ok=True)
+        self.addCleanup(leve.unlink, missing_ok=True)
+        self.addCleanup((ps2 / "Fixado.iso").unlink, missing_ok=True)
+        for rota, code in (("/api/heavy/delete", "PS2"), ("/api/cover/delete", "SFC")):
+            status, resposta = self.pedir(rota, {"code": code, "label": "Fixado"})
+            self.assertEqual(status, 409, rota)
+            self.assertIn("fixado no Início", resposta["error"])
+        self.assertTrue(leve.is_file() and (ps2 / "Fixado.iso").is_file())
+
     def test_post_sem_csrf_e_bloqueado(self):
         dados = json.dumps({"code": "PS2", "label": "Jogo"}).encode()
         req = urllib.request.Request(

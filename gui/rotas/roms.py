@@ -20,6 +20,7 @@ from core import sanitize as sanitize_mod
 from core import screenscraper as screenscraper_mod
 from core import sortear as sortear_mod
 from core import switch_upload as switch_upload_mod
+from core import tv_home as tv_home_mod
 
 from rotas import rota, srv
 
@@ -275,6 +276,8 @@ def heavy_delete(h, parts, query):
         return h._json({"error": "label vazio"}, 400)
     if not srv.nome_de_arquivo_seguro(label):
         return h._json({"error": "label inválido"}, 400)
+    if srv._pinned_rom(cfg, code, [label]):
+        return h._json({"error": "protegido: " + tv_home_mod.PINNED_REASON}, 409)
 
     roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
     saves_dir = Path(cfg["pc"]["saves_root"]).expanduser()

@@ -112,6 +112,37 @@ class TestRemovalServer(unittest.TestCase):
                            "backups_root": str(self.root / "Backups")},
                     "systems": {}, "heavy_systems": {"PS": {"exts": ["cue", "chd"]}},
                     "rclone": {"remote": "drive", "drive_roms_root": "Jogos/ROMs"}}
+        # Os fixados do modo TV vêm de um arquivo do projeto: o teste usa o seu.
+        import sys
+        from unittest import mock
+        sys.path.insert(0, str(Path(__file__).parent.parent / "gui"))
+        import server as srv
+        patcher = mock.patch.object(srv, "TV_PREFS_PATH", self.root / "tv_preferences.json")
+        patcher.start(); self.addCleanup(patcher.stop)
+
+    def test_game_pinned_on_tv_is_blocked_for_pc_and_drive(self):
+        """1.14: ★ do modo TV barra a remoção; a marca do card vale sobre a preferência guardada."""
+        import server as srv
+        from unittest import mock
+        from core import library, tv_home
+        tv_home.update(srv.TV_PREFS_PATH, key="rom:PS:disco", favorite=True)
+        for scope, entry in (("local", "Disco.cue"), ("local", "Disco"), ("drive", "Disco.cue"), ("both", "Disco")):
+            with self.subTest(scope=scope, entry=entry):
+                plan = srv._removal_plan(self.cfg, scope, "PS", entry)
+                self.assertIn("protegido: " + tv_home.PINNED_REASON, plan["blocked"])
+                with mock.patch.object(srv, "_organize_trash", return_value=lambda p: self.fail("não devia apagar")):
+                    with self.assertRaises(removal.Blocked):
+                        srv._removal_apply(self.cfg, {"scope": scope, "code": "PS", "entry": entry,
+                                                      "token": plan["token"], "confirm": plan["confirm_text"]})
+        self.assertEqual(srv._removal_plan(self.cfg, "local", "PS", "Outro.cue")["blocked"], [])
+        card = library._blank_game("Disco", "PlayStation", "disco")
+        card["favorite"] = False
+        library.save_library(self.root / "Biblioteca" / "library.json", {"games": [card]})
+        self.assertEqual(srv._removal_plan(self.cfg, "local", "PS", "Disco.cue")["blocked"], [])
+        card["favorite"] = True
+        library.save_library(self.root / "Biblioteca" / "library.json", {"games": [card]})
+        tv_home.update(srv.TV_PREFS_PATH, key="rom:PS:disco", favorite=False)
+        self.assertTrue(srv._removal_plan(self.cfg, "local", "PS", "Disco.cue")["blocked"])
 
     def test_local_plan_then_apply_sends_only_this_game_to_the_trash(self):
         import sys

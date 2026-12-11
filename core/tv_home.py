@@ -6,16 +6,37 @@ from core import file_lock, recent, playtime, tv_media, library, library_activit
 from core import arquivos
 
 
+ROM_EXTS = {'.zip', '.7z', '.nes', '.sfc', '.smc', '.gb', '.gbc', '.gba', '.nds', '.n64', '.z64', '.v64', '.md', '.gen',
+            '.bin', '.sms', '.gg', '.pce', '.cue', '.gdi', '.m3u', '.chd', '.iso', '.cso', '.pbp', '.rvz', '.wbfs',
+            '.wad', '.gcz', '.3ds', '.cia'}
+PINNED_REASON = 'fixado no Início (★ Favorito; desmarque na ficha do jogo para remover)'
+
+
+def rom_pinned(code, names, exts, index, favorites):
+    """A ROM está fixada (★) no modo TV? `names` são os nomes de arquivo, pasta ou rótulo que a remoção atinge;
+    `exts` as extensões do sistema; `index` o `library.index_by_rom_name`. Mesma regra de `annotate`: a marca do
+    card vale sobre a preferência guardada no PC."""
+    suffixes = ROM_EXTS | {'.' + e.lower().lstrip('.') for e in exts}
+    favorites = set(favorites)
+    for name in names:
+        first, inside, _ = str(name).partition('/')
+        label = first if inside or Path(first).suffix.lower() not in suffixes else Path(first).stem
+        record = library.find_for_rom(index, label, code)
+        if record and 'favorite' in record:
+            if record['favorite']:
+                return True
+        elif favorites & {item_key({'code': code, 'romName': n}) for n in (first, label)}:
+            return True
+    return False
+
+
 def item_key(game):
     if game.get('code'):
         # romName pode ser um label sem extensão; acrescentá-la evita que
         # Path.stem remova parte de títulos como "Mr. Driller".
         name = game['romName']
         suffix = Path(name).suffix.lower()
-        exts = {'.zip', '.7z', '.nes', '.sfc', '.smc', '.gb', '.gbc', '.gba', '.nds',
-                '.n64', '.z64', '.v64', '.md', '.gen', '.bin', '.sms', '.gg', '.pce',
-                '.cue', '.gdi', '.m3u', '.chd', '.iso', '.cso', '.pbp', '.rvz', '.wbfs', '.wad', '.gcz', '.3ds', '.cia'}
-        return recent.rom_key(game['code'], name if suffix in exts or '/' in name else name + '.rom')
+        return recent.rom_key(game['code'], name if suffix in ROM_EXTS or '/' in name else name + '.rom')
     return recent.pc_key(game['id'])
 
 

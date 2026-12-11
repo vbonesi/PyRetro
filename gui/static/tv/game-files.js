@@ -31,6 +31,7 @@ $("rom-rename").onclick = () => {
 };
 $("rom-delete").onclick = async () => {
   const g = state.selected, b = $("rom-delete"), light = state.light.some(x => x.code === g.code); if (state.busy || !g) return;
+  if (g.favorite) { showMoreMenu(); report("protegido: fixado no Início (★ Favorito). Desmarque na ficha para remover.", true, "detail-status"); return; }
   if (!b.dataset.confirm) { showMoreMenu(); arm(b, "Confirmar: apagar de vez"); report(`Apagar "${g.name}": ROM${light ? ", capa" : ""} e saves deste jogo no PC. Não tem como desfazer; para guardar os saves antes, use Saves → Guardar cópia.`, true, "detail-status"); return; }
   disarm(b); state.busy = true;
   try { const r = await api(light ? "/api/cover/delete" : "/api/heavy/delete", {code: g.code, label: coverLabel(g)}); await afterFileChange(`${g.name}: ${describeCascade(r.cascade, "apagado(s)")}`); }
