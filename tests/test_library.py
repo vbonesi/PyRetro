@@ -241,6 +241,25 @@ class TestMergeDeFontes(unittest.TestCase):
             self.assertEqual([g["nome"] for g in lm.read_switch_library(roms)], ["Jogo Velho"])
 
 
+class TestTempoValidado(unittest.TestCase):
+    """1.18: tempo aceitava qualquer texto e virava 0 h nas estatísticas."""
+
+    def test_normaliza_e_recusa(self):
+        lib = {"games": [jogo("A", "Steam")]}
+        gid = lib["games"][0]["id"]
+        for dado, gravado in (("1:05", "01:05:00"), ("31:40:00", "31:40:00"), ("", None), ("0", None), (0, None), (90, "00:01:30")):
+            lm.update_game(lib, gid, "tempo", dado)
+            self.assertEqual(lib["games"][0]["tempo"], gravado, dado)
+        for ruim in ("31h", "abc", "1:5", "1:75"):
+            with self.assertRaises(ValueError):
+                lm.update_game(lib, gid, "tempo", ruim)
+
+    def test_valor_ja_gravado_passa_sem_conferir(self):
+        lib = {"games": [jogo("A", "Steam", tempo="31h")]}
+        lm.update_game(lib, lib["games"][0]["id"], "tempo", "31h")   # o formulário reenvia o que já está lá
+        self.assertEqual(lib["games"][0]["tempo"], "31h")
+
+
 class TestRenomearSobrevive(unittest.TestCase):
     """Achado real (28/08): renomear pela tela quebrava o casamento por
     nome, e a próxima sincronização recriava o jogo do zero - duplicado

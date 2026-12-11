@@ -118,6 +118,20 @@ def somar_tempos(a, b) -> str | None:
     return segundos_para_tempo(total) if total else (a or b or None)
 
 
+def normalizar_tempo(valor) -> str | None:
+    """Valor digitado para `tempo` -> "HH:MM:SS" (vazio ou zero -> None). Recusa o que não for HH:MM ou HH:MM:SS
+    (1.18: "31h" ou "abc" eram gravados e viravam 0 h nas estatísticas sem aviso)."""
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        return segundos_para_tempo(int(valor)) if valor > 0 else None   # número conta como segundos
+    texto = "" if valor is None else str(valor).strip()
+    if not texto or texto == "0":
+        return None
+    m = _TEMPO_RE.match(texto)
+    if not m or int(m.group(2)) > 59 or int(m.group(3) or 0) > 59:
+        raise ValueError(f"tempo inválido: {texto!r} (use horas:minutos ou horas:minutos:segundos)")
+    return segundos_para_tempo(segundos_de_tempo(texto)) if segundos_de_tempo(texto) else None
+
+
 def minutos_para_tempo(minutos: int) -> str | None:
     """Inversa de tempo_para_horas - minutos (inteiro, como a Steam
     manda em playtime_forever) -> "HH:MM:00" no mesmo formato que o
@@ -1503,6 +1517,9 @@ def update_game(library: dict, game_id: str, field: str, value) -> bool:
                 except ValueError:
                     raise ValueError(f"data inválida: {value!r} (use aaaa-mm-dd ou dd/mm/aaaa)")
             value = iso
+    elif field == "tempo":
+        if value != game.get("tempo"):  # o formulário reenvia o que já está gravado: só o valor novo é conferido
+            value = normalizar_tempo(value)
     elif field in _CAMPOS_TEXTO:
         value = (str(value).strip() or None) if value is not None else None
         if field in _CAMPOS_OBRIGATORIOS and not value:
