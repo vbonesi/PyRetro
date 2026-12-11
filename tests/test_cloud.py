@@ -69,6 +69,16 @@ class TestParentFolderCreatedOnce(unittest.TestCase):
         self.assertEqual(mkdirs, ['drive:x/states/pc/blobs'])
 
 
+class TestLixeiraExplicita(unittest.TestCase):
+    def test_trash_pede_a_lixeira_do_drive(self):
+        """1.15: sem a opção, um `use_trash = false` no rclone.conf apagaria de vez."""
+        import subprocess
+        chamadas = []
+        storage = cloud.RcloneStorage('drive:x', run=lambda cmd, **k: chamadas.append(cmd) or subprocess.CompletedProcess(cmd, 0, b'', b''))
+        storage.trash('saves/a.srm')
+        self.assertIn('--drive-use-trash=true', chamadas[-1])
+
+
 class TestDecide(unittest.TestCase):
     def test_table(self):
         cases = [
@@ -127,6 +137,12 @@ class Devices(unittest.TestCase):
         self.assertFalse(result[0]["ok"] and result[0]["action"] != "conflict")
         self.assertEqual((self.a_root / "Jogo.srm").read_bytes(), b"do-pc")
         self.assertEqual(self.actions(self.b), {})
+
+    def test_resolve_com_escolha_desconhecida_recusa(self):
+        """1.13: devolvia None em silêncio (o `raise` estava depois de outro `return`)."""
+        self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply()
+        with self.assertRaises(ValueError):
+            self.a.resolve("Jogo.srm", "os-dois")
 
     def test_resolve_local_replaces_all_heads_and_resolve_remote_keeps_local_in_history(self):
         self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply(); self.b.apply()

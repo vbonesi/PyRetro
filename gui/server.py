@@ -565,7 +565,7 @@ def _removal_apply(cfg: dict, body: dict) -> dict:
             raise ValueError("arquivo fora da pasta do sistema ou já removido")
         trash(path)
     def drive_trash(item):
-        done = subprocess.run(["rclone", "deletefile", item["path"]], capture_output=True, text=True, timeout=120)
+        done = subprocess.run(["rclone", "deletefile", "--drive-use-trash=true", item["path"]], capture_output=True, text=True, timeout=120)
         if done.returncode != 0:
             raise OSError(done.stderr.strip() or "rclone falhou")
     return removal_mod.apply(current, body.get("token"), body.get("confirm"), trash=local_trash, drive_trash=drive_trash)

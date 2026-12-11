@@ -157,4 +157,5 @@ class RcloneStorage(Storage):
                 self._rclone('copyto', str(source), self._remote(path))
 
     def trash(self, path):
-        self._rclone('deletefile', self._remote(_clean(path)))
+        # Lixeira explícita: um `use_trash = false` no rclone.conf não vira exclusão definitiva (1.15).
+        self._rclone('deletefile', '--drive-use-trash=true', self._remote(_clean(path)))
