@@ -41,6 +41,9 @@ def definir(card: dict, nome: str, campos: dict) -> dict:
             raise ValueError(f"campo desconhecido: {k}")
         if k == "nota":
             v = _nota(v)
+        elif k == "tempo":
+            from core.library import normalizar_tempo
+            v = normalizar_tempo(v)  # a mesma validação do tempo do card (revisão da rodada 2, #6)
         elif k in _BOOL:
             v = bool(v)
         elif isinstance(v, str):

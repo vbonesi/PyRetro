@@ -34,6 +34,14 @@ class TestProgresso(unittest.TestCase):
         with self.assertRaises(ValueError):
             col.definir(g, "Crash Bandicoot", {"cor": "azul"})
 
+    def test_tempo_do_item_passa_pela_validacao_do_card(self):
+        """Revisão da rodada 2, #6: "31h" era gravado e contava 0 h."""
+        g = colecao()
+        with self.assertRaises(ValueError):
+            col.definir(g, "Crash Bandicoot 2", {"tempo": "31h"})
+        self.assertEqual(col.definir(g, "Crash Bandicoot 2", {"tempo": "5:07"})["tempo"], "05:07:00")
+        self.assertNotIn("tempo", col.definir(g, "Crash Bandicoot 2", {"tempo": "0"}))
+
     def test_ranking_e_estatisticas_contam_entradas_e_nao_edicoes(self):
         g = colecao()
         col.definir(g, "Crash Bandicoot", {"nota": 8, "finalizado": True, "tempo": "10:00:00"})
