@@ -2362,6 +2362,16 @@ teste("rodada 3 (B7): Saves na nuvem avisa que a comparação demora", async () 
   } finally { frame.remove(); }
 });
 
+teste("rodada 3 (B12): o Diagnóstico mostra nomes, não ids crus", async () => {
+  const diag = {schema: 1, play_state: "idle", limits: [], privacy: "sem dados privados", checks: [{id: "roms", status: "present", action: ""}, {id: "bonisarch-emulator", status: "missing", action: "rode o setup"}]};
+  const {frame, doc} = await abrirTV(url => url === "/api/diagnostics" ? diag : undefined, "#/ferramentas/diagnostico");
+  try {
+    await esperar(() => /Pasta de ROMs/.test(doc.body.textContent), "o Diagnóstico não mostrou o nome da pasta");
+    verdade(/Lançador de emuladores · rode o setup/.test(doc.body.textContent), "falta o nome do lançador");
+    verdade(!/✓ roms/.test(doc.body.textContent), "o id cru apareceu");
+  } finally { frame.remove(); }
+});
+
 teste("E7/B20+B14+B18+B4+B17: ficha em duas colunas, sem botão nem frase à toa", async () => {
   const rom = {key: "rom:SFC:Jogo", name: "Jogo", code: "SFC", platform: "Nintendo - Super Nintendo Entertainment System", romName: "Jogo", local: true, tracking: {}};
   const desejo = e4Ps4("Desejo", {jogar: {estado: "quero"}});

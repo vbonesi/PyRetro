@@ -5,12 +5,13 @@ import {openTextEntry} from "./search.js";
 import {state} from "./state.js";
 import {toolStatus} from "./tools.js";
 // Relatório do Codex (core/diagnostics.py): só presença de pastas e programas, sem caminhos.
+const NOMES_DIAG = {roms: "Pasta de ROMs", saves: "Pasta de saves", states: "Pasta de estados", backups: "Pasta de backups", rclone: "rclone", "bonisarch-emulator": "Lançador de emuladores"};
 export async function toolDiagnostics(body) {
   body.replaceChildren(hint("Conferindo…"));
   const r = await api("/api/diagnostics");
   const icon = {present: "✓", missing: "✗", unavailable: "?"};
   body.replaceChildren(
-    ...r.checks.map(c => row(`${icon[c.status] || "?"} ${c.id}${c.action ? ` · ${c.action}` : ""}`)),
+    ...r.checks.map(c => row(`${icon[c.status] || "?"} ${NOMES_DIAG[c.id] || c.id}${c.action ? ` · ${c.action}` : ""}`)),
     hint(`Jogo aberto pelo PyRetro: ${{idle: "nenhum", running: "sim", starting: "abrindo", error: "erro na última sessão"}[r.play_state] || "desconhecido"}.`),
     ...r.limits.map(hint), hint(r.privacy),
     actions(button("Atualizar", () => toolDiagnostics(body))),
