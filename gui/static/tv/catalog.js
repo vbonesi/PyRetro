@@ -8,11 +8,11 @@ import {applyPreferences} from "./settings.js";
 import {RODA, WISHLIST_STORES, cardGames, collections, state} from "./state.js";
 import {ATALHOS, ONDE, QUEM, SITUACOES, alternar, aplicar, ativo, contagens, guardado, guardar, rotulo, vazio} from "./filtro.js";
 import {rememberFocus} from "./focus.js";
-import {destinationOf, inSidebar, renderSidebar} from "./sidebar.js";
+import {inSidebar, renderSidebar} from "./sidebar.js";
 import {openToolById, renderTools} from "./tools.js";
 import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
-import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
+import {openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
 import {atualizarContinuar, continuarGuardado, renderSystems} from "./systems.js";
 import {symbolBox} from "./icons.js";
@@ -21,7 +21,7 @@ export {cycleChip};
 import {doSistema} from "./sistemas.js";
 // Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
 // mostra um botão-resumo de cada, sem faixa com rolagem lateral.
-const TITULOS = {library: "Buscar", wishlist: "Desejados", draw: "Sortear"};
+const TITULOS = {library: "Buscar", wishlist: "Desejados", draw: "Sortear", home: "Destaques", apps: "Apps e stream", tools: "Ferramentas", stats: "Estatísticas"};
 export function updateFilters() {
   const kind = state.kind, filterable = ["library", "wishlist"].includes(kind);
   // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
@@ -38,10 +38,10 @@ function renderFichas() {
   const box = $("fichas"); box.replaceChildren();
   const loja = state.kind === "wishlist" && state.filter;
   if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !state.f.sem_outra && !loja)) return;
-  if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ✕`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
+  if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ⊖`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   for (const secao of ["onde", "situacao", "genero", "quem"])
-    for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ✕`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  if (state.f.sem_outra) { const b = button("Sem o que já tenho em outro ✕", () => { setFiltro({...state.f, sem_outra: false}); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
+    for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ⊖`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
+  if (state.f.sem_outra) { const b = button("Sem o que já tenho em outro ⊖", () => { setFiltro({...state.f, sem_outra: false}); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
   const limpar = button("Limpar", () => { state.filter = ""; setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
 }
 function setFiltro(f) { state.f = f; guardar(state.kind, f); filtersChanged(); }
@@ -182,6 +182,9 @@ export async function load(kind = state.kind, code = "", view) {
       state.sistemas = data; items = [];
     } else if (kind === "system") {
       if (!state.sistemas) state.sistemas = await cached("/api/tv/systems").catch(() => null);
+      const cartoes = (state.sistemas?.grupos || []).flatMap(g => g.cartoes);
+      if (request !== state.request) return;
+      if (cartoes.length && !cartoes.some(x => x.code === code)) { replaceView(routeFor("systems")); return load("systems"); }
       items = doSistema(await catalogoCompleto(), code).sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR"));
       state.sistemaInfo = (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code) || {code, nome: code};
       $("title").textContent = state.sistemaInfo.nome;

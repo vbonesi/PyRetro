@@ -342,6 +342,12 @@ body[data-input=pad] .diag-link{display:none}
 .stat-card{min-height:calc(150px*var(--u,1))}
 .stat-card .system-symbol{min-height:calc(70px*var(--u,1));font-size:1.6rem}
 .stat-card strong{font-size:1.05rem}
+/* Ferramentas e Estatísticas: cartões mais largos, descrição inteira. */
+#gallery:has(>.stat-card){grid-template-columns:repeat(auto-fill,minmax(calc(190px*var(--u,1)),1fr))}
+#gallery .stat-card small{display:block;overflow:visible}
+#search-label{display:block;margin-bottom:.4rem}
+.cover-choice[data-confirm=yes]{position:relative;outline:3px solid var(--accent)}
+.cover-choice[data-confirm=yes]::after{content:"Usar esta capa? A de novo";position:absolute;inset:auto .4rem 40% .4rem;padding:.5rem;border-radius:.5rem;background:rgba(0,0,0,.85);color:#fff;font-size:.75rem;text-align:center}
 .panel{padding:0 .8rem .8rem;border-left:2px solid var(--accent);margin:1rem 0}
 .field-list{display:grid;gap:.5rem;margin:.8rem 0}
 .field-list button{text-align:left;font-size:.8rem;overflow-wrap:anywhere}
@@ -491,6 +497,7 @@ html{scroll-padding-top:1rem}
   #play-status:empty,#download-status:empty{display:none}
   #hints{flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #controller{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
+  #controller.warning{white-space:normal;max-width:45%}
   #hints-more{min-height:calc(32px*var(--u,1));padding:.1rem .6rem;flex:none}
   #hints-extra{flex-basis:100%;white-space:normal}
   #hints-extra[hidden]{display:none}
@@ -537,6 +544,7 @@ html{scroll-padding-top:1rem}
   background:var(--c,#253044);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:calc(14px*var(--u,1));text-align:left}
 .sys-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.6));pointer-events:none}
 .sys-card .sys-logo{position:absolute;top:22%;left:50%;transform:translateX(-50%);width:50%;display:grid;place-items:center}
+.sys-card .sys-logo:has(img){width:76%}
 .sys-card .sys-mark{width:100%;height:auto;color:#fff;opacity:.95}
 .sys-card img.sys-mark{filter:brightness(0) invert(1);max-height:calc(80px*var(--u,1));object-fit:contain}
 .sys-card strong{position:relative;font-size:1.25rem;font-weight:600}

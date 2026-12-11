@@ -131,8 +131,9 @@ const RAW_PAD = {
 };
 let stickLatched = false, lastPadFrame = null, scrollCarry = {x: 0, y: 0};
 // O laço roda a cada quadro: só toca no rodapé quando o aviso muda, senão o layout é invalidado 60 vezes por segundo.
-export function padStatus(texto, alerta = false) {
+export function padStatus(texto, alerta = false, detalhe = "") {
   const el = $("controller");
+  if (el.title !== detalhe) el.title = detalhe;
   if (el.textContent !== texto) el.textContent = texto;
   el.classList.toggle("warning", alerta);
 }
@@ -184,7 +185,7 @@ export function pollGamepad(now) {
     noPadSince ??= now;
     const waited = now - noPadSince > 10000;
     padStatus(!waited ? "Controle: pressione um botão para conectar"
-      : "Controle não visto pelo navegador. Ligue o Xbox e aperte um botão; se continuar, o Chrome do modo TV precisa de acesso a /run/udev (setup, passo de acesso dos emuladores).", waited);
+      : "Controle não visto: ligue-o e aperte um botão.", waited, waited ? "Se continuar, o Chrome do modo TV precisa de acesso a /run/udev (setup, passo de acesso dos emuladores)." : "");
   }
   requestAnimationFrame(pollGamepad);
 }

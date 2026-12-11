@@ -22,10 +22,13 @@ export async function api(url, body, retried = false) {
   const options = body === undefined ? {} : {method: "POST", headers: {
     "Content-Type": "application/json", "X-PyRetro-CSRF": csrf || (csrf = (await api("/api/csrf")).token),
   }, body: JSON.stringify(body)};
-  const response = await fetch(url, options);
+  // Falhas de rede e respostas que não são JSON chegavam à tela em inglês, no texto do navegador.
+  let response;
+  try { response = await fetch(url, options); } catch (_) { throw new Error("sem conexão com o PyRetro; confira se o serviço está no ar"); }
   // Servidor reiniciado gera token novo: busca de novo e repete uma vez, sem exigir recarregar a página.
   if (response.status === 403 && body !== undefined && !retried) { csrf = null; return api(url, body, true); }
-  const data = await response.json();
+  let data;
+  try { data = await response.json(); } catch (_) { throw new Error(`o PyRetro respondeu algo inesperado (HTTP ${response.status})`); }
   if (body !== undefined) invalidate();
   if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
   return data;

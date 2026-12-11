@@ -98,7 +98,7 @@ export async function toolMemcards(body) {
       reader.onload = async () => { try { await api("/api/memcards/import", {key: card.key, filename: f.name, data: reader.result.split(",")[1]}); toolStatus(`Importado: ${f.name}`); refresh(); } catch (e) { toolStatus(e.message, true); } };
       reader.readAsDataURL(f); };
     box.append(heading(`${card.console} · ${card.label}`), file, actions(button("Importar save (arquivo)", () => file.click()),
-      confirmButton("✕ Tirar da lista", "Confirmar: só desregistrar", async () => { try { await api("/api/memcards/remove", {console: card.console.toLowerCase(), label: card.label}); refresh(); } catch (e) { toolStatus(e.message, true); } })));
+      confirmButton("⊖ Tirar da lista", "Confirmar: só desregistrar", async () => { try { await api("/api/memcards/remove", {console: card.console.toLowerCase(), label: card.label}); refresh(); } catch (e) { toolStatus(e.message, true); } })));
     const items = lists[card.key];
     if (!card.tool_ok) box.append(hint(`Ferramenta ${card.console === "PS1" ? "ps1vmc-tool" : "ps2vmc-tool"} não encontrada no PATH.`));
     else if (!items || items.error) box.append(hint(`Não foi possível ler: ${items?.error || "falha"}`));
@@ -107,7 +107,7 @@ export async function toolMemcards(body) {
       if (!saves.length) box.append(hint("Card vazio."));
       for (const item of saves) {
         const others = cards.filter(c => c.console === card.console && c.key !== card.key && c.tool_ok);
-        box.append(row(`${item.name || `(desconhecido · ${item.raw_name})`} · ${item.type === "dir" ? `${item.size} arquivo(s)` : `${Math.round(item.size / 1024)} KB`}`,
+        box.append(row(`${item.name ? [item.name, item.raw_name !== item.name && item.raw_name].filter(Boolean).join(" · ") : `(desconhecido · ${item.raw_name})`} · ${item.type === "dir" ? `${item.size} arquivo(s)` : `${Math.round(item.size / 1024)} KB`}`,
           button("⬇ Exportar", async () => { try { const d = await api("/api/memcards/export", {key: card.key, item}); toolStatus(`Exportado: ${d.file}`); } catch (e) { toolStatus(e.message, true); } }),
           ...others.map(o => confirmButton(`↔ ${o.label}`, `Mover para ${o.label}?`, async () => { try { await api("/api/memcards/transfer", {src_key: card.key, dest_key: o.key, item}); toolStatus(`Transferido para ${o.label}.`); refresh(); } catch (e) { toolStatus(e.message, true); } })),
           confirmButton("Apagar", "Confirmar: apagar de vez", async () => { try { await api("/api/memcards/delete", {key: card.key, item}); toolStatus(`Apagado: ${item.name || item.raw_name}`); refresh(); } catch (e) { toolStatus(e.message, true); } })));
@@ -256,12 +256,18 @@ export async function toolSetup(body) {
       ...(r.ready && !state.systems?.length ? [button("Abrir o acervo", () => location.reload())] : [])),
     hint("O PyRetro não instala programas nem apaga arquivos: emuladores, rclone e o lançador vêm do setup do sistema."));
 }
+// Nome de tela para cada chave de config.toml; chave sem nome aqui aparece como está.
+const CAMPOS = {roms_root: "ROMs", capas_root: "Capas", saves_root: "Saves", states_root: "Save states", runtime_logs_root: "Registros dos emuladores",
+  backups_root: "Backups", retroarch_root: "RetroArch", retroarch_cfg_path: "Arquivo de configuração do RetroArch", dolphin_data_root: "Dados do Dolphin",
+  organizar_dir: "Entrada do Organizar", library_root: "Biblioteca", nsw_root: "Jogos de Switch", device_serial: "Número de série do aparelho",
+  jogos_root: "Pasta de jogos", thumbnails_root: "Miniaturas"};
 export async function toolSettings(body) {
   const cfg = await api("/api/settings"), changed = {pc: {}, android: {}};
   const draw = () => body.replaceChildren(hint("Pastas usadas pelo PyRetro. Só os campos alterados mudam ao salvar."),
     ...["pc", "android"].flatMap(section => [heading(section === "pc" ? "PC" : "Android"), ...Object.entries(cfg[section] || {}).map(([key, value]) => {
       const now = changed[section][key] ?? value;
-      return button(`${key in changed[section] ? "• " : ""}${key}: ${now}`, () => openTextEntry(key, now, v => { if (v !== value) changed[section][key] = v; else delete changed[section][key]; draw(); }));
+      const nome = CAMPOS[key] || key;
+      return button(`${key in changed[section] ? "• " : ""}${nome}: ${now}`, () => openTextEntry(nome, now, v => { if (v !== value) changed[section][key] = v; else delete changed[section][key]; draw(); }));
     })]),
     actions(confirmButton("Salvar", "Confirmar: salvar", async () => {
       try { await api("/api/settings", {pc: {...cfg.pc, ...changed.pc}, android: {...cfg.android, ...changed.android}}); toolStatus("Configurações salvas."); Object.assign(cfg.pc, changed.pc); Object.assign(cfg.android, changed.android); changed.pc = {}; changed.android = {}; draw(); }

@@ -1,6 +1,6 @@
 import {api} from "./api.js";
 import {load} from "./catalog.js";
-import {$, report} from "./dom.js";
+import {$, report, disarm, markArmed} from "./dom.js";
 import {closeAllPages} from "./pages.js";
 import {fullscreenText, isNativeApp} from "./native.js";
 import {state} from "./state.js";
@@ -49,13 +49,13 @@ export function toggleFullscreen() {
 $("fullscreen").onclick = toggleFullscreen;
 document.addEventListener("keydown", e => { if (e.key === "F11" && isNativeApp()) { e.preventDefault(); bridge("fullscreen"); } });
 // Fechar: dois toques (confirmação do botão); só encerra a janela, o servidor continua no ar.
-let quitArmed = false;
+const resetQuit = () => { disarm($("quit-app")); $("quit-app").textContent = "Fechar o PyRetro"; };
 $("quit-app").onclick = () => {
-  if (!quitArmed) { quitArmed = true; $("quit-app").textContent = "Fechar o PyRetro?"; return; }
-  quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; bridge("quit");
+  if (!$("quit-app").dataset.confirm) { markArmed($("quit-app")); $("quit-app").textContent = "Fechar o PyRetro?"; return; }
+  resetQuit(); bridge("quit");
 };
-$("quit-app").addEventListener("blur", () => { quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; });
-$("settings-dialog").addEventListener("close", () => { quitArmed = false; $("quit-app").textContent = "Fechar o PyRetro"; });
+$("quit-app").addEventListener("blur", resetQuit);
+$("settings-dialog").addEventListener("close", resetQuit);
 document.addEventListener("fullscreenchange", fullscreenLabel);
 function updateClock() { $("clock").textContent = new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}); }
 updateClock(); setInterval(updateClock, 30000);

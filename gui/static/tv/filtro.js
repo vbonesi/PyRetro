@@ -63,7 +63,6 @@ export function guardado(kind) {
   } catch (_) { return vazio(); }
 }
 export function guardar(kind, f) { try { localStorage.setItem(chave(kind), JSON.stringify(f)); } catch (_) { /* sem memória: só esta sessão */ } }
-export const filtroOk = g => aplicar([g], state.f).length === 1;
 
 // Atalhos da página Sortear (iguais a /api/filtro/atalhos): só preenchem o filtro de uma tela.
 export const ATALHOS = [

@@ -213,8 +213,8 @@ teste("plural bate certo (1 x N)", () => {
 });
 
 // --- modo TV: integração local --------------------------------------
-async function esperar(condicao, mensagem) {
-  for (let tentativa = 0; tentativa < 30; tentativa++) {
+async function esperar(condicao, mensagem, tentativas = 30) {
+  for (let tentativa = 0; tentativa < tentativas; tentativa++) {
     if (condicao()) return;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -259,6 +259,7 @@ async function abrirTV(rotas, hash = "") {
   const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
   await new Promise(resolve => script.onload = resolve);
   await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou");
+  (await modulo(app, "dom")).confirmGuard.ms = 0;  // os testes dão dois cliques seguidos; a guarda tem teste próprio
   return {frame, app, doc, posts};
 }
 
@@ -452,6 +453,7 @@ teste("modo TV: jogo aberto tem atalho na barra e o controle pode voltar a ele o
   await new Promise(resolve => script.onload = resolve);
   try {
     await esperar(() => doc.getElementById("home") && app.watchSession, "Início não carregou");
+    (await modulo(app, "dom")).confirmGuard.ms = 0;
     verdade(!doc.getElementById("game-indicator"), "atalho do jogo apareceu sem jogo aberto");
     app.watchSession({status: "running", code: "PS2", name: "Gran Turismo 4", apps: []});
     const atalho = doc.getElementById("game-indicator");
@@ -779,9 +781,9 @@ teste("modo TV: prateleira mantém o foco na 1ª coluna e termina em Ver tudo", 
     igual(doc.activeElement, cards[5], "→ deveria andar um card por vez");
     const alvoDe = c => c.getBoundingClientRect().left - fileira.getBoundingClientRect().left + fileira.scrollLeft - parseFloat(getComputedStyle(fileira).paddingLeft);
     const alvo = () => alvoDe(cards[5]);
-    await esperar(() => Math.abs(fileira.scrollLeft - alvo()) < 2, "a fileira não deslizou para deixar o card focado na 1ª coluna");
+    await esperar(() => Math.abs(fileira.scrollLeft - alvo()) < 2, "a fileira não deslizou para deixar o card focado na 1ª coluna", 100);
     app.action("left"); igual(doc.activeElement, cards[4]);
-    await esperar(() => Math.abs(fileira.scrollLeft - alvoDe(cards[4])) < 2, "← não realinhou a fileira");
+    await esperar(() => Math.abs(fileira.scrollLeft - alvoDe(cards[4])) < 2, "← não realinhou a fileira", 100);
     // fim da fileira: Ver tudo abre a Biblioteca ordenada como a fileira
     ultimo.focus(); ultimo.click();
     await esperar(() => doc.getElementById("app-title").textContent === "Buscar" && !doc.getElementById("filtro-open").hidden, "Ver tudo não abriu a Biblioteca");
@@ -860,7 +862,7 @@ teste("modo TV: filtro Console lista PS4 (tenho ou quero) e cada retrô, inclusi
     verdade(doc.getElementById("filtro-open").textContent.startsWith("Filtro"));
     filtro(doc, app, "PS4 (");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "filtro PS4 não aplicou");
-    igual(fichas(doc), ["PS4 ✕", "Limpar"]);
+    igual(fichas(doc), ["PS4 ⊖", "Limpar"]);
     doc.getElementById("filtro-open").click();
     verdade(![...doc.querySelectorAll("#panel-list button")].some(b => b.textContent.includes("Master System")), "console sem jogo não entra na lista");
     [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent.startsWith("PS4 (")).click();   // tira PS4
@@ -1114,6 +1116,7 @@ teste("modo TV: controle, progresso atômico, falha de gravação e download", a
   Object.defineProperty(app.navigator, "getGamepads", {value: () => [pad], configurable: true});
   const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
   await new Promise(resolve => script.onload = resolve);
+  (await modulo(app, "dom")).confirmGuard.ms = 0;
   await app.load("library");
   try {
     await esperar(() => doc.querySelector("#gallery .game"), "modo TV não carregou");
@@ -1200,6 +1203,7 @@ teste("modo TV: baixar e jogar valida arquivos, abre sessão e não marca finali
   app.EventSource = class { constructor() { events = this; } close() {} };
   const script = doc.createElement("script"); script.type = "module"; script.src = "/static/tv.js"; doc.head.append(script);
   await new Promise(resolve => script.onload = resolve);
+  (await modulo(app, "dom")).confirmGuard.ms = 0;
   await app.load("library");
   try {
     await esperar(() => doc.querySelector("#destinations button"), "TV não inicializou");
@@ -1254,13 +1258,13 @@ teste("modo TV: filtro único combina seções, mostra fichas e Limpar, e guarda
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 6, "Biblioteca não carregou");
     filtro(doc, app, "Switch (", "Tenho (");
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 2, "filtro não aplicou");
-    igual(fichas(doc), ["Switch ✕", "Tenho ✕", "Limpar"]);
+    igual(fichas(doc), ["Switch ⊖", "Tenho ⊖", "Limpar"]);
     verdade(doc.getElementById("filtro-open").textContent.includes("(2)"));
     doc.querySelector("#fichas .ficha").click();   // tira Switch
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 4, "ficha não tirou o filtro");   // Tenho sem console: Zelda, Celeste e os dois retrô com ROM
     doc.getElementById("filtro-open").click(); app.action("back");
     await app.load("wishlist"); await app.load("library");
-    igual(fichas(doc), ["Tenho ✕", "Limpar"], "o último filtro fica guardado na tela");
+    igual(fichas(doc), ["Tenho ⊖", "Limpar"], "o último filtro fica guardado na tela");
     doc.querySelector("#fichas .limpar").click();
     await esperar(() => doc.querySelectorAll("#gallery .game").length === 6 && !doc.querySelector("#fichas .ficha"), "Limpar não voltou tudo");
     igual(JSON.parse(localStorage.getItem("pyretro.filtro.library")), vazio());
@@ -1291,7 +1295,7 @@ teste("modo TV: Sortear desta lista nunca sai do filtro e a página Sortear é u
     igual([...doc.querySelectorAll("#gallery [data-atalho]")].map(b => b.dataset.atalho), ["tudo", "retro", "ps4", "xbox", "pc", "aqui", "switch", "desejos", "continuar"]);
     doc.querySelector('[data-atalho="switch"]').click();
     await esperar(() => doc.getElementById("details").open, "atalho não sorteou");
-    igual(fichas(doc), ["Switch ✕", "Sem o que já tenho em outro ✕", "Limpar"], "o atalho só preenche o filtro");
+    igual(fichas(doc), ["Switch ⊖", "Sem o que já tenho em outro ⊖", "Limpar"], "o atalho só preenche o filtro");
     // Celeste já é meu no PC; Hades só aparece aqui porque o mock não o tira da Biblioteca como "quero".
     verdade(["Zelda", "Hades"].some(n => doc.getElementById("details").textContent.includes(n)));
     doc.getElementById("close").click();
@@ -1674,6 +1678,9 @@ teste("modo TV: editar grava só o alterado e capa de ROM usa a fonte escolhida"
     verdade(doc.getElementById("edit-fields").hidden, "painéis deveriam ser exclusivos");
     await esperar(() => doc.querySelector("#cover-results .cover-choice"), "busca de capa vazia");
     doc.querySelector("#cover-results .cover-choice").click();
+    igual(posts.length, 1, "trocou a capa no primeiro A");
+    verdade(doc.querySelector("#cover-results .cover-choice").dataset.confirm, "o resultado deveria ficar marcado");
+    doc.querySelector("#cover-results .cover-choice").click();
     await esperar(() => doc.getElementById("detail-status").textContent === "Capa trocada.", "capa não aplicada");
     igual(posts[1], {url: "/api/cover/select", body: {code: "FC", label: "Jogo", source: "libretro", name: "Jogo (USA)", filename: "Jogo (USA).png", ss_id: ""}});
     verdade(doc.getElementById("detail-cover").src.includes("/images/FC/Jogo.png?v="), "capa da ficha não atualizou");
@@ -1780,13 +1787,13 @@ teste("modo TV: ferramentas organizam, salvam só o alterado, desregistram card 
     await esperar(() => doc.getElementById("tool-status").textContent.includes("gênero: Ação"), "mover não concluiu");
     igual(posts[0], {url: "/api/organize/move", body: {id: "downloads/jogo.zip::jogo.gba", code: "GBA"}});
     app.closeTool();
-    await tool("Configurações"); btn("capas_root").click();
+    await tool("Configurações"); btn("Capas:").click();
     doc.getElementById("search-input").value = "~/NovasCapas"; doc.getElementById("search-apply").click();
     btn("Salvar").click(); btn("Confirmar: salvar").click();
     await esperar(() => posts.length === 2, "configurações não salvas");
     igual(posts[1].body, {pc: {roms_root: "~/ROMs", capas_root: "~/NovasCapas"}, android: {roms_root: "/sd"}});
     app.closeTool();
-    await tool("Memory cards"); btn("✕ Tirar").click(); btn("Confirmar: só").click();
+    await tool("Memory cards"); btn("⊖ Tirar").click(); btn("Confirmar: só").click();
     await esperar(() => posts.length === 3, "card não desregistrado");
     igual(posts[2].body, {console: "ps1", label: "Slot 1"});
     app.closeTool();
@@ -2107,7 +2114,7 @@ teste("E4/A4+B10: cartão Jogando abre o total, os chips batem com a lista e o f
     igual(chip().textContent, "Jogando (2)");
     await esperar(() => doc.activeElement.closest("#gallery .game"), "o foco deveria cair na 1ª capa");
     await app.load("systems"); await app.load("library");
-    igual(fichas(doc), ["PS4 ✕", "Limpar"], "o filtro do Buscar se perdeu");
+    igual(fichas(doc), ["PS4 ⊖", "Limpar"], "o filtro do Buscar se perdeu");
   } finally { frame.remove(); }
 });
 
@@ -2147,7 +2154,8 @@ teste("E4/A10: redesenhar a lista (fim de download) mantém o foco no mesmo jogo
 });
 
 teste("E4/A13: botão armado desarma ao perder o foco", async () => {
-  const {confirmButton} = await import("/static/tv/dom.js");
+  const {confirmButton, confirmGuard} = await import("/static/tv/dom.js");
+  confirmGuard.ms = 0;
   let rodou = 0;
   const b = confirmButton("Apagar", "Confirmar: apagar", () => rodou++);
   document.body.append(b);
@@ -2347,6 +2355,38 @@ teste("E7/B11: ports do RecompLauncher em abas (a marcar, marcados, dúvidas)", 
     doc.querySelector('[data-aba="marcados"]').click(); igual(linhas().length, 2);
     doc.querySelector('[data-aba="duvidas"]').click(); verdade(linhas().length === 1 && linhas()[0].includes("C (N64)"));
     verdade(!doc.querySelector(".recomp-lista .actions"), "marcar todos só em A marcar");
+  } finally { frame.remove(); }
+});
+
+teste("E7/A13: dois A seguidos não confirmam uma ação", async () => {
+  const {confirmButton, confirmGuard} = await import("/static/tv/dom.js");
+  confirmGuard.ms = 150;
+  let rodou = 0;
+  const b = confirmButton("Apagar", "Confirmar: apagar", () => rodou++);
+  document.body.append(b);
+  try {
+    b.click(); b.click();
+    igual(rodou, 0, "o repique apagou"); igual(b.textContent, "Confirmar: apagar");
+    await new Promise(r => setTimeout(r, 180)); b.click(); igual(rodou, 1);
+  } finally { b.remove(); confirmGuard.ms = 0; }
+});
+
+teste("E7/A16+A20+B15: erro em português, console desconhecido volta aos Sistemas e a tela tem nome", async () => {
+  const sistemas = {total: 1, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "ps4", nome: "PS4", contagem: 1, cor: "#333", silhueta: "pad", logo: "ps4"}]}]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/catalog" ? [] : url === "/api/wishlist" ? {} : undefined);
+  try {
+    const {api} = await modulo(app, "api");
+    const falha = async () => { try { await api("/api/qualquer"); return ""; } catch (e) { return e.message; } };
+    const fetch = app.fetch;
+    app.fetch = async () => { throw new TypeError("Failed to fetch"); };
+    verdade((await falha()).startsWith("sem conexão com o PyRetro"), "queda de rede em inglês");
+    app.fetch = async () => ({ok: false, status: 502, json: async () => JSON.parse("")});
+    igual(await falha(), "o PyRetro respondeu algo inesperado (HTTP 502)");
+    app.fetch = fetch;
+    await app.load("system", "nsw");
+    await esperar(() => doc.body.classList.contains("systems-screen") && doc.querySelector('[data-system="ps4"]'), "rota desconhecida ficou na tela vazia");
+    await app.load("tools");
+    igual(doc.getElementById("app-title").textContent, "Ferramentas");
   } finally { frame.remove(); }
 });
 

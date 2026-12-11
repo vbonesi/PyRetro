@@ -6,18 +6,6 @@ import {glifos} from "./input.js";
 let opener = null, borrowed = [];
 export const panelOpen = () => $("panel").open;
 const heading = text => Object.assign(document.createElement("h4"), {textContent: text});
-// Grupos de plataformas no painel; o que não casa com nenhum vai para "Outros".
-const PLATFORM_GROUPS = [
-  ["Sony", /playstation|^ps\d?\b|\bpsp\b|vita|\bpsn\b/i], ["Nintendo", /nintendo|game ?boy|\bgba\b|\bnes\b|snes|\bn64\b|famicom|gamecube|\bwii\b|switch|\bds\b|3ds|virtual boy/i],
-  ["Sega", /sega|mega drive|genesis|saturn|dreamcast|master system|game gear/i], ["Arcade", /arcade|neo.?geo|fbneo|mame|cps/i],
-  ["PC e lojas", /steam|gog|epic|amazon|xbox|\bpc\b|heroic|windows|ubisoft|origin|biblioteca/i],
-];
-export const platformGroup = name => PLATFORM_GROUPS.find(([, test]) => test.test(name))?.[0] || "Outros";
-export function groupPlatforms(names) {
-  const groups = new Map(PLATFORM_GROUPS.map(([label]) => [label, []])); groups.set("Outros", []);
-  for (const name of names) groups.get(platformGroup(name)).push(name);
-  return [...groups].filter(([, list]) => list.length).map(([label, list]) => ({heading: label, items: list.sort((a, b) => a.localeCompare(b, "pt-BR"))}));
-}
 function show(title, from, dica = "") {
   opener = from || document.activeElement; $("panel-title").textContent = title;
   $("panel-hint").textContent = dica; $("panel-hint").hidden = !dica;

@@ -13,7 +13,6 @@ export async function toggleFavorite(g = focusedGame()) {
     g.key = preferences.key; g.favorite = !g.favorite; applyPreferences(preferences);
     for (const item of [...state.items, ...["recent", "continue", "favorites", "installed", "ready", "mostPlayed"].flatMap(k => state.home?.[k] || [])]) if (item.key) item.favorite = preferences.favorites.includes(item.key);
     if (state.home) state.home.favorites = [...state.home.favorites.filter(x => x.key !== g.key), ...(g.favorite ? [g] : [])];
-    if (state.kind === "favorites") state.items = state.items.filter(x => x.favorite);
     render(); updateFavoriteButton(g);
     if (!$("details").open) {
       const cards = [...document.querySelectorAll("#home .game,#gallery .game")];

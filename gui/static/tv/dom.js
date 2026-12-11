@@ -25,7 +25,15 @@ export const looseName = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 export const hint = text => Object.assign(document.createElement("p"), {className: "hint", textContent: text});
 // Ação que mexe em arquivo: primeiro toque pede confirmação, o segundo executa. Sair do botão desarma: um A dado
 // depois, voltando a ele, não pode apagar nada sem pedir de novo.
-export function arm(b, texto) { b.dataset.label = b.textContent; b.dataset.confirm = "yes"; b.textContent = texto; }
+// Dois A seguidos (repique do botão, ansiedade) não confirmam: o segundo toque só vale depois de `confirmGuard.ms`.
+export const confirmGuard = {ms: 500};
+const armadoEm = new WeakMap();
+export function markArmed(b) { b.dataset.confirm = "yes"; armadoEm.set(b, performance.now()); }
+document.addEventListener("click", e => {
+  const b = e.target.closest?.("button");
+  if (b?.dataset.confirm && performance.now() - (armadoEm.get(b) ?? -Infinity) < confirmGuard.ms) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+export function arm(b, texto) { b.dataset.label = b.textContent; markArmed(b); b.textContent = texto; }
 export function disarm(b) {
   if (!b.dataset.confirm) return;
   b.dataset.confirm = ""; if (b.dataset.label !== undefined) b.textContent = b.dataset.label;

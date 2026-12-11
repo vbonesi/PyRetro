@@ -1,6 +1,6 @@
 import {api} from "./api.js";
 import {render} from "./catalog.js";
-import {$, button, report} from "./dom.js";
+import {$, button, markArmed, report} from "./dom.js";
 import {coverFrame, setDetailCover} from "./cover-frame.js";
 import {closeOtherPanels} from "./game-saves.js";
 import {openTextEntry} from "./search.js";
@@ -35,7 +35,11 @@ async function searchCover() {
     if (request !== coverRequest || state.selected !== g) return;
     if (!found.length) return box.replaceChildren(Object.assign(document.createElement("p"), {className: "hint", textContent: "Nada encontrado. Troque a busca ou a fonte."}));
     box.replaceChildren(...found.slice(0, 24).map(item => {
-      const card = button("", () => applyCover(g, item, source)); card.className = "game cover-choice";
+      // Trocar a capa sobrescreve o arquivo: o primeiro A só marca o resultado, o segundo aplica.
+      const card = button("", () => {
+        if (!card.dataset.confirm) { markArmed(card); report("Aperte A de novo para usar esta capa.", false, "detail-status"); return; }
+        card.dataset.confirm = ""; applyCover(g, item, source);
+      }); card.className = "game cover-choice";
       const img = coverFrame(item.url);
       const name = document.createElement("strong"); name.textContent = item.name;
       const from = document.createElement("small"); from.textContent = item.label;

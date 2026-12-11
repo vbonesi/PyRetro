@@ -1,6 +1,6 @@
 import {api, invalidate} from "./api.js";
 import {conferirContinuar, launchApp, render} from "./catalog.js";
-import {$, button, disarm, formatTime, report} from "./dom.js";
+import {$, button, disarm, formatTime, markArmed, report} from "./dom.js";
 import {downloadGame, afterDownload} from "./game.js";
 import {setGameIndicator} from "./sidebar.js";
 import {state, ui} from "./state.js";
@@ -201,7 +201,7 @@ function followSession(delay) {
 // Antes, com o emulador aberto o PyRetro ignorava o controle por completo e não havia como fechar o jogo
 // por aqui (só pelo menu do emulador, que o controle nem sempre alcança).
 let stopArmed = false;
-const resetStop = () => { stopArmed = false; $("game-stop").textContent = "Encerrar jogo"; };
+const resetStop = () => { stopArmed = false; disarm($("game-stop")); $("game-stop").textContent = "Encerrar jogo"; };
 $("game-stop").addEventListener("blur", () => { if (stopArmed) { resetStop(); $("game-dialog-status").textContent = ""; } });
 export function openGameDialog() {
   if (!ui.emulatorRunning || $("game-dialog").open) return;
@@ -219,8 +219,8 @@ $("game-back").onclick = async () => {
 };
 $("game-stop").onclick = async () => {
   const status = $("game-dialog-status");
-  if (!stopArmed) { stopArmed = true; $("game-stop").textContent = "Encerrar mesmo? Aperte A de novo"; status.textContent = "O que não foi salvo dentro do jogo se perde."; return; }
-  for (const id of ["game-back", "game-stop", "game-stay"]) $(id).disabled = true;
+  if (!stopArmed) { stopArmed = true; markArmed($("game-stop")); $("game-stop").textContent = "Encerrar mesmo? Aperte A de novo"; status.textContent = "O que não foi salvo dentro do jogo se perde."; return; }
+  disarm($("game-stop")); for (const id of ["game-back", "game-stop", "game-stay"]) $(id).disabled = true;
   status.classList.remove("error"); status.textContent = "Fechando o emulador…";
   try {
     watchSession(await api("/api/play/stop", {}));
