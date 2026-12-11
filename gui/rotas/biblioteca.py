@@ -126,7 +126,7 @@ def recomp_jogar(h, parts, query):
     try:
         command = recomp_mod.comando(port_id, dados)
     except ValueError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar a Biblioteca")}, 400)
     subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      close_fds=True, start_new_session=True, env=desktop_env_mod.session_env())
     return h._json({"ok": True, "port": port_id})
@@ -142,7 +142,7 @@ def recomp_marcar(h, parts, query):
     try:
         mudou = recomp_mod.marcar(library, body.get("cartoes"), bool(body.get("ligar")))
     except ValueError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar a Biblioteca")}, 400)
     if mudou:
         library_mod.save_library(library_path, library)
     return h._json({"ok": True, "mudou": mudou})
@@ -189,7 +189,7 @@ def library_edit(h, parts, query):
         for campo, valor in campos.items():
             library_mod.update_game(ensaio, game_id, campo, valor)
     except (TypeError, ValueError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar a Biblioteca")}, 400)
 
     for campo, valor in campos.items():
         library_mod.update_game(library, game_id, campo, valor)
@@ -226,9 +226,9 @@ def library_add_rom(h, parts, query):
     try:
         game, created = library_mod.add_mobile_rom(library, cfg, body)
     except library_mod.AmbiguousROM as e:
-        return h._json({'error': str(e)}, 409)
+        return h._json({'error': h._msg(e, "atualizar a Biblioteca")}, 409)
     except ValueError as e:
-        return h._json({'error': str(e)}, 400)
+        return h._json({'error': h._msg(e, "atualizar a Biblioteca")}, 400)
     library_mod.save_library(library_path, library)
     return h._json({'ok': True, 'id': game['id'], 'created': created,
                        'code': body['code'], 'romName': body['nome'].strip(),
@@ -361,7 +361,7 @@ def mesmo_jogo(h, parts, query):
             feitos = mesmo_mod.aplicar_claros(library)
             library_mod.save_library(library_path, library)
     except ValueError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar a Biblioteca")}, 400)
     return h._json({"ok": True, "fundidos": feitos})
 
 
@@ -381,7 +381,7 @@ def library_zerar_estatisticas(h, parts, query):
             achou = estatisticas_mod.zerar(card, srv.LAST_PLAYED_PATH, srv.PLAYTIME_PATH)
             library_mod.save_library(library_path, library)
     except ValueError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar a Biblioteca")}, 400)
     return h._json({"ok": True, **achou})
 
 
@@ -401,7 +401,7 @@ def colecao_progresso(h, parts, query):
             prog = colecao_mod.definir(card, str(body.get("entrada") or ""), body.get("campos") or {})
             library_mod.save_library(library_path, library)
     except (ValueError, TypeError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "gravar o progresso")}, 400)
     return h._json({"ok": True, "progresso": prog})
 
 
@@ -431,9 +431,9 @@ def adicionar_x(h, parts, query):
             library_mod.save_library(library_path, library)
         return h._json({"ok": True, **r})
     except (ValueError, TypeError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "adicionar o jogo")}, 400)
     except (OSError, RuntimeError) as e:
-        return h._json({"error": f"IGDB indisponível: {e}"}, 502)
+        return h._json({"error": h._msg(e, "consultar o IGDB")}, 502)
 
 
 # --- GET ---
@@ -558,7 +558,7 @@ def filtro(h, parts, query):
         lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
         itens = filtro_mod.lista(params.get("lista", ""), h._tv_catalog(), lib)
     except ValueError as error:
-        return h._json({"error": str(error)}, 400)
+        return h._json({"error": h._msg(error, "atualizar a Biblioteca")}, 400)
     if parts[-1] == "sortear":
         total = len(filtro_mod.aplicar(itens, f))
         escolhido = filtro_mod.sortear(itens, f)

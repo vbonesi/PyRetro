@@ -28,7 +28,7 @@ def cloud_snapshots_publish(h, parts, query):
     try:
         return h._json({'ok': True, **cloud_sync_mod.publish_snapshots(cfg)})
     except (ValueError, OSError) as error:
-        return h._json({'error': str(error)}, 400)
+        return h._json({'error': h._msg(error, "publicar na nuvem")}, 400)
 
 
 @rota("POST", "/api/cloud/saves/sync")
@@ -48,7 +48,7 @@ def cloud_saves(h, parts, query):
             return h._json(cloud_sync_mod.forget(cfg,body.get('path'),body.get('expectedLocal'),body.get('expectedHeads',[]),group=body.get('group','saves')))
         return h._json({'ok': True, **cloud_sync_mod.resolve(cfg, body.get('path'), body.get('choice'), body.get('sha'), group=body.get('group','saves'))})
     except (ValueError, OSError) as error:
-        return h._json({'error': str(error)}, 400)
+        return h._json({'error': h._msg(error, "sincronizar os saves")}, 400)
 
 
 @rota("POST", "/api/backup_config")
@@ -83,7 +83,7 @@ def emu_saves_pull(h, parts, query):
     try:
         dest = emu_saves_mod.pull_item(emu, item, cfg)
     except adb_mod.AdbError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "baixar os saves")}, 502)
     return h._json({"ok": True, "file": str(dest)})
 
 
@@ -123,7 +123,7 @@ def cloud_snapshots(h, parts, query):
                            "versions": cloud_sync_mod.snapshots_mod.versions(store, "library")[:30],
                            "last_run": dict(cloud_sync_mod.LAST_SNAPSHOT),"library_sync":dict(cloud_sync_mod.LAST_LIBRARY),"covers":dict(cloud_covers.LAST)})
     except (ValueError, OSError) as error:
-        return h._json({"error": str(error)}, 400)
+        return h._json({"error": h._msg(error, "sincronizar com a nuvem")}, 400)
 
 
 @rota("GET", "/api/cloud/saves/status")
@@ -134,7 +134,7 @@ def cloud_saves_status(h, parts, query):
     try:
         return h._json({"enabled": True, **cloud_sync_mod.status(cfg,include_same=query.get('all',[''])[0]=='1')})
     except (ValueError, OSError) as error:
-        return h._json({"error": str(error)}, 400)
+        return h._json({"error": h._msg(error, "sincronizar com a nuvem")}, 400)
 
 
 @rota("GET", "/api/emu_saves/list", prefixo=True, partes=4)

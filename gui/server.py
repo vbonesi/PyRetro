@@ -39,6 +39,7 @@ from core import catalog_cache
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
 from core import emu_sync as emu_sync_mod
+from core import erros as erros_mod
 from core import file_lock as file_lock_mod
 from core import generos as generos_mod
 from core import heavy_roms as heavy_mod
@@ -244,7 +245,7 @@ def _start_job(worker) -> str:
         try:
             worker(emit)
         except Exception as e:
-            emit({"type": "error", "message": str(e)})
+            emit({"type": "error", "message": erros_mod.para_tela(e, "concluir a tarefa")})
         finally:
             emit({"type": "job_done"})
 
@@ -880,7 +881,7 @@ def run_fetch_job(job_id: str, code: str, apply: bool, fallback_source: str) -> 
 
             save_registry(registry)
     except Exception as e:
-        emit({"type": "error", "message": str(e)})
+        emit({"type": "error", "message": erros_mod.para_tela(e, "buscar as capas")})
     finally:
         emit({"type": "job_done"})
 
@@ -911,7 +912,7 @@ def run_heavy_send_job(job_id: str, code: str, name: str, overwrite: bool) -> No
         try:
             serial = adb_mod.ensure_connected(serial)
         except adb_mod.AdbError as e:
-            emit({"type": "error", "message": str(e)})
+            emit({"type": "error", "message": erros_mod.para_tela(e, "conectar ao celular")})
             return
 
         emit({"type": "progress", "code": code, "label": name, "status": "enviando", "i": 0, "total": 1})
@@ -920,7 +921,7 @@ def run_heavy_send_job(job_id: str, code: str, name: str, overwrite: bool) -> No
         )
         emit({"type": "system_done", "code": code, "result": {"ok": ok, "message": msg}})
     except Exception as e:
-        emit({"type": "error", "message": str(e)})
+        emit({"type": "error", "message": erros_mod.para_tela(e, "enviar a ROM ao celular")})
     finally:
         emit({"type": "job_done"})
 
@@ -950,10 +951,10 @@ def run_heavy_download_job(job_id: str, code: str, name: str) -> None:
                 if synced and (synced["errors"] or synced["conflicts"]):
                     msg += f" Saves: {len(synced['conflicts'])} conflito(s) e {len(synced['errors'])} erro(s); veja em Saves."
             except Exception as error:  # noqa: BLE001 - o jogo já baixou; save fica para a próxima sincronização
-                msg += f" Saves não sincronizados: {error}"
+                msg += f" Saves não sincronizados: {erros_mod.para_tela(error, "sincronizar os saves")}"
         emit({"type": "system_done", "code": code, "result": {"ok": ok, "message": msg}})
     except Exception as e:
-        emit({"type": "error", "message": str(e)})
+        emit({"type": "error", "message": erros_mod.para_tela(e, "baixar a ROM")})
     finally:
         emit({"type": "job_done"})
 
@@ -1059,17 +1060,17 @@ def run_texturas_instalar_job(emit, chave: str, alvo: str, body: dict) -> None:
             try:
                 texturas_mod.set_loading_celular(pacote["sistema"], pacote["id_jogo"], serial)
             except texturas_mod.TexturaErro as e:
-                aviso = f" Aviso: não consegui ligar a opção no emulador ({e})."
+                aviso = f" Aviso: não consegui ligar a opção no emulador ({erros_mod.para_tela(e, "ligar a opção")})."
         else:
             n = texturas_mod.instalar(pacote, cfg, emit, arquivo)
             aviso = ""
             try:
                 texturas_mod.set_loading(pacote["sistema"])
             except texturas_mod.TexturaErro as e:
-                aviso = f" Aviso: ligue a opção de texturas no emulador ({e})."
+                aviso = f" Aviso: ligue a opção de texturas no emulador ({erros_mod.para_tela(e, "ligar a opção")})."
         emit({"type": "system_done", "result": {"ok": True, "message": f"{n} arquivos instalados.{aviso}{sha1_link}"}})
     except (texturas_mod.TexturaErro, OSError) as e:
-        emit({"type": "system_done", "result": {"ok": False, "message": str(e)}})
+        emit({"type": "system_done", "result": {"ok": False, "message": erros_mod.para_tela(e, "instalar as texturas")}})
     finally:
         if baixado_do_link is not None:
             baixado_do_link.unlink(missing_ok=True)  # cache/ fica no Drive sincronizado
@@ -1111,7 +1112,7 @@ def run_library_refresh_job(emit, source: str, apply: bool) -> None:
             SWITCH_PASTAS_PATH.write_text(json.dumps(mapa, indent=1, ensure_ascii=False))
             emit({"type": "log", "line": f"mapa de pastas do Switch atualizado ({len(mapa)})"})
         except OSError as e:
-            emit({"type": "log", "line": f"não consegui salvar o mapa de pastas: {e}"})
+            emit({"type": "log", "line": f"não consegui salvar o mapa de pastas: {erros_mod.para_tela(e, "salvar o mapa de pastas")}"})
     else:
         emit({"type": "log", "line": f"fonte desconhecida: {source}"})
         return
@@ -1173,7 +1174,7 @@ def run_wishlist_sync_job(emit, source: str, texto: str, apply: bool) -> None:
             itens = library_mod.read_steam_wishlist(cfg.get("steam", {}), progress=progresso,
                                                    cache_path=STEAM_DETAILS_PATH)
         except (ValueError, RuntimeError) as e:
-            emit({"type": "log", "line": f"erro: {e}"})
+            emit({"type": "log", "line": "erro: " + erros_mod.para_tela(e, "ler a lista de desejos")})
             return
         nomes = [it["nome"] for it in itens]
         plataforma = "Steam"
@@ -1436,7 +1437,7 @@ def run_heavy_fetch_covers_job(emit, code: str, apply: bool) -> None:
             save_registry(registry)
             emit({"type": "log", "line": f"  achou: {achou}"})
         except Exception as e:
-            emit({"type": "log", "line": f"  {nome_fonte} falhou: {type(e).__name__}: {str(e)[:120]}"})
+            emit({"type": "log", "line": f"  {nome_fonte} falhou: {erros_mod.para_tela(e, "buscar capas em " + nome_fonte)}"})
 
     api_key = cfg.get("steamgriddb", {}).get("api_key")
     if not api_key:
@@ -1523,7 +1524,7 @@ def run_backup_config_job(emit, target: str, apply: bool) -> None:
         try:
             serial = adb_mod.ensure_connected(cfg["android"].get("device_serial") or None)
         except adb_mod.AdbError as e:
-            emit({"type": "log", "line": f"[Android] erro de adb: {e}"})
+            emit({"type": "log", "line": f"[Android] erro de adb: {erros_mod.para_tela(e, "conectar ao celular")}"})
             serial = None
         if serial:
             plan = config_backup_mod.backup_android(cfg, backups_root, serial, apply=apply)
@@ -1590,7 +1591,7 @@ def run_rebuild_playlist_job(emit, code: str, target: str, apply: bool) -> None:
         try:
             serial = adb_mod.ensure_connected(cfg["android"].get("device_serial") or None)
         except adb_mod.AdbError as e:
-            emit({"type": "log", "line": f"[Android] erro de adb: {e}"})
+            emit({"type": "log", "line": f"[Android] erro de adb: {erros_mod.para_tela(e, "conectar ao celular")}"})
             return
         names = playlist_mod.list_remote_names(code, jogos_root, exts, serial)
         emit({"type": "log", "line": f"[Android] {len(names)} jogo(s) em {remote_content_dir}"})
@@ -1614,7 +1615,7 @@ def run_emu_sync_job(emit, source: str, apply: bool) -> None:
         try:
             serial = adb_mod.ensure_connected(cfg["android"].get("device_serial") or None)
         except adb_mod.AdbError as e:
-            emit({"type": "log", "line": f"erro de adb: {e}"})
+            emit({"type": "log", "line": f"erro de adb: {erros_mod.para_tela(e, "conectar ao celular")}"})
             return
 
     all_actions, all_conflicts = [], []
@@ -1884,6 +1885,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _msg(self, e: BaseException, acao: str = "concluir a ação") -> str:
+        """Texto de erro para o cliente: o do projeto, limpo; o inesperado, genérico e no log (core/erros.py)."""
+        return erros_mod.para_tela(e, acao)
+
     def _responder_erro(self, e: Exception) -> None:
         """Qualquer exceção não prevista vira 500 com mensagem, em vez
         de derrubar a conexão sem resposta nenhuma - achado 28/08 numa
@@ -1934,7 +1939,7 @@ class Handler(BaseHTTPRequestHandler):
             with self._travas(achada.travas if achada else ()):
                 return self._atender(achada)
         except CorpoInvalido as e:
-            return self._json({"error": str(e)}, 400)
+            return self._json({"error": self._msg(e)}, 400)
         except Exception as e:
             return self._responder_erro(e)
 

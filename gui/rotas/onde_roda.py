@@ -102,7 +102,7 @@ def onde_roda_x(h, parts, query):
         else:
             return h._json({"error": "rota desconhecida"}, 404)
     except (ValueError, TypeError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "atualizar onde roda")}, 400)
     library_mod.save_library(library_path, library)
     return h._json({"ok": True, "resultado": r, "onde_roda": alvo.get("onde_roda", {}), "jogar": alvo.get("jogar"), "joguei_em": alvo.get("joguei_em", [])})
 

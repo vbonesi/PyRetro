@@ -71,7 +71,7 @@ def cover_apply_url(h, parts, query):
                     return h._json({"error": "servidor retornou tamanho inválido"}, 502)
             data = r.read(srv.MAX_COVER_DOWNLOAD + 1)
     except OSError as e:
-        return h._json({"error": f"falha ao baixar: {e}"}, 502)
+        return h._json({"error": h._msg(e, "baixar a capa")}, 502)
     if len(data) > srv.MAX_COVER_DOWNLOAD:
         return h._json({"error": "imagem excede o limite de 15 MB"}, 413)
     if len(data) < 100:
@@ -130,7 +130,7 @@ def library_cover_upload(h, parts, query):
     try:
         data = base64.b64decode(data_b64)
     except Exception as e:
-        return h._json({"error": f"base64 inválido: {e}"}, 400)
+        return h._json({"error": "base64 inválido"}, 400)
     if len(data) < 100:
         return h._json({"error": "arquivo vazio ou pequeno demais"}, 400)
 
@@ -328,7 +328,7 @@ def cover_upload(h, parts, query):
     try:
         data = base64.b64decode(data_b64)
     except Exception as e:
-        return h._json({"error": f"base64 inválido: {e}"}, 400)
+        return h._json({"error": "base64 inválido"}, 400)
     if len(data) < 100:
         return h._json({"error": "arquivo vazio ou pequeno demais"}, 400)
 
@@ -598,7 +598,7 @@ def cover_search_sgdb(h, parts, query):
             srv._sgdb_candidate_urls.update(r["url"] for r in results)
         return h._json(results)
     except (OSError, json.JSONDecodeError, KeyError) as e:
-        return h._json({"error": f"falha na busca: {e}"}, 502)
+        return h._json({"error": h._msg(e, "buscar capas")}, 502)
 
 
 @rota("GET", "/api/cover/ss_preview")

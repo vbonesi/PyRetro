@@ -9,6 +9,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from core.erros import Exibivel
+
 _OFFLINE_MARKERS = (
     "device offline", "no devices", "device unauthorized", "device still authorizing",
     "not found",  # "error: device '<serial>' not found" - visto em 01/08, USB reconectando sozinho
@@ -16,7 +18,7 @@ _OFFLINE_MARKERS = (
 )
 
 
-class AdbError(Exception):
+class AdbError(Exibivel):
     """Erro de conexão ou execução adb, depois de esgotar as tentativas de retry."""
 
 

@@ -16,7 +16,7 @@ def texturas_upload(h, parts, query):
     try:
         token=mobile_textures_mod.upload(h.rfile,int(h.headers.get('Content-Length',0)),query.get('filename',[''])[0])
         return h._json({'upload':token})
-    except (ValueError,OSError) as error:return h._json({'error':str(error)},400)
+    except (ValueError,OSError) as error:return h._json({'error':h._msg(error, "instalar as texturas")},400)
 
 
 @rota("POST", "/api/mobile/textures/prepare")
@@ -43,7 +43,7 @@ def texturas_instalar(h, parts, query):
         if pacote["sistema"] not in srv._texturas_sistemas(alvo):
             raise texturas_mod.TexturaErro(f"{pacote['sistema']} não tem suporte a texturas no {alvo}")
     except texturas_mod.TexturaErro as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "instalar as texturas")}, 400)
     chave = f"{alvo}:{pacote['id']}"
     with srv._texturas_lock:
         if chave in srv._texturas_em_andamento:
@@ -75,7 +75,7 @@ def texturas_remover(h, parts, query):
         else:
             n = texturas_mod.remover(pacote, cfg)
     except texturas_mod.TexturaErro as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "instalar as texturas")}, 400)
     return h._json({"ok": True, "removidos": n})
 
 
@@ -89,7 +89,7 @@ def mobile_textures(h, parts, query):
 @rota("GET", "/api/mobile/textures/bundle", prefixo=True, partes=5)
 def mobile_textures_bundle_x(h, parts, query):
     try:path=mobile_textures_mod.bundle(parts[4])
-    except ValueError as error:return h._json({'error':str(error)},404)
+    except ValueError as error:return h._json({'error':h._msg(error, "instalar as texturas")},404)
     h.send_response(200);h.send_header('Content-Type','application/zip');h.send_header('Content-Length',str(path.stat().st_size));h._security_headers();h.end_headers()
     with path.open('rb') as source:shutil.copyfileobj(source,h.wfile,1024*1024)
     return

@@ -37,7 +37,7 @@ def tv_playtime(h, parts, query):
         if selected:
             library_activity.update(srv.load_config(),selected.get('id'),event=result['_events'][-1] if not body.get('event') else body['event'],seconds=minutes*60)
         return h._json(playtime_mod.public(result))
-    except (ValueError, OSError) as error: return h._json({'error':str(error)}, 400)
+    except (ValueError, OSError) as error: return h._json({'error':h._msg(error, "registrar o tempo")}, 400)
 
 
 @rota("POST", "/api/tv/saves", prefixo=True, partes=4)
@@ -59,9 +59,9 @@ def tv_saves_x(h, parts, query):
         if parts[3] == 'restore':
             return h._json(tv_saves_mod.restore(*dirs, code, label, body.get('stamp', '')))
     except LookupError as error:
-        return h._json({'error': str(error).strip("'")}, 404)
+        return h._json({'error': h._msg(error, "mexer nos saves")}, 404)
     except (ValueError, OSError) as error:
-        return h._json({'error': str(error)}, 400)
+        return h._json({'error': h._msg(error, "mexer nos saves")}, 400)
     return h._json({'error': 'ação desconhecida'}, 404)
 
 
@@ -72,7 +72,7 @@ def tv_media(h, parts, query):
         kind = query.get('kind',[''])[0]
         data = h.rfile.read(int(h.headers.get('Content-Length',0)))
         return h._json(tv_media_mod.install(srv.TV_MEDIA_ROOT, key, kind, data))
-    except (ValueError,OSError) as error: return h._json({'error':str(error)}, 400)
+    except (ValueError,OSError) as error: return h._json({'error':h._msg(error, "salvar a mídia")}, 400)
 
 
 @rota("POST", "/api/tv/favorite")
@@ -97,7 +97,7 @@ def tv_favorite(h, parts, query):
         data = tv_home_mod.update(srv.TV_PREFS_PATH, key=key, favorite=body.get('favorite'))
         library_activity.update(srv.load_config(),selected.get('id'),favorite=body.get('favorite'))
     except ValueError as e:
-        return h._json({'error': str(e)}, 400)
+        return h._json({'error': h._msg(e, "concluir a ação")}, 400)
     return h._json({**data, 'key': key})
 
 
@@ -109,7 +109,7 @@ def tv_preferences(h, parts, query):
             raise ValueError('tema não informado')
         data = tv_home_mod.update(srv.TV_PREFS_PATH, theme=body['theme'])
     except ValueError as e:
-        return h._json({'error': str(e)}, 400)
+        return h._json({'error': h._msg(e, "concluir a ação")}, 400)
     return h._json(data)
 
 
@@ -118,7 +118,7 @@ def tv_apps_launch(h, parts, query):
     try:
         result = tv_apps_mod.launch(srv.load_config(), h._read_json_body().get('id'))
     except (OSError, ValueError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "abrir o app")}, 400)
     return h._json({"ok": True, **result})
 
 
@@ -147,7 +147,7 @@ def play_start(h, parts, query):
         args = (body.get('emulator'),) if body.get('emulator') else ()
         session = srv.PLAY_SESSIONS.start(srv.load_config(), body.get("code"), body.get("name"), *args)
     except (OSError, ValueError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "abrir o jogo")}, 400)
     try:
         recent_mod.touch(srv.LAST_PLAYED_PATH, recent_mod.rom_key(body["code"], body["name"]))
     except OSError:
@@ -164,7 +164,7 @@ def pc_launch(h, parts, query):
             return h._json({"error": "este jogo não está instalado na Steam/Heroic"}, 400)
         pc_games_mod.launch(found)
     except (OSError, ValueError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "abrir o jogo")}, 400)
     try:
         recent_mod.touch(srv.LAST_PLAYED_PATH, recent_mod.pc_key(body["id"]))
     except OSError:
@@ -181,7 +181,7 @@ def settings(h, parts, query):
     try:
         srv.write_settings_paths(body)
     except Exception as e:
-        return h._json({"error": str(e)}, 500)
+        return h._json({"error": h._msg(e, "salvar as configurações")}, 500)
     return h._json({"ok": True})
 
 
@@ -195,7 +195,7 @@ def play_status(h, parts, query):
 @rota("GET", "/tv-media", prefixo=True, partes=3)
 def tv_media_x(h, parts, query):
     try: return h._tv_media_file(tv_media_mod.resolve(srv.TV_MEDIA_ROOT, parts[1], parts[2]))
-    except ValueError as error: return h._json({'error':str(error)}, 400)
+    except ValueError as error: return h._json({'error':h._msg(error, "abrir a mídia")}, 400)
 
 
 @rota("GET", "/api/tv/key_aliases")
@@ -222,7 +222,7 @@ def tv_saves_backups(h, parts, query):
     try:
         return h._json({'items': tv_saves_mod.list_backups(cfg['pc']['backups_root'], code, label)})
     except ValueError as error:
-        return h._json({'error': str(error)}, 400)
+        return h._json({'error': h._msg(error, "listar as cópias de saves")}, 400)
 
 
 @rota("GET", "/api/tv/playtime")
@@ -254,7 +254,7 @@ def tv_systems(h, parts, query):
         try:
             membros = sistemas_mod.do_sistema(lista, code)
         except ValueError as error:
-            return h._json({"error": str(error)}, 400)
+            return h._json({"error": h._msg(error, "concluir a ação")}, 400)
         return h._json({"code": code, "contagem": len(membros), "ids": sorted(g["id"] for g in membros if g.get("id"))})
     logos_mod.sincronizar_em_segundo_plano(cfg, srv.LOGOS_CACHE)
     dados = sistemas_mod.sistemas(lista)
@@ -298,7 +298,7 @@ def play_options(h, parts, query):
         launcher = play_mod.LAUNCHER
         return h._json({"options": options, "launcher": launcher.is_file(), "emulators": play_mod.emulators(code)})
     except (OSError, ValueError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "ler as opções do jogo")}, 400)
 
 
 @rota("GET", "/api/pc/options")
@@ -307,7 +307,7 @@ def pc_options(h, parts, query):
         cfg, game = h._library_game(query.get("id", [""])[0])
         found = pc_games_mod.find(cfg, game)
     except ValueError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "ler as opções do jogo")}, 400)
     result = {"available": bool(found), "store": found["store"] if found else None}
     if not found and game['plataforma'] in (game_actions_mod.REMOTE_PLATFORMS | game_actions_mod.STORE_PLATFORMS):
         apps = tv_apps_mod.catalog(cfg)

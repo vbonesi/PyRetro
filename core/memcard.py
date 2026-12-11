@@ -29,6 +29,7 @@ import subprocess
 from pathlib import Path
 
 from core import serials as serials_mod
+from core.erros import Exibivel
 
 TOOL_BIN = {"PS1": "ps1vmc-tool", "PS2": "ps2vmc-tool"}
 
@@ -37,7 +38,7 @@ _PS1_ROW_RE = re.compile(
 )
 
 
-class MemcardError(Exception):
+class MemcardError(Exibivel):
     pass
 
 

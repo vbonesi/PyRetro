@@ -34,6 +34,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from core.erros import Exibivel
+
 CATALOGO_PATH = Path(__file__).parent / "texturas_catalogo.json"
 FONTES_PATH = Path(__file__).parent / "texturas_fontes.json"
 CACHE_DIR = Path(__file__).parent.parent / "cache" / "texturas"
@@ -53,7 +55,7 @@ _ID_JOGO = {
 }
 
 
-class TexturaErro(Exception):
+class TexturaErro(Exibivel):
     pass
 
 

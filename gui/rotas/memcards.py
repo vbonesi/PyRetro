@@ -37,14 +37,14 @@ def memcards_add(h, parts, query):
         try:
             memcard_mod.create_card(console.upper(), template_path, dest)
         except (memcard_mod.MemcardError, OSError) as e:
-            return h._json({"error": str(e)}, 502)
+            return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     else:
         if not dest.exists():
             return h._json({"error": "arquivo não encontrado"}, 404)
         try:
             memcard_mod.mc_info(console.upper(), dest)
         except memcard_mod.MemcardError as e:
-            return h._json({"error": f"não parece ser um card válido: {e}"}, 502)
+            return h._json({"error": "não parece ser um card válido: " + h._msg(e, "ler o memory card")}, 502)
     srv.add_memcard_entry(console, label, raw_path)
     return h._json({"ok": True, "key": f"{console}:{label}"})
 
@@ -73,7 +73,7 @@ def memcards_export(h, parts, query):
     try:
         dest = memcard_mod.export_save(console, path, item, export_dir)
     except memcard_mod.MemcardError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     return h._json({"ok": True, "file": str(dest)})
 
 
@@ -89,7 +89,7 @@ def memcards_delete(h, parts, query):
     try:
         memcard_mod.delete_save(console, path, item)
     except memcard_mod.MemcardError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     return h._json({"ok": True})
 
 
@@ -104,7 +104,7 @@ def memcards_import(h, parts, query):
     try:
         data = base64.b64decode(data_b64)
     except Exception as e:
-        return h._json({"error": f"base64 inválido: {e}"}, 400)
+        return h._json({"error": "base64 inválido"}, 400)
     if len(data) < 100:
         return h._json({"error": "arquivo vazio ou pequeno demais"}, 400)
     ext = Path(filename).suffix or ".mcs"
@@ -116,7 +116,7 @@ def memcards_import(h, parts, query):
     try:
         memcard_mod.import_save(console, path, tmp)
     except memcard_mod.MemcardError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     finally:
         tmp.unlink(missing_ok=True)
     return h._json({"ok": True})
@@ -139,7 +139,7 @@ def memcards_transfer(h, parts, query):
     try:
         memcard_mod.transfer_save(src_console, src_path, dest_path, item, tmp_dir)
     except memcard_mod.MemcardError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     return h._json({"ok": True})
 
 
@@ -169,5 +169,5 @@ def memcards_list_x(h, parts, query):
     try:
         items = memcard_mod.list_card(console, path, index)
     except memcard_mod.MemcardError as e:
-        return h._json({"error": str(e)}, 502)
+        return h._json({"error": h._msg(e, "mexer no memory card")}, 502)
     return h._json({"items": items})

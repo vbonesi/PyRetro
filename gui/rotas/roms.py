@@ -30,9 +30,9 @@ def storage_removal_apply(h, parts, query):
     try:
         return h._json({'ok': True, **srv._removal_apply(srv.load_config(), h._read_json_body())})
     except removal_mod.Blocked as error:
-        return h._json({'error': str(error)}, 409)
+        return h._json({'error': h._msg(error, "remover a ROM")}, 409)
     except (ValueError, LookupError, OSError) as error:
-        return h._json({'error': str(error)}, 400)
+        return h._json({'error': h._msg(error, "remover a ROM")}, 400)
 
 
 @rota("POST", "/api/heavy_catalog")
@@ -82,7 +82,7 @@ def switch_upload(h, parts, query):
                   f"{r['pasta']}: {r['arquivos']} arquivo(s) no Drive; capa {'ok' if r.get('capa') else 'não achada'}; "
                   f"gênero {r.get('genero') or 'não achado (defina no ✎)'}"}})
         except (ValueError, LookupError, OSError, subprocess.SubprocessError) as e:
-            emit({"type": "system_done", "result": {"ok": False, "message": str(e).strip("'")}})
+            emit({"type": "system_done", "result": {"ok": False, "message": h._msg(e, "enviar ao Switch")}})
 
     if not srv._transfer_lock.acquire(blocking=False):
         return h._json({"error": "já existe uma transferência/sincronização em andamento"}, 409)
@@ -101,7 +101,7 @@ def organize_discard(h, parts, query):
     try:
         srv._organize_trash(cfg)(folder / name)
     except OSError as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "descartar")}, 400)
     return h._json({"ok": True})
 
 
@@ -126,9 +126,9 @@ def organize_move_v2(h, parts, query):
     try:
         result = organize_mod.organize(roms_root, sources, item_id, code, trash)
     except LookupError as e:
-        return h._json({"error": str(e).strip("'")}, 404)
+        return h._json({"error": h._msg(e, "organizar")}, 404)
     except (ValueError, OSError, subprocess.SubprocessError) as e:
-        return h._json({"error": str(e)}, 400)
+        return h._json({"error": h._msg(e, "organizar")}, 400)
     folder = sources[before["source"]]
     image = folder / before["cover_image"] if before.get("cover_image") else None
     cover = srv._organize_cover(cfg, code, result["label"], image)
@@ -321,8 +321,8 @@ def mobile_rom_x(h, parts, query):
             try: mobile_roms_mod.send(item, start, end, h.wfile)
             except (OSError, ValueError): h.close_connection = True  # celular confere o tamanho e mantém o parcial
             return
-    except LookupError as error: return h._json({'error': str(error)}, 409)
-    except (ValueError, OSError) as error: return h._json({'error': str(error)}, 400)
+    except LookupError as error: return h._json({'error': h._msg(error, "enviar a ROM ao celular")}, 409)
+    except (ValueError, OSError) as error: return h._json({'error': h._msg(error, "enviar a ROM ao celular")}, 400)
 
 
 @rota("GET", "/api/systems", prefixo=True)
@@ -352,7 +352,7 @@ def storage_removal_plan(h, parts, query):
     try:
         return h._json(srv._removal_plan(srv.load_config(), query.get("scope", [""])[0], query.get("code", [""])[0], query.get("entry", [""])[0]))
     except (ValueError, LookupError) as error:
-        return h._json({"error": str(error)}, 400)
+        return h._json({"error": h._msg(error, "preparar a remoção")}, 400)
 
 
 @rota("GET", "/api/switch/colecao")
