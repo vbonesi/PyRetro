@@ -1,5 +1,13 @@
 # Changelog
 
+## 11/12/2026 — "Joguei em" com celular, retrô, pirata e grátis; Android 0.48.0 (code 116) (Claude)
+
+- "Joguei em" aceita as vias pirata, grátis e emulação, e as plataformas Xbox 360, celular e os sistemas retrô (PS1, PS2, PSP, DS, arcade, NES, SNES, Mega Drive, Master System, Game Gear, GB, GBC, GBA, N64, PC Engine). `onde_roda` e o IGDB não mudam.
+- Jogo comprado na loja do celular é "tenho" (fonte `celular`, pela rota `jogar` com a plataforma `celular`).
+- Tela Sistemas: cartões novos Celular (entre os modernos) e Xbox 360 (no retrô, some quando vazio); o "joguei em" de um sistema põe o jogo no cartão dele. Filtro "Joguei" na Biblioteca e chip "Joguei" na grade do sistema, no modo TV e no Android; no Android, o chip "Tenho" deixa de incluir os jogos "joguei".
+- Android 0.48.0 lê o "joguei em" e a fonte `celular`, e a ficha mostra "Já joguei no …". Compilada, testes JVM e lint verdes; **não instalada** (celular fora do cabo).
+- **Dados:** os cards "joguei" sem posse ganharam a plataforma e o jeito como foram jogados; nenhum ficou fora de Sistemas. 734 testes Python, 105 JS.
+
 ## 11/12/2026 — Decisões da auditoria e Android 0.47.3 (code 115) (Claude)
 
 - **PC:** jogo com ★ Favorito no modo TV não pode ser removido por "Remover…" (PC, Drive ou os dois) nem pelo "Apagar" da ficha; a tela diz o motivo. `.pyretro-history` dos saves guarda as 10 versões mais recentes de cada arquivo.
