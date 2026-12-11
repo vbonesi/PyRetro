@@ -100,5 +100,33 @@ class TestRespostas(BaseAPI):
         self.assertIsNone(self.baixar(capa)[0]["Cache-Control"])
 
 
+
+class TestInvalidacao(unittest.TestCase):
+    """Revisão da rodada 2, #2: fim de job e fim de sessão de jogo valem como POST (o que mudou nem sempre está na
+    assinatura: conteúdo de pasta de jogo, instalação da Steam)."""
+
+    def setUp(self):
+        from test_api import srv
+        self.srv = srv
+        self.geracao = lambda: srv.CATALOGO._generation
+
+    def test_fim_de_job_invalida(self):
+        import queue
+        antes = self.geracao()
+        q = queue.Queue(maxsize=10)
+        self.srv._emit_job(q, {"type": "log", "line": "x"})
+        self.assertEqual(self.geracao(), antes)
+        self.srv._emit_job(q, {"type": "job_done"})
+        self.assertGreater(self.geracao(), antes)
+
+    def test_fim_de_sessao_invalida(self):
+        from unittest import mock
+        antes = self.geracao()
+        with mock.patch.object(self.srv, "load_config", return_value={}), \
+                mock.patch.object(self.srv.cloud_sync_mod, "auto", return_value=False), \
+                mock.patch.object(self.srv.LIBRARY_POLLER, "trigger"):
+            self.srv._cloud_after_play()
+        self.assertGreater(self.geracao(), antes)
+
 if __name__ == "__main__":
     unittest.main()

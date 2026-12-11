@@ -110,11 +110,13 @@ def _cloud_after_download(cfg):
 
 
 def _cloud_after_play():
+    CATALOGO.invalidar()  # fim da sessão de jogo: tempo, saves e instalações mudaram (revisão da rodada 2, #2)
     cfg = load_config()
     try:
         if cloud_sync_mod.auto(cfg):
             cloud_sync_mod.sync(cfg)
     finally:
+        CATALOGO.invalidar()
         LIBRARY_POLLER.trigger()
 
 
@@ -163,7 +165,11 @@ def _new_job_queue() -> "queue.Queue":
 
 
 def _emit_job(q: "queue.Queue", event: dict) -> None:
-    """Fila limitada: cliente SSE abandonado não cresce memória sem fim."""
+    """Fila limitada: cliente SSE abandonado não cresce memória sem fim. O fim de qualquer job (download,
+    organizar, envio...) invalida o catálogo da TV: o que ele mudou nem sempre aparece na assinatura
+    (revisão da rodada 2, #2)."""
+    if event.get("type") == "job_done":
+        CATALOGO.invalidar()
     try:
         q.put_nowait(event)
     except queue.Full:
