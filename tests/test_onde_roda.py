@@ -138,6 +138,23 @@ class TestAPI(BaseAPI):
         self.assertEqual(jogos[0]["jogar"]["estado"], "quero")
         self.assertEqual(sorted(k for k, v in jogos[0]["onde_roda"].items() if v["existe"]), ["ps4", "xbox"])
 
+    def test_rom_sem_arquivo_recusa_aplicar_com_sistema_vazio(self):
+        """1.19: com o NDS vazio no índice, o apply só vai com "forcar"; a prévia sempre diz de quando é o catálogo."""
+        bolt = jogo("Bolt", "Nintendo DS", fontes=["rom:NDS"])
+        bolt["jogar"] = {"estado": "tenho", "plataforma": "ps4", "loja": None}
+        self.gravar_biblioteca([bolt])
+        orr.usar_indice_roms({})
+        self.addCleanup(orr.usar_indice_roms, None)
+        status, d = self.pedir("/api/onde-roda/rom-sem-arquivo", {"apply": False})
+        self.assertEqual((status, len(d["mudados"])), (200, 1))
+        self.assertIn("NDS: nada", " ".join(d["catalogo"]["avisos"]))
+        status, d = self.pedir("/api/onde-roda/rom-sem-arquivo", {"apply": True})
+        self.assertEqual((status, d["ok"]), (409, False))
+        self.assertEqual(self.salvo()[0]["fontes"], ["rom:NDS"])
+        status, d = self.pedir("/api/onde-roda/rom-sem-arquivo", {"apply": True, "forcar": True})
+        self.assertEqual((status, d["aplicado"]), (200, True))
+        self.assertEqual(self.salvo()[0]["fontes"], [])
+
     def test_set_e_jogar(self):
         status, _ = self.pedir("/api/onde-roda/set", {"id": self.a["id"], "plataforma": "switch", "existe": True, "gb": 8})
         self.assertEqual(status, 200)
@@ -560,6 +577,26 @@ class TestRomPrecisaDeArquivo(unittest.TestCase):
         orr.limpar_roms_sem_arquivo({"games": [antigo, ini]}, incluir_sem_estado=True)
         self.assertEqual((antigo["fontes"], antigo["jogar"]["estado"]), ([], "quero"))
         self.assertEqual(orr.estado_regra(ini)[0], "tenho")  # Jogando: nunca vira quero
+
+    def test_catalogo_velho_ou_sistema_vazio_vira_aviso(self):
+        """1.19: tirar `rom:` em lote só com catálogo recente e sistema que tem alguma coisa no Drive ou no PC."""
+        import os, tempfile, time
+        cat = Path(tempfile.mkdtemp()) / "heavy_catalog.json"
+        cat.write_text("{}")
+        orr.CATALOGO_PATH = cat
+        self.addCleanup(setattr, orr, "CATALOGO_PATH", None)
+        tenho = {"jogar": {"estado": "tenho", "plataforma": "ps4", "loja": None}}
+        feitos = orr.limpar_roms_sem_arquivo({"games": [self.g("Bully", "rom:PS2", **tenho), self.g("Bolt", "rom:NDS", **tenho)]})
+        self.assertEqual([f["sistemas"] for f in feitos], [["PS2"], ["NDS"]])
+        c = orr.conferir_catalogo(feitos)
+        self.assertEqual(len(c["avisos"]), 1)
+        self.assertIn("NDS: nada", c["avisos"][0])  # PS2 tem o Guitar Hero no índice; NDS está vazio
+        self.assertLess(c["dias"], 1)
+        velho = time.time() - 10 * 86400
+        os.utime(cat, (velho, velho))
+        self.assertIn("10 dias", orr.conferir_catalogo(feitos[:1])["avisos"][0])
+        cat.unlink()
+        self.assertIn("nunca foi gerado", orr.conferir_catalogo([])["avisos"][0])
 
     def test_sem_indice_nao_inventa_falta(self):
         orr.usar_indice_roms(None)

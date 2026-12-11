@@ -107,9 +107,14 @@ def onde_roda_x(h, parts, query):
             aplicar = bool(body.get("apply"))
             alvo = library if aplicar else copy.deepcopy(library)
             mudados = onde_roda_mod.limpar_roms_sem_arquivo(alvo, incluir_sem_estado=bool(body.get("incluir_sem_estado")))
+            # 1.19: a prévia diz de quando é o catálogo; com catálogo velho ou sistema vazio o apply só vai com "forcar".
+            catalogo = onde_roda_mod.conferir_catalogo(mudados)
+            if aplicar and mudados and catalogo["avisos"] and not body.get("forcar"):
+                return h._json({"ok": False, "error": "catálogo do Drive pouco confiável para tirar ROMs; nada foi mudado",
+                                "catalogo": catalogo, "mudados": mudados}, 409)
             if aplicar and mudados:
                 library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
+            return h._json({"ok": True, "aplicado": aplicar, "mudados": mudados, "catalogo": catalogo})
         if acao == "apagar":
             # Retirada de cards de ROM já decidida pelo Victor (ex.: N64 com versão nativa no Switch). Só apaga
             # card cuja única fonte é `rom:` e que não tem progresso; o resto volta como recusado.

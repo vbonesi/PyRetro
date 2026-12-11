@@ -256,13 +256,43 @@ def limpar_roms_sem_arquivo(library: dict, indice: dict | None = None, incluir_s
         if not faltam and not edicoes_sem:
             continue
         de = estado(g)["estado"]
+        sistemas = sorted({f[4:] for f in faltam} | {e["rom"][4:] for e in edicoes_sem})
         g["fontes"] = [f for f in g.get("fontes", []) if f not in faltam]
         for e in edicoes_sem:
             e["rom"] = None
             e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:") or f[4:] in SISTEMAS_RETRO]
         aplicar_regra(g)
-        feitos.append({"id": g.get("id"), "nome": g.get("nome"), "de": de, "para": estado(g)["estado"]})
+        feitos.append({"id": g.get("id"), "nome": g.get("nome"), "de": de, "para": estado(g)["estado"], "sistemas": sistemas})
     return feitos
+
+
+CATALOGO_PATH = None  # None = cache/heavy_catalog.json do projeto (os testes trocam)
+CATALOGO_VELHO_DIAS = 7
+
+
+def conferir_catalogo(mudados: list[dict], indice: dict | None = None, agora: float | None = None) -> dict:
+    """Antes de tirar `rom:` em lote (1.19): de quando é o catálogo do Drive e o que dele parece não confiável.
+    Um catálogo velho, ou um sistema sem nada no Drive nem no PC (job que falhou no meio, Drive fora do ar),
+    faria dezenas de cards perderem a ROM de uma vez. Devolve {"data", "dias", "avisos"}; avisos vazios = pode aplicar."""
+    import time
+    from datetime import datetime
+    from pathlib import Path
+    caminho = Path(CATALOGO_PATH) if CATALOGO_PATH else Path(__file__).parent.parent / "cache" / "heavy_catalog.json"
+    indice = indice if indice is not None else (_carregar_indice() or {})
+    avisos, data, dias = [], None, None
+    try:
+        mtime = caminho.stat().st_mtime
+    except OSError:
+        avisos.append("o catálogo do Drive nunca foi gerado: atualize o catálogo antes")
+    else:
+        data = datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")
+        dias = round(((agora or time.time()) - mtime) / 86400, 1)
+        if dias > CATALOGO_VELHO_DIAS:
+            avisos.append(f"o catálogo do Drive é de {data} ({dias:g} dias): atualize o catálogo antes")
+    for code in sorted({s for m in mudados for s in m.get("sistemas", [])}):
+        if not indice.get(code):
+            avisos.append(f"{code}: nada no catálogo do Drive nem no PC; um catálogo que falhou no meio daria o mesmo resultado")
+    return {"data": data, "dias": dias, "avisos": avisos}
 
 
 def tem_rom_com_arquivo(game: dict) -> bool:
