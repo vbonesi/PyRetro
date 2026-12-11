@@ -7,7 +7,7 @@ export async function toolCloudSaves(body) {
   let revision = 0, busy = false, showAll = false;
   const draw = async () => {
     const request = ++revision;
-    body.replaceChildren(hint("Comparando saves com a nuvem…"));
+    body.replaceChildren(hint("Comparando saves com a nuvem… pode levar até meio minuto na primeira vez."));
     try {
       const status = await api("/api/cloud/saves/status" + (showAll ? "?all=1" : ""));
       if (request !== revision || !body.isConnected) return;

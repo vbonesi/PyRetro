@@ -2352,6 +2352,16 @@ teste("rodada 3 (#7): o Continuar guardado traz só o necessário e a ficha abre
   } finally { frame.remove(); }
 });
 
+teste("rodada 3 (B7): Saves na nuvem avisa que a comparação demora", async () => {
+  let liberar; const espera = new Promise(r => liberar = r);
+  const {frame, doc} = await abrirTV(url => url.startsWith("/api/cloud/saves/status") ? espera : undefined, "#/ferramentas/nuvem");
+  try {
+    await esperar(() => /Comparando saves com a nuvem/.test(doc.getElementById("tool-body")?.textContent || doc.body.textContent), "sem texto de espera");
+    verdade(/meio minuto/.test(doc.body.textContent), "o aviso deveria dizer que pode demorar");
+    liberar({enabled: false}); await esperar(() => /Configure a nuvem/.test(doc.body.textContent), "a ferramenta não terminou");
+  } finally { frame.remove(); }
+});
+
 teste("E7/B20+B14+B18+B4+B17: ficha em duas colunas, sem botão nem frase à toa", async () => {
   const rom = {key: "rom:SFC:Jogo", name: "Jogo", code: "SFC", platform: "Nintendo - Super Nintendo Entertainment System", romName: "Jogo", local: true, tracking: {}};
   const desejo = e4Ps4("Desejo", {jogar: {estado: "quero"}});
