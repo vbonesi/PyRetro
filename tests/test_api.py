@@ -352,7 +352,7 @@ class TestHost(BaseAPI):
 
     def test_enderecos_de_uso_real_passam(self):
         import socket
-        for host in ("127.0.0.1:8000", "localhost:8000", "[::1]:8000", "192.168.15.10:8000",
+        for host in ("127.0.0.1:8000", "localhost:8000", "[::1]:8000", "192.168.1.10:8000",
                      "maquina.tailnet.ts.net:8443", socket.gethostname() + ":8000"):
             self.assertEqual(self._status(host), 200, host)
 
