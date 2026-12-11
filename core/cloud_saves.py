@@ -331,6 +331,7 @@ class CloudSaves:
                 raise ValueError('escolha uma das versões da nuvem')
             action='forget' if sha in self.deleted_heads(manifests) else 'pull'
             return self.apply([{'path': rel, 'action': action, 'local': local, 'baseline': None, 'heads': {sha: heads[sha]}}])[0]
+        raise ValueError('escolha desconhecida: ' + str(choice))
 
     def _next_at(self,manifests):
         seen=max((float(e.get('at',0)) for m in manifests.values() for e in m['files'].values() if isinstance(e,dict)),default=0)
@@ -365,4 +366,3 @@ class CloudSaves:
         self._forget_local(rel,local)
         baseline=self._baseline();baseline[rel]=marker;self._save_baseline(baseline)
         return {'path':rel,'action':'forget','ok':True}
-        raise ValueError('escolha desconhecida: ' + str(choice))
