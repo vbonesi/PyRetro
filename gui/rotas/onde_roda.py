@@ -41,66 +41,6 @@ def onde_roda_x(h, parts, query):
             if aplicar:
                 library_mod.save_library(library_path, library)
             return h._json({"ok": True, "aplicado": aplicar, **r})
-        if acao == "unificar":
-            # F2b: aplica (ou simula) grupos da proposta de unificação de edições (core/edicoes.py).
-            from core import edicoes as edicoes_mod
-            aplicar = bool(body.get("apply"))
-            feitos = edicoes_mod.aplicar_proposta(library, body.get("grupos") or [], aplicar)
-            if aplicar:
-                library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "aplicado": aplicar, "grupos": feitos})
-        if acao == "reparar-edicoes":
-            # Corrige `edicoes` já gravadas (plataforma original, sem '#id' cru, sem repetidos): core/edicoes.reparar_edicoes.
-            # Corpo: {"filhos": {id_do_card: [jogos do IGDB com release_dates]}, "apply": bool}.
-            from core import edicoes as edicoes_mod
-            aplicar = bool(body.get("apply"))
-            filhos = body.get("filhos") or {}
-            mudados = []
-            for g in library["games"]:
-                if g.get("edicoes") and edicoes_mod.reparar_edicoes(g if aplicar else copy.deepcopy(g), filhos.get(g["id"])):
-                    mudados.append(g["nome"])
-            if aplicar and mudados:
-                library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
-        if acao == "retro-moderno":
-            # Retrô com versão moderna (28/11/2026): cria o card moderno que falta e une o retrô dentro dele
-            # (core/edicoes.aplicar_retro_moderno). `ports`: nota "port de fã - única maneira" em cards retrô que ficam.
-            from core import edicoes as edicoes_mod
-            aplicar = bool(body.get("apply"))
-            alvo = library if aplicar else copy.deepcopy(library)
-            feitos = edicoes_mod.aplicar_retro_moderno(alvo, body.get("grupos") or [], False)
-            if aplicar:
-                feitos = edicoes_mod.aplicar_retro_moderno(library, body.get("grupos") or [], True)
-            notas = 0
-            for p in body.get("ports") or []:
-                g = next((x for x in library["games"] if x["id"] == p.get("id")), None)
-                if g is not None and aplicar:
-                    g["port_de_fa"] = {k: p.get(k) for k in ("projeto", "url", "precisa_rom")}
-                    notas += 1
-            if aplicar:
-                library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "aplicado": aplicar, "grupos": feitos, "notas_port": notas})
-        if acao in ("limpar-roms", "ajustar"):
-            # Reparos de dados da auditoria (28/11/2026). limpar-roms: zera `rom` de entradas de `edicoes` cujo arquivo
-            # saiu do Drive ({"presentes": {código: [nomes]}}). ajustar: {"ajustes": [{"id","set","del"}]}, só campos de AJUSTAVEIS.
-            from core import edicoes as edicoes_mod
-            aplicar = bool(body.get("apply"))
-            alvo = library if aplicar else copy.deepcopy(library)
-            mudados = []
-            if acao == "limpar-roms":
-                for g in alvo["games"]:
-                    if g.get("edicoes") and (m := edicoes_mod.limpar_roms_ausentes(g, body.get("presentes") or {})):
-                        mudados.append({"card": g["nome"], "entradas": m})
-            else:
-                por = {g["id"]: g for g in alvo["games"]}
-                for aj in body.get("ajustes") or []:
-                    if aj.get("id") not in por:
-                        raise ValueError(f"card desconhecido: {aj.get('id')}")
-                    edicoes_mod.ajustar_card(por[aj["id"]], aj)
-                    mudados.append({"card": por[aj["id"]]["nome"]})
-            if aplicar and mudados:
-                library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "aplicado": aplicar, "mudados": mudados})
         if acao == "rom-sem-arquivo":
             # 30/11/2026: ROM só é posse se o arquivo existe. Tira a fonte `rom:` (e a `rom` das edições) dos cards fora do
             # retrô sem arquivo no Drive/PC e reaplica a regra de situação. {"apply": bool}.
@@ -131,19 +71,6 @@ def onde_roda_x(h, parts, query):
             if apagados:
                 library_mod.save_library(library_path, library)
             return h._json({"ok": True, "apagados": apagados, "recusados": recusados})
-        if acao == "pesquisa":
-            # F2: lote de resultados do IGDB ({"resultados": [{"id": ..., "estado": ..., "plataformas": {...}}]}).
-            por_id = {g["id"]: g for g in library["games"]}
-            mudou = 0
-            ausentes = []
-            for res in body.get("resultados") or []:
-                alvo = por_id.get(res.get("id"))
-                if alvo is None:
-                    ausentes.append(res.get("id"))
-                    continue
-                mudou += onde_roda_mod.aplicar_pesquisa(alvo, res)
-            library_mod.save_library(library_path, library)
-            return h._json({"ok": True, "atualizados": mudou, "ausentes": ausentes})
         if acao == "juntar":
             onde_roda_mod.juntar(library, body.get("manter"), body.get("descartar"))
             library_mod.save_library(library_path, library)

@@ -1,23 +1,15 @@
 """Lógica pura do F2 (plano de 27/11/2026): casar um card com o IGDB e decidir onde o jogo existe.
 
-Sem rede aqui: `tools/onde_roda_igdb.py` faz as consultas e chama estas funções.
+Sem rede aqui: quem consulta (core/adicionar.py) chama estas funções.
 Tamanhos em GB são ordem de grandeza (sem fonte), por plataforma."""
 from __future__ import annotations
 import difflib
-import math
 import re
 import unicodedata
 
 # IDs de plataforma do IGDB
 ID = {"switch": (130,), "ps4": (48,), "xbox": (169, 49, 12), "pc": (6,), "switch2": (508,)}
 ID_ROTULO = {130: "Switch", 48: "PS4", 169: "Xbox Series X|S", 49: "Xbox One", 12: "Xbox 360", 6: "PC", 508: "Switch 2"}
-TODOS_ALVO = tuple(i for v in ID.values() for i in v)
-NATIVA = {  # plataforma do card -> ids IGDB onde ele nasceu
-    "Sony - PlayStation": (7,), "Sony - PlayStation 2": (8,), "Sony - PSP": (38,), "Nintendo - Nintendo DS": (20,),
-    "Nintendo - 3DS": (37,), "Nintendo - GameCube": (21,), "Nintendo - Wii": (5,), "Nintendo Switch": (130,),
-    "Nintendo Switch 2": (508,), "PlayStation 4": (48,), "Xbox": (169, 49, 12, 11), "Xbox One": (49,),
-    "Xbox Series S": (169,), "Xbox 360": (12,), "Steam": (6,), "Epic Games Store": (6,), "GOG": (6,),
-}
 VELHAS = {7, 8, 38, 20, 37, 21, 5, 9, 12, 11}
 TIPOS_BASE_RUINS = {1, 2, 5, 6, 7, 14}  # dlc, expansão, mod, episódio, temporada, update (bundle e pack contam: o card pode ser a coletânea)
 _PALAVRAS_EDICAO = ("remastered", "remaster", "hd", "definitive", "edition", "deluxe", "complete", "goty", "game of the year",
@@ -59,39 +51,6 @@ def similaridade(a: str, b: str) -> float:
     if nucleo(a) and nucleo(a) == nucleo(b):
         return 0.97
     return difflib.SequenceMatcher(None, na, nb).ratio()
-
-
-def nomes_do_candidato(c: dict) -> list[str]:
-    alts = [a.get("name") for a in (c.get("alternative_names") or []) if isinstance(a, dict) and a.get("name")]
-    return [c.get("name", ""), *alts]
-
-
-def sim_candidato(card_nomes: list[str], c: dict) -> float:
-    return max((similaridade(a, b) for a in card_nomes for b in nomes_do_candidato(c)), default=0.0)
-
-
-def escolher_base(card_nomes: list[str], plataforma_card: str, pool: list[dict], minimo: float = 0.86):
-    """(candidato, similaridade, pontos) ou (None, melhor_sim, 0). Prefere o jogo nascido na plataforma do card."""
-    nat = set(NATIVA.get(plataforma_card, ()))
-    melhor, melhor_pts, melhor_sim = None, -1.0, 0.0
-    for c in pool:
-        if c.get("game_type") in TIPOS_BASE_RUINS:
-            continue
-        s = sim_candidato(card_nomes, c)
-        melhor_sim = max(melhor_sim, s)
-        if s < minimo:
-            continue
-        pts = s * 100
-        if nat and nat & set(c.get("platforms") or []):
-            pts += 30
-        if c.get("game_type") == 0:
-            pts += 5
-        pts += min(math.log10(1 + (c.get("total_rating_count") or 0)), 4)
-        if pts > melhor_pts:
-            melhor, melhor_pts = c, pts
-    if melhor is None:
-        return None, melhor_sim, 0.0
-    return melhor, sim_candidato(card_nomes, melhor), melhor_pts
 
 
 def ids_relacionados(base: dict) -> dict[int, str]:

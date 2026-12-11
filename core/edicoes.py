@@ -7,19 +7,14 @@ Duas formas, decididas pelo Victor:
   cada jogo de dentro (nome e plataforma originais). Entrada que é ROM retrô guarda a fonte `rom:` e segue jogável.
 
 Nada se perde: o registro completo de cada card absorvido fica em `edicoes[i]["registro"]` e os IDs antigos em
-`ids_antigos` (alias). Este módulo só calcula e aplica em memória; gravar no banco é decisão posterior (V1)."""
+`ids_antigos` (alias). Este módulo só calcula e aplica em memória; quem chama grava (hoje, "Adicionar jogo")."""
 from __future__ import annotations
 import copy
 from core import fusao
-from core import library as lib_mod
 from core import onde_roda as orr
 from core import onde_igdb as ig
 
 CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate", "fontes")
-_MODERNIDADE = {"Xbox Series S": 5, "PlayStation 4": 5, "Nintendo Switch 2": 5, "Nintendo Switch": 4, "Xbox One": 4,
-                "Xbox": 3, "Steam": 3, "Epic Games Store": 3, "GOG": 3}
-
-
 # Rótulos de plataforma do IGDB para mostrar a plataforma original de um jogo dentro de uma coleção.
 _ROT = {7: "PS1", 8: "PS2", 9: "PS3", 38: "PSP", 46: "PS Vita", 48: "PS4", 167: "PS5", 20: "DS", 37: "3DS", 21: "GameCube",
         5: "Wii", 41: "Wii U", 130: "Switch", 508: "Switch 2", 4: "N64", 19: "SNES", 18: "NES", 24: "GBA", 33: "Game Boy",
@@ -48,15 +43,6 @@ _MODERNOS_CARD = {"Nintendo Switch", "Nintendo Switch 2", "PlayStation 4", "Xbox
 _ROM_ROTULO = {"PS": "PS1", "PS2": "PS2", "PSP": "PSP", "NDS": "DS", "3DS": "3DS", "NGC": "GameCube", "WII": "Wii",
                "FC": "NES", "SFC": "SNES", "MD": "Mega Drive", "SMS": "Master System", "GG": "Game Gear", "GB": "Game Boy",
                "GBC": "Game Boy Color", "GBA": "GBA", "N64": "N64", "PCE": "PC Engine", "PCECD": "PC Engine CD", "ARCADE": "Arcade"}
-_MODERNAS = {48, 167, 130, 508, 169, 49, 6, 3, 14, 34, 41}
-
-
-def rotulo_plataformas(ids) -> str | None:
-    """Plataformas antigas primeiro (a original); se só houver modernas, mostra as modernas. IDs sem rótulo são ignorados."""
-    ids = [i for i in ids or [] if i in _ROT]
-    antigas = [i for i in ids if i not in _MODERNAS]
-    escolha = antigas or ids
-    return ", ".join(_ROT[i] for i in escolha[:3]) or None
 
 
 def plataforma_original(jogo_igdb: dict | None) -> str | None:
@@ -86,105 +72,8 @@ def rotulo_card(card: dict, jogo_igdb: dict | None = None) -> str | None:
 
 
 def progresso(g: dict) -> dict:
-    """Só o que tem valor: é o que migra e o que a proposta mostra."""
+    """Só o que tem valor: é o que migra para o card que fica."""
     return {c: g[c] for c in CAMPOS_PROGRESSO if g.get(c) not in (None, "", False, 0)}
-
-
-def _modernidade(g: dict, igdb_det: dict | None) -> tuple:
-    data = (igdb_det or {}).get("first_release_date") or 0
-    return (data, _MODERNIDADE.get(g.get("plataforma"), 1), len(progresso(g)))
-
-
-def _componentes(arestas: list[tuple[str, str]]) -> list[set[str]]:
-    pai: dict[str, str] = {}
-
-    def achar(x):
-        pai.setdefault(x, x)
-        while pai[x] != x:
-            pai[x] = pai[pai[x]]
-            x = pai[x]
-        return x
-
-    for a, b in arestas:
-        pai[achar(a)] = achar(b)
-    out: dict[str, set[str]] = {}
-    for x in list(pai):
-        out.setdefault(achar(x), set()).add(x)
-    return list(out.values())
-
-
-def propor(jogos: dict, igdb_de: dict, det: dict, filhos: dict, res: dict) -> list[dict]:
-    """Lista de grupos {tipo, fica, entram:[{id, nome, plataforma, motivo, incerto, progresso}], ...}.
-
-    `jogos` id->card; `igdb_de` id->igdb_id; `det` igdb_id->jogo IGDB (com remakes/remasters/ports/bundles);
-    `filhos` igdb_id da coleção -> jogos de dentro; `res` resultados do F2 (confiança do casamento)."""
-    por_igdb: dict[int, list[str]] = {}
-    for gid, iid in igdb_de.items():
-        por_igdb.setdefault(iid, []).append(gid)
-    grupos, usados = [], set()
-
-    def incerto(gid):
-        r = res.get(gid) or {}
-        return bool(r) and (r.get("confianca", 1) < 0.95)
-
-    # 1) coleções: card cuja base é um bundle, mais os cards que casam com os jogos de dentro
-    for iid, itens_igdb in filhos.items():
-        for fica in por_igdb.get(iid, []):
-            entram = []
-            for f in itens_igdb:
-                if f.get("game_type") in ig.TIPOS_BASE_RUINS:
-                    continue  # DLC, expansão, kit: não é jogo da coleção
-                alvo, via = None, None
-                for gid, g in jogos.items():
-                    if gid == fica or gid in usados:
-                        continue
-                    base = det.get(igdb_de.get(gid)) or {}
-                    parentes = {x for c in ("remakes", "remasters", "ports") for x in base.get(c) or []}
-                    if igdb_de.get(gid) == f["id"]:
-                        alvo, via = gid, "igdb"
-                    elif f["id"] in parentes:
-                        alvo, via = gid, "igdb"          # o card é o original e o IGDB liga ao jogo da coleção
-                    elif ig.similaridade(g["nome"], f["name"]) >= 0.97 and g.get("plataforma") != "Steam":
-                        alvo, via = gid, "nome"
-                    if alvo:
-                        break
-                if alvo:
-                    plat = rotulo_card(jogos[alvo], f)
-                else:
-                    plat = plataforma_original(f) or rotulo_plataformas(f.get("platforms"))
-                entram.append({"id": alvo, "nome": f["name"], "plataforma": plat or None,
-                               "motivo": "jogo de dentro da coleção (IGDB)" if via != "nome" else "casado só pelo nome",
-                               "incerto": bool(alvo and (via == "nome" or incerto(alvo))),
-                               "progresso": progresso(jogos[alvo]) if alvo else {}})
-                if alvo:
-                    usados.add(alvo)
-            entram = sem_repetidos(entram, marcar=False)
-            if entram:
-                usados.add(fica)
-                grupos.append({"tipo": "colecao", "fica": _resumo(jogos[fica]), "entram": entram,
-                               "incerto": incerto(fica)})
-    # 2) versões: A.remakes/remasters/ports contém B -> B é a moderna, A entra
-    arestas, motivo = [], {}
-    for gid, iid in igdb_de.items():
-        if gid in usados:
-            continue
-        for campo in ("remakes", "remasters", "ports"):
-            for alvo_igdb in (det.get(iid) or {}).get(campo) or []:
-                for outro in por_igdb.get(alvo_igdb, []):
-                    if outro not in usados and outro != gid:
-                        arestas.append((gid, outro))
-                        motivo[(gid, outro)] = campo[:-1] if campo != "ports" else "port"
-    for comp in _componentes(arestas):
-        cards = sorted(comp, key=lambda i: _modernidade(jogos[i], det.get(igdb_de[i])), reverse=True)
-        fica, resto = cards[0], cards[1:]
-        entram = []
-        for gid in resto:
-            m = motivo.get((gid, fica)) or motivo.get((fica, gid)) or "relação indireta"
-            entram.append({"id": gid, "nome": jogos[gid]["nome"], "plataforma": jogos[gid].get("plataforma"),
-                           "motivo": f"edição antiga ({m} no IGDB)", "incerto": incerto(gid) or incerto(fica),
-                           "progresso": progresso(jogos[gid])})
-        grupos.append({"tipo": "versao", "fica": _resumo(jogos[fica]), "entram": entram, "incerto": incerto(fica)})
-    return grupos
 
 
 def _chave_jogo(nome: str) -> str:
@@ -223,67 +112,7 @@ def sem_repetidos(entradas: list[dict], marcar: bool = True) -> list[dict]:
     return [e for e in entradas if id(e) not in sair]
 
 
-def reparar_edicoes(card: dict, filhos: list[dict] | None = None) -> bool:
-    """Conserta `edicoes` já gravadas: plataforma curta e original, sem '#id' cru e sem repetidos. `filhos` = jogos do IGDB
-    (com `release_dates`) da coleção. Idempotente. Devolve se algo mudou."""
-    ed = card.get("edicoes")
-    if not ed:
-        return False
-    antes = copy.deepcopy([{k: v for k, v in e.items() if k != "registro"} for e in ed])
-    for e in ed:
-        if e.get("tipo") == "atual":
-            continue
-        filho = None
-        if filhos:
-            chave = _chave_jogo(e.get("nome") or "")
-            filho = next((f for f in filhos if _chave_jogo(f.get("name", "")) == chave), None)
-        reg = e.get("registro")
-        if e.get("id") is not None:
-            base = reg or {"fontes": e.get("fontes", []), "plataforma": e.get("plataforma")}
-            e["plataforma"] = rotulo_card(base, filho) or e.get("plataforma")
-        elif filho is not None:
-            e["plataforma"] = plataforma_original(filho) or e.get("plataforma")
-        else:
-            limpo = ", ".join(t for t in (e.get("plataforma") or "").split(", ") if t and not t.startswith("#"))
-            e["plataforma"] = limpo or None
-    if card.get("tipo_card") == "colecao":
-        itens = [e for e in ed if e.get("tipo") == "item"]
-        mantidos = sem_repetidos(itens)
-        ids_m = {id(e) for e in mantidos}
-        card["edicoes"] = [e for e in ed if e.get("tipo") != "item" or id(e) in ids_m]
-    return antes != [{k: v for k, v in e.items() if k != "registro"} for e in card["edicoes"]]
-
-
-def _resumo(g: dict) -> dict:
-    return {"id": g["id"], "nome": g["nome"], "plataforma": g.get("plataforma"), "progresso": progresso(g)}
-
-
-def texto_proposta(grupos: list[dict]) -> str:
-    L = ["PyRetro - proposta de unificação de edições (F2b) - SÓ PROPOSTA, nada foi aplicado.", "",
-         "Regras do Victor: versão (remaster/remake/port) = card único com a cara da moderna, edições antigas dentro; "
-         "coleção = card da coleção listando cada jogo de dentro com nome e plataforma originais. Progresso migra, IDs antigos viram alias.",
-         "[?] = casamento incerto, conferir. Para recusar um grupo, diga o nome do card que fica.", ""]
-    for tipo, titulo in (("colecao", "COLEÇÕES"), ("versao", "VERSÕES (mesmo jogo)")):
-        gs = [g for g in grupos if g["tipo"] == tipo]
-        L += [f"== {titulo} ({len(gs)}) =="]
-        for g in sorted(gs, key=lambda x: x["fica"]["nome"].lower()):
-            f = g["fica"]
-            L.append(f"* FICA: {f['nome']} [{f['plataforma']}]" + (" [?]" if g["incerto"] else "") + _prog(f["progresso"]))
-            for e in g["entram"]:
-                if e["id"] is None:
-                    L.append(f"    - lista (sem card próprio): {e['nome']} [{e['plataforma']}]")
-                else:
-                    L.append(f"    - entra: {e['nome']} [{e['plataforma']}]" + (" [?]" if e["incerto"] else "") +
-                             f" - {e['motivo']}" + _prog(e["progresso"]))
-        L.append("")
-    return "\n".join(L) + "\n"
-
-
-def _prog(p: dict) -> str:
-    return "  | progresso: " + ", ".join(f"{k}={v}" for k, v in p.items() if k != "observacoes") + (" +obs" if "observacoes" in p else "") if p else ""
-
-
-# --- aplicação em memória (testada; o banco só é gravado depois da revisão do Victor) -------------------
+# --- aplicação em memória -------------------------------------------------------------------------------
 def resolver_id(library: dict, gid: str) -> str:
     """Segue o alias de um ID antigo até o card que o absorveu."""
     for g in library["games"]:
@@ -340,106 +169,3 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
     return fica
 
 
-def aplicar_proposta(library: dict, grupos: list[dict], aplicar: bool = False) -> list[dict]:
-    """Aplica (ou só simula) os grupos da proposta. Sem `aplicar`, trabalha numa cópia e devolve o que mudaria."""
-    alvo = library if aplicar else copy.deepcopy(library)
-    feitos = []
-    for g in grupos:
-        ids = [e["id"] for e in g["entram"] if e["id"]]
-        extras = [e for e in g["entram"] if not e["id"]]
-        unificar(alvo, g["fica"]["id"], ids, g["tipo"], extras)
-        feitos.append({"fica": g["fica"].get("nome"), "entraram": len(ids), "so_lista": len(extras)})
-    return feitos
-
-
-# --- retrô com versão moderna (28/11/2026): cria o card moderno que falta e une o retrô dentro dele -------------
-CAMPOS_NOVO = ("genero", "sinopse", "lancamento", "desenvolvedora", "fontes", "onde_roda", "jogar", "pesquisa", "nomes_alt")
-
-
-def criar_card_moderno(library: dict, spec: dict) -> dict:
-    """Cria um card moderno (Switch, PS4, Xbox ou PC) a partir de `spec` (nome, plataforma e campos de CAMPOS_NOVO).
-    `com_capa` pede o caminho padrão `capas/<id>.png` (quem chama grava o arquivo). Devolve o card já inserido."""
-    nome, plataforma = spec.get("nome"), spec.get("plataforma")
-    if not nome or not plataforma:
-        raise ValueError("card novo precisa de nome e plataforma")
-    g = lib_mod._blank_game(nome, plataforma, lib_mod._unique_game_id(library, nome, plataforma))
-    for k in CAMPOS_NOVO:
-        if spec.get(k) is not None:
-            g[k] = copy.deepcopy(spec[k])
-    if spec.get("com_capa"):
-        g["capa"] = f"capas/{g['id']}.png"
-    library["games"].append(g)
-    return g
-
-
-def aplicar_retro_moderno(library: dict, grupos: list[dict], aplicar: bool = False) -> list[dict]:
-    """Cada grupo: {"fica": id|None, "novo": spec|None, "entram": [ids retrô], "tipo": "versao"|"colecao", "extras": [...]}.
-    Sem `fica`, cria o card de `novo`. As ROMs dos absorvidos vão para a lixeira do Drive: as entradas deixam de apontar para ROM.
-    Sem `aplicar`, trabalha numa cópia."""
-    alvo = library if aplicar else copy.deepcopy(library)
-    ja = set()
-    feitos = []
-    for gr in grupos:
-        ids = [i for i in gr.get("entram") or []]
-        if not ids or any(i in ja for i in ids):
-            raise ValueError(f"grupo sem cards ou card repetido: {gr.get('fica') or (gr.get('novo') or {}).get('nome')}")
-        for i in ids:
-            g = next((x for x in alvo["games"] if x["id"] == i), None)
-            if g is None or (not gr.get("sem_rom") and not any(str(f).startswith("rom:") for f in g.get("fontes") or [])):
-                raise ValueError(f"card retrô inválido: {i}")
-        ja.update(ids)
-        criado = False
-        if gr.get("fica"):
-            fica_id = gr["fica"]
-        else:
-            fica_id = criar_card_moderno(alvo, gr["novo"])["id"]; criado = True
-        fica = unificar(alvo, fica_id, ids, gr.get("tipo") or "versao", gr.get("extras") or [])
-        for e in fica.get("edicoes", []):
-            if e.get("id") in ids:
-                e["rom"] = None
-                e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:")]
-        feitos.append({"id": fica_id, "nome": fica["nome"], "criado": criado, "entraram": len(ids), "capa": fica.get("capa") if criado else None})
-    return feitos
-
-
-# --- reparos de dados da auditoria (28/11/2026) ----------------------------------------------------------
-_DISCO = None
-
-
-def _chave_rom(nome: str) -> str:
-    import re
-    return ig.norm(re.sub(r"\(\s*dis[ck]\s*\d+\s*\)", "", nome or "", flags=re.I))
-
-
-def limpar_roms_ausentes(card: dict, presentes: dict[str, list[str]]) -> list[str]:
-    """Zera `rom` das entradas de `edicoes` cujo arquivo não está mais no Drive. `presentes` = {código do sistema: nomes dos
-    arquivos (sem extensão)}. Mantém a plataforma original. Devolve os nomes das entradas mudadas."""
-    mudou = []
-    cj = {c: {_chave_rom(n) for n in ns} for c, ns in presentes.items()}
-    for e in card.get("edicoes") or []:
-        rom = e.get("rom")
-        if not rom or not str(rom).startswith("rom:"):
-            continue
-        reg = e.get("registro") or {}
-        nomes = {_chave_rom(n) for n in [e.get("nome"), reg.get("nome"), *(reg.get("nomes_alt") or [])] if n}
-        if not (nomes & cj.get(rom[4:], set())):
-            e["rom"] = None
-            e["fontes"] = [f for f in e.get("fontes", []) if not str(f).startswith("rom:")]
-            mudou.append(e.get("nome"))
-    return mudou
-
-
-AJUSTAVEIS = ("edicoes", "ids_antigos", "nomes_alt", "tipo_card", "nota", "finalizado", "iniciado", "platinado", "tempo",
-              "observacoes", "data_final", "savestate", "fontes")
-
-
-def ajustar_card(card: dict, ajuste: dict) -> None:
-    """Ajuste pontual de dados de unificação: `set` (só campos de AJUSTAVEIS) e `del` (chaves a retirar, as mesmas)."""
-    for k, v in (ajuste.get("set") or {}).items():
-        if k not in AJUSTAVEIS:
-            raise ValueError(f"campo não ajustável: {k}")
-        card[k] = v
-    for k in ajuste.get("del") or []:
-        if k not in AJUSTAVEIS:
-            raise ValueError(f"campo não ajustável: {k}")
-        card.pop(k, None)

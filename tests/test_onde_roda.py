@@ -164,14 +164,13 @@ class TestAPI(BaseAPI):
         status, d = self.pedir("/api/onde-roda/jogar", {"id": self.a["id"], "estado": "tenho", "plataforma": "pc", "loja": "Steam"})
         self.assertEqual(d["resultado"]["loja"], "Steam")
 
-    def test_pesquisa_em_lote_respeita_manual_e_fonte(self):
-        self.pedir("/api/onde-roda/set", {"id": self.a["id"], "plataforma": "switch", "existe": False})
+    def test_pesquisa_respeita_manual_e_fonte(self):
+        orr.definir(self.a, "switch", existe=False)
         res = {"id": self.a["id"], "estado": "igdb", "igdb_id": 1, "plataformas": {
             "switch": {"existe": True, "gb": 5, "edicao": "X (original, Switch)"},
             "ps4": {"existe": False, "gb": None}, "pc": {"existe": True, "gb": 20, "lojas": ["Steam"]}}}
-        status, d = self.pedir("/api/onde-roda/pesquisa", {"resultados": [res, {"id": "nao", "estado": "igdb"}]})
-        self.assertEqual((status, d["ausentes"]), (200, ["nao"]))
-        g = next(g for g in self.salvo() if g["id"] == self.a["id"])
+        orr.aplicar_pesquisa(self.a, res)
+        g = self.a
         self.assertEqual(g["onde_roda"]["switch"]["existe"], False)   # manual vence
         self.assertEqual(g["onde_roda"]["ps4"]["existe"], True)       # fonte wishlist:psn prova
         self.assertEqual(g["onde_roda"]["pc"]["lojas"], ["Steam"])
@@ -266,12 +265,11 @@ class TestIgdbPuro(unittest.TestCase):
         self.assertGreaterEqual(ig.similaridade("Dino Crisis 2", "Dino Crisis 2"), 1.0)
         self.assertGreaterEqual(ig.similaridade("Tomb Raider", "Tomb Raider Remastered"), 0.9)
 
-    def test_base_prefere_plataforma_nativa_e_port_conta(self):
+    def test_port_do_original_conta_na_plataforma(self):
         from core import onde_igdb as ig
         pool = [{"id": 416083, "name": "Dino Crisis 2", "platforms": [48, 167], "game_type": 11},
                 {"id": 4132, "name": "Dino Crisis 2", "platforms": [9, 6, 7], "game_type": 0, "ports": [416083]}]
-        base, sim, _ = ig.escolher_base(["Dino Crisis 2"], "Sony - PlayStation", pool)
-        self.assertEqual(base["id"], 4132)
+        base, sim = pool[1], 1.0
         tipos = ig.ids_relacionados(base)
         evs = ig.evidencias(base, {416083: pool[0]}, tipos, [])
         self.assertEqual(evs["ps4"][0]["tipo"], "port")
@@ -364,25 +362,6 @@ class TestEdicoes(unittest.TestCase):
         self.assertIn(("Symphony of the Night", "PS1", None), nomes)
         self.assertEqual(fica["tipo_card"], "colecao")
 
-    def test_simulacao_nao_mexe_na_biblioteca(self):
-        grupo = {"tipo": "versao", "fica": {"id": self.ps4["id"]}, "entram": [{"id": self.ps2["id"]}]}
-        self.assertEqual(self.ed.aplicar_proposta(self.lib, [grupo])[0]["entraram"], 1)
-        self.assertEqual(len(self.lib["games"]), 4)
-        self.ed.aplicar_proposta(self.lib, [grupo], aplicar=True)
-        self.assertEqual(len(self.lib["games"]), 3)
-
-    def test_propor_versao_e_colecao(self):
-        ig = {self.ps2["id"]: 1, self.ps4["id"]: 2, self.colecao["id"]: 3}
-        det = {1: {"id": 1, "remakes": [2], "first_release_date": 1}, 2: {"id": 2, "first_release_date": 9}, 3: {"id": 3, "game_type": 3}}
-        filhos = {3: [{"id": 50, "name": "Castlevania: Rondo of Blood", "platforms": [150]}]}
-        jogos = {g["id"]: g for g in self.lib["games"]}
-        gs = self.ed.propor(jogos, ig, det, filhos, {})
-        tipos = {g["tipo"]: g for g in gs}
-        self.assertEqual(tipos["versao"]["fica"]["id"], self.ps4["id"])
-        self.assertEqual(tipos["colecao"]["entram"][0]["id"], self.rondo["id"])
-        self.assertIn("FICA", self.ed.texto_proposta(gs))
-
-
 class TestEdicoesPlataformaOriginal(unittest.TestCase):
     def setUp(self):
         from core import edicoes
@@ -403,7 +382,6 @@ class TestEdicoesPlataformaOriginal(unittest.TestCase):
         self.assertEqual(self.ed.plataforma_original({"platforms": [39, 130, 20]}), "DS")
         self.assertEqual(self.ed.plataforma_original({"platforms": [9999, 15, 26]}), "C64")
         self.assertIsNone(self.ed.plataforma_original({"platforms": [9999]}))
-        self.assertNotIn("#", self.ed.rotulo_plataformas([9999, 15]) or "")
 
     def test_card_moderno_de_jogo_antigo_mostra_a_original(self):
         card = {"fontes": ["switch"], "plataforma": "Nintendo Switch"}
@@ -425,49 +403,6 @@ class TestEdicoesPlataformaOriginal(unittest.TestCase):
         self.assertIn(("Mario Galaxy", "Wii", False), nomes)
         self.assertIn(("Super Mario Galaxy", "Switch", True), nomes)    # card guardado, mas escondido
         self.assertEqual([p for n, p, _ in nomes if n == "Super Mario 64"], ["N64"])
-
-    def test_reparar_edicoes_ja_gravadas_e_idempotente(self):
-        card = {"tipo_card": "colecao", "edicoes": [
-            {"id": None, "nome": "Turrican", "plataforma": "#73, #15, #26", "tipo": "item", "fontes": [], "rom": None},
-            {"id": None, "nome": "Crash Bandicoot", "plataforma": "PS4, PC, Xbox One", "tipo": "item", "fontes": [], "rom": None},
-            {"id": "x", "nome": "Super Mario Galaxy", "plataforma": "Nintendo Switch", "tipo": "item", "fontes": ["switch"], "rom": None,
-             "registro": {"fontes": ["switch"], "plataforma": "Nintendo Switch"}}]}
-        filhos = [{"name": "Crash Bandicoot", "platforms": [48, 7], "release_dates": [{"platform": 7, "date": 850000000}, {"platform": 48, "date": 1500000000}]},
-                  {"name": "Turrican", "platforms": [73, 15, 26]}, {"name": "Super Mario Galaxy", "platforms": [5, 130]}]
-        self.assertTrue(self.ed.reparar_edicoes(card, filhos))
-        self.assertEqual([(e["nome"], e["plataforma"]) for e in card["edicoes"]],
-                         [("Turrican", "C64"), ("Crash Bandicoot", "PS1"), ("Super Mario Galaxy", "Wii")])
-        self.assertFalse(self.ed.reparar_edicoes(card, filhos))
-
-
-class TestRetroModerno(unittest.TestCase):
-    def _lib(self):
-        retro = lambda i, n, rom: {"id": i, "nome": n, "plataforma": "Sega - Mega Drive - Genesis", "fontes": [f"rom:{rom}"],
-                                    "nomes_alt": [], "nota": 8 if i == "a" else None}
-        return {"games": [retro("a", "Castle of Illusion", "MD"), retro("b", "Castle of Illusion SMS", "SMS")]}
-
-    def test_cria_card_moderno_e_une_retro(self):
-        from core import edicoes
-        lib = self._lib()
-        spec = {"nome": "Castle of Illusion Remake", "plataforma": "Steam", "fontes": ["wishlist:steam"], "com_capa": True}
-        r = edicoes.aplicar_retro_moderno(lib, [{"novo": spec, "entram": ["a", "b"], "tipo": "versao"}], aplicar=True)
-        self.assertTrue(r[0]["criado"])
-        self.assertEqual([g["nome"] for g in lib["games"]], ["Castle of Illusion Remake"])
-        card = lib["games"][0]
-        self.assertEqual(card["nota"], 8)
-        self.assertEqual(sorted(card["ids_antigos"]), ["a", "b"])
-        self.assertTrue(all(e.get("rom") is None for e in card["edicoes"]))
-        self.assertEqual(card["capa"], f"capas/{card['id']}.png")
-
-    def test_simulacao_nao_muda_e_recusa_card_sem_rom(self):
-        from core import edicoes
-        lib = self._lib()
-        edicoes.aplicar_retro_moderno(lib, [{"novo": {"nome": "X", "plataforma": "Steam"}, "entram": ["a"]}], aplicar=False)
-        self.assertEqual(len(lib["games"]), 2)
-        lib["games"][0]["fontes"] = ["steam"]
-        with self.assertRaises(ValueError):
-            edicoes.aplicar_retro_moderno(lib, [{"novo": {"nome": "X", "plataforma": "Steam"}, "entram": ["a"]}], aplicar=True)
-
 
 class TestRegraTenhoQuero(unittest.TestCase):
     """Regra de 29/11/2026: tenho = loja oficial, ROM ou Jogando; quero = o resto."""
