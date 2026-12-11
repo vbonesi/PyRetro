@@ -42,7 +42,10 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
     fun forget(group:String,path:String,expected:String?) {
         require(SyncRules.accepted(group,path));val file=local(group)[path]
         require(file?.sha256==expected) { "Save mudou depois da prévia; histórico preservado." }
-        if(file!=null)require(DocumentsContract.renameDocument(resolver,file.uri,".pyretro-previous-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}-${store.displayName(file.uri)}")!=null) { "Não foi possível guardar o save no histórico." }
+        if(file==null)return
+        val name=store.displayName(file.uri)
+        require(DocumentsContract.renameDocument(resolver,file.uri,PreviousVersions.name(name))!=null) { "Não foi possível guardar o save no histórico." }
+        runCatching { val (root,parent)=parent(group,path);SafStorage(store).pruneHistory(root,parent,name) }
     }
     fun localHistory(group:String):List<LocalVersion> {
         val root=tree(group) ?: error("Escolha a pasta do grupo.");val result=mutableListOf<LocalVersion>()

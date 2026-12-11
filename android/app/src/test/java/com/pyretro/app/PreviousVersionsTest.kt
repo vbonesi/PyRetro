@@ -1,0 +1,32 @@
+package com.pyretro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PreviousVersionsTest {
+    private fun version(ms:Long,name:String)=".pyretro-previous-$ms-00000000-0000-0000-0000-${"%012d".format(ms)}-$name"
+
+    @Test fun ficamAsDezMaisRecentesDeCadaArquivo() {
+        val saves=(1L..13L).map { version(it*1000,"Jogo.srm") }
+        val others=(1L..12L).map { version(it*1000,"Outro.srm") }
+        val names=saves+others+listOf("Jogo.srm",".pyretro-trash-x-Jogo.srm")
+        assertEquals(saves.take(3),PreviousVersions.excess(names.shuffled(),"Jogo.srm"))
+        assertEquals(others.take(2),PreviousVersions.excess(names,"Outro.srm"))
+    }
+
+    @Test fun ateDezNadaSai() {
+        val names=(1L..10L).map { version(it,"a.lpl") }
+        assertTrue(PreviousVersions.excess(names,"a.lpl").isEmpty())
+    }
+
+    @Test fun nomeParecidoNaoConta() {
+        val names=(1L..12L).map { version(it,"Jogo.srm.bak") }+(1L..12L).map { version(it,"Meu Jogo.srm") }
+        assertTrue(PreviousVersions.excess(names,"Jogo.srm").isEmpty())
+    }
+
+    @Test fun nomeGeradoEReconhecido() {
+        val names=(1..11).map { PreviousVersions.name("x.state") }
+        assertEquals(1,PreviousVersions.excess(names,"x.state").size)
+    }
+}

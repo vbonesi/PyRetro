@@ -60,6 +60,10 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
         if(isPath(uri)) { val from=file(uri);val to=File(from.parentFile,name);if(to.exists())return null;return if(from.renameTo(to))Uri.fromFile(to) else null }
         return DocumentsContract.renameDocument(resolver,uri,name)
     }
+    /** Apaga as versões `.pyretro-previous-*` de [name] além das [PreviousVersions.KEEP] mais recentes. Falha aqui não desfaz a publicação. */
+    fun pruneHistory(root:Uri,parent:Uri,name:String) {
+        runCatching { val files=children(root,parent);PreviousVersions.excess(files.keys,name).forEach { label -> files[label]?.let { runCatching { delete(it) } } } }
+    }
     fun delete(uri:Uri):Boolean = if(isPath(uri))file(uri).delete() else DocumentsContract.deleteDocument(resolver,uri)
     fun folder(root:Uri,create:Boolean):Uri? {
         if(isPath(root)) {
@@ -99,7 +103,7 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
                 val latest=children(root,parent)[name]
                 require(latest?.let { fingerprint(it).sha256 }==expectedLocal) { "Arquivo mudou antes da conclusão." }
                 if(latest!=null) {
-                    previous=rename(latest,".pyretro-previous-${System.currentTimeMillis()}-${UUID.randomUUID()}-$name") ?: error("Não foi possível preservar a versão anterior.")
+                    previous=rename(latest,PreviousVersions.name(name)) ?: error("Não foi possível preservar a versão anterior.")
                     require(fingerprint(previous).sha256==expectedLocal) { "Arquivo mudou ao guardar a versão anterior." }
                 }
                 require(children(root,parent)[name]==null) { "Outro processo criou o arquivo; versões preservadas." }
@@ -112,5 +116,7 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
                     if(previous!=null && children(root,parent)[name]==null)runCatching { rename(previous,name) }
                 }
             }
+            // Histórico limitado: só as 10 versões anteriores mais recentes deste arquivo ficam na pasta.
+            if(published && previous!=null)pruneHistory(root,parent,name)
     }
 }
