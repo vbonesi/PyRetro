@@ -60,14 +60,18 @@ class RomRemoval(private val store:LibraryStore) {
         val remote=if(refs==null)null else rp?.remove.orEmpty().map { path -> val ref=refs.getValue(path);RemovalFile(path,ref.id,ref.size,ref.md5) }
         return RemovalRules.plan(scope,local,remote,lp?.preserve.orEmpty()+rp?.preserve.orEmpty(),protected,(lp?.complete!=false && rp?.complete!=false))
     }
-    fun apply(game:Game,confirmed:RemovalPlan,running:Boolean=false):List<Pair<String,Result<Unit>>> = synchronized(SpaceStore.mutationLock) {
+    fun apply(game:Game,confirmed:RemovalPlan,running:Boolean=false):List<Pair<String,Result<Unit>>> {
+        // A9: a prévia refeita (que lista o Drive) e as chamadas ao Drive ficam fora do mutationLock; só cada arquivo local é
+        // movido com a trava, refazendo ali as proteções que podem ter mudado desde a prévia (fixar, fila).
         val current=plan(game,confirmed.scope,running)
-        val results=RemovalRules.apply(current,confirmed.token,confirmed.confirmation,local={ file ->
+        val results=RemovalRules.apply(current,confirmed.token,confirmed.confirmation,local={ file -> synchronized(SpaceStore.mutationLock) {
+            require(!SpaceStore(store).pinned(game)) { "Jogo fixado para manter baixado." }
+            require(!DownloadQueue.get(store).contains(game.key)) { "Jogo entrou na fila de downloads." }
             val uri=Uri.parse(file.id);val old=store.displayName(uri)
             require(saf.fingerprint(uri).sha256==file.fingerprint) { "Arquivo local mudou depois da prévia." }
             val renamed=saf.rename(uri,".pyretro-trash-${UUID.randomUUID()}-$old") ?: error("Não foi possível mover para a lixeira local.")
             store.prefs.edit().putString("rom-trash:$renamed",old).commit()
-        },remote={ file -> val latest=drive.metadata(file.id);require(latest.size==file.size && latest.md5==file.fingerprint) { "Arquivo do Drive mudou depois da prévia." };drive.trash(file.id) })
+        } },remote={ file -> val latest=drive.metadata(file.id);require(latest.size==file.size && latest.md5==file.fingerprint) { "Arquivo do Drive mudou depois da prévia." };drive.trash(file.id) })
         val edit=store.prefs.edit()
         if(results.any { it.first.startsWith("Celular:") && it.second.isSuccess })edit.remove("rom:${game.key}")
         val removed=current.drive.filter { file -> results.any { it.first=="Drive: ${file.path}" && it.second.isSuccess } }.map { it.id }.toSet()
@@ -76,7 +80,9 @@ class RomRemoval(private val store:LibraryStore) {
             edit.putString("drive-index:${game.code}",org.json.JSONArray(kept).toString())
             if(DriveSource.parse(store.prefs.getString("cloud:${game.key}",null))?.id in removed)edit.remove("cloud:${game.key}")
         };edit.apply()
-        results
+        // A8: a playlist do RetroArch acompanha a remoção local, como já acompanhava o download.
+        if(results.any { it.first.startsWith("Celular:") && it.second.isSuccess })PlaylistStore(store).afterChange(game.code)
+        return results
     }
     /** O que está na lixeira deste celular, com o tamanho que ainda ocupa (null = não deu para ler). */
     fun trashEntries():List<TrashEntry> = store.prefs.all.filterKeys { it.startsWith("rom-trash:") }.map { (key,value) ->
@@ -101,11 +107,17 @@ class RomRemoval(private val store:LibraryStore) {
         val target=store.direct(Uri.parse(uri));val current=store.displayName(target);require(current.startsWith(".pyretro-trash-"))
         if(target.scheme=="file") {
             val file=java.io.File(target.path!!);require(!java.io.File(file.parentFile,original).exists()) { "Já existe um arquivo com esse nome; as duas versões foram preservadas." }
-            check(saf.rename(target,original)!=null) { "Não foi possível restaurar a ROM." };store.prefs.edit().remove("rom-trash:$uri").apply();return
+            check(saf.rename(target,original)!=null) { "Não foi possível restaurar a ROM." };store.prefs.edit().remove("rom-trash:$uri").apply();afterRestore(target);return
         }
         val parentId=store.documentId(target).substringBeforeLast('/');val root=store.tree("ROOT") ?: store.folders.keys.mapNotNull { store.tree(it) }.firstOrNull { store.documentId(target).startsWith(store.documentId(it)+"/") } ?: error("Escolha a pasta Jogos novamente.")
         val parent=DocumentsContract.buildDocumentUriUsingTree(root,parentId)
         require(original !in saf.children(root,parent)) { "Já existe um arquivo com esse nome; as duas versões foram preservadas." }
-        check(DocumentsContract.renameDocument(store.context.contentResolver,target,original)!=null);store.prefs.edit().remove("rom-trash:$uri").apply()
+        check(DocumentsContract.renameDocument(store.context.contentResolver,target,original)!=null);store.prefs.edit().remove("rom-trash:$uri").apply();afterRestore(target)
+    }
+    /** A ROM restaurada volta à playlist do sistema dono da pasta (se a atualização automática estiver ligada). */
+    private fun afterRestore(target:Uri) {
+        val id=runCatching { store.documentId(target) }.getOrNull() ?: return
+        val code=store.folders.keys.firstOrNull { code -> store.tree(code)?.let { runCatching { id.startsWith(store.documentId(it)+"/") }.getOrDefault(false) }==true } ?: return
+        PlaylistStore(store).afterChange(code)
     }
 }

@@ -25,6 +25,8 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
         return output.toByteArray()
     }
     fun hash(bytes:ByteArray):String=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun size(uri:Uri):Long = if(isPath(uri))file(uri).length()
+        else resolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_SIZE),null,null,null)?.use { c -> if(c.moveToFirst())c.getLong(0) else -1L } ?: -1L
     fun fingerprint(uri:Uri):SyncFile {
         fun metadata():Pair<Long,Long> = if(isPath(uri))file(uri).let { require(it.isFile) { "Arquivo desapareceu." };it.length() to it.lastModified() }
             else resolver.query(uri,arrayOf(DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED),null,null,null)?.use { c -> require(c.moveToFirst()) { "Arquivo desapareceu." };c.getLong(0) to c.getLong(1) } ?: error("Sem permissão para ler o arquivo.")
@@ -83,7 +85,8 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
         require(isPath(root) || root.authority==LocalPaths.AUTHORITY)
         require(isPath(root)==isPath(parent))
         require(LocalPaths.safeName(name))
-        require(hash(temp)==expected) { "Checksum do arquivo recebido não confere." }
+        // Sem reler o recebido aqui (A7): a cópia na pasta é conferida contra [expected] logo depois, o que cobre os dois.
+        val length=temp.length()
             val existing=children(root,parent)[name]
             require(existing?.let { fingerprint(it).sha256 }==expectedLocal) { "Arquivo local mudou depois da análise." }
             val stage=(if(isPath(parent))File(file(parent),".pyretro-stage-${UUID.randomUUID()}").let { require(it.createNewFile()) { "Não foi possível preparar o arquivo." };Uri.fromFile(it) }
@@ -92,7 +95,7 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
             try {
                 onStage(stage)
                 resolver.openOutputStream(stage,"w").use { output -> requireNotNull(output);temp.inputStream().use { it.copyTo(output,1024*1024) } }
-                require(fingerprint(stage).sha256==expected) { "Cópia local incompleta." }
+                require(fingerprint(stage).sha256==expected) { "Cópia local incompleta ou arquivo recebido corrompido." }
                 val latest=children(root,parent)[name]
                 require(latest?.let { fingerprint(it).sha256 }==expectedLocal) { "Arquivo mudou antes da conclusão." }
                 if(latest!=null) {
@@ -101,7 +104,8 @@ class SafStorage(private val store:LibraryStore,private val maxBytes:Long=512L*1
                 }
                 require(children(root,parent)[name]==null) { "Outro processo criou o arquivo; versões preservadas." }
                 val ready=rename(stage,name) ?: error("Não foi possível concluir o arquivo.")
-                require(store.displayName(ready)==name && fingerprint(ready).sha256==expected) { "Destino mudou; confira as versões preservadas na pasta." };published=true
+                // Renomear não toca o conteúdo já conferido: basta o nome e o tamanho (antes era a 3ª leitura do arquivo inteiro).
+                require(store.displayName(ready)==name && size(ready)==length) { "Destino mudou; confira as versões preservadas na pasta." };published=true
             } finally {
                 if(!published) {
                     runCatching { delete(stage) }

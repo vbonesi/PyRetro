@@ -9,11 +9,38 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 
+/**
+ * Espaço do download (A6): o `.part` fica na memória privada e a publicação copia o arquivo inteiro para a pasta do sistema.
+ * Na memória interna os dois dividem o mesmo volume, então o pico é o que falta baixar mais o arquivo inteiro.
+ */
+object DownloadSpace {
+    private const val GB=1024.0*1024*1024
+    /** Destino na memória interna (caminho em /storage/emulated/0 ou documento "primary:"), o mesmo volume da memória privada. */
+    fun sameVolume(path:String?,documentId:String?):Boolean =
+        (path!=null && (path==LocalPaths.PRIMARY || path.startsWith(LocalPaths.PRIMARY+"/"))) || documentId?.startsWith("primary:")==true
+    /** Mensagem quando falta espaço; nulo se cabe. [destinationFree] nulo = volume do destino não pôde ser medido. */
+    fun problem(size:Long,partial:Long,privateFree:Long,sameVolume:Boolean,destinationFree:Long?):String? {
+        val rest=maxOf(0,size-partial)
+        val needPrivate=if(sameVolume)rest+size else rest
+        fun gb(v:Long)="%.1f GB".format(java.util.Locale.ROOT,v/GB).replace('.',',')
+        if(privateFree<needPrivate)return "Sem espaço no celular: este download precisa de ${gb(needPrivate)} livres (a cópia parcial e a cópia final na pasta), há ${gb(privateFree)}. Libere espaço e continue a fila."
+        if(!sameVolume && destinationFree!=null && destinationFree<size)return "Sem espaço no cartão: o arquivo precisa de ${gb(size)} livres na pasta do sistema, há ${gb(destinationFree)}. Libere espaço e continue a fila."
+        return null
+    }
+}
+
 class DownloadStore(private val store:LibraryStore) {
     private val resolver=store.context.contentResolver
     private val directory=File(store.context.filesDir,if(store.preferenceName=="pyretro")"downloads" else store.preferenceName+"-downloads").apply { mkdirs() }
     private val storage=SafStorage(store,12L*1024*1024*1024)
     companion object { private val locks=ConcurrentHashMap<String,ReentrantLock>() }
+    private fun sameVolume(tree:Uri):Boolean = DownloadSpace.sameVolume(if(tree.scheme=="file")tree.path else null,
+        runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull())
+    /** Espaço livre do volume do destino quando fica fora da memória interna (cartão); nulo se não der para medir. */
+    private fun destinationFree(tree:Uri):Long? = runCatching {
+        val path=if(tree.scheme=="file")tree.path else DocumentsContract.getTreeDocumentId(tree).substringBefore(':').let { "/storage/$it" }
+        android.os.StatFs(requireNotNull(path)).availableBytes
+    }.getOrNull()
     private fun <T> exclusive(action:()->T):T {
         val lock=locks.getOrPut(store.preferenceName) { ReentrantLock() }
         require(lock.tryLock()) { "Há uma transferência em andamento. Pause e aguarde antes de descartar ou iniciar outra cópia." }
@@ -117,7 +144,8 @@ class DownloadStore(private val store:LibraryStore) {
         save(job);cleanStage(job)
         val size=meta.getLong("size").takeIf { it>=0 }
         require(size==null || size<=12L*1024*1024*1024) { "ROM acima do limite de 12 GB." }
-        if(size!=null)require(android.os.StatFs(store.context.filesDir.path).availableBytes>=maxOf(0,size-part(game.key).length())) { "Espaço insuficiente para o checkpoint privado. Libere espaço e continue a fila." }
+        if(size!=null)DownloadSpace.problem(size,part(game.key).length(),android.os.StatFs(store.context.filesDir.path).availableBytes,
+            sameVolume(tree),destinationFree(tree))?.let { throw IllegalArgumentException(it) }
         onSize(size)
         val stop=cancelled
         val checksum=if(remote!=null)fetch(remote,part(game.key),stop,progress)

@@ -241,6 +241,8 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
             require(SafStorage(this).delete(uri)) { "Não foi possível remover a ROM." }
         }
         prefs.edit().remove("rom:${game.key}").apply();game.localUri=null
+        // A8: a playlist do RetroArch (quando a atualização automática está ligada) não pode ficar apontando para o arquivo removido.
+        PlaylistStore(this).afterChange(game.code)
     }
     fun tracking(game:Game):JSONObject = tracking(game,cloudLibrary.game(game.id))
     /** [row] é o registro da Biblioteca já lido (null = jogo sem cadastro). */
