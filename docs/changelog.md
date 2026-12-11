@@ -1,5 +1,16 @@
 # Changelog
 
+## 11/12/2026 — Auditoria, lote E5: correções da revisão, servidor dividido e regra única de fusão (Claude)
+
+- **Correções da revisão da rodada 1:** unificar um item numa coleção não leva mais IGDB, port nem "quem" do item para o card; no Android, uma falha comum de download não para a fila e os seguintes continuam (**0.47.1, code 113, compilada, não instalada**); no modo TV, Enter segurado não clica de novo num botão (o "Comprado" não se confirma sozinho).
+- **Servidor:** rotas GET e POST saíram do `gui/server.py` para `gui/rotas/`, por área, com a trava da Biblioteca declarada em cada rota. Corpo inválido dá 400; "Criar o que falta" e `/api/setup/apply` viraram POST com CSRF; `/library-images/` serve só imagens da pasta de capas.
+- **Fusão de cards:** uma regra só em `core/fusao.py`; juntar não troca mais nota 0 pela do outro card.
+- **Dados e arquivos:** gravação atômica única (fsync e temporário de nome único); Organizar grava a marca da capa sob a trava; tempo jogado só aceita horas:minutos[:segundos]; apagar no Drive sempre pede a lixeira ao rclone; ROMs sem arquivo mostram a data do catálogo e recusam aplicar com catálogo velho ou sistema vazio; a CLI faz a rede fora da trava e o `wishlist-sync` segue a regra do servidor.
+- **Saves na nuvem:** escolha desconhecida ao resolver é recusada; com o manifesto de outro aparelho ilegível, um save que não mudou não é reenviado (igual ao Android).
+- **Wishlist da Steam:** apelido que é nome vigente de outro card não segura o desejo; sistema sem plataforma explica o que falta.
+- **Modo TV:** o catálogo traz em `tracking.jogar` o estado que a regra dá; voltar do navegador com fichas empilhadas volta à anterior e fecha os painéis de dentro. O plano 0.9 cita os quatro arquivos de Ferramentas.
+- 726 testes Python e 104 JS. Ficaram para depois: mensagens de exceção cruas (2.4), diário ilegível no Diagnóstico e status dos saves com manifesto ilegível; esperam decisão do Victor: "fixado" protege da remoção (1.14), limite do histórico de saves (3.4) e ferramentas de rodada única em `tools/` (4.7).
+
 ## 11/12/2026 — Android 0.47.0 (code 112): auditoria, lote E6 (Claude)
 
 - Diário e Biblioteca numa só conexão SQLite por processo; o estado do diário passou a ser guardado por registro (banco v2, migrado do formato antigo sem perda) e as linhas já publicadas são compactadas. Sincronização sem novidade não grava nada; edições gravam só o jogo alterado.
