@@ -12,6 +12,8 @@ Tamanho em GB é ordem de grandeza, sem fonte.
 """
 from __future__ import annotations
 
+import copy
+
 import logging
 
 # Ordem de prioridade do card: Switch e PS4 primeiro.
@@ -320,6 +322,15 @@ def estado_efetivo(game: dict) -> str | None:
     """Estado pela regra: o novo se o card muda de lado, senão o gravado."""
     m = mudanca_regra(game)
     return m[0] if m else estado(game)["estado"]
+
+
+def jogar_efetivo(game: dict) -> dict | None:
+    """O `jogar` que a regra daria ao card, sem mexer nele; None se nada muda (vale o gravado)."""
+    if not mudanca_regra(game):
+        return None
+    copia = {**game, "jogar": dict(estado(game)), "onde_roda": copy.deepcopy(game.get("onde_roda") or {})}
+    aplicar_regra(copia)
+    return copia["jogar"]
 
 
 def aplicar_regra(game: dict) -> str | None:

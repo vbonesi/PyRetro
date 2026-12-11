@@ -175,5 +175,8 @@ def catalog(cfg, lib, cached, arcade_names=None):
         t = g.get('tracking') or {}
         if t.get('fontes') and 'tenho_em' not in t:   # linhas de ROM (DS, PS2, PSP…) também dizem onde o Victor tem o jogo
             g['tracking'] = t = {**t, 'tenho_em': onde_roda_mod.tenhos(t)}
+        # A7: a tela lê o estado que a regra dá (o mesmo de Desejados/filtro), não o gravado quando os dois divergem.
+        if t.get('fontes') and (jogar := onde_roda_mod.jogar_efetivo(t)) is not None:
+            g['tracking'] = t = {**t, 'jogar': jogar}
         g['consoles'] = consoles_mod.de_card(g.get('tracking'), g.get('code'), g.get('platform'))
     return result

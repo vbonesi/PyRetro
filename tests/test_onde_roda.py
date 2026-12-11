@@ -1,6 +1,7 @@
 """Modelo `onde_roda` (plano de 27/11/2026): plataformas, quero/tenho, junção e migração."""
 import json
 import sys
+import copy
 import unittest
 from pathlib import Path
 
@@ -488,6 +489,16 @@ class TestRegraTenhoQuero(unittest.TestCase):
         sem = self.g([])
         self.assertEqual(o.aplicar_regra(sem), "quero")
         self.assertEqual(sem["jogar"]["estado"], "quero")
+
+    def test_jogar_efetivo_nao_mexe_no_card(self):
+        from core import onde_roda as o
+        card = self.g(["wishlist:switch"], iniciado=True, jogar={"estado": "quero", "plataforma": None, "loja": None},
+                      onde_roda={"switch": {"existe": True, "gb": None, "manual": False}})
+        antes = copy.deepcopy(card)
+        self.assertEqual(o.jogar_efetivo(card), {"estado": "tenho", "plataforma": "switch", "loja": None})
+        self.assertEqual(card, antes)
+        o.aplicar_regra(card)
+        self.assertIsNone(o.jogar_efetivo(card))   # já certo: vale o gravado
 
     def test_tenho_sem_prova_vira_quero_e_retro_fica(self):
         from core import onde_roda as o

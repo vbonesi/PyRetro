@@ -136,3 +136,14 @@ class TestTVCatalog(BaseAPI):
         names = [g['name'] for g in items]
         self.assertNotIn('Só desejo', names)
         self.assertIn('Possuído e desejado', names)
+
+    def test_catalog_traz_o_estado_da_regra_em_jogar(self):
+        """A7: card gravado como "quero" mas com posse na Steam aparece como "tenho" no catálogo (sem gravar)."""
+        g = library._blank_game('Comprado depois', 'Steam'); g['fontes'] = ['steam']
+        g['jogar'] = {'estado': 'quero', 'plataforma': None, 'loja': None}
+        self.gravar_biblioteca([g])
+        with patch.object(pc_games, 'installed_indexes', return_value={k: {} for k in ('steam', 'legendary', 'gog', 'nile')}):
+            status, items = self.pedir('/api/tv/catalog')
+        self.assertEqual(status, 200)
+        item = next(x for x in items if x['name'] == 'Comprado depois')
+        self.assertEqual(item['tracking']['jogar']['estado'], 'tenho')
