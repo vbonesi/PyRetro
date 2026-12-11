@@ -1,4 +1,5 @@
-import {cycleChip, filtersChanged, load, openActions, openFilter, systemChanged} from "./catalog.js";
+import {openFilter} from "./catalog-filters.js";
+import {cycleChip, filtersChanged, load, openActions, systemChanged} from "./catalog.js";
 import {cycleQuick, letterJump} from "./library.js";
 import {$, report} from "./dom.js";
 import {toggleFavorite} from "./favorites.js";

@@ -1,13 +1,15 @@
 /* Modo TV: cliente das mesmas APIs da GUI, sem acesso direto ao acervo. */
 import {api} from "./tv/api.js";
-import {collectionTabs, drawFromList, findGameByKey, load, updateFilters} from "./tv/catalog.js";
+import {updateFilters} from "./tv/catalog-filters.js";
+import {collectionTabs, drawFromList, findGameByKey, load} from "./tv/catalog.js";
 import {$, report} from "./tv/dom.js";
 import {viewOf} from "./tv/library.js";
 import {closeGame, hideGame, openGame} from "./tv/game.js";
 import {scrollTarget, stickScroll} from "./tv/focus.js";
 import {action, applyGlyphs, padFamily, pollGamepad} from "./tv/input.js";
 import {applyPreferences} from "./tv/settings.js";
-import {toolCloudSaves, toolOrganize} from "./tv/tools-pages.js";
+import {toolOrganize} from "./tv/tools-library.js";
+import {toolCloudSaves} from "./tv/tools-saves.js";
 import {openGameDialog, watchSession} from "./tv/play.js";
 import {state} from "./tv/state.js";
 import {closeTool, hideTool, isToolRouted, openTool, openToolById} from "./tv/tools.js";

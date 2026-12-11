@@ -6,7 +6,10 @@ import {state} from "./state.js";
 import {$, button, report} from "./dom.js";
 import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
-import {toolAdicionar, toolCloudSaves, toolCovers, toolDiagnostics, toolLibrary, toolMaintenance, toolMemcards, toolOrganize, toolPhoneSaves, toolRecomp, toolSettings, toolSetup, toolTextures} from "./tools-pages.js";
+import {toolAdicionar, toolRecomp} from "./tools-add.js";
+import {toolCovers, toolLibrary, toolMaintenance, toolOrganize, toolTextures} from "./tools-library.js";
+import {toolCloudSaves, toolMemcards, toolPhoneSaves} from "./tools-saves.js";
+import {toolDiagnostics, toolSettings, toolSetup} from "./tools-system.js";
 // --- Ferramentas: o que antes só a interface completa fazia ------------------
 let toolReturnFocus, toolRouted = false;
 export function toolStatus(message, error = false) { report(message, error, "tool-status"); }

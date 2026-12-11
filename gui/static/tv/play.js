@@ -1,5 +1,6 @@
 import {api, invalidate} from "./api.js";
-import {conferirContinuar, launchApp, render} from "./catalog.js";
+import {launchApp} from "./catalog-views.js";
+import {conferirContinuar, render} from "./catalog.js";
 import {$, button, disarm, formatTime, markArmed, report} from "./dom.js";
 import {downloadGame, afterDownload} from "./game.js";
 import {setGameIndicator} from "./sidebar.js";

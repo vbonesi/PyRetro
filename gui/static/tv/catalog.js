@@ -1,81 +1,29 @@
 import {api, cached, invalidate} from "./api.js";
 import {gameCard} from "./cards.js";
-import {$, button, formatHours, report} from "./dom.js";
+import {$, report} from "./dom.js";
 import {openGame} from "./game.js";
 import {renderHome} from "./home.js";
-import {applyGlyphs, glifos} from "./input.js";
+import {glifos} from "./input.js";
 import {applyPreferences} from "./settings.js";
-import {RODA, WISHLIST_STORES, cardGames, collections, state} from "./state.js";
-import {ATALHOS, ONDE, QUEM, SITUACOES, alternar, aplicar, ativo, contagens, guardado, guardar, rotulo, vazio} from "./filtro.js";
+import {WISHLIST_STORES, cardGames, collections, state} from "./state.js";
+import {aplicar, guardado, vazio} from "./filtro.js";
 import {rememberFocus} from "./focus.js";
 import {inSidebar, renderSidebar} from "./sidebar.js";
 import {openToolById, renderTools} from "./tools.js";
 import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
-import {openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
-import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
+import {openActionsPanel} from "./panel.js";
+import {currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
 import {atualizarContinuar, continuarGuardado, renderSystems} from "./systems.js";
-import {symbolBox} from "./icons.js";
 import {cycleChip, gridItems, renderChips, showHero} from "./systemgrid.js";
-export {cycleChip};
 import {doSistema} from "./sistemas.js";
-// Filtros secundários (plataforma, gênero, ordem) e ações ficam em painéis laterais (panel.js): o cabeçalho só
-// mostra um botão-resumo de cada, sem faixa com rolagem lateral.
-const TITULOS = {library: "Buscar", wishlist: "Desejados", draw: "Sortear", home: "Destaques", apps: "Apps e stream", tools: "Ferramentas", stats: "Estatísticas"};
-export function updateFilters() {
-  const kind = state.kind, filterable = ["library", "wishlist"].includes(kind);
-  // Cabeçalho de uma linha (Biblioteca/Desejados): título e contagem à esquerda; Filtro, Sortear, Ações e Situação à direita.
-  $("filtro-open").hidden = $("draw-open").hidden = $("actions-open").hidden = !filterable;
-  $("app-title").textContent = kind === "system" ? state.sistemaInfo?.nome || "PyRetro" : TITULOS[kind] || "PyRetro"; $("head-count").hidden = !filterable && kind !== "system";
-  const n = state.f.onde.length + state.f.situacao.length + state.f.genero.length + (state.f.quem || []).length + (state.f.sem_outra ? 1 : 0) + (kind === "wishlist" && state.filter ? 1 : 0);
-  $("filtro-open").textContent = `Filtro${n ? ` (${n})` : ""} ▾`;
-  $("filterbar").hidden = !(filterable && (n || state.query));
-  applyGlyphs();
-  renderFichas();
-}
-// Fichas dos filtros ativos (cada uma tira a sua opção) e "Limpar".
-function renderFichas() {
-  const box = $("fichas"); box.replaceChildren();
-  const loja = state.kind === "wishlist" && state.filter;
-  if (!["library", "wishlist"].includes(state.kind) || (!ativo(state.f) && !state.f.sem_outra && !loja)) return;
-  if (loja) { const b = button(`${state.filter === "sem" ? "Sem loja" : WISHLIST_STORES[state.filter] || state.filter} ⊖`, () => { state.filter = ""; filtersChanged(); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  for (const secao of ["onde", "situacao", "genero", "quem"])
-    for (const id of state.f[secao]) { const b = button(`${rotulo(secao, id)} ⊖`, () => { setFiltro(alternar(state.f, secao, id)); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  if (state.f.sem_outra) { const b = button("Sem o que já tenho em outro ⊖", () => { setFiltro({...state.f, sem_outra: false}); $("filtro-open").focus(); }); b.className = "ficha"; b.title = "Tirar este filtro"; box.append(b); }
-  const limpar = button("Limpar", () => { state.filter = ""; setFiltro(vazio()); $("filtro-open").focus(); }); limpar.className = "ficha limpar"; box.append(limpar);
-}
-function setFiltro(f) { state.f = f; guardar(state.kind, f); filtersChanged(); }
+import {updateFilters, openFilter} from "./catalog-filters.js";
+import {podium, renderDraw, renderApps, renderStats} from "./catalog-views.js";
+export {cycleChip};
 // Um filtro da Biblioteca mudou: redesenha o cabeçalho e a seleção, e atualiza o endereço sem empilhar histórico.
 export function filtersChanged() {
   platformTabs(); render();
   if (state.kind === "library") replaceView(routeFor("library", "", state.query, viewOf()));
-}
-const drawChanged = () => { platformTabs(); render(); };
-// Seções do painel Filtro: Onde jogar, Situação e Gênero, com a contagem de cada opção (core/filtro.contagens).
-const lojaContagem = (items, id) => items.filter(g => id === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(id)).length;
-function filtroSecoes() {
-  // As contagens respeitam a busca ativa, como a lista (core/filtro.py aplica o texto).
-  const q = norm(state.query), base = q ? state.items.filter(g => norm(g.name).includes(q)) : state.items;
-  const c = contagens(base, state.f), f = state.f;
-  const generos = [...new Set([...Object.keys(c.genero), ...f.genero])].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const ordem = state.kind === "library" ? [{heading: "Ordem", secao: "ordem", items: ORDERS.map(([id, l]) => [id, l, currentOrder() === id])}] : [];
-  const biblioteca = state.kind === "library", desejados = state.kind === "wishlist";
-  const lojas = desejados ? [{heading: "Loja", secao: "loja", items: [...Object.entries(WISHLIST_STORES), ["sem", "Sem loja"]].map(([id, l]) => [id, `${l} (${lojaContagem(base, id)})`, state.filter === id])}] : [];
-  const situacoes = desejados ? [] : SITUACOES.filter(([id]) => !(biblioteca && id === "quero"));
-  // Ordem e Gênero no alto: ficavam no fim, a dezenas de toques.
-  return [
-    ...lojas,
-    ...ordem,
-    {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
-    {heading: "Onde jogar", secao: "onde", items: ONDE.filter(([id]) => c.onde[id] > 0 || f.onde.includes(id)).map(([id, l]) => [id, `${l} (${c.onde[id]})`, f.onde.includes(id)])},
-    ...(situacoes.length ? [{heading: "Situação", secao: "situacao", items: situacoes.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])}] : []),
-    {heading: "Quem joga", secao: "quem", items: QUEM.map(([id, l]) => [id, `${l} (${c.quem[id] || 0})`, (f.quem || []).includes(id)])}];
-}
-// Abre o painel de um filtro (plataforma, gênero, ordem) a partir do botão do cabeçalho ou do atalho X.
-export function openFilter(which, from) {
-  if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false;
-  if (which === "filtro") { openFilterPanel("Filtro", filtroSecoes, (secao, id) => { if (secao === "ordem") { state.order = id; filtersChanged(); } else if (secao === "loja") { state.filter = state.filter === id ? "" : id; filtersChanged(); } else setFiltro(alternar(state.f, secao, id)); }, () => { state.filter = ""; setFiltro(vazio()); }, from || $("filtro-open")); return true; }
-  return false;
 }
 export function openActions(from) { if (!["library", "wishlist"].includes(state.kind) || modalOpen() || pageOpen()) return false; openActionsPanel(from || $("actions-open")); return true; }
 function platformTabs() {
@@ -116,7 +64,7 @@ const routeFocus = new Map();
 const routeKey = () => routeFor(state.kind, state.code, state.query, viewOf());
 // Cartões de lista e de estatística mostram um total: a lista abre sem o filtro guardado do Buscar (que continua salvo),
 // senão o número do cartão não bate com o que aparece.
-const semFiltro = () => ({f: vazio(), installed: false, query: ""});
+export const semFiltro = () => ({f: vazio(), installed: false, query: ""});
 // Cartão de lista (Jogando, Desejados) abre a tela que já existe; cartão de console abre a grade do sistema.
 export function openSystemCard(c) {
   // B10: o foco vai à primeira capa, não ao chip.
@@ -282,21 +230,6 @@ function renderSystemGrid() {
   showHero(focused || items[0]);
   report(items.length ? "" : "Nenhum jogo nesta seleção.");
 }
-// Top 3 da seleção atual (depois de filtro e busca); 2-1-3 em tela larga, 1-2-3 em retrato (CSS).
-function podium(ranked) {
-  const section = document.createElement("section"); section.className = "podium"; section.setAttribute("aria-label", "Top 3 desta seleção");
-  const title = document.createElement("h3"); title.textContent = "Top 3 desta seleção";
-  const row = document.createElement("div"); row.className = "podium-row";
-  ranked.slice(0, 3).forEach((g, i) => { const card = gameCard(g); card.classList.add("podium-place", `place-${i + 1}`); card.dataset.place = String(i + 1); row.append(card); });
-  section.append(title, row);
-  const last = ranked[2]?.tracking.nota, tied = ranked.filter(g => g.tracking.nota === last).length;
-  if (ranked.length > 3 && tied > 1 && ranked[3].tracking.nota === last) {
-    const note = document.createElement("p"); note.className = "podium-note";
-    note.textContent = `Empate na nota ${String(last).replace(".", ",")}: a ordem entre empatados é alfabética, não de preferência.`;
-    section.append(note);
-  }
-  return section;
-}
 // Lista que a tela mostra agora (filtro único, busca, plataforma do card e "só neste PC"): é dela que o sorteia.
 function listItems() {
   if (state.kind === "library") return visibleItems();
@@ -314,74 +247,6 @@ export async function drawFromList() {
   card?.scrollIntoView({block: "center"}); card?.focus();
   report(`Sorteado entre ${pool.length} ${pool.length === 1 ? "jogo" : "jogos"} desta lista: ${game.name}.`);
   if (!modalOpen() && !pageOpen()) openGame(game, card);
-}
-// Página Sortear: grade de atalhos que só preenchem o filtro de uma tela e sorteiam dela.
-function renderDraw() {
-  const gallery = $("gallery"); gallery.replaceChildren();
-  for (const a of ATALHOS) {
-    const card = button("", () => runShortcut(a)); card.className = "game system-card stat-card"; card.dataset.atalho = a.id;
-    const icon = symbolBox(a.icone);
-    const name = document.createElement("strong"); name.textContent = a.rotulo;
-    const hint = document.createElement("small"); hint.textContent = a.tela === "wishlist" ? "Desejados" : "Biblioteca";
-    card.append(icon, name, hint); gallery.append(card);
-  }
-  report("Escolha um atalho: ele ajusta o filtro e sorteia da lista. Em qualquer lista, Sortear desta lista usa o filtro ativo.");
-}
-async function runShortcut(a) {
-  let onde = a.filtro.onde;
-  if (a.escolherPlataforma) {
-    onde = await new Promise(resolve => openChoicePanel("Plataforma do desejo", [{items: [["", "Qualquer plataforma"], ...RODA.map(([id, l]) => [id, l])]}], "", v => resolve(v ? [v] : []), $("gallery").querySelector(`[data-atalho="${a.id}"]`)));
-  }
-  guardar(a.tela, {...a.filtro, onde});
-  await load(a.tela);
-  await drawFromList();
-}
-function renderApps() {
-  $("gallery").replaceChildren(...state.items.map(g => {
-    const card = button(g.name, () => launchApp(g)); card.className = "game system-card"; return card;
-  }));
-  report("Escolha um aplicativo para abrir.");
-}
-// Estatísticas: os números da web em cartões; cada um leva à coleção que explica o número.
-function renderStats() {
-  const s = state.stats, gallery = $("gallery"); gallery.replaceChildren();
-  if (!s) return;
-  const tile = (symbol, value, label, go) => {
-    const card = button("", go); card.className = "game system-card stat-card";
-    const big = /^[a-z]+$/.test(String(symbol)) ? symbolBox(symbol) : Object.assign(document.createElement("span"), {className: "system-symbol", textContent: symbol});
-    const name = document.createElement("strong"); name.textContent = value;
-    const hint = document.createElement("small"); hint.textContent = label;
-    card.append(big, name, hint); return card;
-  };
-  const abrir = (kind, view) => load(kind, "", {...semFiltro(), ...view});
-  const byLibrary = (field, value) => async () => { await abrir("library", {[field]: value}); $("gallery").querySelector("button")?.focus(); };
-  gallery.append(
-    tile("pad", s.total.toLocaleString("pt-BR"), "jogos na Biblioteca", () => abrir("library")),
-    tile("play", s.jogando, "jogando agora", () => abrir("playing")),
-    tile("check", s.zerados, "finalizados", () => abrir("library", {quick: "finished"})),
-    tile("trophy", s.platinados, "platinados", () => abrir("library", {quick: "finished"})),
-    tile("star", s.nota_media == null ? "—" : s.nota_media.toFixed(2).replace(".", ","), `nota média · ${s.com_nota} com nota`, () => abrir("ranking")),
-    tile("clock", formatHours(s.tempo_total_horas), "de jogo registrado", () => abrir("library", {order: "time"})),
-    tile("heart", s.desejados, "nos Desejados", () => abrir("wishlist")));
-  const top = (field, title, filter) => {
-    const counts = new Map(); for (const g of s.library) if (g[field]) counts.set(g[field], (counts.get(g[field]) || 0) + 1);
-    const heading = document.createElement("h3"); heading.className = "stats-heading"; heading.textContent = title; gallery.append(heading);
-    for (const [name, n] of [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR")).slice(0, 8))
-      gallery.append(tile(n, name, `${n} jogos`, byLibrary(filter, name)));
-  };
-  top("plataforma", "Por plataforma", "filter"); top("genero", "Por gênero", "genre");
-  report(`${s.total} jogos · ${s.com_genero} com gênero · escolha um cartão para ver a lista`);
-}
-export async function launchApp(app, target = "play-status") {
-  if (state.busy) return; state.busy = true;
-  try {
-    const result = await api("/api/tv/apps/launch", {id: app.id});
-    const message = result.already_running ? `${app.name} já está aberto. Volte à janela existente para continuar.` : `${app.name}: abertura solicitada.`;
-    report(message, false, "play-status");
-    if (target !== "play-status") report(message, false, target);
-  }
-  catch (e) { report(e.message, true, "play-status"); if (target !== "play-status") report(e.message, true, target); }
-  finally { state.busy = false; }
 }
 export async function reloadSelection(origin) {
   const {kind, code, filter, quick, order, f} = state;
