@@ -47,8 +47,8 @@ def somar_progresso(fica: dict, sai: dict, nota: str = "fica") -> None:
         notas = [n for n in (fica.get("nota"), sai.get("nota")) if n not in (None, "")]
         if notas:
             fica["nota"] = max(notas)
-    elif fica.get("nota") in (None, "", 0) and sai.get("nota") not in (None, "", 0):
-        fica["nota"] = sai["nota"]
+    elif _vazio("nota", fica.get("nota")) and not _vazio("nota", sai.get("nota")):
+        fica["nota"] = sai["nota"]  # nota 0 é nota também aqui (revisão da rodada 2, #5)
     fica["tempo"] = lib_mod.somar_tempos(fica.get("tempo"), sai.get("tempo"))
     if sai.get("data_final") and (not fica.get("data_final") or sai["data_final"] > fica["data_final"]):
         fica["data_final"] = sai["data_final"]

@@ -29,6 +29,17 @@ class TestSomarProgresso(unittest.TestCase):
         fusao.somar_progresso(fica, sai, nota="fica")
         self.assertEqual(fica["nota"], 9)
 
+    def test_unificar_nao_troca_nota_zero(self):
+        """Revisão da rodada 2, #5: a mesma regra de nota 0 de `juntar`/`completar`."""
+        fica, sai = self.cards()
+        fica["nota"] = 0
+        fusao.somar_progresso(fica, sai, nota="fica")
+        self.assertEqual(fica["nota"], 0)
+        fica, sai = self.cards()
+        fica["nota"], sai["nota"] = None, 0
+        fusao.somar_progresso(fica, sai, nota="fica")
+        self.assertEqual(fica["nota"], 0)
+
     def test_completar_so_preenche_o_que_falta(self):
         fica = {"genero": "", "nota": 5}
         fusao.completar(fica, {"genero": "RPG", "nota": 8}, ("genero", "nota"))
