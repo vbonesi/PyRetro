@@ -504,18 +504,20 @@ class TestFetchCoversFallback(unittest.TestCase):
     metade dos casos."""
 
     def setUp(self):
-        self._original = lm.find_cover_steamgriddb
+        from core.biblioteca import capas_loja
+        self.capas = capas_loja  # fetch_covers procura a capa no próprio módulo (4.2)
+        self._original = capas_loja.find_cover_steamgriddb
         self.consultas = []
 
     def tearDown(self):
-        lm.find_cover_steamgriddb = self._original
+        self.capas.find_cover_steamgriddb = self._original
 
     def _rodar(self, nome_do_jogo, catalogo):
         """catalogo = nomes que a fonte "tem". Devolve (capa?, consultas)."""
         def falso(nome, api_key):
             self.consultas.append(nome)
             return "http://exemplo/capa.png" if nome in catalogo else None
-        lm.find_cover_steamgriddb = falso
+        self.capas.find_cover_steamgriddb = falso
 
         biblioteca = {"games": [jogo(nome_do_jogo, "Nintendo Switch")]}
         with tempfile.TemporaryDirectory() as d:
