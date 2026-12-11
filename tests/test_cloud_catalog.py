@@ -29,3 +29,15 @@ class TestCloudCatalog(unittest.TestCase):
             dat.write_text('<datafile><game name="kof97"/><game name="kof98"/></datafile>')
             cloud_catalog.publish_arcade(cfg,store)
             self.assertIn('kof98',json.loads(store.get('catalog/arcade.json'))['parents'])
+    def test_remote_is_checked_again_once_a_day_with_same_dats(self):
+        """Revisão da rodada 2, #3: catalog/arcade.json apagado no Drive volta em até um dia, sem reiniciar."""
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);folder=root/'BIOS/RetroArch/fbneo';folder.mkdir(parents=True)
+            (folder/'Arcade only.dat').write_text('<datafile><game name="kof97"/></datafile>')
+            cfg={'pc':{'roms_root':str(root/'ROMs')}};store=cloud.MemoryStorage();agora=[1000.0]
+            cloud_catalog.publish_arcade(cfg,store,clock=lambda:agora[0])
+            store.files.clear()
+            agora[0]+=cloud_catalog.RECONFERIR-1;cloud_catalog.publish_arcade(cfg,store,clock=lambda:agora[0])
+            self.assertFalse(store.files)
+            agora[0]+=2;cloud_catalog.publish_arcade(cfg,store,clock=lambda:agora[0])
+            self.assertIn('kof97',json.loads(store.get('catalog/arcade.json'))['parents'])
