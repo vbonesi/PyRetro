@@ -552,11 +552,12 @@ def library_images_x(h, parts, query):
     # g.capa em library.json já guarda o caminho relativo
     # ("capas/<id>.png") - serve direto a partir daí, mesmo
     # padrão do /images/<code>/<arquivo> das ROMs.
+    # Só imagens de capas/ (2.3): antes servia qualquer arquivo da pasta, library.json e o diário inclusive.
     rel_path = urllib.parse.unquote("/".join(parts[1:]))
     cfg = srv.load_config()
-    library_root = Path(cfg["pc"]["library_root"]).expanduser().resolve()
-    path = (library_root / rel_path).resolve()
-    if library_root not in path.parents:
+    capas_root = (Path(cfg["pc"]["library_root"]).expanduser() / "capas").resolve()
+    path = (capas_root.parent / rel_path).resolve()
+    if capas_root not in path.parents or path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
         return h._file(Path("/nonexistent"), "image/png")
     cloud_covers.displayed_library(cfg,rel_path,path)
     return h._file(path, "image/png", max_age=86400 if "v" in query else 0)

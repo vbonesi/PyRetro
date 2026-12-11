@@ -532,6 +532,17 @@ class TestSegurancaHTTP(BaseAPI):
         status, _ = self.pedir("/library-images/../../../../etc/passwd")
         self.assertEqual(status, 404)
 
+    def test_library_images_serve_so_capas(self):
+        """2.3: o banco (library.json, diário) ficava legível pela rota de capas."""
+        bib = self.raiz / "Biblioteca"
+        (bib / "capas").mkdir(parents=True, exist_ok=True)
+        (bib / "capas" / "x.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"x" * 100)
+        (bib / "capas" / "nota.txt").write_text("não é capa")
+        with urllib.request.urlopen(self.url + "/library-images/capas/x.png", timeout=30) as r:
+            self.assertEqual(r.status, 200)
+        for rota in ("/library-images/library.json", "/library-images/capas/nota.txt", "/library-images/capas/../library.json"):
+            self.assertEqual(self.pedir(rota)[0], 404, rota)
+
     def test_rom_pesada_recusa_label_que_escapa_da_pasta(self):
         ps2 = self.raiz / "ROMs" / "PS2"
         ps2.mkdir(exist_ok=True)
