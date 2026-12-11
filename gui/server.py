@@ -571,6 +571,15 @@ def _removal_apply(cfg: dict, body: dict) -> dict:
     return removal_mod.apply(current, body.get("token"), body.get("confirm"), trash=local_trash, drive_trash=drive_trash)
 
 
+def _marcar_capa(code: str, label: str, marca: dict) -> None:
+    """Grava a marca da capa no registry lendo e gravando sob a trava (1.11): "Buscar capas" rodando ao mesmo
+    tempo não apaga a marca, nem esta apaga o que o job gravou."""
+    with _registry_transaction():
+        registry = load_registry()
+        registry.setdefault(code, {})[label] = marca
+        save_registry(registry)
+
+
 def _organize_cover(cfg: dict, code: str, label: str, image: Path | None) -> str | None:
     """Capa do item recém-organizado: a imagem deixada ao lado (substitui a atual) ou um
     candidato com o mesmo nome (sem região/tags) nas bases de ROM. Nunca chuta parecido."""
@@ -580,14 +589,12 @@ def _organize_cover(cfg: dict, code: str, label: str, image: Path | None) -> str
     capas_dir = Path(cfg["pc"]["capas_root"]).expanduser() / info["capas"] / "Named_Boxarts"
     capas_dir.mkdir(parents=True, exist_ok=True)
     dest = capas_dir / f"{label}.png"
-    registry = load_registry()
     if image is not None and image.is_file():
         tmp = capas_dir / f"{label}.dst.png.tmp"
         conv = subprocess.run(["convert", str(image), str(tmp)], capture_output=True, timeout=60)
         if conv.returncode == 0 and tmp.exists() and tmp.stat().st_size > 1000:
             tmp.replace(dest)
-            registry.setdefault(code, {})[label] = {"status": "manual", "source": "imagem ao lado"}
-            save_registry(registry)
+            _marcar_capa(code, label, {"status": "manual", "source": "imagem ao lado"})
             return "imagem"
         tmp.unlink(missing_ok=True)
     want = organize_mod._norm(re.sub(r"\(.*?\)|\[.*?\]", "", label))
@@ -607,8 +614,7 @@ def _organize_cover(cfg: dict, code: str, label: str, image: Path | None) -> str
         except Exception:
             ok = False
         if ok:
-            registry.setdefault(code, {})[label] = {"status": "manual", "matched": item["name"], "source": item["source"]}
-            save_registry(registry)
+            _marcar_capa(code, label, {"status": "manual", "matched": item["name"], "source": item["source"]})
             return item["source"]
     return None
 

@@ -143,6 +143,21 @@ class TestOrganizeRoutes(BaseAPI):
         self.assertEqual(self.pedir("/api/organize/discard", {"id": "downloads/../x"})[0], 404)
 
 
+class TestMarcaDaCapa(unittest.TestCase):
+    def test_marca_relida_e_gravada_sob_a_trava_do_registry(self):
+        """1.11: o Organizar lia o registry antes de buscar a capa e gravava sem trava (lost update com Buscar capas)."""
+        import server
+        gravado = {}
+
+        def salvar(reg):
+            gravado.update(reg=reg, dono=server._registry_lock._is_owned())
+        with mock.patch.object(server, "load_registry", return_value={"SFC": {"Outro": {"status": "manual"}}}), \
+                mock.patch.object(server, "save_registry", side_effect=salvar):
+            server._marcar_capa("SFC", "Jogo", {"status": "manual", "source": "imagem ao lado"})
+        self.assertTrue(gravado["dono"])
+        self.assertEqual(set(gravado["reg"]["SFC"]), {"Outro", "Jogo"})
+
+
 class TestCleanNames(unittest.TestCase):
     def test_translation_credits_go_standard_tags_stay(self):
         casos = {
