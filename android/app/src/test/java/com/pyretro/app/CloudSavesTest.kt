@@ -44,6 +44,17 @@ class CloudSavesTest {
         assertEquals("2",String(phone.files.getValue("x")))
     }
 
+    @Test fun manifestDeletedBetweenListAndGetIsNotUnreadable() {
+        pc.put("x","1");a.apply();b.apply()
+        val listed=store.list("saves/devices")
+        val gone=object:CloudStorage by store { override fun list(prefix:String)=if(prefix=="saves/devices")listed else store.list(prefix)
+            override fun get(path:String)=if(path=="saves/devices/pc.json")throw CloudNotFound(path) else store.get(path) }
+        val e=CloudSavesEngine(gone,"celular",phone,now={ clock++ })
+        e.manifests();assertTrue(e.unreadable.isEmpty())
+        store.files["saves/devices/pc.json"]=ByteArray(0)
+        b.manifests();assertEquals(setOf("pc"),b.unreadable)
+    }
+
     @Test fun unreadableOtherManifestBlocksPullAndForgetButNotPush() {
         pc.put("x","1");a.apply();b.apply()
         pc.put("x","2");a.apply()

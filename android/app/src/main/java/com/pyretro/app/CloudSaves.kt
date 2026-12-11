@@ -66,7 +66,8 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         for(item in storage.list("$group/devices")) {
             val name=item.path.substringAfterLast('/')
             if(!name.endsWith(".json"))continue
-            val data=try { JSONObject(String(storage.get(item.path),Charsets.UTF_8)) } catch(_:CloudNotFound) { null } catch(_:JSONException) { null }
+            // Apagado entre a listagem e a leitura (aparelho esquecido): não existe mais, não é ilegível (revisão da rodada 2, #4).
+            val data=try { JSONObject(String(storage.get(item.path),Charsets.UTF_8)) } catch(_:CloudNotFound) { continue } catch(_:JSONException) { null }
             if(data?.optJSONObject("files")!=null)out[name.removeSuffix(".json")]=data else bad.add(name.removeSuffix(".json"))
         }
         unreadable=bad
