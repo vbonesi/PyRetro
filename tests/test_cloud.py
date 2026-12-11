@@ -203,6 +203,23 @@ class Devices(unittest.TestCase):
         self.a.apply()
         self.assertEqual((self.a_root / "Jogo.srm").read_bytes(), b"v2")
 
+    def test_unreadable_manifest_of_another_device_does_not_resend_an_unchanged_save(self):
+        """E3b: o save baixado do PC e não mudado parecia sem versão na nuvem e era reenviado; depois virava conflito falso."""
+        self.write(self.a_root, "Jogo.srm", b"v1"); self.a.apply(); self.b.apply()
+        whole = self.storage.get("saves/devices/pc.json")
+        self.storage.put("saves/devices/pc.json", b"", overwrite=True)
+        with self.assertLogs("pyretro", "WARNING"):
+            result = self.b.apply()
+        self.assertEqual([(r["path"], r["action"], r["ok"]) for r in result], [("Jogo.srm", "push", False)])
+        try:
+            proprio = json.loads(self.storage.get("saves/devices/celular.json"))["files"]
+        except Exception:
+            proprio = {}
+        self.assertNotIn("Jogo.srm", proprio)  # nada foi reenviado
+        self.storage.put("saves/devices/pc.json", whole, overwrite=True)
+        self.write(self.a_root, "Jogo.srm", b"v2"); self.a.apply()
+        self.assertEqual(self.actions(self.b), {"Jogo.srm": "pull"})
+
     def test_two_entries_that_cite_each_other_keep_the_newer_one_as_the_only_head(self):
         a, b = "a" * 64, "b" * 64
         manifests = {"pc": {"files": {"Jogo.srm": {"sha256": b, "base": [a], "at": 100}}},

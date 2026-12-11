@@ -245,6 +245,10 @@ class CloudSaves:
             rel, action = item['path'], item['action']
             try:
                 safe_relative(rel)
+                # Save que não mudou desde a última sincronização só parece sem versão na nuvem porque o manifesto
+                # de outro aparelho não abriu: reenviar viraria conflito falso quando ele voltar (igual ao Android).
+                if action == 'push' and unreadable and item.get('local') == item.get('baseline'):
+                    raise ValueError('manifesto ilegível de ' + ', '.join(sorted(unreadable)) + '; tente de novo')
                 if action == 'push':
                     pushes.append({**item,'at':stamp}); continue  # o envio dos blobs roda em paralelo, logo abaixo
                 if action in ('pull', 'forget') and unreadable:
