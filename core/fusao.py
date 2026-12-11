@@ -9,16 +9,22 @@ import copy
 from core import onde_roda as orr
 
 
-def herdar(fica: dict, sai: dict) -> None:
-    """Passa de `sai` para `fica`, em memória. Em conflito vale o que `fica` já tem."""
+_DO_JOGO = ("port_recomp", "port_de_fa", "quem", "pesquisa")
+
+
+def herdar(fica: dict, sai: dict, item: bool = False) -> None:
+    """Passa de `sai` para `fica`, em memória. Em conflito vale o que `fica` já tem.
+
+    `item=True` (entrada de coleção): `sai` é outro jogo, então a identidade dele (IGDB, port, "quem") fica só
+    no `registro` da entrada e não vira marca da coleção."""
     if sai.get("_play_sessions"):
         sessoes = fica.setdefault("_play_sessions", {})
         for evento, segundos in sai["_play_sessions"].items():
             sessoes.setdefault(evento, segundos)
-    for marca in ("favorite", "port"):
+    for marca in ("favorite",) if item else ("favorite", "port"):
         if sai.get(marca):
             fica[marca] = True
-    for campo in ("port_recomp", "port_de_fa", "quem", "pesquisa"):
+    for campo in () if item else _DO_JOGO:
         if not fica.get(campo) and sai.get(campo):
             fica[campo] = copy.deepcopy(sai[campo])
     if sai.get("joguei_em"):

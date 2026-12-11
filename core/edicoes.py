@@ -336,7 +336,7 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
         for n in [g["nome"], *g.get("nomes_alt", [])]:
             if n != fica["nome"] and n not in alt:
                 alt.append(n)
-        fusao.herdar(fica, g)  # sessões, favorito, "joguei em", port e IDs antigos
+        fusao.herdar(fica, g, item=tipo == "colecao")  # sessões, favorito, "joguei em", IDs antigos (e port, se versão)
         fusao.herdar_fontes(fica, g)
         jogos.remove(g)
     for x in extras or []:

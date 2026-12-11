@@ -308,6 +308,21 @@ class TestEdicoes(unittest.TestCase):
         self.assertEqual((fica["jogar"]["estado"], fica["jogar"]["plataforma"]), ("tenho", "switch"))
         self.assertEqual(fica["edicoes"][0]["rom"], "rom:SFC")
 
+    def test_colecao_nao_herda_identidade_do_item(self):
+        self.rondo.update(pesquisa={"igdb_id": 1234}, port=True, port_recomp="rondo", port_de_fa=True,
+                          quem="Konami", _play_sessions={"s": 60}, favorite=True)
+        fica = self.ed.unificar(self.lib, self.colecao["id"], [self.rondo["id"]], "colecao")
+        for campo in ("pesquisa", "port", "port_recomp", "port_de_fa", "quem"):
+            self.assertFalse(fica.get(campo), campo)
+        self.assertEqual((fica["_play_sessions"], fica["favorite"]), ({"s": 60}, True))
+        self.assertIn(self.rondo["id"], fica["ids_antigos"])
+        self.assertEqual(fica["edicoes"][0]["registro"]["pesquisa"], {"igdb_id": 1234})  # fica na entrada
+
+    def test_versao_herda_identidade_quando_falta(self):
+        self.ps2.update(pesquisa={"igdb_id": 9}, port=True)
+        fica = self.ed.unificar(self.lib, self.ps4["id"], [self.ps2["id"]], "versao")
+        self.assertEqual((fica["pesquisa"], fica["port"]), ({"igdb_id": 9}, True))
+
     def test_unificar_leva_o_desejo_do_absorvido(self):
         genesis = jogo("Sega Genesis Classics", "Nintendo Switch", fontes=["switch"])
         sonic = jogo("Sonic 3D Blast", "Steam", fontes=["wishlist:steam"])
