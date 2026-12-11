@@ -189,26 +189,32 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
 @Composable
 fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: () -> Unit, onSync: () -> Unit, onTool: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val i = data.info
+    // Como em Opções: voltar de uma página aberta daqui devolve o foco ao botão que a abriu, não ao "‹ Voltar".
+    val volta = remember { FocusMemory.take("situacao") }
+    val voltaFr = remember { FocusRequester() }
+    fun go(label: String, id: String): Pair<String, () -> Unit> = label to { FocusMemory.set("situacao", label); onTool(id) }
     @Composable fun Section(title: String, text: String, vararg buttons: Pair<String, () -> Unit>) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (buttons.isNotEmpty()) ButtonFlow() { items(buttons.toList()) { (l, a) -> RingButton(l) { a() } } }
+            if (buttons.isNotEmpty()) ButtonFlow() { items(buttons.toList()) { (l, a) ->
+                RingButton(l, if (l == volta) Modifier.focusRequester(voltaFr) else Modifier) { a() } } }
         }
     }
+    if (volta != null) LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { voltaFr.requestFocus() } }
     Column(modifier.fillMaxSize()) {
-        BackBar(onBack)
+        BackBar(onBack, focus = volta == null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Situação e opções", style = MaterialTheme.typography.headlineSmall)
             if (note.isNotBlank()) Text(note, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
             Section("Neste celular", SituationRules.local(i, date))
-            Section("Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf("Configurar endereço" to { onTool("options") }) else arrayOf("Testar conexão" to onTest)))
-            Section("Conta Google (Drive)", SituationRules.drive(i), (if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google") to { onTool("options") })
+            Section("Notebook", SituationRules.notebook(i), *(if (i.serverBlank) arrayOf(go("Configurar endereço", "options")) else arrayOf("Testar conexão" to onTest)))
+            Section("Conta Google (Drive)", SituationRules.drive(i), go(if (i.driveConnected) "Gerenciar conta" else "Conectar conta Google", "options"))
             Section("⏳ Biblioteca, progresso e tempo", SituationRules.tracking(i, date), "Sincronizar agora" to onSync)
-            Section("⬇ Downloads", SituationRules.downloads(i), "Abrir downloads" to { onTool("downloads") })
+            Section("⬇ Downloads", SituationRules.downloads(i), go("Abrir downloads", "downloads"))
             Section("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves): ${SituationRules.folder(i.retroarchFolder)}",
-                "Escolher pastas" to { onTool("options") }, "Saves na nuvem" to { onTool("cloud-saves") })
-            Section("Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", "Abrir opções" to { onTool("options") })
+                go("Escolher pastas", "options"), go("Saves na nuvem", "cloud-saves"))
+            Section("Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", go("Abrir opções", "options"))
             Section("ℹ Versão", "PyRetro ${i.version}")
         }
     }
@@ -226,8 +232,18 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
             content()
         }
     }
+    // A11: a remoção "Só deste celular" apaga direto; a Lixeira só aparece enquanto sobrar algo das versões antigas.
+    val lixeira = LocalTrash.any(flows.store.prefs)
+    val ferramentas = listOfNotNull("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", ("Lixeira de ROMs deste celular" to "trash").takeIf { lixeira }, "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
+        "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
+        "Apps instalados" to "apps", "Alterações pendentes" to "pending")
+    // Voltar de uma ferramenta devolve o foco ao botão dela (antes caía em "‹ Voltar"); se ele sumiu (lixeira esvaziada), fica o "‹ Voltar".
+    val volta = remember { FocusMemory.take("opcoes")?.takeIf { id -> ferramentas.any { it.second == id } } }
+    val voltaFr = remember { FocusRequester() }
+    if (volta != null) LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { voltaFr.requestFocus() } }
+    fun abre(id: String) { FocusMemory.set("opcoes", id); onTool(id) }
     Column(modifier.fillMaxSize()) {
-        BackBar(onBack)
+        BackBar(onBack, focus = volta == null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("Opções", style = MaterialTheme.typography.headlineSmall)
             val direto = flows.store.pathMode()
@@ -250,13 +266,9 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
                 if (i.driveConnected) RingButton("Desconectar conta Google") { flows.disconnectGoogle() } else RingButton("Conectar conta Google") { flows.connectGoogle() }
             }
             if (!flows.notificationsAllowed()) Block("Notificações", "Sem permissão, o download em segundo plano não mostra o progresso.") { RingButton("Permitir notificações de download") { flows.notificationSettings() } }
-            // A11: a remoção "Só deste celular" apaga direto; a Lixeira só aparece enquanto sobrar algo das versões antigas.
-            val lixeira = LocalTrash.any(flows.store.prefs)
             Block("Ferramentas", "Espaço, ${if (lixeira) "lixeira, " else ""}saves, organizar, texturas, índice do Drive, playlists, pastas e pendências.") {
-                listOfNotNull("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", ("Lixeira de ROMs deste celular" to "trash").takeIf { lixeira }, "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
-                    "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
-                    "Apps instalados" to "apps", "Alterações pendentes" to "pending").chunked(2).forEach { pair ->
-                    ButtonFlow() { items(pair) { (l, id) -> RingButton(l) { onTool(id) } } }
+                ferramentas.chunked(2).forEach { pair ->
+                    ButtonFlow() { items(pair) { (l, id) -> RingButton(l, if (id == volta) Modifier.focusRequester(voltaFr) else Modifier) { abre(id) } } }
                 }
             }
             Text("PyRetro ${i.version}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

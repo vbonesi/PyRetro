@@ -47,7 +47,9 @@ fun ButtonFlow(modifier: Modifier = Modifier, content: FlowScope.() -> Unit) {
 /** Último card focado por tela: voltar da ficha devolve o foco a ele (N14). */
 object FocusMemory { private val last = mutableMapOf<String, String>()
     fun set(screen: String, key: String) { last[screen] = key }
-    fun get(screen: String): String? = last[screen] }
+    fun get(screen: String): String? = last[screen]
+    /** Lê e esquece: para memórias que só valem na volta seguinte (ex.: ferramenta aberta de Opções). */
+    fun take(screen: String): String? = last.remove(screen) }
 
 /** Painel lateral com lista vertical (N11): ↑/↓ move, A escolhe, B ou Voltar fecham sem mudar nada. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -115,6 +117,9 @@ fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState, fa
     val key = remember(keys) { GridFocusRules.target(FocusMemory.get(screen), keys) }
     LaunchedEffect(key != null) {
         val i = key?.let { keys.indexOf(it) } ?: -1
+        // Busca aberta com o campo vazio: a primeira composição já é "a abertura". Sem isto, o primeiro resultado digitado que fosse o card
+        // da visita anterior puxava o foco do campo no meio da digitação (revisão da rodada 1, #9).
+        if (onlyReturn && first[0] && i < 0) { first[0] = false; return@LaunchedEffect }
         if (i < 0 || !first[0]) return@LaunchedEffect
         first[0] = false
         if (onlyReturn && key != target) return@LaunchedEffect

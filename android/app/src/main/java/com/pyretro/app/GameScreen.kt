@@ -23,11 +23,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Último botão focado da ficha, pelo rótulo ("" = "‹ Voltar"). Girar troca a moldura entre uma e duas colunas e recria os botões:
+ * o foco volta ao mesmo botão, não ao principal (revisão da rodada 1, #10).
+ */
+class FichaFocus { var last: String? = null; val requesters = mutableMapOf<String, FocusRequester>() }
+val LocalFichaFocus = staticCompositionLocalOf<FichaFocus?> { null }
+
 /** Botão com anel de foco visível (controle e teclado). */
 @Composable
 internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false, selected: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val m = modifier.focusMargin().border(3.dp, focusRing(focused), RoundedCornerShape(50)).onFocusChanged { focused = it.hasFocus }
+    val ficha = LocalFichaFocus.current
+    val fr = remember { FocusRequester() }
+    if (ficha != null) {
+        DisposableEffect(ficha, label) { ficha.requesters[label] = fr; onDispose { if (ficha.requesters[label] === fr) ficha.requesters.remove(label) } }
+        SideEffect { if (focused) ficha.last = label }
+    }
+    val m = modifier.then(if (ficha != null) Modifier.focusRequester(fr) else Modifier).focusMargin().border(3.dp, focusRing(focused), RoundedCornerShape(50)).onFocusChanged { focused = it.hasFocus }
     when {
         primary -> Button(onClick, m.fillMaxWidth().heightIn(min = 56.dp)) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         compact -> OutlinedButton(onClick, m.heightIn(min = 40.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) { Text(label, fontSize = 14.sp, maxLines = 1) }
@@ -60,9 +73,15 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     var progressOpen by rememberSaveable(game.key) { mutableStateOf(false) }
     var moreOpen by rememberSaveable(game.key) { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
-    // Girar troca a ficha entre uma e duas colunas e o foco se perde: pede de novo.
+    // Girar troca a ficha entre uma e duas colunas e o foco se perde: volta ao botão que estava focado (ou fica no "‹ Voltar").
     val orientacao = androidx.compose.ui.platform.LocalConfiguration.current.orientation
-    LaunchedEffect(game.key, orientacao) { runCatching { firstFocus.requestFocus() } }
+    val fichaFocus = remember(game.key) { FichaFocus() }
+    LaunchedEffect(game.key, orientacao) {
+        val antes = fichaFocus.last
+        if (antes == "") return@LaunchedEffect
+        if (antes != null) kotlinx.coroutines.delay(150) // espera a moldura nova compor os botões
+        runCatching { (antes?.let { fichaFocus.requesters[it] } ?: firstFocus).requestFocus() }
+    }
     val cover = rememberCover(store, game)
     // Coleção com jogos retrô de dentro: cada um abre a própria ficha; o botão principal ("Procurar a ROM no Drive") só confundiria.
     val edicoes = Edicoes.lista(tracking)
@@ -154,7 +173,7 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
         }
     }
 
-    FichaFrame(cover, game.name, onBack, modifier) { Info() }
+    CompositionLocalProvider(LocalFichaFocus provides fichaFocus) { FichaFrame(cover, game.name, onBack, modifier) { Info() } }
 }
 
 /** Aviso quando o Gravador não consegue guardar; usa o contexto do app, que vale mesmo com a tela já fechada. */
@@ -167,8 +186,9 @@ private fun avisaFalha(): (Throwable) -> Unit {
 /** Moldura da ficha (Biblioteca, Sortear e Desejados): capa ao lado em tela larga, em cima em tela estreita; sem capa, um placeholder pequeno. */
 @Composable
 fun FichaFrame(cover: androidx.compose.ui.graphics.ImageBitmap?, name: String, onBack: () -> Unit, modifier: Modifier = Modifier, focusBack: Boolean = false, content: @Composable () -> Unit) {
+    val ficha = LocalFichaFocus.current
     Column(modifier.fillMaxSize()) {
-        BackBar(onBack, focus = focusBack)
+        Box(Modifier.onFocusChanged { if (it.hasFocus) ficha?.last = "" }) { BackBar(onBack, focus = focusBack) }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (maxWidth >= 600.dp) Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 FichaCover(cover, name, Modifier.width(if (cover == null) 110.dp else 220.dp).padding(top = 6.dp))
