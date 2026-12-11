@@ -54,13 +54,20 @@ object DriveSource {
 /** A conta precisa de uma confirmação na tela (primeira vez ou permissão revogada). */
 class GoogleConsentNeeded(val result:AuthorizationResult):Exception("Conecte a conta Google em Opções para usar o Drive sem o notebook.")
 
-/** Token do Drive compartilhado pelo processo, válido por [TTL_MS] (o do Google dura cerca de uma hora). */
+/**
+ * Token do Drive compartilhado pelo processo, válido por [TTL_MS] (o do Google dura cerca de uma hora). Não sabe de qual conta é:
+ * por isso a autorização na tela troca o token e muda a [generation], que faz cada [GoogleDrive] esquecer as pastas da conta anterior
+ * (revisão da rodada 2, #1: sem isso, conectar outra conta gravava o e-mail da antiga e a checagem "Outra conta Google" respondia por ela).
+ */
 internal object TokenCache {
     const val TTL_MS=5*60*1000L
     @Volatile private var value:Pair<String,Long>?=null
+    @Volatile var generation=0; private set
     fun valid(now:Long):String? = value?.takeIf { now-it.second in 0 until TTL_MS }?.first
     fun keep(token:String,now:Long) { value=token to now }
     fun clear() { value=null }
+    /** Conta (re)autorizada na tela: o token novo substitui o guardado, sem aproveitar nada da anterior. */
+    @Synchronized fun adopt(token:String?,now:Long) { value=token?.let { it to now };generation++ }
 }
 
 class GoogleDrive(private val context:Context,private val prefs:android.content.SharedPreferences) {
@@ -69,8 +76,10 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
     private fun request()=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DriveSource.SCOPE))).build()
     /** Pedido interativo (tela): o resultado pode trazer um PendingIntent de consentimento. */
     fun authorize():Task<AuthorizationResult> = Identity.getAuthorizationClient(context).authorize(request())
-    fun resultFromIntent(data:android.content.Intent?):AuthorizationResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
-    fun disconnect() { prefs.edit().remove("google:connected").remove("google:email").apply();folders.clear();TokenCache.clear() }
+    fun resultFromIntent(data:android.content.Intent?):AuthorizationResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data).also(::adopt)
+    /** Autorização concluída na tela (com ou sem consentimento): o token dela passa a valer e as pastas lembradas são esquecidas. */
+    fun adopt(result:AuthorizationResult) { TokenCache.adopt(result.accessToken,System.currentTimeMillis());folders.clear() }
+    fun disconnect() { prefs.edit().remove("google:connected").remove("google:email").apply();folders.clear();TokenCache.adopt(null,System.currentTimeMillis()) }
     /**
      * Token de acesso em segundo plano; o Play Services renova sozinho enquanto a permissão valer. Guardado por alguns minutos
      * no processo (S3): antes cada requisição HTTP esperava um `authorize()`, centenas por sincronização.
@@ -108,7 +117,14 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
         } while(page.isNotEmpty())
         return out
     }
-    private val folders=java.util.concurrent.ConcurrentHashMap<String,String>()
+    private val folderCache=java.util.concurrent.ConcurrentHashMap<String,String>()
+    @Volatile private var folderGeneration=TokenCache.generation
+    /** Ids de pasta são da conta: se outra foi autorizada (em qualquer instância do processo), começa do zero. */
+    private val folders:java.util.concurrent.ConcurrentHashMap<String,String> get() {
+        val now=TokenCache.generation
+        if(now!=folderGeneration) { folderCache.clear();folderGeneration=now }
+        return folderCache
+    }
     /** Pasta por caminho a partir da raiz do Drive. Nome repetido nunca é resolvido pelo primeiro. */
     @Synchronized fun folder(path:List<String>,create:Boolean=false,from:String="root"):String {
         var parent=from

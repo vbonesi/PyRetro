@@ -310,7 +310,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
                     if (code != android.app.Activity.RESULT_OK) toast("Conta Google não conectada.")
                     else runCatching { drive.resultFromIntent(data) }.onSuccess { googleConnected(after) }.onFailure(::failure)
                 }
-            }.onFailure(::failure) else googleConnected(after)
+            }.onFailure(::failure) else { drive.adopt(result); googleConnected(after) }
         }.addOnFailureListener { error -> failure(IllegalStateException("O Google recusou a conexão: ${error.message}. Confira se esta conta está entre os usuários de teste do projeto PyRetro no Google Cloud.", error)) }
     }
     private fun googleConnected(after: Game?) {
