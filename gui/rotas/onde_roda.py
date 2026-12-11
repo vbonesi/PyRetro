@@ -1,4 +1,4 @@
-"""Rotas POST de onde_roda (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de onde_roda (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -173,3 +173,13 @@ def onde_roda_x(h, parts, query):
         return h._json({"error": str(e)}, 400)
     library_mod.save_library(library_path, library)
     return h._json({"ok": True, "resultado": r, "onde_roda": alvo.get("onde_roda", {}), "jogar": alvo.get("jogar"), "joguei_em": alvo.get("joguei_em", [])})
+
+
+# --- GET ---
+
+@rota("GET", "/api/onde-roda/faltam")
+def onde_roda_faltam(h, parts, query):
+    # F4: o que falta nas wishlists de preço (Steam e Xbox); o Victor adiciona à mão.
+    cfg = srv.load_config()
+    library = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+    return h._json({loja: onde_roda_mod.faltam_na_wishlist(library, loja) for loja in onde_roda_mod.LISTAS_PRECO})

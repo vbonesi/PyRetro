@@ -22,7 +22,7 @@ TRAVAS = ("biblioteca", "registry", "config")
 class Rota:
     fn: Callable
     travas: tuple[str, ...] = ()
-    se: Callable | None = None      # condição extra (ex.: o corpo do Organizar novo); sem ela vale a próxima rota
+    se: Callable | None = None      # condição extra se(h, parts) (ex.: o corpo do Organizar novo); falsa, vale a próxima
 
 
 _exatas: dict[tuple, list[Rota]] = {}
@@ -57,9 +57,9 @@ def candidatas(metodo: str, parts) -> list[Rota]:
 
 
 def achar(metodo: str, parts, h=None) -> Rota | None:
-    """A rota que atende; `h` é passado às condições `se` (sem `h`, a primeira candidata, só para as travas)."""
+    """A rota que atende; `h` e `parts` vão às condições `se` (sem `h`, a primeira sem condição)."""
     for r in candidatas(metodo, parts):
-        if r.se is None or (h is not None and r.se(h)):
+        if r.se is None or (h is not None and r.se(h, list(parts))):
             return r
     return None
 
@@ -80,4 +80,4 @@ srv = _Servidor()
 def ligar(modulo) -> None:
     """Chamado pelo servidor ao carregar: aponta `srv` para ele e importa os módulos de rota."""
     _Servidor.modulo = modulo
-    from rotas import biblioteca, capas, memcards, nuvem, onde_roda, roms, texturas, tv  # noqa: F401 - registram
+    from rotas import biblioteca, capas, memcards, nuvem, onde_roda, paginas, roms, texturas, tv  # noqa: F401 - registram

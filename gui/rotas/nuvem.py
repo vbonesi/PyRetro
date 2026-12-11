@@ -1,9 +1,16 @@
-"""Rotas POST de nuvem (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de nuvem (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from core import adb as adb_mod
+from core import cloud_covers
 from core import cloud_sync as cloud_sync_mod
 from core import emu_saves as emu_saves_mod
+from core import emu_sync as emu_sync_mod
+from core import game_save_ids
+from core import library as library_mod
+from core import serials as serials_mod
 
 from rotas import rota, srv
 
@@ -78,3 +85,72 @@ def emu_saves_pull(h, parts, query):
     except adb_mod.AdbError as e:
         return h._json({"error": str(e)}, 502)
     return h._json({"ok": True, "file": str(dest)})
+
+
+# --- GET ---
+
+@rota("GET", "/api/mobile/saves/game")
+def mobile_saves_game(h, parts, query):
+    game_id = query.get('id', [''])[0]
+    if not game_id:
+        return h._json({'error': 'id obrigatório'}, 400)
+    cfg = srv.load_config()
+    lib = library_mod.load_library(Path(cfg['pc']['library_root']).expanduser() / 'library.json')
+    game = next((g for g in lib['games'] if g['id'] == game_id), None)
+    if game is None:
+        return h._json({'error': 'jogo não encontrado'}, 404)
+    return h._json(game_save_ids.mapping(cfg, game))
+
+
+@rota("GET", "/api/mobile/sync", prefixo=True)
+def mobile_sync_x_get(h, parts, query):
+    return h._json({'error':'Protocolo de saves encerrado. Atualize o app e use Saves na nuvem.'},410)
+
+
+@rota("GET", "/api/emu_sync/sources")
+def emu_sync_sources(h, parts, query):
+    return h._json([{"code": k, "nome": v["nome"]} for k, v in emu_sync_mod.SOURCES.items()])
+
+
+@rota("GET", "/api/cloud/snapshots")
+def cloud_snapshots(h, parts, query):
+    cfg = srv.load_config()
+    if not cloud_sync_mod.enabled(cfg):
+        return h._json({"enabled": False})
+    try:
+        store = cloud_sync_mod.storage(cfg)
+        return h._json({"enabled": True, "latest": cloud_sync_mod.snapshots_mod.latest(store, "library"),
+                           "versions": cloud_sync_mod.snapshots_mod.versions(store, "library")[:30],
+                           "last_run": dict(cloud_sync_mod.LAST_SNAPSHOT),"library_sync":dict(cloud_sync_mod.LAST_LIBRARY),"covers":dict(cloud_covers.LAST)})
+    except (ValueError, OSError) as error:
+        return h._json({"error": str(error)}, 400)
+
+
+@rota("GET", "/api/cloud/saves/status")
+def cloud_saves_status(h, parts, query):
+    cfg = srv.load_config()
+    if not cloud_sync_mod.enabled(cfg):
+        return h._json({"enabled": False})
+    try:
+        return h._json({"enabled": True, **cloud_sync_mod.status(cfg,include_same=query.get('all',[''])[0]=='1')})
+    except (ValueError, OSError) as error:
+        return h._json({"error": str(error)}, 400)
+
+
+@rota("GET", "/api/emu_saves/list", prefixo=True, partes=4)
+def emu_saves_list_x(h, parts, query):
+    emu = parts[3]
+    if emu not in emu_saves_mod.EMULATORS:
+        return h._json({"error": "emulador desconhecido"}, 404)
+    cfg = srv.load_config()
+    index = serials_mod.build_index()
+    local_names = emu_saves_mod.list_local(emu, cfg)
+    android_ok = True
+    try:
+        remote_items = emu_saves_mod.list_remote(emu, cfg, index)
+    except adb_mod.AdbError:
+        remote_items = []
+        android_ok = False
+    for item in remote_items:
+        item["in_pc"] = item["raw_name"] in local_names
+    return h._json({"items": remote_items, "android_ok": android_ok})

@@ -1,12 +1,18 @@
-"""Rotas POST de capas (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de capas (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
 from pathlib import Path
 import base64
+import bisect
+import json
+import queue
 import subprocess
 import threading
 import urllib.request
 
+from core import cloud_covers
+from core import covers as covers_mod
+from core import heavy_roms as heavy_mod
 from core import library as library_mod
 from core import rom_rename as rom_rename_mod
 from core import sanitize as sanitize_mod
@@ -431,3 +437,223 @@ def capas_emuladores(h, parts, query):
     apply = query.get("apply", ["0"])[0] == "1"
     job_id = srv._start_job(lambda emit: srv.run_capas_emuladores_job(emit, apply))
     return h._json({"job": job_id})
+
+
+# --- GET ---
+
+@rota("GET", "/api/covers", prefixo=True, partes=3)
+def covers_x(h, parts, query):
+    code = parts[2]
+    cfg = srv.load_config()
+    info = cfg["systems"].get(code)
+    if not info:
+        return h._json({"error": "sistema desconhecido"}, 404)
+    capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+    capas_dir = capas_root / info["capas"] / "Named_Boxarts"
+    registry = srv.load_registry()
+    reg_sys = registry.get(code, {})
+    files = sorted(p.name for p in capas_dir.iterdir() if p.suffix.lower() in (".png", ".jpg")) if capas_dir.is_dir() else []
+    # saves_root/states_root: pasta do sistema (<root>/<code>/, RetroArch
+    # com sort por diretório de conteúdo) + raiz achatada legada
+    # (ver core/rom_rename.save_folders). Lista cada pasta UMA vez e
+    # faz busca por prefixo via bisect, em vez de escanear a pasta
+    # inteira pra cada capa (centenas de capas).
+    saves_dir = Path(cfg["pc"]["saves_root"]).expanduser()
+    states_dir = Path(cfg["pc"]["states_root"]).expanduser()
+
+    def listed(root):
+        return sorted(p.name for d in rom_rename_mod.save_folders(root, code) if d.is_dir() for p in d.iterdir() if p.is_file())
+    saves_names, states_names = listed(saves_dir), listed(states_dir)
+
+    def has_flat_match(sorted_names: list, label: str) -> bool:
+        prefix = label + "."
+        i = bisect.bisect_left(sorted_names, prefix)
+        while i < len(sorted_names) and sorted_names[i].startswith(prefix):
+            if rom_rename_mod.is_save_of(sorted_names[i], label):
+                return True
+            i += 1
+        return False
+
+    # Arcade: o arquivo/label é o nome curto do romset (ex:
+    # "mslug2") - display_name é só pra GUI mostrar "Metal Slug
+    # 2" na tela, nunca usado pra rename/apagar (esses sempre
+    # operam no label curto de verdade, ver core/rom_rename.py).
+    romname_dat = srv.arcade_romname_dat(code)
+
+    # Cruza com a Biblioteca (nome normalizado igual ao
+    # matching de capa - tags de região/artigo não devem
+    # impedir "Sonic the Hedgehog (USA)" de achar "Sonic the
+    # Hedgehog" na planilha - E plataforma mapeando pra este
+    # `code`, ver find_for_rom/PLATAFORMA_ROM_CODES; nome igual
+    # sozinho não basta, achado 27/08 sobre Celeste Xbox vs
+    # Celeste GBA) pra mostrar iniciado/finalizado/platinado/
+    # nota direto na galeria - só leitura, não decide nada
+    # sozinho.
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    lib_by_norm = library_mod.index_by_rom_name(library_mod.load_library(library_path))
+
+    def biblioteca_info(shown_name: str):
+        return library_mod.rom_tracking_info(lib_by_norm, shown_name, code)
+
+    out = []
+    for f in files:
+        label = Path(f).stem
+        status = reg_sys.get(label, {}).get("status")
+        display_name = covers_mod.arcade_display_name(label, romname_dat) if romname_dat else None
+        out.append({
+        "file": f, "label": label, "status": status,
+        "flagged": status == "flagged_wrong", "duplicated": status == "duplicate",
+        "has_save": has_flat_match(saves_names, label), "has_state": has_flat_match(states_names, label),
+        "display_name": display_name,
+        "biblioteca": biblioteca_info(display_name or label),
+    })
+
+    # ROMs já organizadas mas sem capa nenhuma ainda (nem
+    # tentativa registrada) - sem isso ficam invisíveis pra
+    # sempre, já que a busca em massa só revê capas que já
+    # existem (ver core/covers.py missing_cover_labels).
+    if code not in covers_mod.COVERS_EXCLUDED:
+        roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+        for label in covers_mod.missing_cover_labels(roms_root, code, info.get("exts", []), capas_dir):
+            display_name = covers_mod.arcade_display_name(label, romname_dat) if romname_dat else None
+            out.append({
+                "file": None, "label": label, "status": "no_cover",
+                "flagged": False, "duplicated": False,
+                "has_save": has_flat_match(saves_names, label), "has_state": has_flat_match(states_names, label),
+                "display_name": display_name,
+                "biblioteca": biblioteca_info(display_name or label),
+            })
+
+    out.sort(key=lambda item: (item["display_name"] or item["label"]).lower())
+    return h._json(out)
+
+
+@rota("GET", "/images", prefixo=True, se=lambda h, parts: len(parts) >= 3)
+def images_x(h, parts, query):
+    code = parts[1]
+    filename = urllib.parse.unquote("/".join(parts[2:]))
+    cfg = srv.load_config()
+    info = cfg["systems"].get(code) or heavy_mod.load_heavy_systems(cfg).get(code)
+    if not info or not info.get("capas"):
+        return h._file(Path("/nonexistent"), "image/png")
+    capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+    capas_dir = capas_root / info["capas"] / "Named_Boxarts"
+    path = capas_dir / filename
+    if not srv.dentro_de(capas_dir, path):
+        return h._file(Path("/nonexistent"), "image/png")
+    ctype = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    cloud_covers.displayed_rom(cfg,code,path.stem,path)
+    # URL com ?v=<mtime> muda junto com a capa; um dia (e não para sempre) para a publicação poder repetir.
+    return h._file(path, ctype, max_age=86400 if "v" in query else 0)
+
+
+@rota("GET", "/library-images", prefixo=True, se=lambda h, parts: len(parts) >= 2)
+def library_images_x(h, parts, query):
+    # g.capa em library.json já guarda o caminho relativo
+    # ("capas/<id>.png") - serve direto a partir daí, mesmo
+    # padrão do /images/<code>/<arquivo> das ROMs.
+    rel_path = urllib.parse.unquote("/".join(parts[1:]))
+    cfg = srv.load_config()
+    library_root = Path(cfg["pc"]["library_root"]).expanduser().resolve()
+    path = (library_root / rel_path).resolve()
+    if library_root not in path.parents:
+        return h._file(Path("/nonexistent"), "image/png")
+    cloud_covers.displayed_library(cfg,rel_path,path)
+    return h._file(path, "image/png", max_age=86400 if "v" in query else 0)
+
+
+@rota("GET", "/api/cover/search")
+def cover_search(h, parts, query):
+    code = query.get("code", [""])[0]
+    q = query.get("q", [""])[0]
+    cfg = srv.load_config()
+    results = srv.search_cover_candidates(code, q, cfg)
+    return h._json(results)
+
+
+@rota("GET", "/api/cover/search_sgdb")
+def cover_search_sgdb(h, parts, query):
+    # Busca de capa no SteamGridDB pra escolha MANUAL - serve
+    # Biblioteca e ROM pesada, que não têm as fontes dos
+    # sistemas leves (libretro-thumbnails/LaunchBox/
+    # ScreenScraper só cobrem leve + PS1, ver PLATFORM_MAP).
+    # Pedido do usuário 28/08 pra poder "ir capeando todos os
+    # jogos de todas as abas" na mão.
+    q = query.get("q", [""])[0].strip()
+    if len(q) < 2:
+        return h._json([])
+    cfg = srv.load_config()
+    api_key = cfg.get("steamgriddb", {}).get("api_key")
+    if not api_key:
+        return h._json({"error": "faltando api_key em [steamgriddb] no config.toml"}, 400)
+    try:
+        results = library_mod.search_covers_steamgriddb(q, api_key)
+        with srv._sgdb_urls_lock:
+            if len(srv._sgdb_candidate_urls) > 1000:
+                srv._sgdb_candidate_urls.clear()
+            srv._sgdb_candidate_urls.update(r["url"] for r in results)
+        return h._json(results)
+    except (OSError, json.JSONDecodeError, KeyError) as e:
+        return h._json({"error": f"falha na busca: {e}"}, 502)
+
+
+@rota("GET", "/api/cover/ss_preview")
+def cover_ss_preview(h, parts, query):
+    # Proxy da imagem do ScreenScraper - a media_url real (com
+    # senha embutida) nunca sai do backend, só os bytes da
+    # imagem em si. Ver docstring de core/screenscraper.py.
+    code = query.get("code", [""])[0]
+    ss_id = query.get("id", [""])[0]
+    media_url = srv._ss_media_cache.get(f"{code}:{ss_id}")
+    if not media_url:
+        h.send_response(404)
+        h.end_headers()
+        return
+    data = screenscraper_mod.fetch_media_bytes(media_url)
+    if not data:
+        h.send_response(502)
+        h.end_headers()
+        return
+    ctype = "image/png" if data.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
+    h.send_response(200)
+    h.send_header("Content-Type", ctype)
+    h.send_header("Content-Length", str(len(data)))
+    h.end_headers()
+    h.wfile.write(data)
+    return
+
+
+@rota("GET", "/api/fetch/stream")
+def fetch_stream(h, parts, query):
+    job_id = query.get("job", [""])[0]
+    with srv._jobs_lock:
+        q = srv._jobs.get(job_id)
+    if not q:
+        return h._json({"error": "job desconhecido"}, 404)
+    h.send_response(200)
+    h.send_header("Content-Type", "text/event-stream")
+    h.send_header("Cache-Control", "no-cache")
+    h.end_headers()
+    while True:
+        # Comentário SSE a cada 15 s sem evento: job longo e calado
+        # (wishlist da Steam, ~3 min) tinha a conexão cortada no
+        # caminho e a tela dizia que caiu, embora o job terminasse.
+        try:
+            event = q.get(timeout=srv.SSE_KEEPALIVE_SECONDS)
+        except queue.Empty:
+            try:
+                h.wfile.write(b": ping\n\n")
+                h.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            continue
+        chunk = f"data: {json.dumps(event)}\n\n".encode()
+        try:
+            h.wfile.write(chunk)
+            h.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        if event.get("type") == "job_done":
+            with srv._jobs_lock:
+                srv._jobs.pop(job_id, None)
+            return

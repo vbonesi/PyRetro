@@ -1,6 +1,10 @@
-"""Rotas POST de texturas (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de texturas (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
+from pathlib import Path
+import shutil
+
+from core import library as library_mod
 from core import mobile_textures as mobile_textures_mod
 from core import texturas as texturas_mod
 
@@ -73,3 +77,37 @@ def texturas_remover(h, parts, query):
     except texturas_mod.TexturaErro as e:
         return h._json({"error": str(e)}, 400)
     return h._json({"ok": True, "removidos": n})
+
+
+# --- GET ---
+
+@rota("GET", "/api/mobile/textures")
+def mobile_textures(h, parts, query):
+    return h._json([p for p in texturas_mod.carregar_catalogo() if p['sistema']=='PSP'])
+
+
+@rota("GET", "/api/mobile/textures/bundle", prefixo=True, partes=5)
+def mobile_textures_bundle_x(h, parts, query):
+    try:path=mobile_textures_mod.bundle(parts[4])
+    except ValueError as error:return h._json({'error':str(error)},404)
+    h.send_response(200);h.send_header('Content-Type','application/zip');h.send_header('Content-Length',str(path.stat().st_size));h._security_headers();h.end_headers()
+    with path.open('rb') as source:shutil.copyfileobj(source,h.wfile,1024*1024)
+    return
+
+
+@rota("GET", "/api/texturas")
+def texturas(h, parts, query):
+    alvo = query.get("alvo", ["pc"])[0]
+    if alvo not in ("pc", "celular"):
+        return h._json({"error": "alvo inválido"}, 400)
+    return h._json(srv._texturas_lista(alvo))
+
+
+@rota("GET", "/api/texturas/fontes")
+def texturas_fontes(h, parts, query):
+    alvo = query.get("alvo", ["pc"])[0]
+    if alvo not in ("pc", "celular"):
+        return h._json({"error": "alvo inválido"}, 400)
+    cfg = srv.load_config()
+    library = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+    return h._json({"fontes": texturas_mod.fontes_da_biblioteca(library["games"], srv._texturas_sistemas(alvo))})

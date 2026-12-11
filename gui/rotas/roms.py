@@ -1,17 +1,24 @@
-"""Rotas POST de roms (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de roms (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import subprocess
 import threading
+import urllib.request
 
+from core import adb as adb_mod
 from core import covers as covers_mod
 from core import heavy_roms as heavy_mod
+from core import launchbox as launchbox_mod
 from core import library as library_mod
+from core import mobile_roms as mobile_roms_mod
 from core import organize as organize_mod
 from core import removal as removal_mod
 from core import rom_rename as rom_rename_mod
 from core import sanitize as sanitize_mod
+from core import screenscraper as screenscraper_mod
+from core import sortear as sortear_mod
 from core import switch_upload as switch_upload_mod
 
 from rotas import rota, srv
@@ -97,7 +104,7 @@ def organize_discard(h, parts, query):
     return h._json({"ok": True})
 
 
-@rota("POST", "/api/organize/move", se=lambda h: h._organize_v2_body())
+@rota("POST", "/api/organize/move", se=lambda h, parts: h._organize_v2_body())
 def organize_move_v2(h, parts, query):
     # Origem: pasta de organizar ou Downloads; sobrescreve no destino (o antigo vai para a
     # lixeira), tenta capa (imagem ao lado ou nome exato) e gênero. Compactado esvaziado e a
@@ -277,3 +284,222 @@ def heavy_delete(h, parts, query):
         skip_flat=srv._flat_save_shared(cfg, label),
     )
     return h._json({"ok": True, "cascade": cascade})
+
+
+# --- GET ---
+
+@rota("GET", "/api/mobile/rom", prefixo=True)
+def mobile_rom_x(h, parts, query):
+    # Download da ROM pelo celular: arquivo do acervo ou streaming do Drive (rclone).
+    try:
+        cfg = srv.load_config(); code = query.get('code',[''])[0]
+        drive = {g['name'] for g in sortear_mod.load_heavy_catalog(srv.HEAVY_CATALOG_PATH).get(code, [])}
+        if parts == ['api','mobile','rom','options']:
+            return h._json({'files': mobile_roms_mod.options(cfg, code, query.get('name',[''])[0], drive)})
+        if parts == ['api','mobile','rom','bundle']:
+            return h._json(mobile_roms_mod.bundle(cfg, code, query.get('entry',[''])[0], drive))
+        if parts == ['api','mobile','rom','removal-plan']:
+            return h._json(mobile_roms_mod.removal_plan(cfg, code, query.get('entry',[''])[0]))
+        if parts == ['api','mobile','rom','file']:
+            if 'entry' in query:
+                item = mobile_roms_mod.resolve_member(cfg, code, query['entry'][0], query.get('file',[''])[0],
+                        query.get('bundle',[''])[0], query.get('etag',[''])[0], drive)
+            else:
+                item = mobile_roms_mod.resolve(cfg, code, query.get('file',[''])[0], query.get('etag',[''])[0], drive)
+            try: span = mobile_roms_mod.parse_range(h.headers.get('Range'), item['size'])
+            except IndexError:
+                h.send_response(416); h.send_header('Content-Range', f"bytes */{item['size']}"); h.end_headers(); return
+            start, end = span or (0, item['size'] - 1)
+            h.send_response(206 if span else 200)
+            h.send_header('Content-Type', 'application/octet-stream'); h.send_header('Accept-Ranges', 'bytes')
+            h.send_header('Content-Length', str(end - start + 1)); h.send_header('ETag', '"' + item['etag'] + '"')
+            if span: h.send_header('Content-Range', f"bytes {start}-{end}/{item['size']}")
+            h.send_header('Cache-Control', 'no-store'); h._security_headers(); h.end_headers()
+            try: mobile_roms_mod.send(item, start, end, h.wfile)
+            except (OSError, ValueError): h.close_connection = True  # celular confere o tamanho e mantém o parcial
+            return
+    except LookupError as error: return h._json({'error': str(error)}, 409)
+    except (ValueError, OSError) as error: return h._json({'error': str(error)}, 400)
+
+
+@rota("GET", "/api/systems", prefixo=True)
+def systems_x(h, parts, query):
+    cfg = srv.load_config()
+    capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+    roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+    registry = srv.load_registry()
+    out = []
+    for code, info in cfg["systems"].items():
+        if code in srv.COVERS_EXCLUDED:
+            continue
+        capas_dir = capas_root / info["capas"] / "Named_Boxarts"
+        count = len(list(capas_dir.glob("*.png"))) + len(list(capas_dir.glob("*.jpg"))) if capas_dir.is_dir() else 0
+        no_match = sum(1 for v in registry.get(code, {}).values() if v.get("status") == "no_match")
+        missing = len(covers_mod.missing_cover_labels(roms_root, code, info.get("exts", []), capas_dir))
+        out.append({
+            "code": code, "capas": info["capas"], "count": count,
+            "no_match": no_match, "missing": missing, "has_launchbox": code in launchbox_mod.PLATFORM_MAP,
+            "has_screenscraper": code in screenscraper_mod.SYSTEM_MAP,
+        })
+    return h._json(out)
+
+
+@rota("GET", "/api/storage/removal-plan")
+def storage_removal_plan(h, parts, query):
+    try:
+        return h._json(srv._removal_plan(srv.load_config(), query.get("scope", [""])[0], query.get("code", [""])[0], query.get("entry", [""])[0]))
+    except (ValueError, LookupError) as error:
+        return h._json({"error": str(error)}, 400)
+
+
+@rota("GET", "/api/switch/colecao")
+def switch_colecao(h, parts, query):
+    # Sugestão de quais jogos uma coletânea contém, lendo o que
+    # existe DENTRO da pasta (ver core/library.
+    # nomes_dentro_da_colecao). É chute pra pré-preencher a tela
+    # de decompor - quem decide é o usuário.
+    nome = query.get("nome", [""])[0].strip()
+    if not nome:
+        return h._json({"error": "nome obrigatório"}, 400)
+    cfg = srv.load_config()
+    roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+    mapa = {}
+    if srv.SWITCH_PASTAS_PATH.exists():
+        mapa = json.loads(srv.SWITCH_PASTAS_PATH.read_text())
+    pasta_real = mapa.get(nome)
+    if not pasta_real:
+        # Sem cache ainda (ou pasta nova): tenta só o lado local,
+        # que é barato. O Drive fica pro próximo "🔄 Switch".
+        pasta_real = library_mod.mapa_pastas_switch(roms_root, None).get(nome)
+    if not pasta_real:
+        return h._json({"pasta": None, "sugestoes": [],
+                           "aviso": "não achei a pasta desse jogo - rode \"🔄 Switch\" "
+                                    "pra atualizar o mapa, ou digite os nomes na mão"})
+    itens = library_mod.conteudo_da_pasta_switch(pasta_real, roms_root, cfg)
+    return h._json({"pasta": pasta_real,
+                       "sugestoes": library_mod.nomes_dentro_da_colecao(itens)})
+
+
+@rota("GET", "/api/switch/upload/pending")
+def switch_upload_pending(h, parts, query):
+    # Dumps de Switch em Downloads esperando subir para o Drive (só PC).
+    cfg = srv.load_config()
+    downloads = srv._organize_sources(cfg)["downloads"]
+    library = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+    return h._json({"downloads_dir": str(downloads), "items": switch_upload_mod.scan(downloads),
+                       "generos": sortear_mod.generos_disponiveis(library)})
+
+
+@rota("GET", "/api/organize/pending")
+def organize_pending(h, parts, query):
+    # Pasta de organizar + Downloads; ROMs dentro de .zip/.7z/.rar viram linhas próprias.
+    cfg = srv.load_config()
+    roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+    staging = cfg["pc"].get("organizar_dir", "0-Organizar")
+    sources = srv._organize_sources(cfg)
+    ext_index = organize_mod.build_ext_index(cfg["systems"], cfg.get("heavy_systems", {}))
+    items = organize_mod.scan(roms_root, list(sources.items()), ext_index)
+    return h._json({"staging_dir": staging, "downloads_dir": str(sources["downloads"]), "items": items})
+
+
+@rota("GET", "/api/heavy/systems")
+def heavy_systems(h, parts, query):
+    cfg = srv.load_config()
+    heavy = heavy_mod.load_heavy_systems(cfg)
+    return h._json([{"code": c, "nome": info.get("nome", c), "celular": info.get("celular", True)}
+                       for c, info in heavy.items()])
+
+
+@rota("GET", "/api/heavy/roms", prefixo=True, partes=4)
+def heavy_roms_x(h, parts, query):
+    code = parts[3]
+    cfg = srv.load_config()
+    heavy = heavy_mod.load_heavy_systems(cfg)
+    sysinfo = heavy.get(code)
+    if not sysinfo:
+        return h._json({"error": "sistema pesado desconhecido"}, 404)
+    roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+    local_items = heavy_mod.list_local(code, roms_root, sysinfo.get("exts", []))
+    local_by_name = {i["name"]: i for i in local_items}
+
+    # Lado Drive vem do catálogo cacheado (cache/heavy_catalog.json,
+    # o mesmo que o sortear usa) em vez de rclone ao vivo - pedido
+    # do usuário (27/08): "manter um banco de dados das ROMs
+    # pesadas... acha uma boa?" - sim, e já existia parcialmente
+    # (heavy-catalog, construído pro sortear); só faltava a aba
+    # de ROMs Pesadas usar também. list_drive_items ao vivo pode
+    # levar ~90s por sistema (ver core/heavy_roms.py) - inviável
+    # numa aba que o usuário troca com frequência. Sem cache
+    # ainda (1a vez) cai pra live + já grava, populando o cache
+    # sozinho pra próxima.
+    catalog = sortear_mod.load_heavy_catalog(srv.HEAVY_CATALOG_PATH)
+    if code in catalog:
+        drive_by_name = {item["name"]: item for item in catalog[code]}
+    else:
+        drive_items = heavy_mod.list_drive_items(code, cfg)
+        drive_by_name = {i["name"]: i for i in drive_items}
+        catalog[code] = sorted(drive_items, key=lambda i: i["name"])
+        sortear_mod.save_heavy_catalog(srv.HEAVY_CATALOG_PATH, catalog)
+
+    android_ok = False
+    remote_names = set()
+    usa_celular = sysinfo.get("celular", True)
+    if usa_celular:
+        try:
+            serial = adb_mod.ensure_connected(cfg["android"].get("device_serial") or None)
+            remote_names = heavy_mod.list_remote_names(code, cfg["android"]["jogos_root"], serial)
+            android_ok = True
+        except adb_mod.AdbError:
+            pass
+
+    # Confere no disco em vez de deixar o <img> da GUI tentar e
+    # falhar (404 poluindo o console pra quem não tem match
+    # exato ainda - PS1 nunca tem, ver COVERS_EXCLUDED) - mesma
+    # checagem que /api/sortear já faz.
+    capas_dir = None
+    if sysinfo.get("capas"):
+        capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+        capas_dir = capas_root / sysinfo["capas"] / "Named_Boxarts"
+
+    # Cruza com a Biblioteca (mesmo comparador de nome+
+    # plataforma de sempre, ver /api/covers e
+    # find_for_rom/PLATAFORMA_ROM_CODES) pra mostrar iniciado/
+    # finalizado/platinado/nota direto na galeria de ROM pesada
+    # também (pedido do usuário 27/08: tracking universal, não
+    # só leve) - só leitura aqui, a escrita é via
+    # /api/library/track.
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    lib_by_norm = library_mod.index_by_rom_name(library_mod.load_library(library_path))
+
+    def biblioteca_info(nome: str):
+        return library_mod.rom_tracking_info(lib_by_norm, nome, code)
+
+    out = []
+    for name in sorted(set(local_by_name) | set(drive_by_name)):
+        local = local_by_name.get(name)
+        drive = drive_by_name.get(name)
+        base = local or drive
+        stem = name if base["is_dir"] else Path(name).stem
+        capa = None
+        if capas_dir:
+            for ext in (".png", ".jpg"):
+                if (capas_dir / f"{stem}{ext}").is_file():
+                    capa = srv.com_versao(f"/images/{code}/{urllib.parse.quote(stem + ext)}",
+                                      capas_dir / f"{stem}{ext}")
+                    break
+        out.append({
+            "name": name, "size": base["size"], "is_dir": base["is_dir"],
+            "in_pc": local is not None, "in_drive": drive is not None,
+            "status": "no_celular" if (local and name in remote_names) else "so_pc",
+            "capa": capa,
+            # "label" = stem sem extensão (o `name` tem, pra
+            # arquivo solto) - é o valor que casa com o nome do
+            # arquivo de capa (ver `stem` acima), exposto aqui
+            # pra tela poder abrir o editor de capa (✎ Editar,
+            # pedido do usuário 01/09: "ROMs pesadas não tem
+            # botão de editar") sem duplicar essa lógica no
+            # cliente.
+            "label": stem,
+            "biblioteca": biblioteca_info(stem),
+        })
+    return h._json({"items": out, "android_ok": android_ok, "celular": usa_celular})

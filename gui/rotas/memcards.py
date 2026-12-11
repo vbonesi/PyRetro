@@ -1,10 +1,12 @@
-"""Rotas POST de memcards (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de memcards (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
 from pathlib import Path
 import base64
+import urllib.request
 
 from core import memcard as memcard_mod
+from core import serials as serials_mod
 
 from rotas import rota, srv
 
@@ -139,3 +141,33 @@ def memcards_transfer(h, parts, query):
     except memcard_mod.MemcardError as e:
         return h._json({"error": str(e)}, 502)
     return h._json({"ok": True})
+
+
+# --- GET ---
+
+@rota("GET", "/api/memcards")
+def memcards(h, parts, query):
+    cfg = srv.load_config()
+    mc_cfg = cfg.get("memcards", {})
+    out = []
+    for console in ("ps1", "ps2"):
+        for label, path in mc_cfg.get(console, {}).items():
+            out.append({
+                "console": console.upper(), "label": label, "key": f"{console}:{label}",
+                "tool_ok": memcard_mod.tool_available(console.upper()),
+            })
+    return h._json(out)
+
+
+@rota("GET", "/api/memcards/list", prefixo=True, partes=4)
+def memcards_list_x(h, parts, query):
+    key = urllib.parse.unquote(parts[3])
+    path, console = h._memcard_path(key)
+    if not path:
+        return h._json({"error": "card desconhecido"}, 404)
+    index = serials_mod.build_index()
+    try:
+        items = memcard_mod.list_card(console, path, index)
+    except memcard_mod.MemcardError as e:
+        return h._json({"error": str(e)}, 502)
+    return h._json({"items": items})

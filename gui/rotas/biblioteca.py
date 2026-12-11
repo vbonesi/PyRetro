@@ -1,14 +1,21 @@
-"""Rotas POST de biblioteca (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+"""Rotas de biblioteca (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
 from pathlib import Path
 import copy
 import subprocess
+import unicodedata
+import urllib.request
 
+from core import covers as covers_mod
 from core import desktop_env as desktop_env_mod
+from core import filtro as filtro_mod
 from core import heavy_roms as heavy_mod
 from core import library as library_mod
+from core import recent as recent_mod
 from core import recomp as recomp_mod
+from core import sortear as sortear_mod
+from core import tv as tv_mod
 
 from rotas import rota, srv
 
@@ -424,3 +431,387 @@ def adicionar_x(h, parts, query):
         return h._json({"error": str(e)}, 400)
     except (OSError, RuntimeError) as e:
         return h._json({"error": f"IGDB indisponível: {e}"}, 502)
+
+
+# --- GET ---
+
+@rota("GET", "/api/recomp/revisao")
+def recomp_revisao(h, parts, query):
+    # RL2 (08/12/2026): ports do RecompLauncher a confirmar (IGDB) e dúvidas (nome); só leitura.
+    cfg = srv.load_config()
+    lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+    return h._json(recomp_mod.revisao(lib))
+
+
+@rota("GET", "/api/search_library")
+def search_library(h, parts, query):
+    # Busca geral - pedido do usuário pra achar um jogo sem
+    # precisar já saber em qual sistema/aba ele está, e depois
+    # (27/08) unificada pra cobrir TUDO (leve + pesada +
+    # Biblioteca) num só lugar - antes só leve tinha essa busca,
+    # Biblioteca tinha a própria (removida do #library-controls,
+    # ver index.html). Substring simples (case/acento-
+    # insensitive), não a normalização "agressiva" de
+    # covers.normalize (que tira tag/artigo/parênteses - certa
+    # pra decidir se dois resultados são o mesmo jogo, errada pra
+    # busca livre onde o usuário pode digitar exatamente uma tag
+    # tipo "usa"). code_filter (leve, do <select> ao lado da
+    # busca) só faz sentido restrito a "leve" - com ele marcado,
+    # pesada/Biblioteca não entram no resultado.
+    q = query.get("q", [""])[0].strip()
+    code_filter = query.get("code", [""])[0]
+    if len(q) < 2:
+        return h._json([])
+    q_norm = unicodedata.normalize("NFKD", q).encode("ascii", "ignore").decode().lower()
+    cfg = srv.load_config()
+    capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+    out = []
+    for code, info in cfg["systems"].items():
+        if code in srv.COVERS_EXCLUDED:
+            continue
+        if code_filter and code_filter != code:
+            continue
+        capas_dir = capas_root / info["capas"] / "Named_Boxarts"
+        if not capas_dir.is_dir():
+            continue
+        romname_dat = srv.arcade_romname_dat(code)
+        for p in capas_dir.iterdir():
+            if p.suffix.lower() not in (".png", ".jpg"):
+                continue
+            label = p.stem
+            display_name = covers_mod.arcade_display_name(label, romname_dat) if romname_dat else None
+            # Arcade: também bate pelo nome de exibição (ex:
+            # "metal slug" acha "mslug2") - sem isso a busca só
+            # funcionaria digitando o código curto do romset.
+            haystack = label + (" " + display_name if display_name else "")
+            haystack_norm = unicodedata.normalize("NFKD", haystack).encode("ascii", "ignore").decode().lower()
+            if q_norm in haystack_norm:
+                out.append({"kind": "leve", "code": code, "label": label, "file": p.name, "display_name": display_name})
+
+    if not code_filter:
+        heavy = heavy_mod.load_heavy_systems(cfg)
+        catalog = sortear_mod.load_heavy_catalog(srv.HEAVY_CATALOG_PATH)
+        for code, items in catalog.items():
+            sysinfo = heavy.get(code, {})
+            for item in items:
+                haystack_norm = unicodedata.normalize("NFKD", item["name"]).encode("ascii", "ignore").decode().lower()
+                if q_norm in haystack_norm:
+                    out.append({"kind": "pesado", "code": code, "label": item["name"],
+                                "display_name": None, "system_label": sysinfo.get("nome", code)})
+
+        library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+        library = library_mod.load_library(library_path)
+        rom_names_by_code = srv.rom_normalized_names_by_code(cfg)
+        for g in library["games"]:
+            if srv.is_rom_backed(g, rom_names_by_code):
+                continue  # já mora numa aba de ROM - ver GET /api/library
+            haystack_norm = unicodedata.normalize("NFKD", g["nome"]).encode("ascii", "ignore").decode().lower()
+            if q_norm in haystack_norm:
+                out.append({"kind": "biblioteca", "code": None, "label": g["id"],
+                            "display_name": g["nome"], "fontes": g["fontes"],
+                            "plataforma": g["plataforma"]})
+
+    out.sort(key=lambda x: (x["display_name"] or x["label"]).lower())
+    return h._json(out[:100])
+
+
+@rota("GET", "/api/sortear/systems")
+def sortear_systems(h, parts, query):
+    # Lista pra popular o <select> - leve (sempre local), pesado
+    # (do catálogo cacheado, mesmo que a CLI usa) e os 3 grupos
+    # (leve/pesado/biblioteca inteiros, pedido do usuário
+    # 31/08 - "permitir sorteio por grupos"). "(leve)"/"(pesado)"
+    # não vai mais no label de cada sistema individual - o
+    # `kind` continua no JSON pra quem quiser, só não aparece
+    # mais concatenado no texto do rótulo.
+    cfg = srv.load_config()
+    out = [{"code": c, "label": info["capas"], "kind": "leve"} for c, info in cfg["systems"].items()]
+    for c, info in heavy_mod.load_heavy_systems(cfg).items():
+        out.append({"code": c, "label": info.get("nome", c), "kind": "pesado"})
+    out.sort(key=lambda x: x["label"])
+    grupos = [{"code": "retro", "label": "🕹 Retrô (no Drive)", "kind": "grupo"},
+              {"code": "geracoes", "label": "💿 Entre gerações (PS1, PS2, PSP, DS, 3DS, GameCube, Wii)", "kind": "grupo"},
+              {"code": "quero", "label": "♡ Quero jogar (existe no Switch ou PS4)", "kind": "grupo"},
+              {"code": "tenho", "label": "🎮 Já tenho (PS4, Xbox, PC)", "kind": "grupo"},
+              {"code": "celular", "label": "📱 Dá para jogar no celular", "kind": "grupo"},
+              {"code": "todos", "label": "🎲 Todos", "kind": "grupo"}]
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    library = library_mod.load_library(library_path)
+    generos = sortear_mod.generos_disponiveis(library)
+    return h._json({"grupos": grupos, "sistemas": out, "generos": generos})
+
+
+@rota("GET", "/api/filtro")
+@rota("GET", "/api/filtro/sortear")
+@rota("GET", "/api/filtro/atalhos")
+def filtro(h, parts, query):
+    # S3: filtro único (core/filtro.py). /api/filtro → total e contagens por opção; /sortear → um card da seleção; /atalhos → atalhos prontos.
+    if parts[-1] == "atalhos":
+        return h._json({"atalhos": filtro_mod.ATALHOS})
+    params = {k: v[0] for k, v in query.items()}
+    try:
+        f = filtro_mod.normalizar(params)
+        cfg = srv.load_config()
+        lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+        itens = filtro_mod.lista(params.get("lista", ""), h._tv_catalog(), lib)
+    except ValueError as error:
+        return h._json({"error": str(error)}, 400)
+    if parts[-1] == "sortear":
+        total = len(filtro_mod.aplicar(itens, f))
+        escolhido = filtro_mod.sortear(itens, f)
+        if not escolhido:
+            return h._json({"error": "nenhum jogo nesta seleção", "total": 0}, 404)
+        return h._json({"total": total, "game": escolhido})
+    extra = {"ids": sorted(g["id"] for g in filtro_mod.aplicar(itens, f) if g.get("id"))} if params.get("ids") == "1" else {}   # para comparar com o app
+    if params.get("itens") == "1":   # tela Sistemas: os desejos já com `consoles` (core/consoles.de_card), iguais ao servidor
+        extra["itens"] = filtro_mod.aplicar(itens, f)
+    return h._json({"filtro": f, **filtro_mod.contagens(itens, f), **extra})
+
+
+@rota("GET", "/api/sortear/celular")
+def sortear_celular(h, parts, query):
+    # S1: a regra do grupo "Dá para jogar no celular" para o Android usar igual (core/sortear._pool_celular).
+    cfg = srv.load_config()
+    catalog = sortear_mod.load_heavy_catalog(srv.HEAVY_CATALOG_PATH)
+    library = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+    pool = sortear_mod._pool_celular(cfg, catalog, library)
+    return h._json({"regra": "ROM retrô no Drive (sistemas " + ", ".join(sorted(sortear_mod.RETRO_CODES)) + ") e jogo Android nativo com posse",
+                       "total": len(pool), "jogos": [{"code": c, "name": n, "kind": k} for c, n, k in pool]})
+
+
+@rota("GET", "/api/sortear")
+def sortear(h, parts, query):
+    cfg = srv.load_config()
+    roms_root = Path(cfg["pc"]["roms_root"]).expanduser()
+    catalog = sortear_mod.load_heavy_catalog(srv.HEAVY_CATALOG_PATH)
+    system = query.get("system", [""])[0].strip() or None
+    genero = query.get("genero", [""])[0].strip() or None
+
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    library = library_mod.load_library(library_path)
+    rom_names_by_code = srv.rom_normalized_names_by_code(cfg)
+    rom_index = library_mod.index_by_rom_name(library)
+
+    try:
+        pool = sortear_mod.build_pool(cfg, roms_root, catalog, system,
+                                      library=library, rom_names_by_code=rom_names_by_code,
+                                      rom_index=rom_index, genero=genero)
+    except ValueError:
+        return h._json({"error": f"sistema desconhecido: '{system}'"}, 400)
+    if not pool:
+        return h._json({"error": "nenhum jogo encontrado pra sortear"}, 404)
+
+    code, nome, kind = sortear_mod.draw(pool)
+    heavy = heavy_mod.load_heavy_systems(cfg)
+    if kind == "biblioteca":
+        label = "Biblioteca"
+    else:
+        sysinfo = cfg["systems"][code] if kind == "leve" else heavy[code]
+        label = sysinfo["capas"] if kind == "leve" else sysinfo.get("nome", code)
+    resp = {"nome": nome, "codigo": code if kind != 'biblioteca' else None, "label": label, "kind": kind, "pool_size": len(pool)}
+
+    if kind == "biblioteca":
+        # Capa/progresso do jogo de Biblioteca sorteado - mesma
+        # resolução que /api/ranking e /api/iniciados já fazem.
+        jogo = next((g for g in library["games"] if g['id'] == code), None)
+        resp["plataforma"] = jogo.get("plataforma") if jogo else None
+        if jogo and jogo.get("capa"):
+            resp["capa"] = srv.com_versao(f"/library-images/{urllib.parse.quote(jogo['capa'])}",
+                                      Path(cfg["pc"]["library_root"]).expanduser() / jogo["capa"])
+        game = {'id': jogo['id'], 'name': jogo['nome'], 'platform': jogo['plataforma'],
+                'cover': resp.get('capa'), 'tracking': jogo, 'local': False}
+        return h._draw_response(resp, game, cfg)
+
+    # Capa: mesmo nome (sem extensão de ROM) que o resto do
+    # projeto já usa - só existe pra sistema com "capas"
+    # configurado (todo leve; pesado só os 5 com fetch-covers-
+    # cloud rodado, PS1 fica sem por decisão de sempre).
+    if sysinfo.get("capas"):
+        capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+        capas_dir = capas_root / sysinfo["capas"] / "Named_Boxarts"
+        stem = Path(nome).stem
+        for ext in (".png", ".jpg"):
+            if (capas_dir / f"{stem}{ext}").is_file():
+                resp["capa"] = f"/images/{code}/{urllib.parse.quote(stem + ext)}"
+                break
+
+    if kind == "pesado":
+        local_names = {i["name"] for i in heavy_mod.list_local(code, roms_root, sysinfo.get("exts", []))}
+        resp["local"] = nome in local_names
+
+    catalog_items = tv_mod.catalog(cfg, library, catalog, srv.arcade_romname_dat('ARCADE'))
+    stem = Path(nome).stem
+    game = next((g for g in catalog_items if g.get('code') == code and g.get('romName') in (nome, stem)), None)
+    if game is None:
+        game = {'name': stem, 'platform': label, 'code': code, 'romName': nome,
+                'cover': resp.get('capa'), 'tracking': {}, 'local': False,
+                'downloadName': nome if kind == 'pesado' else None}
+    return h._draw_response(resp, game, cfg)
+
+
+@rota("GET", "/api/library")
+def library(h, parts, query):
+    # library_root já é a mesma pasta sincronizada pelo Google
+    # Drive que ROMs/Capas, então isso funciona igual rodando em
+    # modo Android (Termux) - nunca gera o arquivo sozinho, só lê
+    # o que já existe. Cadastro de fonte nova (loja) continua via
+    # CLI (library-import-sheet/library-refresh/library-add);
+    # tracking (nota/iniciado/etc) é editável na tela pra
+    # qualquer jogo, ver /api/library/update e /api/library/track.
+    #
+    # Exclui jogo que na verdade é ROM (nome E plataforma
+    # batendo com uma ROM leve local ou do catálogo pesado
+    # cacheado, ver is_rom_backed/PLATAFORMA_ROM_CODES - nome
+    # igual sozinho NÃO basta, ver achado 27/08 sobre Celeste
+    # Xbox vs Celeste GBA) - pedido do usuário 27/08: "na
+    # biblioteca ainda tem jogos das ROMs, mudar os dados desses
+    # jogos para lá". O dado nunca é apagado (continua no
+    # library.json), só some da listagem aqui porque agora
+    # "mora" na aba do sistema correspondente (ver
+    # biblioteca_info em /api/covers e /api/heavy/roms).
+    cfg = srv.load_config()
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    library = library_mod.load_library(library_path)
+    rom_names_by_code = srv.rom_normalized_names_by_code(cfg)
+    games = [g for g in library["games"]
+             if not srv.is_rom_backed(g, rom_names_by_code)
+             and not (g["fontes"] and all(f.startswith("wishlist:") for f in g["fontes"]))]
+    # capa_url já vem pronta e versionada (ver com_versao) - o
+    # cliente não monta mais a URL na mão, senão perderia o
+    # cache-bust e a troca de capa não apareceria.
+    library_root = Path(cfg["pc"]["library_root"]).expanduser()
+    out = []
+    for g in games:
+        capa_url = None
+        if g["capa"]:
+            capa_url = srv.com_versao(f"/library-images/{urllib.parse.quote(g['capa'])}",
+                                  library_root / g["capa"])
+        out.append({**g, "capa_url": capa_url})
+    return h._json(out)
+
+
+@rota("GET", "/api/ranking")
+@rota("GET", "/api/iniciados")
+def ranking(h, parts, query):
+    # Duas visões que cruzam TODA a coleção de uma vez (pedido
+    # do usuário 28/08: botões próprios ao lado de Sortear) -
+    # ROM leve, pesada e Biblioteca juntas, porque desde o
+    # tracking universal (27/08) o library.json é a fonte única
+    # de progresso pra qualquer tipo de jogo. Diferente da aba
+    # Biblioteca, aqui NÃO exclui o que é ROM: o objetivo é
+    # justamente ver tudo junto. Jogo oculto fica de fora.
+    #
+    # `ranking`: quem tem nota, maior primeiro.
+    # `iniciados`: começou e ainda não terminou (o que está "em
+    # andamento" de verdade) - sem nota não desempata nada, então
+    # ordena por nome.
+    cfg = srv.load_config()
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    library = library_mod.load_library(library_path)
+    visiveis = [g for g in library["games"] if not g.get("oculto")]
+
+    if parts[1] == "ranking":
+        sel = [g for g in visiveis if g["nota"] is not None]
+        sel.sort(key=lambda g: (-g["nota"], g["nome"].lower()))
+    else:
+        sel = [g for g in visiveis if g["iniciado"] and not g["finalizado"]]
+        sel.sort(key=lambda g: g["nome"].lower())
+        recentes = recent_mod.load(srv.LAST_PLAYED_PATH)
+
+    # Capa: jogo que é ROM tem a capa na pasta do sistema, não
+    # em library_root/capas - resolve os dois casos aqui pra
+    # tela não precisar saber a diferença.
+    rom_names_by_code = srv.rom_normalized_names_by_code(cfg)
+    capas_root = Path(cfg["pc"]["capas_root"]).expanduser()
+    heavy = heavy_mod.load_heavy_systems(cfg)
+    out = []
+    for g in sel:
+        capa = None
+        if g["capa"]:
+            capa = srv.com_versao(f"/library-images/{urllib.parse.quote(g['capa'])}",
+                              Path(cfg["pc"]["library_root"]).expanduser() / g["capa"])
+        code = library_mod.rom_code_for_plataforma(g["plataforma"])
+        if not capa and code and covers_mod.normalize(g["nome"]) in rom_names_by_code.get(code, set()):
+            info = cfg["systems"].get(code) or heavy.get(code)
+            if info and info.get("capas"):
+                capas_dir = capas_root / info["capas"] / "Named_Boxarts"
+                for ext in (".png", ".jpg"):
+                    if (capas_dir / f"{g['nome']}{ext}").is_file():
+                        capa = srv.com_versao(f"/images/{code}/{urllib.parse.quote(g['nome'] + ext)}",
+                                          capas_dir / f"{g['nome']}{ext}")
+                        break
+        extra = {}
+        if parts[1] == "iniciados":
+            is_rom = bool(code and covers_mod.normalize(g["nome"]) in rom_names_by_code.get(code, set()))
+            quando = recentes.get(recent_mod.pc_key(g["id"]))
+            if is_rom:
+                extra["rom_code"] = code
+                quando = max(filter(None, [quando, recentes.get(recent_mod.rom_key(code, g["nome"]))]), default=None)
+            extra["ultimo_jogado"] = quando
+        out.append({**g, "capa_url": capa, **extra})
+    if parts[1] == "iniciados":
+        # Mais recente primeiro; quem nunca foi aberto por aqui fica depois, por nome.
+        abertos = sorted((g for g in out if g["ultimo_jogado"]), key=lambda g: g["ultimo_jogado"], reverse=True)
+        out = abertos + [g for g in out if not g["ultimo_jogado"]]
+    return h._json(out)
+
+
+@rota("GET", "/api/estatisticas")
+def estatisticas(h, parts, query):
+    # Visão agregada da coleção inteira - pedido do usuário
+    # 31/08 ("estatísticas que mostram jogos zerados, platinados
+    # e tempo de jogo total"). Mesma base do Ranking/Iniciados:
+    # todo jogo com progresso mora no library.json, oculto fica
+    # de fora. `tempo_total_horas` sai cru pro front formatar
+    # (anos/meses/dias/horas é decisão de exibição, mora em
+    # logic.js - mesmo padrão de notaColor/notaTexto).
+    cfg = srv.load_config()
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    library = library_mod.load_library(library_path)
+    visiveis = [g for g in library["games"] if not g.get("oculto")]
+    com_nota = [g["nota"] for g in visiveis if g["nota"] is not None]
+    from core import colecao as colecao_mod
+    itens = colecao_mod.estatisticas(visiveis)  # cada jogo de dentro de uma coleção conta como um jogo
+    com_nota += itens["notas"]
+
+    return h._json({
+        "total": len(visiveis),
+        "zerados": sum(1 for g in visiveis if g["finalizado"]) + itens["finalizados"],
+        "platinados": sum(1 for g in visiveis if g["platinado"]) + itens["platinados"],
+        "jogando": sum(1 for g in visiveis if g["iniciado"] and not g["finalizado"]) + itens["jogando"],
+        "com_nota": len(com_nota),
+        "nota_media": round(sum(com_nota) / len(com_nota), 2) if com_nota else None,
+        "tempo_total_horas": round(sum(library_mod.tempo_para_horas(g["tempo"])+sum(g.get('_play_sessions',{}).values())/3600 for g in visiveis) + itens["horas"], 2),
+        "com_genero": sum(1 for g in visiveis if g.get("genero")),
+    })
+
+
+@rota("GET", "/api/wishlist")
+def wishlist(h, parts, query):
+    # Lista de desejos (pedido do usuário 11/09) - Steam/PSN/
+    # Xbox juntos, cada um na sua fonte "wishlist:<source>" (ver
+    # core.library.sync_wishlist). Jogo que também é posse de
+    # verdade (ganhou uma fonte real, tipo "heroic:epic")
+    # continua aparecendo aqui enquanto a marca de desejo não
+    # sair - Steam se autocorrige sozinho na próxima
+    # sincronização (a wishlist ao vivo já não traz mais o jogo
+    # comprado); PSN/Xbox o usuário tira pelo ✎ do jogo, em
+    # "🗑 Tirar da lista" ou "✅ Comprado" (ver as rotas
+    # /api/wishlist/remove e /api/wishlist/comprado).
+    cfg = srv.load_config()
+    library_root = Path(cfg["pc"]["library_root"]).expanduser()
+    library = library_mod.load_library(library_root / "library.json")
+
+    out = {source: [] for source in library_mod.WISHLIST_FONTES}
+    for g in library["games"]:
+        for source in out:
+            if f"wishlist:{source}" not in g["fontes"]:
+                continue
+            capa = None
+            if g["capa"]:
+                capa = srv.com_versao(f"/library-images/{urllib.parse.quote(g['capa'])}",
+                                  library_root / g["capa"])
+            out[source].append({**g, "capa_url": capa})
+    for source in out:
+        out[source].sort(key=lambda g: g["nome"].lower())
+    return h._json(out)
