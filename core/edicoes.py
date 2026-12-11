@@ -13,6 +13,7 @@ import copy
 from core import fusao
 from core import onde_roda as orr
 from core import onde_igdb as ig
+from core import plataformas as pl
 
 CAMPOS_PROGRESSO = ("nota", "finalizado", "platinado", "iniciado", "tempo", "observacoes", "data_final", "savestate", "fontes")
 # Rótulos de plataforma do IGDB para mostrar a plataforma original de um jogo dentro de uma coleção.
@@ -29,20 +30,8 @@ _ERA = {13: 1981, 15: 1982, 26: 1982, 25: 1984, 16: 1985, 63: 1985, 18: 1983, 99
         14: 1998, 22: 1998, 23: 1998, 8: 2000, 3: 2000, 24: 2001, 21: 2001, 11: 2001, 20: 2004, 38: 2004, 12: 2005, 9: 2006,
         5: 2006, 34: 2008, 39: 2008, 73: 2008, 37: 2011, 46: 2011, 41: 2012, 48: 2013, 49: 2013, 132: 2014, 130: 2017,
         169: 2020, 167: 2020, 508: 2025, 52: 1975}
-# Plataforma de card (nome do PyRetro) -> rótulo curto.
-_CARD_ROT = {"Sony - PlayStation": "PS1", "Sony - PlayStation 2": "PS2", "Sony - PSP": "PSP", "Nintendo - Nintendo DS": "DS",
-             "Nintendo - 3DS": "3DS", "Nintendo - GameCube": "GameCube", "Nintendo - Wii": "Wii", "Nintendo Switch": "Switch",
-             "Nintendo Switch 2": "Switch 2", "Nintendo - Nintendo 64": "N64", "Nintendo - Super Nintendo Entertainment System": "SNES",
-             "Nintendo - Nintendo Entertainment System": "NES", "Nintendo - Game Boy": "Game Boy",
-             "Nintendo - Game Boy Color": "Game Boy Color", "Nintendo - Game Boy Advance": "GBA", "Sega - Mega Drive - Genesis": "Mega Drive",
-             "Sega - Master System - Mark III": "Master System", "Sega - Game Gear": "Game Gear", "PlayStation 4": "PS4",
-             "Xbox One": "Xbox One", "Xbox Series S": "Xbox Series", "Xbox 360": "Xbox 360", "Xbox": "Xbox", "Steam": "PC", "GOG": "PC",
-             "Epic Games Store": "PC", "FBNeo - Arcade Games": "Arcade", "Android": "Android", "iOS": "iOS"}
 _MODERNOS_CARD = {"Nintendo Switch", "Nintendo Switch 2", "PlayStation 4", "Xbox One", "Xbox Series S", "Steam", "GOG", "Epic Games Store",
                   "Switch", "Switch 2", "PS4", "Xbox Series", "PC"}
-_ROM_ROTULO = {"PS": "PS1", "PS2": "PS2", "PSP": "PSP", "NDS": "DS", "3DS": "3DS", "NGC": "GameCube", "WII": "Wii",
-               "FC": "NES", "SFC": "SNES", "MD": "Mega Drive", "SMS": "Master System", "GG": "Game Gear", "GB": "Game Boy",
-               "GBC": "Game Boy Color", "GBA": "GBA", "N64": "N64", "PCE": "PC Engine", "PCECD": "PC Engine CD", "ARCADE": "Arcade"}
 
 
 def plataforma_original(jogo_igdb: dict | None) -> str | None:
@@ -64,7 +53,9 @@ def plataforma_original(jogo_igdb: dict | None) -> str | None:
 def rotulo_card(card: dict, jogo_igdb: dict | None = None) -> str | None:
     """Plataforma curta de um card antigo; se for versão moderna de jogo antigo (sem ROM), vale a original do IGDB."""
     rom = next((f[4:] for f in card.get("fontes", []) if f.startswith("rom:")), None)
-    proprio = _ROM_ROTULO.get(rom) or _CARD_ROT.get(card.get("plataforma")) or card.get("plataforma")
+    plat = card.get("plataforma")
+    proprio = (pl.ROTULO.get(rom) or pl.ROTULO_MODERNO.get(plat) or pl.ROTULO.get(pl.codigo(plat) or "")
+               or plat)
     orig = plataforma_original(jogo_igdb)
     if orig and not rom and card.get("plataforma") in _MODERNOS_CARD:
         return orig

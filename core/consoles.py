@@ -8,6 +8,7 @@ Também quando o Victor jogou nele sem ter o jogo (`joguei_em`, inclusive `xbox3
 from __future__ import annotations
 
 from core import onde_roda as orr
+from core import plataformas as plataformas_mod
 
 # Código retrô -> rótulo (a ordem é a da tela).
 RETRO = [("ARCADE", "Arcade"), ("FC", "NES"), ("SFC", "SNES"), ("MD", "Mega Drive"), ("SMS", "Master System"), ("GG", "Game Gear"),
@@ -19,13 +20,13 @@ RETRO_CODES = {c for c, _ in RETRO}
 SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP"), ("NDS", "DS")]
 SISTEMAS_CODES = {c for c, _ in SISTEMAS}
 FILTRO_CODES = RETRO_CODES | SISTEMAS_CODES
-_PLATAFORMA_SISTEMA = {"sony - playstation": "PS", "playstation": "PS", "playstation 1": "PS", "sony - playstation 2": "PS2", "playstation 2": "PS2",
-                       "sony - psp": "PSP", "psp": "PSP", "nintendo - nintendo ds": "NDS", "nintendo ds": "NDS", "nintendo - 3ds": "3DS",
-                       "nintendo 3ds": "3DS", "nintendo - gamecube": "NGC", "gamecube": "NGC", "nintendo - wii": "WII", "wii": "WII"}
+# Sistemas que o texto da plataforma do card pode dar (os Desejados vêm sem `code`); a tabela é a de core/plataformas.py.
+_SISTEMAS_POR_TEXTO = {"PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII"}
 
 
 def sistema_da_plataforma(plataforma) -> str | None:
-    return _PLATAFORMA_SISTEMA.get(str(plataforma or "").strip().lower())
+    codigo = plataformas_mod.codigo(str(plataforma or ""))
+    return codigo if codigo in _SISTEMAS_POR_TEXTO else None
 MODERNOS = [(p, orr.ROTULOS[p]) for p in orr.PLATAFORMAS]
 
 

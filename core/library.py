@@ -38,6 +38,7 @@ from pathlib import Path
 from core import arquivos
 from core import covers as covers_mod
 from core import nomes as nomes_mod
+from core import plataformas as plataformas_mod
 
 log = logging.getLogger("pyretro")
 
@@ -1097,32 +1098,11 @@ def alinhar_jogar_com_posse(game: dict) -> bool:
 # isso deve se separar jogo/plataforma"). Texto de plataforma que não
 # aparece aqui simplesmente nunca cruza com ROM nenhuma - fica sempre
 # separado, o oposto do fuzzy match (aqui o erro seguro é NÃO unir).
-PLATAFORMA_ROM_CODES = {
-    "nintendo nintendo entertainment system": "FC", "nes": "FC", "famicom": "FC",
-    "nintendo super nintendo entertainment system": "SFC", "snes": "SFC", "super nintendo": "SFC",
-    "nintendo game boy": "GB", "game boy": "GB",
-    "nintendo game boy color": "GBC", "game boy color": "GBC",
-    "nintendo game boy advance": "GBA", "game boy advance": "GBA", "game boy advanced": "GBA",
-    "nintendo nintendo 64": "N64", "nintendo 64": "N64",
-    "nintendo nintendo ds": "NDS", "nintendo ds": "NDS",
-    "sega mega drive genesis": "MD", "mega drive": "MD", "genesis": "MD", "sega genesis": "MD",
-    "sega master system mark iii": "SMS", "master system": "SMS",
-    "sega game gear": "GG", "game gear": "GG",
-    "nec pc engine turbografx 16": "PCE", "pc engine": "PCE", "turbografx 16": "PCE", "turbografx": "PCE",
-    "nec pc engine cd turbografx cd": "PCECD", "pc engine cd": "PCECD", "turbografx cd": "PCECD",
-    "fbneo arcade games": "ARCADE", "arcade": "ARCADE",
-    "sony playstation": "PS", "playstation": "PS", "ps1": "PS", "psx": "PS", "psone": "PS",
-    "sony playstation 2": "PS2", "playstation 2": "PS2", "ps2": "PS2",
-    "nintendo gamecube": "NGC", "gamecube": "NGC", "game cube": "NGC",
-    "nintendo wii": "WII", "wii": "WII",
-    "sony psp": "PSP", "psp": "PSP", "playstation portable": "PSP",
-    "nintendo 3ds": "3DS", "3ds": "3DS",
-    "nintendo switch 2": "NSW2", "switch 2": "NSW2",
-}
+PLATAFORMA_ROM_CODES = plataformas_mod.TEXTO_CODIGO  # a tabela mora em core/plataformas.py (4.5)
 
 
 def rom_code_for_plataforma(plataforma: str) -> str | None:
-    return PLATAFORMA_ROM_CODES.get(_normalize(plataforma or ""))
+    return plataformas_mod.codigo(plataforma)
 
 
 def index_by_rom_name(library: dict) -> dict:
