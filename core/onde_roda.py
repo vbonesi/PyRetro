@@ -501,11 +501,8 @@ def juntar(library: dict, manter_id: str, descartar_id: str) -> dict:
     for n in [b["nome"], *b.get("nomes_alt", [])]:
         if n != a["nome"] and n not in alt:
             alt.append(n)
-    for c in _CAMPOS_VAZIOS:
-        if a.get(c) in (None, "", False) and b.get(c) not in (None, "", False):
-            a[c] = b[c]
-    for k in ("iniciado", "finalizado", "platinado", "savestate"):
-        a[k] = bool(a.get(k) or b.get(k))
+    fusao.completar(a, b, _CAMPOS_VAZIOS)
+    fusao.unir_marcas(a, b)
     for plat, eb in (b.get("onde_roda") or {}).items():
         ea = _entrada(a, plat)
         if eb.get("manual") and not ea["manual"]:

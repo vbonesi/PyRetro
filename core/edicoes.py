@@ -292,18 +292,6 @@ def resolver_id(library: dict, gid: str) -> str:
     return gid
 
 
-def _fundir_progresso(a: dict, b: dict) -> None:
-    for k in ("iniciado", "finalizado", "platinado", "savestate"):
-        a[k] = bool(a.get(k) or b.get(k))
-    if a.get("nota") in (None, "", 0) and b.get("nota") not in (None, "", 0):
-        a["nota"] = b["nota"]
-    a["tempo"] = lib_mod.somar_tempos(a.get("tempo"), b.get("tempo"))
-    if b.get("data_final") and (not a.get("data_final") or b["data_final"] > a["data_final"]):
-        a["data_final"] = b["data_final"]
-    if b.get("observacoes"):
-        a["observacoes"] = (a.get("observacoes") + "\n" if a.get("observacoes") else "") + f"[{b.get('plataforma')}] {b['observacoes']}"
-
-
 def _entrada(g: dict, tipo: str) -> dict:
     return {"id": g["id"], "nome": g["nome"], "plataforma": rotulo_card(g) if tipo == "item" else g.get("plataforma"), "tipo": tipo,
             "fontes": list(g.get("fontes", [])), "rom": next((f for f in g.get("fontes", []) if f.startswith("rom:")), None),
@@ -331,7 +319,7 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
     for g in absorvidos:
         ed.append(_entrada(g, "item" if tipo == "colecao" else "edicao"))
         if tipo != "colecao":  # coleção: o progresso fica na entrada correspondente (core/colecao.py), não no card
-            _fundir_progresso(fica, g)
+            fusao.somar_progresso(fica, g, nota="fica")
         alt = fica.setdefault("nomes_alt", [])
         for n in [g["nome"], *g.get("nomes_alt", [])]:
             if n != fica["nome"] and n not in alt:

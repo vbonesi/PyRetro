@@ -1,12 +1,55 @@
-"""O que um card nunca perde quando outro é absorvido (juntar, fundir e unificar).
+"""Regra única de fusão de cards: juntar (`onde_roda.juntar`), fundir (`mesmo_jogo.fundir`) e unificar
+(`edicoes.unificar`) passam por aqui.
 
-Cada chamador continua decidindo os seus campos próprios (nota, tempo, observações...); aqui ficam os que só
-fazem sentido de um jeito: sessões de jogo, favorito, "joguei em", marca de port e identidade antiga."""
+Campo → regra:
+- sessões, favorito, "joguei em", port, IGDB, "quem" e IDs antigos: `herdar` (o card que fica nunca perde nada;
+  em entrada de coleção, a identidade do item fica só na entrada);
+- fontes de loja e desejo: `herdar_fontes` (unificar) ou união simples (juntar);
+- iniciado/finalizado/platinado/savestate: `unir_marcas` (ou);
+- nota, tempo, data final, observações: `somar_progresso` (fundir e unificar: tempo somado, data mais recente,
+  observações com a plataforma; nota pela política: a maior em `fundir`, a do card que fica em `unificar`) ou
+  `completar` (juntar: só preenche o que falta)."""
 from __future__ import annotations
 
 import copy
 
 from core import onde_roda as orr
+
+MARCAS_PROGRESSO = ("iniciado", "finalizado", "platinado", "savestate")
+PROGRESSO = (*MARCAS_PROGRESSO, "nota", "tempo", "data_final", "observacoes")
+_VAZIO = (None, "", False)
+
+
+def unir_marcas(fica: dict, sai: dict) -> None:
+    for k in MARCAS_PROGRESSO:
+        fica[k] = bool(fica.get(k) or sai.get(k))
+
+
+def completar(fica: dict, sai: dict, campos) -> None:
+    """Preenche em `fica` os `campos` vazios com o valor de `sai`."""
+    for c in campos:
+        if fica.get(c) in _VAZIO and sai.get(c) not in _VAZIO:
+            fica[c] = sai[c]
+
+
+def somar_progresso(fica: dict, sai: dict, nota: str = "fica") -> None:
+    """Progresso de dois cards do mesmo jogo num só. `nota`: "maior" (fundir) ou "fica" (unificar: a de `sai` só
+    entra se `fica` não tem)."""
+    from core import library as lib_mod
+    if nota not in ("fica", "maior"):
+        raise ValueError("nota deve ser fica ou maior")
+    unir_marcas(fica, sai)
+    if nota == "maior":
+        notas = [n for n in (fica.get("nota"), sai.get("nota")) if n not in (None, "")]
+        if notas:
+            fica["nota"] = max(notas)
+    elif fica.get("nota") in (None, "", 0) and sai.get("nota") not in (None, "", 0):
+        fica["nota"] = sai["nota"]
+    fica["tempo"] = lib_mod.somar_tempos(fica.get("tempo"), sai.get("tempo"))
+    if sai.get("data_final") and (not fica.get("data_final") or sai["data_final"] > fica["data_final"]):
+        fica["data_final"] = sai["data_final"]
+    if sai.get("observacoes"):
+        fica["observacoes"] = (fica["observacoes"] + "\n" if fica.get("observacoes") else "") + f"[{sai.get('plataforma')}] {sai['observacoes']}"
 
 
 _DO_JOGO = ("port_recomp", "port_de_fa", "quem", "pesquisa")

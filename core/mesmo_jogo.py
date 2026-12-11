@@ -177,16 +177,16 @@ def fundir(library: dict, ids: list[str], via: dict | None = None) -> dict:
             if g.get("jogar", {}) and (g.get("jogar") or {}).get("estado") == "tenho":
                 g["jogar"] = None
     for outro in cards[1:]:
-        notas = [n for n in (base.get("nota"), outro.get("nota")) if n not in (None, "")]
-        tempo = lib_mod.somar_tempos(base.get("tempo"), outro.get("tempo"))
-        datas = [d for d in (base.get("data_final"), outro.get("data_final")) if d]
-        obs = [t for t in (base.get("observacoes"), f"[{outro.get('plataforma')}] {outro['observacoes']}" if outro.get("observacoes") else None) if t]
+        antes = {k: base[k] for k in fusao.PROGRESSO if k in base}
         orr.juntar(library, base["id"], outro["id"])
-        if notas:
-            base["nota"] = max(notas)
-        base["tempo"] = tempo
-        base["data_final"] = max(datas) if datas else None
-        base["observacoes"] = "\n".join(obs) or None
+        for k in fusao.PROGRESSO:   # o progresso soma (fusao.somar_progresso), não só completa o que falta como no juntar
+            if k in antes:
+                base[k] = antes[k]
+            else:
+                base.pop(k, None)
+        fusao.somar_progresso(base, outro, nota="maior")
+        base["data_final"] = base.get("data_final") or None
+        base["observacoes"] = base.get("observacoes") or None
     for plat, loja, v in novos_joguei:
         orr.marcar_joguei(base, plat, v["via"], loja, v.get("servico"))
     # Desejo de onde o jogo já é meu (ou que virou "joguei") deixa de ser desejo.
