@@ -519,8 +519,8 @@ def migrar_game(game: dict) -> bool:
 
 
 def _norm(nome: str) -> str:
-    from core.library import _wishlist_key
-    return _wishlist_key(nome)
+    from core.nomes import chave_desejo
+    return chave_desejo(nome)
 
 
 def _so_desejo(g: dict) -> bool:

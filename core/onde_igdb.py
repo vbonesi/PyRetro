@@ -4,8 +4,7 @@ Sem rede aqui: quem consulta (core/adicionar.py) chama estas funções.
 Tamanhos em GB são ordem de grandeza (sem fonte), por plataforma."""
 from __future__ import annotations
 import difflib
-import re
-import unicodedata
+from core import nomes as nomes_mod
 
 # IDs de plataforma do IGDB
 ID = {"switch": (130,), "ps4": (48,), "xbox": (169, 49, 12), "pc": (6,), "switch2": (508,)}
@@ -20,20 +19,16 @@ FONTE_PRIORIDADE = {"mesma": 0, "versao": 1, "port": 2, "remaster": 3, "remake":
 
 
 def sem_acento(s: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+    return nomes_mod.sem_diacriticos(s)
 
 
 def limpar_nome(nome: str) -> str:
     """Tira etiquetas de ROM/loja: (USA), [PT-BR], ™, ®."""
-    n = re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", nome)
-    n = n.replace("™", "").replace("®", "").replace("©", "")
-    return re.sub(r"\s+", " ", n).strip()
+    return nomes_mod.sem_etiquetas(nome)
 
 
 def norm(nome: str) -> str:
-    n = sem_acento(limpar_nome(nome)).lower().replace("&", " and ")
-    n = re.sub(r"[^a-z0-9]+", " ", n)
-    return re.sub(r"\s+", " ", n).strip()
+    return nomes_mod.chave_igdb(nome)
 
 
 def nucleo(nome: str) -> str:

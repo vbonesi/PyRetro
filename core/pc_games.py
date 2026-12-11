@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 from core import covers as covers_mod
+from core import nomes as nomes_mod
 from core.desktop_env import session_env
 from core import library as library_mod
 
@@ -23,8 +24,8 @@ FIELD = r'"%s"\s+"([^"]*)"'
 
 
 def _norm(name):
-    # A Steam grava "The Sims™ 4"; a Biblioteca, "The Sims 4".
-    return covers_mod.normalize(re.sub(r'[™®©]', '', name))
+    # A Steam grava "The Sims™ 4"; a Biblioteca, "The Sims 4". ℠ fica de fora como antes (vira "sm").
+    return nomes_mod.chave_capa(re.sub(r'[™®©]', '', name))
 
 
 def _steamapps_dirs():

@@ -6,25 +6,16 @@ Os ids e nomes do card absorvido ficam como alias (`ids_antigos`, `nomes_alt`) p
 Casos claros vão sozinhos; os duvidosos só são listados."""
 from __future__ import annotations
 
-import re
-import unicodedata
 
 from core import fusao
+from core import nomes as nomes_mod
 from core import library as lib_mod
 from core import onde_roda as orr
 
 
-_SUFIXOS = re.compile(r"\b(complete|game of the year|goty|definitive|enhanced|premium|deluxe|ultimate|standard|special|gold|legacy|"
-                      r"remastered|remaster|wild hunt|director s cut|edition|the)\b")
-
-
 def chave_forte(nome: str) -> str:
     """Nome sem acento, ™/®, pontuação e sufixos de edição: 'The Witcher 3: Wild Hunt — Remastered' -> 'witcher 3'."""
-    s = unicodedata.normalize("NFD", nome or "").encode("ascii", "ignore").decode().lower()
-    s = re.sub(r"[™®©]", " ", s)
-    s = re.sub(r"\bgta\b", "grand theft auto", s)
-    s = re.sub(r"[^a-z0-9]+", " ", s)
-    return re.sub(r"\s+", " ", _SUFIXOS.sub(" ", s)).strip()
+    return nomes_mod.chave_forte(nome)
 
 
 def _posse_fontes(g: dict) -> list[str]:

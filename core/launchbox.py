@@ -22,9 +22,9 @@ LaunchBox nos registros <Game>, confirmado em 31/07 direto no XML):
 import json
 import re
 import subprocess
-import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from core import nomes as nomes_mod
 
 METADATA_URL = "https://gamesdb.launchbox-app.com/Metadata.zip"
 IMAGE_BASE_URL = "https://images.launchbox-app.com/"
@@ -63,19 +63,8 @@ PLATFORM_MAP = {
 REGION_PRIORITY = ["North America", "United States", "World", "Europe"]
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
 
-_TAG_RE = re.compile(
-    r"\((usa|europe|japan|world|en|fr|de|es|it|nl|pt|rev\s*\d+|beta|proto"
-    r"|virtual console|sample|disc\s*\d+|disk\s*\d+|track\s*\d+)[^)]*\)",
-    re.IGNORECASE,
-)
-_NONALNUM_RE = re.compile(r"[^a-z0-9]")
-
-
 def normalize(s: str) -> str:
-    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
-    s = _TAG_RE.sub("", s)
-    s = _NONALNUM_RE.sub("", s)
-    return s
+    return nomes_mod.chave_launchbox(s)
 
 
 

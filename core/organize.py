@@ -87,13 +87,12 @@ def move_to_system(roms_root: Path, staging_dir_name: str, name: str, code: str)
 # abertos sem extrair para listar as ROMs de dentro (cada ROM vira uma linha), downloads ainda em
 # andamento aparecem mas não podem ser mexidos, e uma imagem com o mesmo nome ao lado vira a capa.
 import json as _json
-import re as _re
 import shutil as _shutil
 import subprocess as _subprocess
 import tempfile as _tempfile
-import unicodedata as _unicodedata
 
 from core import rom_bundles as _bundles
+from core import nomes as _nomes
 
 ARCHIVES = {".zip", ".7z", ".rar"}
 PARTIAL = {".crdownload", ".part", ".tmp", ".download", ".!qb"}
@@ -101,8 +100,7 @@ IMAGES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def _norm(text: str) -> str:
-    text = _unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return _re.sub(r"[^a-z0-9]", "", text.lower())
+    return _nomes.compacta(text)
 
 
 def archive_members(path: Path, run=_subprocess.run) -> list:

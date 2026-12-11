@@ -37,6 +37,7 @@ from pathlib import Path
 
 from core import arquivos
 from core import covers as covers_mod
+from core import nomes as nomes_mod
 
 log = logging.getLogger("pyretro")
 
@@ -47,9 +48,8 @@ def _slug(nome: str, plataforma: str) -> str:
 
 
 def _normalize(nome: str) -> str:
-    # Marcas saem antes do NFKD, que transformaria ™ em "TM" e ℠ em "SM" e duplicaria o jogo entre lojas.
-    base = unicodedata.normalize("NFKD", re.sub("[™®©℠]", " ", nome)).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", " ", base.lower()).strip()
+    """Chave de loja (core/nomes.py): ™®©℠ saem antes do NFKD, senão o jogo duplicaria entre lojas."""
+    return nomes_mod.palavras(nome)
 
 
 def _or_none(v: str | None):
@@ -924,9 +924,8 @@ WISHLIST_SO_DA_PLATAFORMA = {"wishlist:switch", "wishlist:switch2"}
 
 
 def _wishlist_key(nome: str) -> str:
-    # Edições e números são mantidos (™/® já saem em `_normalize`).
-    # "Standard Edition" também não distingue o jogo (a Steam e o Xbox escrevem diferente): sai do fim do nome.
-    return re.sub(r"\s+standard edition$", "", _normalize(nome))
+    """Edições e números ficam; "Standard Edition" sai do fim (core/nomes.py)."""
+    return nomes_mod.chave_desejo(nome)
 
 
 def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> dict:

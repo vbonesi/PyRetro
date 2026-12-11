@@ -18,11 +18,11 @@ import difflib
 import json
 import re
 import subprocess
-import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from core import nomes as nomes_mod
 
 TREE_CACHE_DIR = Path("/tmp/lt_trees")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
@@ -37,32 +37,10 @@ ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 
 # deveria importar de gui.
 COVERS_EXCLUDED = {"PS", "NSW2"}  # NSW2: não há repositório do libretro para Switch 2
 
-_TAG_RE = re.compile(
-    r"\((usa|europe|japan|world|en|fr|de|es|it|nl|pt|rev\s*\d+|beta|proto"
-    r"|virtual console|sample|disc\s*\d+|disk\s*\d+|track\s*\d+)[^)]*\)",
-    re.IGNORECASE,
-)
-_BRACKET_RE = re.compile(r"\[[^\]]*\]")
-_ARTICLE_RE = re.compile(r"\b(the|a|an|of|and|de|da|do|le|la)\b")
-_NONALNUM_RE = re.compile(r"[^a-z0-9]")
-
-
-def _strip_accents(s: str) -> str:
-    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
-
-
 def normalize(s: str, loose: bool = False) -> str:
-    """loose=True também remove QUALQUER parêntese (pega códigos tipo
+    """Chave de ROM/capa (core/nomes.py). loose=True também remove QUALQUER parêntese (pega códigos tipo
     "(NGM-007)(NGH-007)" que a lista de tags conhecidas não cobre)."""
-    s = _strip_accents(s).lower()
-    if loose:
-        s = re.sub(r"\([^)]*\)", "", s)
-    else:
-        s = _TAG_RE.sub("", s)
-    s = _BRACKET_RE.sub("", s)
-    s = _ARTICLE_RE.sub("", s)
-    s = _NONALNUM_RE.sub("", s)
-    return s
+    return nomes_mod.chave_capa(s, loose)
 
 
 def trailing_sequence_marker(label: str):
