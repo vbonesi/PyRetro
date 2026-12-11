@@ -11,7 +11,11 @@
     {"id": "amazon", "consoles": ["pc"], "fontes": ["heroic:amazon"], "lojas_pc": ["Amazon"]},
     {"id": "ct", "consoles": ["SFC"], "fontes": ["rom:SFC"], "lojas_pc": [], "code": "SFC", "iniciado": true},
     {"id": "gt4", "consoles": ["PS2"], "fontes": ["rom:PS2"], "lojas_pc": [], "code": "PS2"},
-    {"id": "zelda2", "consoles": ["switch2"], "fontes": ["wishlist:switch2"], "lojas_pc": [], "desejo": true}
+    {"id": "zelda2", "consoles": ["switch2"], "fontes": ["wishlist:switch2"], "lojas_pc": [], "desejo": true},
+    {"id": "fifa14", "consoles": ["xbox360"], "fontes": [], "lojas_pc": [], "finalizado": true},
+    {"id": "limbo", "consoles": ["celular"], "fontes": [], "lojas_pc": [], "finalizado": true},
+    {"id": "cutrope", "consoles": ["celular"], "fontes": ["celular"], "lojas_pc": [], "finalizado": true},
+    {"id": "actionf", "consoles": ["SMS"], "fontes": [], "lojas_pc": [], "finalizado": true}
   ],
   "esperado": {
     "switch": ["zelda", "celeste"],
@@ -25,6 +29,38 @@
     "GBA": [],
     "jogando": ["celeste", "ct"],
     "desejados": ["fez", "outer", "zelda2"],
-    "N64": ["sm64port"]
-  }
+    "N64": ["sm64port"],
+    "xbox360": ["fifa14"],
+    "celular": ["limbo", "cutrope"],
+    "SMS": ["actionf"]
+  },
+  "_doc_consoles": "Consoles de um card (core/consoles.de_card = OndeRoda.consoles): tracking, code e plataforma -> consoles, na ordem.",
+  "consoles": [
+    {"caso": "xbox 360 pirata", "tracking": {"fontes": [], "joguei_em": [{"plataforma": "xbox360", "loja": null, "via": "pirata", "servico": null}]}, "esperado": ["xbox360"]},
+    {"caso": "celular por assinatura", "tracking": {"fontes": [], "joguei_em": [{"plataforma": "celular", "loja": null, "via": "assinatura", "servico": "Play Pass ou Apple Arcade"}]}, "esperado": ["celular"]},
+    {"caso": "celular comprado", "tracking": {"fontes": ["celular"], "jogar": {"estado": "tenho", "plataforma": "celular", "loja": null}}, "esperado": ["celular"]},
+    {"caso": "retrô emulado", "tracking": {"fontes": [], "joguei_em": [{"plataforma": "SFC", "loja": null, "via": "emulacao", "servico": null}]}, "esperado": ["SFC"]},
+    {"caso": "PS1 pela plataforma e emulado", "plataforma": "Sony - PlayStation", "tracking": {"fontes": [], "joguei_em": [{"plataforma": "PS", "loja": null, "via": "emulacao", "servico": null}]}, "esperado": ["PS"]},
+    {"caso": "Game Pass entra no Xbox e a ordem é moderno, retrô, extras", "tracking": {"fontes": ["switch"], "onde_roda": {"switch": {"existe": true}}, "joguei_em": [{"plataforma": "celular", "via": "gratis"}, {"plataforma": "GB", "via": "emulacao"}, {"plataforma": "xbox", "via": "assinatura", "servico": "Game Pass"}, {"plataforma": "xbox360", "via": "pirata"}]}, "esperado": ["switch", "xbox", "GB", "xbox360", "celular"]},
+    {"caso": "plataforma desconhecida é ignorada", "tracking": {"fontes": [], "joguei_em": [{"plataforma": "dreamcast", "via": "emulacao"}, {"via": "demo"}]}, "esperado": []}
+  ],
+  "_doc_joguei": "Rótulo do 'joguei em' (core/onde_roda.rotulo_joguei = tv/state.js rotuloJoguei = OndeRoda.rotuloJoguei) e posse (estado_regra) dos casos de 11/12/2026.",
+  "joguei": [
+    {"entrada": {"plataforma": "xbox360", "loja": null, "via": "pirata", "servico": null}, "rotulo": "Xbox 360 (pirata)"},
+    {"entrada": {"plataforma": "celular", "loja": null, "via": "assinatura", "servico": "Play Pass ou Apple Arcade"}, "rotulo": "Celular (Play Pass ou Apple Arcade)"},
+    {"entrada": {"plataforma": "celular", "loja": null, "via": "gratis", "servico": null}, "rotulo": "Celular (grátis)"},
+    {"entrada": {"plataforma": "ARCADE", "loja": null, "via": "emulacao", "servico": null}, "rotulo": "Arcade (emulação)"},
+    {"entrada": {"plataforma": "SFC", "loja": null, "via": "emulacao", "servico": null}, "rotulo": "SNES (emulação)"},
+    {"entrada": {"plataforma": "PS", "loja": null, "via": "emulacao", "servico": null}, "rotulo": "PS1 (emulação)"},
+    {"entrada": {"plataforma": "xbox", "loja": null, "via": "assinatura", "servico": "Game Pass"}, "rotulo": "Xbox Series S (Game Pass)"},
+    {"entrada": {"plataforma": "pc", "loja": "Steam", "via": "emprestimo", "servico": null}, "rotulo": "Steam (empréstimo)"},
+    {"entrada": {"plataforma": "xbox", "loja": null, "via": null, "servico": null}, "rotulo": "Xbox Series S"},
+    {"entrada": {"plataforma": "dreamcast", "loja": null, "via": "futura", "servico": null}, "rotulo": "dreamcast"}
+  ],
+  "vias": ["emprestimo", "assinatura", "demo", "pirata", "gratis", "emulacao"],
+  "posse": [
+    {"caso": "comprado no celular", "tracking": {"fontes": ["celular"], "finalizado": true}, "estado": "tenho", "tenho_em": ["celular"]},
+    {"caso": "celular grátis", "tracking": {"fontes": [], "finalizado": true, "joguei_em": [{"plataforma": "celular", "via": "gratis"}]}, "estado": "joguei", "tenho_em": []},
+    {"caso": "xbox 360 pirata", "tracking": {"fontes": [], "finalizado": true, "joguei_em": [{"plataforma": "xbox360", "via": "pirata"}]}, "estado": "joguei", "tenho_em": []}
+  ]
 }

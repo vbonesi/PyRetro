@@ -20,6 +20,10 @@ import logging
 PLATAFORMAS = ("switch", "ps4", "xbox", "pc", "switch2")
 ROTULOS = {"switch": "Switch", "ps4": "PS4", "xbox": "Xbox Series S", "pc": "PC", "switch2": "Switch 2"}
 ESTADOS = ("quero", "tenho", "joguei")
+# Celular (Android/iOS) fica fora de `onde_roda` e da pesquisa do IGDB: só entra como posse (fonte `celular`, compra na loja do
+# celular) e em "joguei em". Xbox 360 só em "joguei em" (11/12/2026).
+CELULAR = "celular"
+EXTRAS_JOGUEI = {"xbox360": "Xbox 360", CELULAR: "Celular"}
 
 # Fonte do registro -> plataforma em que ela prova que o jogo existe.
 _FONTE_PLATAFORMA = {
@@ -30,6 +34,13 @@ _FONTE_PLATAFORMA = {
     "wishlist:switch2": "switch2", "switch2": "switch2",
 }
 _LOJAS_PC = {"steam": "Steam", "heroic:epic": "Epic", "heroic:gog": "GOG", "heroic:amazon": "Amazon"}
+
+
+def _checa_posse(plat: str) -> str:
+    """Plataforma do "tenho em…": as de `onde_roda` e o celular (compra na loja do celular)."""
+    if plat != CELULAR:
+        _checa_plataforma(plat)
+    return plat
 
 
 def plataforma_da_fonte(fonte: str) -> str | None:
@@ -132,16 +143,22 @@ def quero_jogar(game: dict) -> dict:
 
 
 def tenho_em(game: dict, plat: str, loja: str | None = None) -> dict:
-    """"Baixei/comprei em…": no PC a loja é obrigatória."""
-    _checa_plataforma(plat)
+    """"Baixei/comprei em…": no PC a loja é obrigatória. No celular grava a fonte de posse `celular` (compra na loja do
+    celular), que é o que a regra de situação conta como "tenho"; `onde_roda` não muda."""
+    _checa_posse(plat)
     loja = (loja or "").strip() or None
     if plat == "pc" and not loja:
         raise ValueError("no PC informe a loja (Steam, Epic, GOG...)")
     if plat != "pc":
         loja = None
-    e = _entrada(game, plat)
-    if not e["manual"]:
-        e["existe"] = True
+    if plat == CELULAR:
+        fontes = game.setdefault("fontes", [])
+        if CELULAR not in fontes:
+            fontes.append(CELULAR)
+    else:
+        e = _entrada(game, plat)
+        if not e["manual"]:
+            e["existe"] = True
     game["jogar"] = {"estado": "tenho", "plataforma": plat, "loja": loja}
     return game["jogar"]
 
@@ -329,7 +346,9 @@ def plataforma_da_posse(game: dict) -> str | None:
     if j.get("plataforma") in PLATAFORMAS:
         return j["plataforma"]
     ex = existentes(game)
-    return ex[0] if ex else None
+    if ex:
+        return ex[0]
+    return CELULAR if CELULAR in game.get("fontes", []) else None
 
 
 def mudanca_regra(game: dict) -> tuple[str, str] | None:
@@ -388,40 +407,62 @@ def existentes(game: dict) -> list[str]:
 
 def tenhos(game: dict) -> list[dict]:
     """Onde o Victor tem o jogo, a partir das fontes de posse (e do "tenho em…" marcado):
-    [{"plataforma": "switch"|"ps4"|"xbox"|"pc"|"switch2", "loja": "Steam"|None, "rotulo": "Switch"|"Steam"|...}]."""
+    [{"plataforma": "switch"|"ps4"|"xbox"|"pc"|"switch2"|"celular", "loja": "Steam"|None, "rotulo": "Switch"|"Steam"|...}]."""
     achados: list[tuple] = []
     for f in game.get("fontes", []):
         if f.startswith("wishlist:") or f.startswith("rom:"):
             continue
-        plat = plataforma_da_fonte(f)
+        plat = CELULAR if f == CELULAR else plataforma_da_fonte(f)
         if plat:
             achados.append((plat, (_LOJAS_PC.get(f) or f.split(":", 1)[-1].title()) if plat == "pc" else None))
     j = game.get("jogar") or {}
-    if j.get("estado") == "tenho" and j.get("plataforma") in PLATAFORMAS:
+    if j.get("estado") == "tenho" and (j.get("plataforma") in PLATAFORMAS or j.get("plataforma") == CELULAR):
         achados.append((j["plataforma"], j.get("loja") if j["plataforma"] == "pc" else None))
+    ordem = (*PLATAFORMAS, CELULAR)
     vistos, out = set(), []
-    for plat, loja in sorted(achados, key=lambda a: PLATAFORMAS.index(a[0])):
+    for plat, loja in sorted(achados, key=lambda a: ordem.index(a[0])):
         if (plat, loja) in vistos:
             continue
         vistos.add((plat, loja))
-        out.append({"plataforma": plat, "loja": loja, "rotulo": loja if plat == "pc" and loja else ROTULOS[plat]})
+        out.append({"plataforma": plat, "loja": loja, "rotulo": loja if plat == "pc" and loja else rotulo_plataforma(plat)})
     return out
 
 
-VIAS = ("emprestimo", "assinatura", "demo")
-VIAS_ROTULO = {"emprestimo": "empréstimo", "assinatura": "assinatura", "demo": "demo"}
+# Vias do "joguei em…" (11/12/2026: pirata, grátis e emulação). Mesma lista em tv/state.js e OndeRoda.kt.
+VIAS = ("emprestimo", "assinatura", "demo", "pirata", "gratis", "emulacao")
+VIAS_ROTULO = {"emprestimo": "empréstimo", "assinatura": "assinatura", "demo": "demo", "pirata": "pirata", "gratis": "grátis",
+               "emulacao": "emulação"}
+
+
+def plataformas_joguei() -> tuple[str, ...]:
+    """Onde dá para ter jogado: as plataformas de `onde_roda`, Xbox 360, celular e os sistemas da tela Sistemas
+    (core/consoles.FILTRO_CODES: PS, PS2, PSP, NDS e os retrô SFC, GB, ARCADE…)."""
+    from core import consoles as consoles_mod
+    return (*PLATAFORMAS, *EXTRAS_JOGUEI, *(c for c, _ in consoles_mod.SISTEMAS), *(c for c, _ in consoles_mod.RETRO))
+
+
+def rotulo_plataforma(plat: str) -> str:
+    """Rótulo de uma plataforma de `tenho em`/`joguei em` ("Xbox Series S", "Celular", "Master System"…); desconhecida = o código."""
+    if plat in ROTULOS:
+        return ROTULOS[plat]
+    if plat in EXTRAS_JOGUEI:
+        return EXTRAS_JOGUEI[plat]
+    from core import consoles as consoles_mod
+    return dict(consoles_mod.SISTEMAS + consoles_mod.RETRO).get(plat, str(plat))
 
 
 def joguei_em(game: dict) -> list[dict]:
-    """Onde o Victor jogou sem ter o jogo ali: [{plataforma, loja, via, servico}] (via: emprestimo|assinatura|demo)."""
+    """Onde o Victor jogou sem ter o jogo ali: [{plataforma, loja, via, servico}] (via: uma de `VIAS`)."""
     return [dict(e) for e in game.get("joguei_em") or []]
 
 
 def marcar_joguei(game: dict, plat: str, via: str, loja: str | None = None, servico: str | None = None) -> list[dict]:
-    """"Joguei em…" sem posse (empréstimo, assinatura como Game Pass/PS Plus/Switch Online, demo). O progresso fica no card."""
-    _checa_plataforma(plat)
+    """"Joguei em…" sem posse: empréstimo, assinatura (Game Pass, PS Plus, Switch Online, Play Pass…), demo, cópia pirata,
+    jogo grátis da loja ou ROM emulada (sem ROM no acervo). A plataforma vem de `plataformas_joguei`. O progresso fica no card."""
+    if plat not in plataformas_joguei():
+        raise ValueError(f"plataforma desconhecida: {plat}")
     if via not in VIAS:
-        raise ValueError("via deve ser emprestimo, assinatura ou demo")
+        raise ValueError("via deve ser " + ", ".join(VIAS))
     loja = (loja or "").strip() or None if plat == "pc" else None
     servico = (servico or "").strip() or None
     lista = [e for e in game.get("joguei_em") or [] if (e["plataforma"], e.get("loja")) != (plat, loja)]
@@ -437,7 +478,7 @@ def tirar_joguei(game: dict, plat: str, loja: str | None = None) -> list[dict]:
 
 
 def rotulo_joguei(e: dict) -> str:
-    base = e.get("loja") if e["plataforma"] == "pc" and e.get("loja") else ROTULOS[e["plataforma"]]
+    base = e.get("loja") if e["plataforma"] == "pc" and e.get("loja") else rotulo_plataforma(e["plataforma"])
     detalhe = e.get("servico") or VIAS_ROTULO.get(e.get("via"), "")
     return f"{base} ({detalhe})" if detalhe else base
 

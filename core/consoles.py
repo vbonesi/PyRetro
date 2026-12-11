@@ -2,6 +2,8 @@
 
 Um card aparece no console X quando o jogo existe nele (`onde_roda`: switch, switch2, ps4, xbox, pc, tenho ou quero) ou, para retrô,
 quando tem ROM do sistema (fonte `rom:X`, o `code` do item) ou uma entrada de coleção (`edicoes` tipo `item`) com ROM do sistema.
+Também quando o Victor jogou nele sem ter o jogo (`joguei_em`, inclusive `xbox360` e `celular`) ou comprou na loja do celular
+(fonte `celular`). Ordem: modernos, sistemas/retrô, Xbox 360, celular.
 """
 from __future__ import annotations
 
@@ -44,4 +46,17 @@ def de_card(tracking: dict | None, code: str | None = None, plataforma: str | No
         rom = e.get("rom")
         if e.get("tipo") == "item" and rom and str(rom).startswith("rom:") and rom[4:] in RETRO_CODES:
             retro.append(rom[4:])
-    return out + [c for c in dict.fromkeys(retro) if c not in out]
+    # 11/12/2026: onde jogou sem ter ("joguei em": Xbox 360, celular, retrô emulado…) e a compra na loja do celular (fonte `celular`).
+    extras = []
+    for e in t.get("joguei_em") or []:
+        plat = e.get("plataforma") if isinstance(e, dict) else None
+        if plat in orr.PLATAFORMAS:
+            out += [plat] if plat not in out else []
+        elif plat in FILTRO_CODES:
+            retro.append(plat)
+        elif plat in orr.EXTRAS_JOGUEI:
+            extras.append(plat)
+    if orr.CELULAR in (t.get("fontes") or []):
+        extras.append(orr.CELULAR)
+    out = [p for p in orr.PLATAFORMAS if p in out]
+    return out + [c for c in dict.fromkeys(retro) if c not in out] + [c for c in orr.EXTRAS_JOGUEI if c in extras]

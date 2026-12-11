@@ -3,7 +3,8 @@
 Um modelo só para o servidor, o modo TV e o Android. Quatro seções combinadas por E; dentro de cada seção, as opções marcadas combinam por OU:
 
 - ``onde``: ``aqui`` (neste aparelho), ``switch ps4 xbox pc switch2`` e ``retro:CODE`` (``retro:SFC``…).
-- ``situacao``: ``tenho``, ``quero``, ``jogando``, ``nao_comecei``, ``finalizado``.
+- ``situacao``: ``tenho``, ``quero``, ``joguei``, ``jogando``, ``nao_comecei``, ``finalizado``. ``joguei`` = jogou sem ter o jogo
+  ("joguei em…", ou a situação "joguei" sem plataforma marcada).
 - ``quem``: quem joga (``victor``, ``thici``, ``ambos``). "victor" e "thici" incluem os marcados como ``ambos``.
 - ``genero``: nomes de gênero. ``q``: texto no nome. ``ordem``: ``nome nota recente tempo tamanho plataforma`` (só ordena, não filtra).
 
@@ -18,7 +19,7 @@ from core import onde_roda as orr
 
 MODERNAS = orr.PLATAFORMAS
 RETRO = consoles_mod.RETRO_CODES
-SITUACOES = ("tenho", "quero", "jogando", "nao_comecei", "finalizado")
+SITUACOES = ("tenho", "quero", "joguei", "jogando", "nao_comecei", "finalizado")
 ORDENS = ("nome", "nota", "recente", "tempo", "tamanho", "plataforma")
 DISPOSITIVOS = ("pc", "celular")
 
@@ -60,6 +61,20 @@ def _t(g: dict) -> dict:
 
 def _tenho_plataformas(g: dict) -> set[str]:
     return {x.get("plataforma") for x in _t(g).get("tenho_em") or []}
+
+
+def _joguei_plataformas(g: dict) -> set[str]:
+    return {x.get("plataforma") for x in _t(g).get("joguei_em") or [] if isinstance(x, dict)}
+
+
+def _joguei(g: dict, modernas: list[str]) -> bool:
+    """Situação "joguei": com plataforma moderna em `onde`, jogou nela sem ter; sem, qualquer "joguei em…" ou o estado "joguei"."""
+    plats = _joguei_plataformas(g)
+    if modernas:
+        return bool(plats & set(modernas))
+    t = _t(g)
+    efetivo = orr.estado_efetivo(t) if t.get("fontes") is not None else (t.get("jogar") or {}).get("estado")
+    return bool(plats) or efetivo == "joguei"
 
 
 def _retro_com_rom(g: dict) -> bool:
@@ -116,6 +131,8 @@ def casa_situacao(g: dict, f: dict) -> bool:
         elif s == "quero":
             if (_quero_plataformas(g) & set(modernas)) if modernas else bool(_quero_plataformas(g)):
                 return True
+        elif s == "joguei" and _joguei(g, modernas):
+            return True
         elif s == "jogando" and t.get("iniciado") and not t.get("finalizado"):
             return True
         elif s == "nao_comecei" and not t.get("iniciado") and not t.get("finalizado"):

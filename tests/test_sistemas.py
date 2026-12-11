@@ -40,9 +40,9 @@ class TestRegra(unittest.TestCase):
     def test_grupos_e_retro_sem_jogo_some(self):
         d = si.sistemas(self.itens)
         self.assertEqual([g["id"] for g in d["grupos"]], ["modernos", "retro", "listas"])
-        self.assertEqual([c["code"] for c in d["grupos"][0]["cartoes"]], ["switch", "ps4", "xbox", "steam", "pc", "switch2"])
+        self.assertEqual([c["code"] for c in d["grupos"][0]["cartoes"]], ["switch", "ps4", "xbox", "steam", "pc", "switch2", "celular"])
         retro = {c["code"]: c["contagem"] for c in d["grupos"][1]["cartoes"]}
-        self.assertEqual(retro, {"SFC": 1, "PS2": 1, "N64": 1})
+        self.assertEqual(retro, {"SFC": 1, "SMS": 1, "PS2": 1, "xbox360": 1, "N64": 1})
         cartao = d["grupos"][0]["cartoes"][4]
         self.assertEqual((cartao["nome"], cartao["contagem"], cartao["logo"]), ("PC", 4, "pc"))
         self.assertEqual(d["total"], len(self.itens))
@@ -53,6 +53,12 @@ class TestRegra(unittest.TestCase):
         sm64 = next(g for g in self.itens if g["id"] == "sm64port")
         self.assertTrue(si.eh_port(sm64))
         self.assertFalse(si.eh_port(next(g for g in self.itens if g["id"] == "ct")))
+
+    def test_consoles_compartilhados(self):
+        # 11/12/2026: "joguei em" (Xbox 360, celular, retrô emulado) e a compra no celular põem o jogo no cartão certo.
+        from core import consoles as co
+        for c in CASOS["consoles"]:
+            self.assertEqual(co.de_card(c["tracking"], c.get("code"), c.get("plataforma")), c["esperado"], c["caso"])
 
     def test_codigo_desconhecido(self):
         with self.assertRaises(ValueError):

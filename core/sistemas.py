@@ -1,7 +1,9 @@
 """Cartões da tela Sistemas (R1 do plano de 07/12/2026): um cartão por console, em três grupos.
 
-- **Modernos**: Switch, PS4, Xbox, Steam, PC (Epic + GOG + Amazon e o que roda no PC sem loja), Switch 2.
-- **Retrô**: um cartão por sistema com jogo (PS1…DS e os retrô de ``core/consoles``).
+- **Modernos**: Switch, PS4, Xbox, Steam, PC (Epic + GOG + Amazon e o que roda no PC sem loja), Switch 2 e Celular
+  (comprado na loja do celular ou "joguei em" celular, 11/12/2026).
+- **Retrô**: um cartão por sistema com jogo (PS1…DS, Xbox 360 e os retrô de ``core/consoles``). "Joguei em" um sistema
+  (ROM emulada, cópia pirata…) põe o jogo no cartão dele, como a ROM (``consoles`` do item).
 - **Listas**: Jogando e Desejados. (O cartão Port saiu em 08/12/2026: o jogo com port fica no console original,
   com a marca ``port``; ver ``eh_port``.)
 
@@ -17,12 +19,13 @@ from core import onde_roda as orr
 
 # (código, nome, cor, silhueta). A chave do logo é o código em minúsculas (PyRetro-Nuvem/logos/<chave>.svg).
 MODERNOS = [("switch", "Switch", "#c4262e", "hybrid"), ("ps4", "PS4", "#1f4fa8", "pad"), ("xbox", "Xbox", "#1d7a33", "box"),
-            ("steam", "Steam", "#1b2838", "pc"), ("pc", "PC", "#3a3f4b", "pc"), ("switch2", "Switch 2", "#8a1f26", "hybrid")]
+            ("steam", "Steam", "#1b2838", "pc"), ("pc", "PC", "#3a3f4b", "pc"), ("switch2", "Switch 2", "#8a1f26", "hybrid"),
+            ("celular", "Celular", "#2a5d7a", "handheld")]
 RETRO = [("SFC", "SNES", "#5b4b8a", "cart"), ("FC", "NES", "#8b2c2c", "cart"), ("GBA", "GBA", "#3d3a8f", "handheld"),
          ("MD", "Mega Drive", "#222222", "cart"), ("SMS", "Master System", "#1f3d7a", "cart"), ("GBC", "GBC", "#6b2a8a", "handheld"),
          ("GB", "GB", "#4f6b3a", "handheld"), ("GG", "Game Gear", "#333333", "handheld"), ("N64", "N64", "#2f6b3a", "cart"),
          ("PS", "PS1", "#555b66", "disc"), ("PS2", "PS2", "#1c2b55", "disc"), ("PSP", "PSP", "#2a2a2a", "handheld"),
-         ("NDS", "DS", "#6b6f78", "handheld"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
+         ("NDS", "DS", "#6b6f78", "handheld"), ("xbox360", "Xbox 360", "#4f7a1d", "box"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
          ("PCECD", "PC Engine CD", "#5a4a22", "disc"), ("ARCADE", "Arcade", "#7a3a10", "arcade")]
 LISTAS = [("jogando", "Jogando", "#0f6b5a", "play"), ("desejados", "Desejados", "#7a2a55", "star")]
 GRUPOS = [("modernos", "Modernos", MODERNOS), ("retro", "Retrô", RETRO), ("listas", "Listas", LISTAS)]
@@ -80,7 +83,7 @@ def pertence(g: dict, codigo: str) -> bool:
         return bool(t.get("iniciado")) and not t.get("finalizado")
     if codigo == "desejados":
         return bool(g.get("desejo"))
-    if codigo in consoles_mod.FILTRO_CODES:
+    if codigo in consoles_mod.FILTRO_CODES or codigo in orr.EXTRAS_JOGUEI:
         return codigo in (g.get("consoles") or []) or g.get("code") == codigo
     return False
 
