@@ -21,7 +21,7 @@ export function openGame(g, origin = document.activeElement, voltando = false) {
   }
   returnFocus = origin; returnIndex = [...$("gallery").children].indexOf(returnFocus); state.selected = g;
   returnGameKey = origin?.dataset?.key;
-  if (!voltando) pushOverlay(gameRoute(g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`)));
+  if (!voltando) pushOverlay(gameRoute(chaveDaFicha(g)));
   state.draft = {iniciado: !!g.tracking.iniciado, finalizado: !!g.tracking.finalizado, platinado: !!g.tracking.platinado, nota: g.tracking.nota ?? null};
   $("game-title").textContent = g.name; // Na ficha há espaço para o nome por extenso (sem o "Fabricante - " dos DATs); o ícone já traz a sigla.
   $("game-platform").textContent = g.platform?.includes(" - ") ? plataformaInfo(g.code, g.platform).name : g.platform;
@@ -152,11 +152,24 @@ export function backGame() {
   if (state.busy) return;
   const anterior = pilha.pop();
   if (!anterior) return closeGame();
+  reabrir(anterior);
+  if (/^#\/jogo\//.test(location.hash)) history.back();
+}
+const chaveDaFicha = g => g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`);
+function reabrir(anterior) {
   openGame(anterior.g, anterior.returnFocus, true);
   ({returnFocus, returnIndex, returnGameKey} = anterior);
   const focar = () => { if (anterior.botao && state.selected === anterior.g) $("details").querySelector(`[data-ficha="${CSS.escape(anterior.botao)}"]`)?.focus(); };
   focar(); fichaPronta.then(focar);
-  if (/^#\/jogo\//.test(location.hash)) history.back();
+}
+// Voltar do navegador (Alt+←) com uma ficha aberta de dentro de outra: o endereço já voltou para a de baixo, então a
+// tela volta junto, sem outro history.back (revisão #12). Devolve true se tratou.
+export function seguirRotaDaFicha(key) {
+  if (!$("details").open || !state.selected || chaveDaFicha(state.selected) === key) return false;
+  const anterior = pilha[pilha.length - 1];
+  if (!anterior || chaveDaFicha(anterior.g) !== key) return false;
+  pilha.pop(); reabrir(anterior);
+  return true;
 }
 // B na ficha: primeiro fecha o que está por cima (formulário, painel ou menu) e devolve o foco ao botão que o abriu.
 const PAINEIS = [["genre-list"], ["time-fields", "time-toggle"], ["media-fields", "media-toggle"], ["saves-fields", "saves-toggle"], ["edit-fields", "edit-toggle"],
@@ -168,6 +181,8 @@ export function closeFichaPanel() {
   const alvo = abertos.find(([id]) => $(id).contains(foco)) || abertos.find(([, toggle]) => toggle && foco === $(toggle)) || abertos[0];
   if (!alvo) return false;
   const [id, toggle] = alvo; $(id).hidden = true;
+  // Painéis de dentro (os minutos dentro do Progresso) fecham junto: senão reabrem já expandidos (revisão #13).
+  for (const [dentro, seu] of PAINEIS) if (dentro !== id && $(id).contains($(dentro))) { $(dentro).hidden = true; if (seu) $(seu).setAttribute("aria-expanded", "false"); }
   if (!toggle) { $("edit-list").querySelector(`[data-field="${$(id).dataset.campo}"]`)?.focus(); return true; }
   if ($(toggle).hasAttribute("aria-expanded")) $(toggle).setAttribute("aria-expanded", "false");
   ($(toggle).getClientRects().length ? $(toggle) : $("close")).focus();

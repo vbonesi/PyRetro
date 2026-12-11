@@ -2038,6 +2038,32 @@ teste("E4/B1+B2: pela grade do sistema a ficha usa a largura toda e a coleção 
   } finally { frame.remove(); }
 });
 
+teste("revisão #12: voltar do navegador com a ficha de um item aberta de dentro da coleção volta à coleção", async () => {
+  const {rotas} = e4Colecao();
+  const {frame, app, doc} = await abrirTV(rotas);
+  try {
+    await app.load("system", "switch");
+    // O voltar do navegador muda o endereço e o popstate chama seguirRotaDaFicha com a chave do endereço novo (no
+    // iframe dos testes o pushState não vale, então a chamada é direta).
+    const {seguirRotaDaFicha} = await modulo(app, "game");
+    const {state} = await modulo(app, "state");
+    const chave = g => g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`);
+    const cartao = [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes("Flashback")); cartao.focus(); cartao.click();
+    const colecao = chave(state.selected);
+    const jogar = () => [...doc.querySelectorAll("#colecao-itens button")].find(b => b.textContent === "▶ Jogar");
+    await esperar(jogar, "sem ▶ na coleção");
+    jogar().focus(); jogar().click();
+    igual(doc.getElementById("game-title").textContent, "Mega Turrican");
+    verdade(!seguirRotaDaFicha(chave(state.selected)), "o endereço da própria ficha não muda nada");
+    verdade(seguirRotaDaFicha(colecao), "o voltar para a coleção não foi tratado");
+    igual(doc.getElementById("game-title").textContent, "Turrican Flashback", "a tela ficou no item");
+    verdade(doc.getElementById("details").open, "a ficha da coleção fechou");
+    verdade(!seguirRotaDaFicha("pc:outro"), "endereço que não é o de baixo não mexe");
+    app.action("back");
+    await esperar(() => !doc.getElementById("details").open, "o segundo voltar não fechou a ficha");
+  } finally { frame.remove(); }
+});
+
 teste("E4/B3+A3: B fecha o que está por cima antes da ficha ou da ferramenta e devolve o foco ao botão", async () => {
   const {rotas, rom} = e4Colecao();
   const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [{...rom, local: true}] : url.startsWith("/api/tv/saves") ? {items: []}
@@ -2054,6 +2080,10 @@ teste("E4/B3+A3: B fecha o que está por cima antes da ficha ou da ferramenta e 
     // dentro de dois níveis: um de cada vez
     doc.getElementById("progress-toggle").click(); doc.getElementById("time-toggle").click(); app.action("back");
     verdade(doc.getElementById("time-fields").hidden && !doc.getElementById("progress-fields").hidden, "B fechou o progresso junto");
+    // revisão #13: B com o foco fora dos minutos fecha o Progresso e os minutos de dentro; reabrir não traz os minutos
+    doc.getElementById("time-toggle").click(); doc.getElementById("progress-toggle").focus(); app.action("back");
+    verdade(doc.getElementById("progress-fields").hidden && doc.getElementById("time-fields").hidden, "os minutos ficaram abertos por dentro");
+    doc.getElementById("progress-toggle").click(); verdade(doc.getElementById("time-fields").hidden, "o progresso reabriu com os minutos");
     app.action("back"); app.action("back"); verdade(!ficha.open, "sem nada por cima, B fecha a ficha");
     app.openTool("Diagnóstico", body => { body.textContent = ""; });
     doc.getElementById("settings-open").click(); verdade(doc.getElementById("settings-dialog").open);

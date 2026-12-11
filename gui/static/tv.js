@@ -4,7 +4,7 @@ import {updateFilters} from "./tv/catalog-filters.js";
 import {collectionTabs, drawFromList, findGameByKey, load} from "./tv/catalog.js";
 import {$, report} from "./tv/dom.js";
 import {viewOf} from "./tv/library.js";
-import {closeGame, hideGame, openGame} from "./tv/game.js";
+import {closeGame, hideGame, openGame, seguirRotaDaFicha} from "./tv/game.js";
 import {scrollTarget, stickScroll} from "./tv/focus.js";
 import {action, applyGlyphs, padFamily, pollGamepad} from "./tv/input.js";
 import {applyPreferences} from "./tv/settings.js";
@@ -39,6 +39,7 @@ async function applyRoute(route) {
     const same = state.kind === "library" && !route.view.system && JSON.stringify({...viewOf(), query: state.query}) === JSON.stringify({quick: route.view.quick, filter: route.view.filter, genre: route.view.genre, order: route.view.order, installed: route.view.installed, query: route.view.query});
     if (!same) await load("library", "", route.view);
   } else if (route.kind && (route.kind !== state.kind || (route.code || "") !== state.code)) await load(route.kind, route.code || "", route.view);
+  if (route.game && $("details").open) seguirRotaDaFicha(route.game);
   if (route.game && !$("details").open) await openLinkedGame(route.game);
   if (route.tool && !isToolRouted()) openToolById(route.tool);
 }
