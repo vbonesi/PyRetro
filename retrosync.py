@@ -449,6 +449,38 @@ def cmd_library_import_sheet(args) -> None:
         print("\n(modo simulação - nada foi salvo, rode com --apply)")
 
 
+def _na_biblioteca(library_path: Path, apply: bool, mudar):
+    """Lê a Biblioteca, aplica `mudar(library)` e, com `apply`, grava, tudo sob a trava.
+    A busca na rede vem antes, fora da trava: segurar o flock por minutos congela o modo TV
+    e o sincronismo do celular (1.7). Devolve (library, o que `mudar` devolveu)."""
+    if not apply:
+        library = library_mod.load_library(library_path)
+        return library, mudar(library)
+    with file_lock_mod.exclusive(library_path):
+        library = library_mod.load_library(library_path)
+        resultado = mudar(library)
+        library_mod.save_library(library_path, library)
+        return library, resultado
+
+
+def _gravar_capas(library_path: Path, games: list) -> int:
+    """Grava a capa dos `games` que ganharam uma, relendo a Biblioteca sob a trava; não
+    sobrescreve capa que alguém pôs enquanto a busca rodava. Devolve quantas gravou."""
+    capas = {g["id"]: g["capa"] for g in games if g.get("capa")}
+    if not capas:
+        return 0
+    with file_lock_mod.exclusive(library_path):
+        atual = library_mod.load_library(library_path)
+        gravadas = 0
+        for game in atual["games"]:
+            if not game.get("capa") and game["id"] in capas:
+                game["capa"] = capas[game["id"]]
+                gravadas += 1
+        if gravadas:
+            library_mod.save_library(library_path, atual)
+        return gravadas
+
+
 def cmd_library_refresh(args) -> None:
     """Cruza library_root/library.json com jogos possuídos em outra
     fonte:
@@ -464,7 +496,6 @@ def cmd_library_refresh(args) -> None:
     cfg = load_config()
     library_root = Path(cfg["pc"]["library_root"]).expanduser()
     library_path = library_root / "library.json"
-    library = library_mod.load_library(library_path)
 
     if args.source == "heroic":
         heroic_cfg = cfg.get("heroic", {})
@@ -501,7 +532,8 @@ def cmd_library_refresh(args) -> None:
     else:
         sys.exit(f"fonte '{args.source}' ainda não implementada")
 
-    result = library_mod.merge_owned(library, owned)
+    library, result = _na_biblioteca(library_path, args.apply,
+                                     lambda library: library_mod.merge_owned(library, owned))
     print(fonte_label.format(n=len(owned)))
     print(f"  novo(s): {result['added']}   já rastreado(s): {result['merged']}")
     if result["possible_dupes"]:
@@ -511,7 +543,6 @@ def cmd_library_refresh(args) -> None:
             print(f"  '{owned_name}'  ~  '{existing_name}'")
 
     if args.apply:
-        library_mod.save_library(library_path, library)
         print(f"\nsalvo em {library_path} ({len(library['games'])} jogo(s) no total)")
     else:
         print("\n(modo simulação - nada foi salvo, rode com --apply)")
@@ -553,20 +584,17 @@ def cmd_library_add(args) -> None:
 
 
 def cmd_wishlist_sync(args) -> None:
-    """Sincroniza lista de desejos (pedido do usuário 11/09) - Steam
-    via API pública (só steamid64, já em [steam] no config.toml), PSN/
-    Xbox por texto colado (--arquivo, um nome por linha) já que não têm
-    API de wishlist confiável. Diferente de library-refresh/library-add
-    (que só ADICIONAM - nunca apagam nada sozinho), aqui um nome que
-    SAI da lista atual perde a marca dessa fonte e, se não sobrar
-    nenhuma outra fonte no registro, o registro inteiro é apagado (o
-    usuário confirmou: lista de desejos não tem progresso pra perder,
-    "ele já vai estar em outra fonte, não precisa desse histórico")."""
+    """Lista de desejos pela linha de comando, com a mesma regra do modo TV
+    (`run_wishlist_sync_job` em gui/server.py):
+    - Steam: a lista vem da API ao vivo (`sync_wishlist`); quem saiu da wishlist só é
+      listado como aviso, nenhum card perde a marca nem é apagado.
+    - PSN/Xbox/Switch/Switch 2: o arquivo só ACRESCENTA (`add_to_wishlist`); tirar da
+      lista é ação de um jogo por vez no modo TV. Tratar o texto como a lista inteira
+      apagou registros duas vezes (12/09 e 21/09)."""
     cfg = load_config()
     library_root = Path(cfg["pc"]["library_root"]).expanduser()
     library_path = library_root / "library.json"
     capas_dir = library_root / "capas"
-    library = library_mod.load_library(library_path)
 
     fonte = f"wishlist:{args.source}"
     wishlist_appids, generos_por_nome = {}, {}
@@ -581,6 +609,7 @@ def cmd_wishlist_sync(args) -> None:
         plataforma = "Steam"
         generos_por_nome = {it["nome"]: it["genero"] for it in itens if it.get("genero")}
         wishlist_appids = {covers_mod.normalize(it["nome"]): it["appid"] for it in itens}
+        sincronizar = library_mod.sync_wishlist
     else:
         if not args.arquivo:
             sys.exit(f"--arquivo obrigatorio pra fonte '{args.source}'")
@@ -588,27 +617,37 @@ def cmd_wishlist_sync(args) -> None:
         if not txt_path.exists():
             sys.exit(f"arquivo não encontrado: {txt_path}")
         nomes = [o["nome"] for o in library_mod.read_manual_list(txt_path, "", "")]
-        plataforma = {"psn": "PlayStation 4", "xbox": "Xbox"}[args.source]
+        plataforma = library_mod.WISHLIST_MANUAIS[args.source]
+        sincronizar = library_mod.add_to_wishlist
 
     if not nomes:
         sys.exit("lista vazia (ou só tinha linha em branco/comentário)")
 
-    result = library_mod.sync_wishlist(library, fonte, plataforma, nomes)
-    print(f"{fonte}: {len(nomes)} jogo(s) na lista atual")
-    print(f"  novo(s): {result['adicionados']}   já tinha: {result['ja_tinha']}")
-    print(f"  saiu da lista: {result['removidos']}   apagado(s) (sem outra fonte): {result['apagados']}")
+    def aplicar(library):
+        result = sincronizar(library, fonte, plataforma, nomes)
+        novos = [g for g in library["games"] if g["id"] in result["novos_ids"]]
+        for game in novos:
+            genero = generos_por_nome.get(game["nome"])
+            if genero and not game.get("genero"):
+                game["genero"] = generos_mod._normalizar(genero)
+        return result, novos
 
-    novos = [g for g in library["games"] if g["id"] in result["novos_ids"]]
-    for game in novos:
-        genero = generos_por_nome.get(game["nome"])
-        if genero and not game.get("genero"):
-            game["genero"] = generos_mod._normalizar(genero)
+    library, (result, novos) = _na_biblioteca(library_path, args.apply, aplicar)
+    rotulo = "jogo(s) na lista atual" if args.source == "steam" else "jogo(s) no arquivo"
+    print(f"{fonte}: {len(nomes)} {rotulo}")
+    print(f"  novo(s): {result['adicionados']}   já tinha: {result['ja_tinha']}")
+    if args.source == "steam":
+        saiu = result.get("saiu", [])
+        print(f"  saiu da wishlist da Steam: {len(saiu)} (os cards ficam; nada foi apagado)")
+        for g in saiu:
+            print(f"    aviso: {g['nome']}")
+    else:
+        print("  (nada é removido aqui - pra tirar da lista use o ✎ do jogo no modo TV)")
 
     if not args.apply:
         print("\n(modo simulação - nada foi salvo, rode com --apply)")
         return
 
-    library_mod.save_library(library_path, library)
     print(f"\nsalvo em {library_path} ({len(library['games'])} jogo(s) no total)")
 
     if novos:
@@ -620,7 +659,7 @@ def cmd_wishlist_sync(args) -> None:
             r = library_mod.fetch_covers({"games": novos}, capas_dir, api_key,
                                           steam_appids=steam_appids, cfg=cfg)
             print(f"  {r}")
-            library_mod.save_library(library_path, library)
+            _gravar_capas(library_path, novos)
 
         if args.source != "steam":
             print("buscando gênero pro(s) novo(s)...")
@@ -669,14 +708,15 @@ def cmd_library_fetch_covers(args) -> None:
     # novo à toa).
     counter = {"n": 0}
 
+    # A busca roda numa cópia lida sem trava; a cada 20 só a capa volta à Biblioteca, relida sob a trava (1.7).
     def on_progress(nome, status):
         counter["n"] += 1
         if counter["n"] % 20 == 0:
-            library_mod.save_library(library_path, library)
+            _gravar_capas(library_path, library["games"])
 
     result = library_mod.fetch_covers(library, capas_dir, api_key, on_progress=on_progress,
                                       steam_appids=steam_appids, cfg=cfg)
-    library_mod.save_library(library_path, library)
+    _gravar_capas(library_path, library["games"])
     print(f"baixado(s): {result['baixado']} ({result['via_steam']} Steam, {result['via_ss']} ScreenScraper)   "
           f"sem_match: {result['sem_match']}   erro: {result['erro']}")
 
@@ -1063,8 +1103,8 @@ def build_parser() -> argparse.ArgumentParser:
         "wishlist-sync",
         help="sincroniza lista de desejos (steam = API publica; psn/xbox = --arquivo colado)",
     )
-    wishlist_sync.add_argument("source", choices=["steam", "psn", "xbox"], help="fonte a sincronizar")
-    wishlist_sync.add_argument("--arquivo", help="arquivo texto, um nome de jogo por linha (obrigatorio pra psn/xbox)")
+    wishlist_sync.add_argument("source", choices=list(library_mod.WISHLIST_FONTES), help="fonte a sincronizar")
+    wishlist_sync.add_argument("--arquivo", help="arquivo texto, um nome de jogo por linha (obrigatorio fora da steam; só acrescenta)")
     wishlist_sync.add_argument("--apply", action="store_true")
 
     generos = sub.add_parser(
@@ -1094,10 +1134,9 @@ def main() -> None:
     cloud_sync_mod.instalar_diario()
 
     registry_commands = {"fetch-covers", "fetch-covers-cloud", "fetch-covers-fallback"}
-    library_commands = {
-        "library-import-sheet", "library-refresh", "library-add",
-        "library-fetch-covers", "wishlist-sync",
-    }
+    # library-refresh, library-fetch-covers e wishlist-sync buscam na rede por minutos: pegam a trava
+    # só para ler, juntar e gravar (_na_biblioteca, _gravar_capas), como o servidor (1.7).
+    library_commands = {"library-import-sheet", "library-add"}
     if args.command in registry_commands:
         with file_lock_mod.exclusive(REGISTRY_PATH):
             return _dispatch(args)
