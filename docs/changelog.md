@@ -1,5 +1,32 @@
 # Changelog
 
+## 10/12/2026 — Auditoria, lote E2: eficiência, testes e repositório (Claude)
+
+- **Repositório público:** saíram do índice o atalho do Insync com e-mail e o pacote antigo de revisão (continuam no disco e no histórico: reescrever ou não é decisão do Victor). O `.gitignore` cobre atalhos do Google, pacotes em `docs/`, Biblioteca, bancos, saves, backups e segredos, e o teste de documentos públicos recusa os três casos.
+- **Testes isolados:** importar o servidor não liga mais o diário nem a nuvem (um teste podia agendar a sincronização da Biblioteca real); HOME temporário, sem `config.toml`, catálogo de ROMs nem rede (`tests/isolamento.py`); Organizar cria `~/.cache` se faltar. Ordem embaralhada passa; a suíte caiu de 44 s para menos de 30 s.
+- **Catálogo e telas:** montado uma vez e reaproveitado enquanto nada muda, JSON grande com gzip, capas com `?v=` guardadas um dia pelo navegador. No notebook: `/api/tv/catalog` de 907 para 194 ms e de 2,5 MB para 510 KB; início e filtros de ~900 para 150–190 ms; catálogo e filtro em paralelo de 2,2 s para 0,5 s. `/api/library` passou de 97 para 130 ms (custo da compressão, 2 MB para 376 KB).
+- **Capas e rotinas:** servir uma capa não relê mais a Biblioteca (36–51 ms para 0,05 ms); capa acima de 8 MB é recusada uma vez só; o `config.toml` não é reinterpretado a cada ROM de arcade; os DATs do arcade só são relidos quando mudam (486 para 0,1 ms por ciclo).
+- **Wishlist da Steam:** `appdetails` guardado por appid (30 a 59 dias) e fim da busca de capa que ninguém usava. Não medido numa sincronização real; a primeira rodada continua levando minutos.
+- **Documentação:** README sem a interface web e sem os comandos `adb` que apontavam para pastas que não existem mais; roadmap com o estado atual.
+- 690 testes Python. Nenhum dado da base foi alterado.
+
+## 10/12/2026 — Android 0.46.0 e 0.46.1: correções da auditoria, lote E3 (Claude)
+
+- Fila de downloads volta a rodar como serviço em primeiro plano (a notificação não existia) e a ficha passa de "Na fila" para "Jogar" sozinha. Depois do último arquivo a notificação diz "Sincronizando saves…".
+- Girar a tela não recria mais a Activity (derrubava o app durante ação longa) e a tela aberta é guardada no estado salvo.
+- Foco do controle deixa de cair em "Sistemas" na Busca, no Sortear, na ficha de coleção e na troca de filtro.
+- Com "acesso a todos os arquivos", saves e texturas de PSP voltam a usar a pasta concedida; playlists automáticas continuam depois de mudar o modo de acesso.
+- Lixeira de ROMs mostra o espaço ocupado e pode ser esvaziada (com confirmação); os textos de remoção avisam que o espaço só é liberado ao esvaziar.
+- Favoritar e marcar port gravam fora da thread da tela e avisam quando a gravação falha; a Biblioteca é lida uma vez por carga e a prioridade da pré-busca de capas é calculada uma vez por jogo.
+- 0.46.1: manifesto de saves ilegível não vira vazio nem é sobrescrito; segmento ilegível do diário não impede o envio.
+- Conferido no celular com o controle (0.46.0): Sortear, Busca, LB/RB na Biblioteca, coleção, dois downloads (um com o app fora da tela) e giro durante a comparação de saves. Não conferido: esvaziar a lixeira, favoritar/port, playlists após trocar o modo de acesso e save de PSP real.
+
+## 10/12/2026 — Modo TV: correções da auditoria, lote E4 (Claude)
+
+- Ficha volta por camadas, abre com o foco na ação principal e ganha "Jogar" em coleções e edições.
+- Listas e contagens batem com o filtro, e o foco fica no lugar quando a tela é redesenhada.
+- "Criar o que falta" chama a rota que existe e o link de diagnóstico some no controle. 95 testes JS.
+
 ## 10/12/2026 — Auditoria, lote E1: integridade dos dados no Python (Claude)
 
 - **Unir cards não perde mais nada:** o tempo é somado como duração (antes concatenava texto), sessões, favorito, "joguei em", marca de port e IDs antigos passam ao card que fica, e a situação (tenho/quero/joguei) é recalculada. Card com edições ou coleção é sempre o que fica; dois assim não se fundem. Ao unificar, a posse e o desejo de loja do absorvido também passam ao card (a ROM continua só na entrada).
