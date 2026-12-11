@@ -1,5 +1,5 @@
-import {api} from "./api.js";
-import {launchApp, render} from "./catalog.js";
+import {api, invalidate} from "./api.js";
+import {conferirContinuar, launchApp, render} from "./catalog.js";
 import {$, button, disarm, formatTime, report} from "./dom.js";
 import {downloadGame, afterDownload} from "./game.js";
 import {setGameIndicator} from "./sidebar.js";
@@ -36,7 +36,7 @@ export async function refreshPlayOptions(g) {
       b.disabled = !!option.error; b.dataset.unavailable = String(!!option.error); box.append(b);
     }
     const broken = options.filter(o => o.error);
-    $("play-hint").textContent = broken.length ? broken.map(o => `${o.name}: ${o.error}`).join(" · ") : options.length ? "Escolha o disco/formato quando houver mais de uma opção." : "A ROM precisa estar completa no PC para abrir o emulador.";
+    $("play-hint").textContent = broken.length ? broken.map(o => `${o.name}: ${o.error}`).join(" · ") : options.length > 1 ? "Escolha o disco ou formato." : options.length ? "" : "A ROM precisa estar completa no PC para abrir o emulador.";
     if ((broken.length || !options.length) && g.driveName) {
       g.downloadName = g.driveName;
       $("download").hidden = false; $("download").disabled = !!state.download;
@@ -63,7 +63,8 @@ function portButton(g, request) {
     if ($("details").open && [document.body, $("close")].includes(document.activeElement)) botao.focus();
   }
   if (!p.instalado) return;
-  if (p.segundos) $("game-time").textContent = [$("game-time").textContent, `No port (RecompLauncher): ${formatTime(p.segundos)}.`].filter(Boolean).join(" ");
+  // Sem tempo neste PC, a frase "ainda sem tempo" contradiria o tempo do port: fica só o do port.
+  if (p.segundos) $("game-time").textContent = [g.playtime?.seconds ? $("game-time").textContent : "", `No port (RecompLauncher): ${formatTime(p.segundos)}.`].filter(Boolean).join(" ");
 }
 async function playPort(g, instalado) {
   if (state.busy) return;
@@ -87,7 +88,10 @@ export const ehCardDePc = g => /^(Steam|Epic Games Store|GOG|Amazon Games)$/.tes
 export function pcHint(g) {
   if (ehCardDePc(g)) return "Não instalado na Steam/Heroic deste PC; abra pela loja para jogar.";
   const console = /switch 2/i.test(g.platform) ? "Switch 2" : /switch/i.test(g.platform) ? "Switch" : /playstation|ps4/i.test(g.platform) ? "PS4" : /xbox/i.test(g.platform) ? "Xbox" : "";
-  return console ? `Jogue no ${console}.` : "";
+  if (!console) return "";
+  // Jogo que ainda é só desejo não se joga: diz onde existe.
+  const desejo = g.tracking?.jogar?.estado === "quero" && !g.tracking?.tenho_em?.length;
+  return desejo ? `Existe no ${console}; ainda não é seu.` : `Jogue no ${console}.`;
 }
 async function refreshPcOption(g, request) {
   try {
@@ -135,6 +139,8 @@ async function startGame(g, name) {
   finally { state.busy = false; }
 }
 export async function refreshHomeAfterPlay() {
+  // Sistemas: o "Continuar" muda com a sessão que acabou de começar ou terminar.
+  if (state.kind === "systems") conferirContinuar();
   if (!state.home) return;
   try {
     state.home = await api("/api/tv/home");
@@ -175,6 +181,7 @@ export function watchSession(session) {
       $("tracking").querySelector("button")?.focus();
     }
     sessionGame = null;
+    invalidate();  // o servidor grava o tempo ao fim da sessão
     if (session.timeError) report(`Sessão encerrada, mas o tempo não foi salvo: ${session.timeError}`,true,'play-status');
     refreshHomeAfterPlay();
   } else if (session.status === "idle" && sessionGame) { sessionGame = null; report("", false, "play-status"); }  // o servidor reiniciou e esqueceu a sessão

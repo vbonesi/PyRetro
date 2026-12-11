@@ -1,6 +1,6 @@
 import {load} from "./catalog.js";
 import {gameCard} from "./cards.js";
-import {$, button, report} from "./dom.js";
+import {$, button, nomePlataforma, report} from "./dom.js";
 import {openGame} from "./game.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {state, ui} from "./state.js";
@@ -8,7 +8,7 @@ const isContinuing = g => [state.home?.continue, state.home?.recent].some(list =
 export function showSpotlight(g) {
   ui.spotlightGame = g;
   $("spotlight-title").textContent = g.name;
-  $("spotlight-meta").textContent = [g.platform, g.local ? "Pronto neste PC" : g.downloadName ? "Disponível no Drive" : "Na sua biblioteca", g.tracking.genero, g.favorite ? "★ Favorito" : ""].filter(Boolean).join(" · ");
+  $("spotlight-meta").textContent = [nomePlataforma(g.platform, g.code), g.local ? "Pronto neste PC" : g.downloadName ? "Disponível no Drive" : "Na sua biblioteca", g.tracking.genero, g.favorite ? "★ Favorito" : ""].filter(Boolean).join(" · ");
   $("spotlight-art").style.backgroundImage = g.cover ? `url(${JSON.stringify(g.cover)})` : "none";
   $("spotlight-open").textContent = "Ver jogo";
   $("spotlight").querySelector(".eyebrow").textContent = isContinuing(g) ? "CONTINUAR" : "EM DESTAQUE";

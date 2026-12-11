@@ -20,6 +20,8 @@ export function coverFrame(src, className = "") {
 // Capa da ficha: o <img> já existe no HTML, dentro de #detail-cover-frame.
 export function setDetailCover(src) {
   const frame = $("detail-cover-frame"), img = $("detail-cover");
-  frame.hidden = !src; if (!src) return;
+  // Sem capa a coluna continua, com o mesmo símbolo dos cartões: o desenho da ficha não muda de jogo para jogo.
+  frame.classList.toggle("sem-capa", !src); img.hidden = !src;
+  if (!src) { img.removeAttribute("src"); frame.style.removeProperty("--cover-url"); frame.dataset.fit = ""; return; }
   setBackdrop(frame, src); img.src = src; fitWhenLoaded(frame, img);
 }

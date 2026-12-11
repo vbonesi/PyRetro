@@ -275,11 +275,23 @@ header{padding:1rem 3vw .5rem}
 .shelf .art{height:calc(220px*var(--u,1));object-fit:contain;object-position:center}
 .shelf .game:focus{transform:translateY(-3px);outline:calc(3px*var(--u,1)) solid var(--accent);outline-offset:calc(3px*var(--u,1))}
 .game strong{line-height:1.25}
-.detail-heading{display:flex;align-items:center;gap:1.2rem}
-#detail-cover-frame{width:calc(120px*var(--u,1));border-radius:.4rem;flex-shrink:0}
-#game-title{margin:.2rem 0;font-size:1.5rem;line-height:1.15}
+/* Ficha de TV em duas colunas: a capa grande fica parada à esquerda; título, ações e texto rolam à direita. */
+#details{max-width:calc(1200px*var(--u,1));display:grid;grid-template-columns:minmax(calc(200px*var(--u,1)),calc(330px*var(--u,1))) minmax(0,1fr);column-gap:2rem;align-items:start}
+#details[hidden]{display:none}
+#details>.page-bar{grid-column:1/-1}
+.ficha-capa{position:sticky;top:.5rem}
+#detail-cover-frame{width:100%;border-radius:calc(14px*var(--u,1));box-shadow:0 14px 40px #0007}
+#detail-cover-frame.sem-capa::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;font-size:4rem;color:#496a80}
+.ficha-corpo{min-width:0}
+.ficha-corpo>.actions{margin:.9rem 0;gap:.6rem}
+.ficha-corpo>#secondary button,.ficha-corpo>#more-menu button{font-size:.85rem;padding:.55rem .75rem}
+.ficha-corpo>p{margin:.5rem 0}
+.ficha-marcas{display:flex;gap:.6rem;flex-wrap:wrap}
+.ficha-marcas button{font-size:.8rem;padding:.45rem .8rem}
+#detail-status:empty{display:none}
+@media(max-width:700px){#details{display:block}.ficha-capa{position:static;width:min(180px,50vw)}}
+#game-title{margin:.2rem 0;font-size:1.8rem;line-height:1.15}
 #game-platform{margin:.5rem 0}
-#favorite{font-size:.8rem;padding:.45rem .75rem}
 #progress-toggle{font-size:inherit}
 #progress-fields{padding:0 .8rem .8rem;border-left:2px solid var(--accent);margin:1rem 0}
 #play-actions .primary{font-size:1.2rem;min-width:calc(180px*var(--u,1))}
@@ -298,8 +310,8 @@ header{padding:1rem 3vw .5rem}
 @media(max-width:650px){
   .brand,.console-status{gap:.5rem}.brand h1{font-size:1.2rem}.brand-mark{width:1.8rem;height:1.8rem}
   #battery{font-size:.7rem}#spotlight{min-height:220px}.spotlight-content{max-width:100%;padding:1rem}
-  .shelf .game{flex-basis:155px}.shelf .art{height:205px}.detail-heading{gap:.75rem}
-  #detail-cover-frame{width:90px}#game-title{font-size:1.2rem}
+  .shelf .game{flex-basis:155px}.shelf .art{height:205px}
+  #game-title{font-size:1.2rem}
 }
 @media(prefers-reduced-motion:reduce){.shelf .game{transition:none}}
 .home-screen #title{display:none}
@@ -365,7 +377,7 @@ body[data-input=pad] .diag-link{display:none}
 .game small{padding-bottom:0;margin-bottom:.6rem}
 .badge{border:1px solid var(--edge);border-radius:.35rem;padding:.1rem .3rem;white-space:nowrap}
 #game-badges{margin:.5rem 0 .8rem}
-.detail-heading>div{min-width:0}
+.detail-heading{min-width:0;overflow-wrap:anywhere}
 .shelf-heading{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
 .shelf-heading h3{min-width:0;overflow-wrap:anywhere}
 .shelf-controls{display:flex;gap:.4rem;flex-shrink:0}
@@ -444,7 +456,7 @@ footer{width:calc(100% - var(--rail));left:var(--rail)}
 body.page-open header,body.page-open main>:not(.page){display:none!important}
 #secondary,#more-menu{margin:1rem 0}
 #more-menu{padding:.8rem;border:1px solid var(--edge,#ffffff24);border-radius:.8rem}
-.page .detail-heading{margin-top:.4rem}
+.page .detail-heading{margin-top:0}
 
 /* Barra de filtros do cabeçalho (N11): botões-resumo que abrem o painel lateral; sem faixa com rolagem lateral. */
 .filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.25rem 0 .4rem;font-size:.75rem}
@@ -462,6 +474,14 @@ body.page-open header,body.page-open main>:not(.page){display:none!important}
 #panel-list button[aria-pressed=true]{box-shadow:inset 4px 0 0 var(--accent)}
 #panel-list h4{margin:.9rem 0 .2rem;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 :root[data-theme=light] #panel{background:#f4f8fb;color:#192b3e}
+/* Filtro: mais largo, opções em colunas e o título da seção preso no alto enquanto ela rola. */
+#panel:has(.panel-filter){width:min(calc(40rem),94vw);scroll-padding-top:2.6rem;scroll-padding-bottom:1rem}
+#panel-hint{margin:-.4rem 0 .4rem;font-size:.65rem}
+#panel-list .panel-section{display:block}
+#panel-list .panel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(175px*var(--u,1)),1fr));gap:.4rem}
+#panel-list.panel-filter button{font-size:.75rem;padding:.4rem .6rem;min-height:calc(42px*var(--u,1));scroll-margin:2.6rem 0 1rem}
+#panel-list.panel-filter h4{position:sticky;top:-1.2rem;z-index:1;background:#122238;padding:.4rem 0;margin:.4rem 0 .2rem}
+:root[data-theme=light] #panel-list.panel-filter h4{background:#f4f8fb}
 
 /* 720p (Switch por streaming, 1280×720): rodapé de uma linha, cards menores e diálogos que cabem sem rolar.
    Vale para qualquer janela baixa e larga; o celular em pé tem as regras próprias acima. */
@@ -524,6 +544,15 @@ html{scroll-padding-top:1rem}
 /* Sem snap: o alinhamento é do focus.js (alignShelf). O snap "start" encostava o cartão na borda e cortava o contorno do foco. */
 .sys-row{scroll-snap-type:none;padding-inline:calc(12px*var(--u,1))}
 .sys-row .sys-card{scroll-snap-align:none}
+/* "Continuar": cartões deitados (capa pequena e nome) para os consoles continuarem na primeira tela. */
+#systems .cont-row .game{flex:0 0 clamp(calc(250px*var(--u,1)),24vw,calc(340px*var(--u,1)));display:grid;grid-template-columns:calc(66px*var(--u,1)) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:.2rem;min-height:calc(94px*var(--u,1))}
+#systems .cont-row .game>.art{grid-row:1/-1;grid-column:1;width:100%;aspect-ratio:3/4;height:auto!important;align-self:center}
+#systems .cont-row .game strong{grid-column:2;align-self:end;padding:.4rem .5rem .1rem;font-size:.8rem;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#systems .cont-row .game small{grid-column:2;padding:0 .5rem .5rem;margin:0;font-size:.65rem;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+#systems .cont-row .game>.badges{display:none}
+#systems .cont-row .see-all{flex-basis:calc(130px*var(--u,1))}
+.cont-section h3{margin-bottom:0}
+.systems-screen .sys-row{padding-top:.5rem;padding-bottom:.7rem}
 /* Grade de um sistema (R3): capa em foco numa coluna à esquerda, chips e grade à direita (TV e paisagem). */
 body.system-grid main{display:grid;grid-template-columns:minmax(calc(220px*var(--u,1)),28%) 1fr;column-gap:1.2rem;align-items:start}
 body.system-grid main>#title,body.system-grid main>#message{grid-column:1/-1}

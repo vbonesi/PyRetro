@@ -237,7 +237,7 @@ async function abrirTV(rotas, hash = "") {
   frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
   document.body.append(frame);
   const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
-  try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro."))) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
+  try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
   const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
   const app = frame.contentWindow, doc = app.document, posts = [];
   if (hash) app.location.hash = hash;  // carga inicial numa rota
@@ -503,7 +503,7 @@ teste("modo TV: barra lateral tem cinco destinos e leva a cada um em até dois p
     const atual = () => doc.querySelector('#destinations [aria-current="page"]')?.dataset.destination;
     igual(atual(), "systems");
     // três carrosséis; ←→ dentro do carrossel e ↑↓ entre eles
-    igual([...doc.querySelectorAll("#systems .sys-row")].map(r => r.dataset.region), ["carrossel-modernos", "carrossel-retro", "carrossel-listas"]);
+    igual([...doc.querySelectorAll("#systems .sys-row")].map(r => r.dataset.region), ["carrossel-continuar", "carrossel-modernos", "carrossel-retro", "carrossel-listas"]);
     const card = code => doc.querySelector(`#systems [data-system="${code}"]`);
     card("switch").focus(); app.action("right"); igual(doc.activeElement, card("ps4"), "→ não correu o carrossel");
     app.action("down"); igual(doc.activeElement, card("SFC"), "↓ não foi ao carrossel de baixo");
@@ -1025,7 +1025,7 @@ teste("modo TV: carregar numa rota deixa o foco no conteúdo", async () => {
       verdade(!doc.getElementById("sidebar").contains(ativo), `foco ficou na barra lateral em ${hash || "Início"}`);
       if (esperado.startsWith("quick:")) igual(ativo.dataset.quick, esperado.slice(6), "foco deveria estar no filtro rápido ativo");
       else if (esperado === "gallery") verdade(doc.getElementById("gallery").contains(ativo), "foco deveria estar na primeira capa");
-      else if (esperado === "sys") igual(ativo.dataset.system, "pc", "foco deveria estar no primeiro cartão");
+      else if (esperado === "sys") igual(ativo.dataset.key, "pc:Alfa", "foco deveria estar no jogo para continuar");
       else igual(ativo.id, esperado);
     } finally { frame.remove(); }
   }
@@ -2239,6 +2239,96 @@ teste("E4/F4: o aviso do controle só é escrito quando muda", async () => {
   } finally { frame.remove(); }
 });
 
+// --- auditoria de 10/12/2026 (lote E7: modo TV, rodada 2) ----------------
+teste("E7/B6: abrir um sistema reaproveita o catálogo carregado; qualquer gravação o descarta", async () => {
+  const jogos = [e4Ps4("Um"), e4Ps4("Dois")];
+  let pedidos = 0;
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? (pedidos++, jogos) : url === "/api/x" || url === "/api/wishlist" ? {} : undefined);
+  try {
+    await app.load("library"); await app.load("system", "ps4"); await app.load("library"); await app.load("system", "ps4");
+    igual(doc.querySelectorAll("#gallery .game").length, 2);
+    igual(pedidos, 1, "o catálogo foi baixado de novo");
+    await (await modulo(app, "api")).api("/api/x", {});
+    await app.load("library");
+    igual(pedidos, 2, "depois de gravar o catálogo deveria vir de novo");
+  } finally { frame.remove(); }
+});
+
+teste("E7/B19: Sistemas abre com o Continuar e o foco no jogo em andamento", async () => {
+  const jogos = [e4Ps4("Em andamento", {iniciado: true}), e4Ps4("Outro", {iniciado: true})];
+  const sistemas = {total: 1, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "ps4", nome: "PS4", contagem: 2, cor: "#333", silhueta: "pad", logo: "ps4"}]}]};
+  let continuar = jogos;
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/home" ? {recent: [], continue: continuar, favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/tv/catalog" ? jogos : undefined);
+  try {
+    await esperar(() => doc.activeElement?.closest?.('[data-shelf="continuar"]'), "o foco não foi para o Continuar");
+    igual(doc.querySelector("#systems section").dataset.shelf, "continuar", "Continuar vem antes dos consoles");
+    igual(doc.activeElement.dataset.key, "pc:Em andamento");
+    app.action("down"); igual(doc.activeElement.dataset.system, "ps4", "↓ deveria chegar aos consoles");
+    app.action("up"); igual(doc.activeElement.dataset.key, "pc:Em andamento");
+    // sem nada em andamento a fileira some
+    const {conferirContinuar} = await modulo(app, "catalog");
+    const {invalidate} = await modulo(app, "api");
+    continuar = []; invalidate(); await conferirContinuar();
+    verdade(!doc.querySelector('[data-shelf="continuar"]'), "fileira vazia ficou na tela");
+    verdade(doc.getElementById("systems").contains(doc.activeElement), "o foco se perdeu");
+  } finally { frame.remove(); }
+});
+
+teste("E7/B20+B14+B18+B4+B17: ficha em duas colunas, sem botão nem frase à toa", async () => {
+  const rom = {key: "rom:SFC:Jogo", name: "Jogo", code: "SFC", platform: "Nintendo - Super Nintendo Entertainment System", romName: "Jogo", local: true, tracking: {}};
+  const desejo = e4Ps4("Desejo", {jogar: {estado: "quero"}});
+  const meu = e4Ps4("Meu");
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [rom, desejo, meu] : url.startsWith("/api/play/options?") ? {launcher: true, emulators: [], options: [{name: "Jogo.sfc", label: "Jogar"}]}
+    : url.startsWith("/api/pc/options") ? {available: false} : url.startsWith("/api/tv/saves") ? {items: []} : undefined, "#/biblioteca");
+  try {
+    await esperar(() => doc.querySelectorAll("#gallery .game").length === 3, "Biblioteca não carregou");
+    const abrir = async nome => { [...doc.querySelectorAll("#gallery .game")].find(c => c.querySelector("strong").textContent === nome).click(); await esperar(() => doc.getElementById("game-title").textContent === nome, "ficha não abriu"); };
+    const el = id => doc.getElementById(id), fechar = () => el("close").click();
+    await abrir("Jogo");
+    const moldura = el("detail-cover-frame");
+    verdade(!moldura.hidden && moldura.classList.contains("sem-capa"), "sem capa a coluna continua, com o símbolo");
+    verdade(moldura.getBoundingClientRect().right <= el("game-title").getBoundingClientRect().left, "capa e texto deveriam ficar lado a lado");
+    verdade(!el("port-toggle").hidden, "ROM antiga tem a marca de port");
+    verdade(!el("game-platform").textContent.includes(" - "), "plataforma sem o prefixo do DAT");
+    await esperar(() => doc.querySelector("#play-actions button"), "sem Jogar");
+    igual(el("play-hint").textContent, "", "uma opção só não pede para escolher");
+    fechar();
+    await abrir("Meu");
+    verdade(el("port-toggle").hidden, "card de console atual não pede marca de port");
+    verdade(el("more-toggle").hidden && el("media-toggle").parentElement.id === "secondary", "item único sai do ⋯ Mais");
+    fechar();
+    await abrir("Jogo"); verdade(!el("more-toggle").hidden && el("media-toggle").parentElement.id === "more-menu", "com mais itens o ⋯ Mais volta"); fechar();
+    await abrir("Desejo");
+    await esperar(() => el("play-hint").textContent === "Existe no PS4; ainda não é seu.", `dica: ${el("play-hint").textContent}`);
+    fechar();
+  } finally { frame.remove(); }
+});
+
+teste("E7/B5: no filtro, LB/RB saltam de seção e as setas andam na grade de opções", async () => {
+  const {pickRow} = await import("/static/tv/focus.js");
+  const caixa = (x, y) => ({x, y, width: 100, height: 40});
+  const linhas = [caixa(0, 0), caixa(110, 0), caixa(220, 0), caixa(0, 50), caixa(0, 120), caixa(110, 120)];
+  const de = (i, direcao) => { const outros = linhas.filter((_, j) => j !== i), r = pickRow(linhas[i], outros, direcao); return r < 0 ? -1 : linhas.indexOf(outros[r]); };
+  igual(de(0, "right"), 1); igual(de(2, "right"), -1); igual(de(1, "left"), 0);
+  igual(de(2, "down"), 3, "linha curta não é pulada"); igual(de(3, "down"), 4); igual(de(5, "up"), 3); igual(de(0, "up"), -1);
+  const item = (name, genero) => e4Ps4(name, {genero});
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/catalog" ? [item("Alfa", "RPG"), item("Beta", "Ação"), item("Gama", "RPG")] : undefined);
+  try {
+    await app.load("library");
+    doc.getElementById("filtro-open").click();
+    const secoes = () => [...doc.querySelectorAll("#panel-list .panel-section")].map(s => s.dataset.secao), foco = () => doc.activeElement.dataset.secao;
+    igual(secoes(), ["ordem", "genero", "onde", "situacao", "quem"], "Ordem e Gênero no alto");
+    verdade(/pulam/.test(doc.getElementById("panel-hint").textContent), "falta dizer o salto");
+    igual(foco(), "ordem");
+    app.action("page-down"); igual(foco(), "genero");
+    app.action("quick-next"); igual(foco(), "onde");
+    app.action("page-up"); igual(foco(), "genero");
+    app.action("page-up"); app.action("page-up"); igual(foco(), "quem", "o salto dá a volta");
+    app.action("page-down"); igual(foco(), "ordem");
+    app.action("back"); verdade(!doc.getElementById("panel").open);
+  } finally { frame.remove(); }
+});
+
 // --- execução --------------------------------------------------------
 let ok = 0;
 const falhas = [];
@@ -2248,7 +2338,7 @@ const saida = document.getElementById("saida");
     const div = document.createElement("div");
     div.className = "caso";
     try {
-      try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro."))) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
+      try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
       await fn();
       ok++;
       div.innerHTML = `<span class="passou">${nome}</span>`;

@@ -2,6 +2,7 @@
    A escolhe, B fecha sem mudar. Substitui as faixas de chips com rolagem lateral do cabeçalho (N11).
    O painel é um <dialog> modal: o motor de foco (focus.js) já restringe o foco ao diálogo aberto. */
 import {$, button} from "./dom.js";
+import {glifos} from "./input.js";
 let opener = null, borrowed = [];
 export const panelOpen = () => $("panel").open;
 const heading = text => Object.assign(document.createElement("h4"), {textContent: text});
@@ -17,8 +18,9 @@ export function groupPlatforms(names) {
   for (const name of names) groups.get(platformGroup(name)).push(name);
   return [...groups].filter(([, list]) => list.length).map(([label, list]) => ({heading: label, items: list.sort((a, b) => a.localeCompare(b, "pt-BR"))}));
 }
-function show(title, from) {
+function show(title, from, dica = "") {
   opener = from || document.activeElement; $("panel-title").textContent = title;
+  $("panel-hint").textContent = dica; $("panel-hint").hidden = !dica;
   $("panel").showModal();
 }
 // `groups`: [{heading?, items: [[valor, texto, ícone?]]}]; `current` marca o valor atual e recebe o foco.
@@ -37,27 +39,40 @@ export function openChoicePanel(title, groups, current, pick, from) {
 }
 // Painel de filtro com várias opções por seção (S3): cada botão liga/desliga sem fechar o painel; `build()` devolve
 // as seções atuais [{heading, secao, items: [[valor, texto, ligado]]}] e é chamado de novo a cada mudança (contagens).
+// Opções em colunas (↑/↓ anda por linha, ←/→ dentro dela, focus.js) e LB/RB saltam de seção em seção.
 export function openFilterPanel(title, build, toggle, clear, from) {
-  const list = $("panel-list"); list.replaceChildren(); list.className = "panel-choices";
+  const list = $("panel-list"); list.replaceChildren(); list.className = "panel-filter";
   const draw = keep => {
     list.replaceChildren();
     for (const group of build()) {
-      list.append(heading(group.heading));
+      const section = document.createElement("section"); section.className = "panel-section"; section.dataset.secao = group.secao;
+      const grid = document.createElement("div"); grid.className = "panel-grid";
       for (const [value, label, on] of group.items) {
-        const b = button(label, () => { toggle(group.secao, value); draw(`${group.secao}\u0000${value}`); }, on); b.dataset.value = value; b.dataset.secao = group.secao; list.append(b);
+        const b = button(label, () => { toggle(group.secao, value); draw(`${group.secao}\u0000${value}`); }, on); b.dataset.value = value; b.dataset.secao = group.secao; grid.append(b);
       }
+      section.append(heading(group.heading), grid); list.append(section);
     }
     const limpar = button("Limpar filtros", () => { clear(); draw(""); }); limpar.dataset.limpar = "1"; list.append(limpar);
     const alvo = [...list.querySelectorAll("button")].find(b => `${b.dataset.secao}\u0000${b.dataset.value}` === keep) || list.querySelector("button");
     alvo?.focus({preventScroll: true});
+    if (keep) alvo?.scrollIntoView({block: "nearest"});
   };
-  show(title, from); draw("");
+  const g = glifos(); show(title, from, `${g.L}/${g.R} pulam entre as seções · ${g.B} fecha`); draw("");
 }
 // ⋯ Ações: os botões reais (#tools) vêm para o painel enquanto ele está aberto, com os mesmos ids e ações.
 export function openActionsPanel(from) {
   const list = $("panel-list"); list.replaceChildren(); list.className = "panel-actions";
   borrowed = [...$("tools").children]; list.append(...borrowed);
   show("Ações", from); list.querySelector("button:not([hidden])")?.focus({preventScroll: true});
+}
+// LB/RB (ou PgUp/PgDn) no filtro: próxima seção, em volta; o foco vai à opção marcada ou à primeira.
+export function jumpSection(delta) {
+  const sections = [...$("panel-list").querySelectorAll(".panel-section")]; if (!sections.length) return false;
+  const atual = sections.indexOf(document.activeElement?.closest?.(".panel-section"));
+  const alvo = sections[atual < 0 ? (delta > 0 ? 0 : sections.length - 1) : (atual + delta + sections.length) % sections.length];
+  const b = alvo.querySelector('[aria-pressed="true"]') || alvo.querySelector("button");
+  b?.focus({preventScroll: true}); alvo.scrollIntoView({block: "start"}); b?.scrollIntoView({block: "nearest"});
+  return true;
 }
 export function closePanel() {
   if (!$("panel").open && !borrowed.length) return;

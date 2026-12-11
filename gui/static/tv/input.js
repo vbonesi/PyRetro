@@ -11,7 +11,7 @@ import {closeContextMenu, contextMenuOpen} from "./context.js";
 import {focusContent, focusSidebar, goDestination, inSidebar, stepDestination} from "./sidebar.js";
 import {state, ui} from "./state.js";
 import {modalOpen, pageOpen} from "./pages.js";
-import {closePanel, panelOpen} from "./panel.js";
+import {closePanel, jumpSection, panelOpen} from "./panel.js";
 import {closeTool} from "./tools.js";
 import {closeGameDialog} from "./play.js";
 // --- glifos do controle: Xbox (A/B/X/Y), PlayStation (✕/○/□/△) ou automático pelo controle conectado ---
@@ -84,6 +84,7 @@ export function action(key) {
     else if (!modalOpen()) toggleFavorite();
   }
   else if (key === "submit") { if ($("search-dialog").open) applySearch(); else if (!modalOpen() && !pageOpen() && ["library", "wishlist"].includes(state.kind)) openActions(); else if (!panelOpen()) openSettings(); }
+  else if (panelOpen() && ["page-up", "page-down", "quick-prev", "quick-next"].includes(key)) jumpSection(key === "page-up" || key === "quick-prev" ? -1 : 1);
   else if (["page-up", "page-down"].includes(key) && !modalOpen() && !pageOpen()) page(key === "page-up" ? -1 : 1);
   else if (["quick-prev", "quick-next"].includes(key) && !modalOpen() && !pageOpen()) {
     // LB/RB na Biblioteca trocam o filtro rápido (Tudo, Jogando, Neste PC, Favoritos, Ranking, Finalizados).

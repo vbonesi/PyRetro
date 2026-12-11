@@ -1,7 +1,9 @@
 /* Tela Sistemas (R2 do plano de 07/12/2026): três carrosséis de cartões (Modernos, Retrô, Listas), um cartão por console.
    Cada carrossel é uma fileira (.shelf): ←→ correm o carrossel e ↑↓ trocam de carrossel pelo mesmo motor de foco do
    Início (focus.js), com memória por fileira. Os cartões vêm de /api/tv/systems (core/sistemas.py). */
+import {gameCard} from "./cards.js";
 import {$, button, report} from "./dom.js";
+import {cardGames} from "./state.js";
 // Silhuetas de reserva (desenho próprio, sem marca): ficam no lugar do logo oficial quando ele não está no cache (R6).
 export const SILHUETAS = {
   handheld: '<rect x="2" y="4" width="60" height="32" rx="6"/><rect x="20" y="9" width="24" height="22" rx="2"/><path d="M10 20h6M13 17v6"/><circle cx="51" cy="17" r="2" fill="currentColor"/><circle cx="51" cy="24" r="2" fill="currentColor"/>',
@@ -39,9 +41,42 @@ export function systemCard(c, open) {
   b.append(marca(c), nome, n); b.setAttribute("aria-label", `${c.nome}: ${n.textContent}`);
   return b;
 }
-export function renderSystems(data, open) {
+// "Continuar": o que está em andamento (o mais recente primeiro, ordem do servidor) a um A de distância, antes dos consoles.
+const CONTINUAR = 8;
+function continuarRow(games, verTudo) {
+  const section = document.createElement("section"); section.className = "home-section sys-section cont-section"; section.dataset.shelf = "continuar";
+  const heading = Object.assign(document.createElement("h3"), {textContent: "Continuar"});
+  const row = document.createElement("div"); row.className = "shelf sys-row cont-row"; row.dataset.region = "carrossel-continuar"; row.setAttribute("aria-label", "Continuar");
+  row.append(...games.slice(0, CONTINUAR).map(gameCard));
+  const all = button("Ver tudo →", verTudo); all.className = "see-all"; all.setAttribute("aria-label", "Ver tudo: jogando"); row.append(all);
+  section.append(heading, row); return section;
+}
+// Guardado neste aparelho: na abertura a fileira já nasce pronta (um A para continuar) e é conferida em seguida.
+const CHAVE = "pyretro-continuar";
+export function continuarGuardado() {
+  try { const lista = JSON.parse(localStorage.getItem(CHAVE) || "[]"); return Array.isArray(lista) ? lista : []; } catch (_) { return []; }
+}
+function guardarContinuar(games) { try { localStorage.setItem(CHAVE, JSON.stringify(games.slice(0, CONTINUAR))); } catch (_) { /* só nesta sessão */ } }
+// Troca só a fileira (sem redesenhar os consoles, que recarregariam os logos). O foco volta ao mesmo jogo; quem ainda
+// não saiu do primeiro cartão da tela vai para o primeiro "Continuar".
+export function atualizarContinuar(games, verTudo) {
+  guardarContinuar(games);
+  const box = $("systems"), antiga = box.querySelector('[data-shelf="continuar"]');
+  const foco = document.activeElement, primeiro = box.querySelector("button");
+  const chaves = lista => lista.map(g => g.key).join("\n");
+  if (antiga && chaves([...antiga.querySelectorAll(".game")].map(c => cardGames.get(c))) === chaves(games.slice(0, CONTINUAR))) {
+    [...antiga.querySelectorAll(".game")].forEach((c, i) => Object.assign(cardGames.get(c), games[i]));
+    return;
+  }
+  const nova = games.length ? continuarRow(games, verTudo) : null;
+  if (antiga) nova ? antiga.replaceWith(nova) : antiga.remove(); else if (nova) box.prepend(nova);
+  if (antiga?.contains(foco)) ([...(nova?.querySelectorAll(".game") || [])].find(c => c.dataset.key === foco.dataset.key) || box.querySelector("button"))?.focus({preventScroll: true});
+  else if (nova && foco === primeiro) nova.querySelector("button").focus({preventScroll: true});
+}
+export function renderSystems(data, open, continuar = [], verTudo = () => {}) {
   const box = $("systems"); box.replaceChildren();
   if (!data) return;
+  if (continuar.length) box.append(continuarRow(continuar, verTudo));
   for (const g of data.grupos) {
     if (!g.cartoes.length) continue;
     const section = document.createElement("section"); section.className = "home-section sys-section"; section.dataset.shelf = `sistemas-${g.id}`;

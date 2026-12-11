@@ -7,6 +7,13 @@ export function button(text, action, pressed) {
 export function report(message, error = false, target = "message") {
   $(target).textContent = message; $(target).classList.toggle("error", error);
 }
+// Nome de plataforma para a tela: os nomes de DAT ("Nintendo - Super Nintendo Entertainment System") não cabem num
+// cartão; o resto já é curto e fica como está.
+export function nomePlataforma(platform, code) {
+  if (!platform?.includes(" - ")) return platform || "";
+  const info = plataformaInfo(code, platform);
+  return info.id === "outro" ? platform.split(" - ").pop() : info.id === "nes" ? "NES" : info.name;
+}
 export function formatTime(seconds) { const minutes = Math.floor(seconds / 60); return minutes >= 60 ? `${Math.floor(minutes/60)} h ${minutes%60} min` : minutes ? `${minutes} min` : `${Math.floor(seconds)} s`; }
 export function formatHours(hours) {
   const total = Math.round(hours), days = Math.floor(total / 24);

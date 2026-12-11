@@ -1,5 +1,5 @@
 import {$} from "./dom.js";
-export const state = {sistemas: null, sistemaInfo: null, query: "", installedOnly: false, f: {onde: [], situacao: [], genero: [], quem: []}, sortear: null, kind: "systems", code: "", quick: "all", order: "", system: "", filter: "", items: [], systems: [], light: [], request: 0, selected: null, draft: null, busy: false, download: null, preferences: {favorites: [], theme: "dark"}, home: null};
+export const state = {sistemas: null, continuar: null, sistemaInfo: null, query: "", installedOnly: false, f: {onde: [], situacao: [], genero: [], quem: []}, sortear: null, kind: "systems", code: "", quick: "all", order: "", system: "", filter: "", items: [], systems: [], light: [], request: 0, selected: null, draft: null, busy: false, download: null, preferences: {favorites: [], theme: "dark"}, home: null};
 export const collections = [["systems", "Sistemas"], ["system", "Sistema"], ["home", "Destaques"], ["library", "Biblioteca"], ["wishlist", "Desejados"], ["apps", "Apps e stream"], ["tools", "Ferramentas"], ["stats", "Estatísticas"], ["draw", "Sortear"]];
 export const cardGames = new WeakMap();
 export const observedSaves = new Map();

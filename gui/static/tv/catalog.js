@@ -1,4 +1,4 @@
-import {api} from "./api.js";
+import {api, cached, invalidate} from "./api.js";
 import {gameCard} from "./cards.js";
 import {$, button, formatHours, report} from "./dom.js";
 import {openGame} from "./game.js";
@@ -14,7 +14,7 @@ import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {groupPlatforms, openActionsPanel, openChoicePanel, openFilterPanel} from "./panel.js";
 import {ORDERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
-import {renderSystems} from "./systems.js";
+import {atualizarContinuar, continuarGuardado, renderSystems} from "./systems.js";
 import {symbolBox} from "./icons.js";
 import {cycleChip, gridItems, renderChips, showHero} from "./systemgrid.js";
 export {cycleChip};
@@ -52,21 +52,24 @@ export function filtersChanged() {
 }
 const drawChanged = () => { platformTabs(); render(); };
 // Seções do painel Filtro: Onde jogar, Situação e Gênero, com a contagem de cada opção (core/filtro.contagens).
-const lojaContagem = id => state.items.filter(g => id === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(id)).length;
+const lojaContagem = (items, id) => items.filter(g => id === "sem" ? !(g.lojas || []).length : (g.lojas || []).includes(id)).length;
 function filtroSecoes() {
-  const c = contagens(state.items, state.f), f = state.f;
+  // As contagens respeitam a busca ativa, como a lista (core/filtro.py aplica o texto).
+  const q = norm(state.query), base = q ? state.items.filter(g => norm(g.name).includes(q)) : state.items;
+  const c = contagens(base, state.f), f = state.f;
   const generos = [...new Set([...Object.keys(c.genero), ...f.genero])].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const ordem = state.kind === "library" ? [{heading: "Ordem", secao: "ordem", items: ORDERS.map(([id, l]) => [id, l, currentOrder() === id])}] : [];
   const biblioteca = state.kind === "library", desejados = state.kind === "wishlist";
-  const lojas = desejados ? [{heading: "Loja", secao: "loja", items: [...Object.entries(WISHLIST_STORES), ["sem", "Sem loja"]].map(([id, l]) => [id, `${l} (${lojaContagem(id)})`, state.filter === id])}] : [];
+  const lojas = desejados ? [{heading: "Loja", secao: "loja", items: [...Object.entries(WISHLIST_STORES), ["sem", "Sem loja"]].map(([id, l]) => [id, `${l} (${lojaContagem(base, id)})`, state.filter === id])}] : [];
   const situacoes = desejados ? [] : SITUACOES.filter(([id]) => !(biblioteca && id === "quero"));
+  // Ordem e Gênero no alto: ficavam no fim, a dezenas de toques.
   return [
     ...lojas,
+    ...ordem,
+    {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
     {heading: "Onde jogar", secao: "onde", items: ONDE.filter(([id]) => c.onde[id] > 0 || f.onde.includes(id)).map(([id, l]) => [id, `${l} (${c.onde[id]})`, f.onde.includes(id)])},
     ...(situacoes.length ? [{heading: "Situação", secao: "situacao", items: situacoes.map(([id, l]) => [id, `${l} (${c.situacao[id]})`, f.situacao.includes(id)])}] : []),
-    {heading: "Quem joga", secao: "quem", items: QUEM.map(([id, l]) => [id, `${l} (${c.quem[id] || 0})`, (f.quem || []).includes(id)])},
-    {heading: "Gênero", secao: "genero", items: generos.map(n => [n, `${n} (${c.genero[n] || 0})`, f.genero.includes(n)])},
-    ...ordem];
+    {heading: "Quem joga", secao: "quem", items: QUEM.map(([id, l]) => [id, `${l} (${c.quem[id] || 0})`, (f.quem || []).includes(id)])}];
 }
 // Abre o painel de um filtro (plataforma, gênero, ordem) a partir do botão do cabeçalho ou do atalho X.
 export function openFilter(which, from) {
@@ -87,7 +90,7 @@ export function systemChanged() { platformTabs(); render(); replaceView(routeFor
 // Resolve a chave da rota de uma ficha (#/jogo/<chave>) em qualquer coleção: chave do catálogo da TV, `pc:<id>` da
 // Biblioteca (primeiro o item do catálogo com esse id, depois a Biblioteca e os Desejados) ou `<sistema>:<ROM>`.
 export async function findGameByKey(key) {
-  const catalog = await api("/api/tv/catalog");
+  const catalog = await cached("/api/tv/catalog");
   const found = catalog.find(g => g.key === key || (g.code && (`${g.code}:${g.romName}` === key || `${g.code}:${g.name}` === key)));
   if (found) return found;
   const id = /^pc:(.+)$/.exec(key)?.[1];
@@ -96,7 +99,7 @@ export async function findGameByKey(key) {
   if (owned) return owned;
   const book = (await api("/api/library")).find(g => g.id === id);
   if (book) return libraryItem(book);
-  const lists = await api("/api/wishlist");
+  const lists = await cached("/api/wishlist");
   for (const [source, label] of Object.entries(WISHLIST_STORES)) {
     const entry = (lists[source] || []).find(g => g.id === id);
     if (entry) return {...libraryItem(entry), platform: label, wishlist: source};
@@ -121,15 +124,26 @@ export function openSystemCard(c) {
   if (c.code === "desejados") return load("wishlist", "", semFiltro());
   return load("system", c.code);
 }
+const DESEJADOS = "/api/filtro?lista=desejados&ids=1&itens=1";
 // Biblioteca e Desejados num só conjunto (os desejos com `desejo: true`): é dele que cada sistema tira os seus jogos.
 async function catalogoCompleto() {
-  const [quero, catalogo, lists] = await Promise.all([api("/api/filtro?lista=desejados&ids=1&itens=1"), api("/api/tv/catalog"), api("/api/wishlist")]);
+  const [quero, catalogo, lists] = await Promise.all([cached(DESEJADOS), cached("/api/tv/catalog"), cached("/api/wishlist")]);
   const capas = new Map(Object.values(lists || {}).flat().map(g => [g.id, g.capa_url]));
   const ids = new Set(quero.ids || []), vistos = new Set(), out = [];
   for (const g of catalogo) { if (g.id && vistos.has(g.id)) continue; if (g.id) vistos.add(g.id); out.push(g.id && ids.has(g.id) ? {...g, desejo: true} : g); }
   for (const g of quero.itens || []) if (!vistos.has(g.id)) { vistos.add(g.id); out.push({...g, cover: capas.get(g.id) || g.cover, desejo: true}); }
   return out;
 }
+// "Continuar" dos Sistemas: pedido depois dos consoles (os dois juntos se atrasam no servidor).
+export async function conferirContinuar() {
+  try {
+    const home = await cached("/api/tv/home");
+    if (state.kind !== "systems") return;
+    state.continuar = home.continue || [];
+    atualizarContinuar(state.continuar, verJogando);
+  } catch (_) { /* sem o Continuar a tela continua inteira */ }
+}
+const verJogando = () => openSystemCard({code: "jogando"});
 function saveRouteFocus() {
   const card = document.activeElement?.closest?.("#gallery .game, #home .game, #systems .game");
   if (card?.dataset.key) routeFocus.set(routeKey(), {key: card.dataset.key, shelf: card.closest("[data-shelf]")?.dataset.shelf || ""});
@@ -163,11 +177,11 @@ export async function load(kind = state.kind, code = "", view) {
   try {
     let items;
     if (kind === "systems") {
-      const data = await api("/api/tv/systems");
+      const data = await cached("/api/tv/systems");
       if (request !== state.request) return;
       state.sistemas = data; items = [];
     } else if (kind === "system") {
-      if (!state.sistemas) state.sistemas = await api("/api/tv/systems").catch(() => null);
+      if (!state.sistemas) state.sistemas = await cached("/api/tv/systems").catch(() => null);
       items = doSistema(await catalogoCompleto(), code).sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR"));
       state.sistemaInfo = (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code) || {code, nome: code};
       $("title").textContent = state.sistemaInfo.nome;
@@ -178,7 +192,7 @@ export async function load(kind = state.kind, code = "", view) {
     } else if (kind === "library") {
       // Um só catálogo: PC, ROMs leves e pesadas e Switch, cada jogo uma vez (a chave do catálogo é a chave canônica das rotas).
       // Biblioteca = tenho + joguei: o que é "quero" (estado efetivo, calculado no servidor) mora só nos Desejados.
-      const [catalogo, quero] = await Promise.all([api("/api/tv/catalog"), api("/api/filtro?lista=desejados&ids=1").catch(() => ({ids: []}))]);
+      const [catalogo, quero] = await Promise.all([cached("/api/tv/catalog"), cached(DESEJADOS).catch(() => ({ids: []}))]);
       const ids = new Set(quero.ids || []);
       items = catalogo.filter(g => !(g.id && ids.has(g.id)));
       if (state.system && !state.filter) state.filter = items.find(g => g.code === state.system)?.platform || "";
@@ -187,7 +201,7 @@ export async function load(kind = state.kind, code = "", view) {
     } else if (kind === "wishlist") {
       // Desejados = todo card "quero" (o servidor decide, /api/filtro?lista=desejados), com ou sem loja. A "Loja" vem das fontes
       // `wishlist:*` do card (Steam, PS4, Xbox, Switch, Switch 2); sem nenhuma é "Sem loja".
-      const [lists, quero, catalogo] = await Promise.all([api("/api/wishlist"), api("/api/filtro?lista=desejados&ids=1"), api("/api/tv/catalog")]);
+      const [lists, quero, catalogo] = await Promise.all([cached("/api/wishlist"), cached(DESEJADOS), cached("/api/tv/catalog")]);
       const ids = new Set(quero.ids || []), vistos = new Set(), lojasDe = fontes => (fontes || []).filter(f => f.startsWith("wishlist:")).map(f => f.slice(9));
       items = [];
       for (const g of catalogo) if (g.id && ids.has(g.id) && !vistos.has(g.id)) { vistos.add(g.id); items.push({...g, lojas: lojasDe(g.tracking?.fontes)}); }
@@ -203,6 +217,7 @@ export async function load(kind = state.kind, code = "", view) {
     } else items = [];
     if (request !== state.request) return;
     state.items = items; platformTabs(); render();
+    if (kind === "systems") conferirContinuar();
     if (kind === "library") replaceView(routeFor("library", "", state.query, viewOf()));
     // Quem escolheu o destino pela barra continua nela (→ entra no conteúdo); de fora (voltar, recarga) o foco vai ao conteúdo.
     const fromSidebar = inSidebar(), back = remembered();
@@ -231,7 +246,7 @@ function desenhar() {
   document.body.classList.toggle("systems-screen", systems); document.body.classList.toggle("system-grid", state.kind === "system");
   $("system-hero").hidden = state.kind !== "system";
   $("systems").hidden = !systems;
-  if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard); }
+  if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard, state.continuar ??= continuarGuardado(), verJogando); }
   document.body.classList.toggle("home-screen", home);
   $("home").hidden = !home; $("gallery").hidden = home; $("spotlight").hidden = !home;
   if (!home) $("spotlight-video").pause();
@@ -367,6 +382,7 @@ export async function launchApp(app, target = "play-status") {
 }
 export async function reloadSelection(origin) {
   const {kind, code, filter, quick, order, f} = state;
+  invalidate();
   await load(kind, code, ["library", "wishlist"].includes(kind) ? {quick, filter, order, f} : undefined);
   if (state.kind !== kind) return;
   if (kind !== "library") { state.filter = filter; platformTabs(); render(); }

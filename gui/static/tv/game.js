@@ -1,4 +1,4 @@
-import {api, refreshCsrf} from "./api.js";
+import {api, cached, invalidate, refreshCsrf} from "./api.js";
 import {setDetailCover} from "./cover-frame.js";
 import {fillBadges, refreshBadges} from "./cards.js";
 import {render} from "./catalog.js";
@@ -23,7 +23,8 @@ export function openGame(g, origin = document.activeElement, voltando = false) {
   returnGameKey = origin?.dataset?.key;
   if (!voltando) pushOverlay(gameRoute(g.key || (g.id ? `pc:${g.id}` : `${g.code}:${g.romName}`)));
   state.draft = {iniciado: !!g.tracking.iniciado, finalizado: !!g.tracking.finalizado, platinado: !!g.tracking.platinado, nota: g.tracking.nota ?? null};
-  $("game-title").textContent = g.name; $("game-platform").textContent = g.platform;
+  $("game-title").textContent = g.name; // Na ficha há espaço para o nome por extenso (sem o "Fabricante - " dos DATs); o ícone já traz a sigla.
+  $("game-platform").textContent = g.platform?.includes(" - ") ? plataformaInfo(g.code, g.platform).name : g.platform;
   if (g.platform) $("game-platform").prepend(plataformaIcone(plataformaInfo(g.code, g.platform)));
   fillBadges($('game-badges'), g);
   const textureCode = TEXTURE_SYSTEMS[g.code];
@@ -45,13 +46,15 @@ export function openGame(g, origin = document.activeElement, voltando = false) {
   $("rom-remove").hidden = !g.code || !(g.local || g.downloadName || g.driveName);
   // Desejado ainda não é seu: sem favorito, tempo, mídia ou progresso.
   for (const id of ["favorite", "time-toggle", "media-toggle", "progress-toggle", "game-time"]) $(id).hidden = !!g.wishlist;
-  $("port-toggle").hidden = !g.id && !g.code; updatePortButton(g);
+  // Port é marca de jogo antigo que ganhou versão nova: num card de console atual o botão só confunde (aparece se já marcado).
+  const moderno = !g.code && /switch|playstation 4|^ps4$|xbox/i.test(g.platform || "");
+  $("port-toggle").hidden = (!g.id && !g.code) || (moderno && !g.tracking?.port && !g.recomp); updatePortButton(g);
   for (const id of ["wishlist-bought", "wishlist-remove", "rom-delete", "download"]) disarm($(id));
   updateFavoriteButton(g); $("progress-fields").hidden = true; $("progress-toggle").setAttribute("aria-expanded", "false");
   report("", false, "detail-status"); renderTracking();
   $("download").hidden = !g.downloadName; $("download").textContent = "⬇ Baixar para este PC";
   $("download").disabled = !!state.download;
-  $("more-menu").hidden = true; $("more-toggle").setAttribute("aria-expanded", "false"); $("more-toggle").hidden = !!g.wishlist;
+  $("more-menu").hidden = true; $("more-toggle").setAttribute("aria-expanded", "false"); organizarMais();
   openPage($("details")); $(g.wishlist ? "wishlist-bought" : "close").focus();  // desejado: a ação principal é "Comprado"
   if (g.wishlist) { $("play-actions").replaceChildren(); $("play-hint").textContent = `Na sua lista de desejos (${WISHLIST_STORES[g.wishlist]}). Comprou? Marque "Comprado" e ele entra na Biblioteca.`; }
   else refreshPlayOptions(g);
@@ -66,7 +69,7 @@ async function comCatalogo(g, edicoes, desenhar) {
   desenhar(state.items);
   if (edicoes.every(e => jogoDaEdicao(state.items, g, e))) return;
   try {
-    const catalogo = await api("/api/tv/catalog");
+    const catalogo = await cached("/api/tv/catalog");
     if (state.selected === g && $("details").open) desenhar([...state.items, ...catalogo]);
   } catch (_) { /* sem o catálogo ficam só os botões que a lista já resolve */ }
 }
@@ -179,7 +182,21 @@ export function hideGame() {
   (returnFocus?.isConnected ? returnFocus : matching || $("gallery").children[Math.max(0, returnIndex)] || $("home").querySelector("button") || $("destinations").querySelector("button"))?.focus();
 }
 // "⋯ Mais" guarda o que é raro (mídia, baixar, remover, apagar); confirmações que dependem de um botão do menu o abrem.
-export function showMoreMenu(show = true) { $("more-menu").hidden = !show; $("more-toggle").setAttribute("aria-expanded", String(show)); }
+export function showMoreMenu(show = true) { organizarMais(); show = show && !$("more-toggle").hidden; $("more-menu").hidden = !show; $("more-toggle").setAttribute("aria-expanded", String(show)); }
+// Com um item só, "⋯ Mais" seria um toque a mais para nada: o botão vai direto para a fileira.
+const RAROS = ["media-toggle", "download", "rom-remove", "rom-delete"];
+function organizarMais() {
+  const visiveis = RAROS.filter(id => !$(id).hidden), unico = visiveis.length === 1 && visiveis[0] === "media-toggle";
+  const foco = document.activeElement;
+  if (unico) $("secondary").insertBefore($("media-toggle"), $("more-toggle"));
+  else $("more-menu").prepend($("media-toggle"));
+  $("more-toggle").hidden = unico || !visiveis.length;
+  if (unico) $("more-menu").hidden = true;
+  if (foco === $("media-toggle") && foco.getClientRects().length) foco.focus();
+}
+// O que decide o menu muda depois (opções de jogo que revelam o Baixar, download que o esconde).
+const olho = new MutationObserver(organizarMais);
+for (const id of RAROS) olho.observe($(id), {attributes: true, attributeFilter: ["hidden"]});
 $("more-toggle").onclick = () => { showMoreMenu($("more-menu").hidden); if (!$("more-menu").hidden) $("more-menu").querySelector("button:not([hidden])")?.focus(); };
 $("time-toggle").onclick = () => {
   $("time-fields").hidden = !$("time-fields").hidden;
@@ -206,6 +223,7 @@ for (const kind of ['logo','video']) $("media-"+kind).onchange = async event => 
     const csrf = await refreshCsrf(); // token atual, mesmo depois de o servidor reiniciar
     const response = await fetch('/api/tv/media?'+new URLSearchParams({key:g.key,kind}),{method:'POST',headers:{'X-PyRetro-CSRF':csrf,'Content-Type':'application/octet-stream'},body:file});
     const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Falha na importação');
+    invalidate();
     g.media = data; report('Mídia salva neste PC.',false,'detail-status');
     if (data.video) { $("detail-video").src = data.video; $("detail-video").hidden = false; }
     await refreshHomeAfterPlay();
@@ -257,6 +275,7 @@ export async function downloadGame(playAfter) {
       if (data.type === "system_done") { success = data.result.ok; if (!success) failure = data.result.message || "falha no download"; }
       if (data.type === "error") failure = data.message || "falha no download";
       if (data.type === "job_done") {
+        invalidate();
         if (success && !failure) { g.local = true; g.downloadName = null; render(); finish(`${g.name}: download concluído.`, false);
           if (state.selected === g && $("details").open) refreshPlayOptions(g);
           if (playAfter === "true") playDownloaded(g); else if (playAfter === "port") afterDownload.port?.(g); }

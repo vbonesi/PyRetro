@@ -1,4 +1,4 @@
-import {api} from "./api.js";
+import {api, invalidate} from "./api.js";
 import {$, actions, button, choice, confirmButton, heading, hint, looseName, row} from "./dom.js";
 import {openTextEntry} from "./search.js";
 import {state} from "./state.js";
@@ -249,7 +249,7 @@ export async function toolSetup(body) {
     ...r.steps.flatMap(step => [row(`${icon[step.state] || "?"} ${step.label}`), ...(step.detail ? [hint(step.detail)] : [])]),
     actions(...(fixable ? [button("Criar o que falta", async () => {
         // O servidor só tem esta rota como GET (o POST dava 404 sem corpo e a tela mostrava erro de JSON).
-        try { const done = await api("/api/setup/apply"); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
+        try { const done = await api("/api/setup/apply"); invalidate(); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
         catch (e) { toolStatus(e.message, true); }
       })] : []),
       button("Verificar de novo", () => toolSetup(body)),

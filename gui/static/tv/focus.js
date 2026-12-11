@@ -75,6 +75,18 @@ export function pickNeighbor(from, candidates, direction) {
   });
   return best;
 }
+// Grade irregular (filtro em colunas): ↑/↓ vão à linha seguinte, na coluna mais próxima (a geometria pularia uma
+// linha curta de fim de seção); ←/→ ficam na própria linha. Função pura sobre retângulos, como pickNeighbor.
+export function pickRow(from, candidates, direction) {
+  const centro = r => [r.x + r.width / 2, r.y + r.height / 2], [x, y] = centro(from), meia = from.height / 2;
+  const vertical = direction === "up" || direction === "down", sinal = direction === "down" || direction === "right" ? 1 : -1;
+  const lista = candidates.map((r, i) => { const [cx, cy] = centro(r); return {i, dx: cx - x, dy: cy - y}; })
+    .filter(c => vertical ? c.dy * sinal > meia : Math.abs(c.dy) <= meia && c.dx * sinal > 2);
+  if (!lista.length) return -1;
+  if (!vertical) return lista.sort((a, b) => a.dx * sinal - b.dx * sinal)[0].i;
+  const linha = Math.min(...lista.map(c => c.dy * sinal));
+  return lista.filter(c => c.dy * sinal <= linha + meia).sort((a, b) => Math.abs(a.dx) - Math.abs(b.dx))[0].i;
+}
 // Memória por região: cada área marcada com data-region (menu, filtros, galeria, cada fileira) lembra o último
 // botão focado; ao entrar nela por outra direção, o foco volta para ele em vez de cair no mais próximo.
 const memory = new Map();
@@ -94,6 +106,13 @@ export function move(direction) {
   // Dentro da grade (o caso mais repetido, com o direcional segurado) não precisa listar os botões da tela toda.
   if (!document.querySelector("dialog[open]") && galleryMove(direction, current)) return;
   const nodes = focusable();
+  const filtro = current.closest?.(".panel-filter");
+  if (filtro && nodes.includes(current)) {
+    const dentro = nodes.filter(e => e !== current && filtro.contains(e));
+    const alvo = dentro[pickRow(current.getBoundingClientRect(), dentro.map(e => e.getBoundingClientRect()), direction)];
+    if (alvo) { alvo.focus({preventScroll: true}); alvo.scrollIntoView({block: "nearest"}); }
+    return;
+  }
   if (!nodes.includes(current)) { (recallFocus(regionOf(current), nodes) || nodes[0])?.focus(); return; }
   // ↑/↓ não atravessam entre a barra lateral e o conteúdo (a barra fica ao lado, não abaixo da ficha).
   const inBar = regionOf(current) === "barra", vertical = direction === "up" || direction === "down";

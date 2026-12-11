@@ -1,4 +1,4 @@
-import {$, button} from "./dom.js";
+import {$, button, nomePlataforma} from "./dom.js";
 import {coverFrame} from "./cover-frame.js";
 import {openContextMenu} from "./context.js";
 import {openGame} from "./game.js";
@@ -58,7 +58,7 @@ export function gameCard(g) {
     else { const art = document.createElement("div"); art.className = "art placeholder"; art.textContent = "✦"; card.append(art); }
     const title = document.createElement("strong"); title.textContent = (g.favorite ? "★ " : "") + g.name;
     const meta = document.createElement("small");
-    meta.textContent = [g.platform, g.downloadName && !g.local ? "No Drive" : g.local ? "Neste PC" : ""].filter(Boolean).join(" · ");
+    meta.textContent = [nomePlataforma(g.platform, g.code), g.downloadName && !g.local ? "No Drive" : g.local ? "Neste PC" : ""].filter(Boolean).join(" · ");
     if (g.platform) meta.prepend(plataformaIcone(plataformaInfo(g.code, g.platform)));
     const badges = document.createElement('span'); badges.className = 'badges'; fillBadges(badges, g);
     card.append(title, meta, badges); return card;
