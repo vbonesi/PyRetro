@@ -52,7 +52,8 @@ def diagnostics_get(h, parts, query):
     except (OSError, ValueError):
         # Nunca devolver a exceção: parsers podem incluir trechos privados.
         return h._json({'error': 'Não foi possível ler a configuração do PC.'}, 400)
-    return h._json(diagnostics_mod.report(cfg, srv.PLAY_SESSIONS.status().get('status')))
+    cloud = diagnostics_mod.nuvem(cfg, srv.cloud_sync_mod.LAST_LIBRARY, srv.cloud_sync_mod.LAST_SAVES)
+    return h._json(diagnostics_mod.report(cfg, srv.PLAY_SESSIONS.status().get('status'), cloud=cloud))
 
 
 @rota("GET", "/tests/test_app.html")

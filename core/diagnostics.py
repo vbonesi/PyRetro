@@ -15,7 +15,29 @@ ROOTS = {
 }
 
 
-def report(cfg, play_state=None, which=shutil.which):
+def nuvem(cfg, last_library=None, last_saves=None):
+    """O que a nuvem não conseguiu ler (revisão da rodada 1, #3 e #4). Antes só ia para o log.
+
+    - `journal`: última rotina da Biblioteca. `unreadable` = segmentos do diário de outro aparelho que não deram
+      para ler; enquanto houver, aquele aparelho para de ser recebido (o recibo não avança).
+    - `saves`: última prévia ou sincronização de saves. `unreadable` = manifestos de aparelhos que existem na
+      nuvem e não deram para ler; com eles, baixar e esquecer ficam bloqueados.
+    Só nome do aparelho, grupo e nome do segmento: sem caminho local nem mensagem de erro."""
+    last_library, last_saves = last_library or {}, last_saves or {}
+    segmentos = []
+    for path in last_library.get('unreadable') or []:
+        partes = str(path).split('/')
+        if len(partes) >= 3:
+            segmentos.append({'device': partes[1], 'segment': partes[-1]})
+    return {
+        'enabled': bool((cfg.get('cloud') or {}).get('remote')),
+        'journal': {'checked_at': last_library.get('at'), 'ok': last_library.get('ok'), 'unreadable': segmentos},
+        'saves': {'checked_at': last_saves.get('at'),
+                  'unreadable': [{'group': i['group'], 'device': i['device']} for i in last_saves.get('unreadable') or []]},
+    }
+
+
+def report(cfg, play_state=None, which=shutil.which, cloud=None):
     checks = []
     for key, (label, action) in ROOTS.items():
         value = cfg.get('pc', {}).get(key)
@@ -32,7 +54,7 @@ def report(cfg, play_state=None, which=shutil.which):
                        'action': '' if present else action})
     state = play_state if play_state in ('idle', 'running', 'starting', 'error') else 'unknown'
     return {'schema': 1, 'application': 'PyRetro', 'python': f'{sys.version_info.major}.{sys.version_info.minor}',
-            'play_state': state, 'checks': checks,
+            'play_state': state, 'checks': checks, 'cloud': cloud if cloud is not None else nuvem(cfg),
             'limits': ['Presença não comprova permissão de escrita, login, conexão ou funcionamento.',
                        'Rede, Android, controle e consoles não foram testados por este relatório.'],
             'privacy': 'Sem caminhos, nomes de jogos, contas, endereços de rede, tokens ou logs.'}

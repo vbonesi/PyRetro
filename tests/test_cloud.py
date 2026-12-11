@@ -312,6 +312,20 @@ class TestCloudSync(unittest.TestCase):
         self.assertFalse(any("runtime-logs" in p for p in self.store.files))
         self.assertEqual(self.cs.status(self.cfg, self.store)["counts"], {})
 
+    def test_unreadable_manifests_show_in_status_and_are_remembered(self):
+        """Revisão da rodada 1, #4: a prévia diz quais manifestos não deram para ler; o Diagnóstico lê LAST_SAVES."""
+        self.cs.sync(self.cfg, self.store)
+        self.assertEqual(self.cs.LAST_SAVES["unreadable"], [])
+        self.store.put("saves/devices/celular.json", b"{", overwrite=True)
+        with self.assertLogs("pyretro", "WARNING"):
+            status = self.cs.status(self.cfg, self.store)
+        self.assertEqual(status["unreadable"], [{"group": "saves", "device": "celular"}])
+        self.assertEqual(self.cs.LAST_SAVES["unreadable"], [{"group": "saves", "device": "celular"}])
+        self.store.put("saves/devices/pc.json", b"{", overwrite=True)
+        with self.assertLogs("pyretro", "WARNING"), self.assertRaises(ValueError):
+            self.cs.sync(self.cfg, self.store)  # o deste aparelho ilegível para a rodada, mas fica lembrado
+        self.assertEqual([i["device"] for i in self.cs.LAST_SAVES["unreadable"]], ["celular", "pc"])
+
     def test_hash_cache_skips_rehashing_unchanged_files(self):
         self.cs.sync(self.cfg, self.store)
         from unittest import mock

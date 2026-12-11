@@ -34,3 +34,36 @@ class TestDiagnosticRoute(BaseAPI):
         self.assertEqual(report['application'], 'PyRetro')
         self.assertNotIn(str(self.raiz), json.dumps(report))
         self.assertNotIn('Chrono Trigger', json.dumps(report))
+
+
+class TestNuvemIlegivel(unittest.TestCase):
+    """Revisão da rodada 1, #3 e #4: segmento do diário e manifesto de saves ilegíveis aparecem no Diagnóstico."""
+
+    def test_sem_rodada_ainda(self):
+        self.assertEqual(diagnostics.nuvem({}), {'enabled': False,
+                                                 'journal': {'checked_at': None, 'ok': None, 'unreadable': []},
+                                                 'saves': {'checked_at': None, 'unreadable': []}})
+
+    def test_ilegiveis_sem_caminho_nem_erro(self):
+        cloud = diagnostics.nuvem({'cloud': {'remote': 'drive:PyRetro-Nuvem'}},
+                                  {'ok': True, 'at': 10.0, 'unreadable': ['journal/celular/00001-00034.json'],
+                                   'error': '/home/privado/x'},
+                                  {'at': 20.0, 'unreadable': [{'group': 'saves', 'device': 'celular'}]})
+        self.assertEqual(cloud, {'enabled': True,
+                                 'journal': {'checked_at': 10.0, 'ok': True,
+                                             'unreadable': [{'device': 'celular', 'segment': '00001-00034.json'}]},
+                                 'saves': {'checked_at': 20.0, 'unreadable': [{'group': 'saves', 'device': 'celular'}]}})
+        self.assertNotIn('privado', json.dumps(diagnostics.report({}, cloud=cloud)))
+        self.assertNotIn('PyRetro-Nuvem', json.dumps(cloud))
+
+
+class TestDiagnosticoNuvemRota(BaseAPI):
+    def test_rota_traz_o_ultimo_estado_da_nuvem(self):
+        import test_api
+        sync = test_api.srv.cloud_sync_mod
+        with patch.dict(sync.LAST_LIBRARY, {'ok': True, 'at': 5.0, 'unreadable': ['journal/tablet/00002-00003.json']}, clear=True), \
+                patch.dict(sync.LAST_SAVES, {'at': 6.0, 'unreadable': [{'group': 'saves', 'device': 'tablet'}]}, clear=True):
+            status, report = self.pedir('/api/diagnostics')
+        self.assertEqual(status, 200)
+        self.assertEqual(report['cloud']['journal']['unreadable'], [{'device': 'tablet', 'segment': '00002-00003.json'}])
+        self.assertEqual(report['cloud']['saves']['unreadable'], [{'group': 'saves', 'device': 'tablet'}])

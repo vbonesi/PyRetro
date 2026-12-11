@@ -60,19 +60,41 @@ def engines(cfg, store=None):
                                                         exclude=EXCLUDE, path_filter=is_state)]
 
 
+# Última leitura dos manifestos de saves (prévia ou sincronização): {'at', 'unreadable': [{'group', 'device'}]}.
+# O Diagnóstico mostra os ilegíveis (revisão da rodada 1, #4); antes só iam para o log, item a item.
+LAST_SAVES = {}
+
+
+def _ilegiveis(engines_):
+    return sorted(({'group': e.group, 'device': d} for e in engines_ for d in e.unreadable),
+                  key=lambda i: (i['group'], i['device']))
+
+
+def _lembrar_manifestos(engines_):
+    LAST_SAVES.clear(); LAST_SAVES.update(at=time.time(), unreadable=_ilegiveis(engines_))
+
+
 def status(cfg, store=None, include_same=False):
-    """Prévia da sincronização: contagem por ação e a lista (conflitos primeiro)."""
-    items = [{**item, 'group': engine.group} for engine in engines(cfg, store) for item in engine.plan(include_same)]
+    """Prévia da sincronização: contagem por ação, a lista (conflitos primeiro) e os manifestos ilegíveis
+    (`unreadable`: [{'group', 'device'}]; com eles, baixar e esquecer ficam bloqueados)."""
+    todos = engines(cfg, store)
+    items = [{**item, 'group': engine.group} for engine in todos for item in engine.plan(include_same)]
+    _lembrar_manifestos(todos)
     counts = {}
     for item in items:
         counts[item['action']] = counts.get(item['action'], 0) + 1
     order = {'conflict': 0, 'pull': 1, 'push': 2, 'same': 3}
-    return {'counts': counts, 'items': sorted(items, key=lambda i: (order.get(i['action'], 9), i['path']))}
+    return {'counts': counts, 'items': sorted(items, key=lambda i: (order.get(i['action'], 9), i['path'])),
+            'unreadable': _ilegiveis(todos)}
 
 
 def sync(cfg, store=None):
     """Aplica pulls e pushes; conflitos ficam pendentes para o usuário."""
-    results = [{**row, 'group': engine.group} for engine in engines(cfg, store) for row in engine.apply()]
+    todos = engines(cfg, store)
+    try:
+        results = [{**row, 'group': engine.group} for engine in todos for row in engine.apply()]
+    finally:
+        _lembrar_manifestos(todos)  # também quando o manifesto deste aparelho é ilegível e a rodada para
     errors = [r for r in results if not r['ok'] and not r.get('conflict')]
     for row in errors:  # a sincronização automática não tem tela: sem isto o erro sumia
         log.warning('save não sincronizado: %s (%s)', row['path'], row.get('error'))
