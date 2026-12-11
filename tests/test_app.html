@@ -2193,7 +2193,7 @@ teste("E4/A15: minutos mudam pelo controle com − e +", async () => {
   } finally { frame.remove(); }
 });
 
-teste("E4/A5+B12: \"Criar o que falta\" usa a rota que existe e o link do diagnóstico some no controle", async () => {
+teste("E4/A5+B12: \"Criar o que falta\" grava por POST e o link do diagnóstico some no controle", async () => {
   const pedidos = [];
   const {frame, app, doc, posts} = await abrirTV(url => {
     pedidos.push(url);
@@ -2206,7 +2206,7 @@ teste("E4/A5+B12: \"Criar o que falta\" usa a rota que existe e o link do diagn�
     const criar = () => [...doc.querySelectorAll("#tool-body button")].find(b => b.textContent === "Criar o que falta");
     await esperar(criar, "sem o botão"); criar().click();
     await esperar(() => doc.getElementById("tool-status").textContent === "Criado: ROMs.", doc.getElementById("tool-status").textContent);
-    igual(posts, []);
+    igual(posts.map(p => p.url), ["/api/setup/apply"]);
     app.openTool("Diagnóstico", (await modulo(app, "tools-system")).toolDiagnostics);
     await esperar(() => doc.querySelector("#tool-body .diag-link"), "sem o link");
     doc.body.dataset.input = "pad"; igual(doc.querySelector(".diag-link").getClientRects().length, 0);

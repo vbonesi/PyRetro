@@ -34,7 +34,8 @@ def csrf(h, parts, query):
     return h._json({"token": srv.CSRF_TOKEN})
 
 
-@rota("GET", "/api/setup/apply")
+# Cria config.toml (se faltar) e pastas: grava em disco, então é POST com CSRF (2.2; um <img src> de outro site disparava).
+@rota("POST", "/api/setup/apply", travas=("config",))
 def setup_apply(h, parts, query):
     return h._json(firstrun_mod.apply(srv.CONFIG_PATH, srv.EXAMPLE_CONFIG_PATH))
 

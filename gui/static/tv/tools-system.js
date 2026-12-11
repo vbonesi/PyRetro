@@ -27,8 +27,8 @@ export async function toolSetup(body) {
     hint(r.ready ? "Tudo no lugar para usar o PyRetro." : "Falta preparar o PyRetro neste computador."),
     ...r.steps.flatMap(step => [row(`${icon[step.state] || "?"} ${step.label}`), ...(step.detail ? [hint(step.detail)] : [])]),
     actions(...(fixable ? [button("Criar o que falta", async () => {
-        // O servidor só tem esta rota como GET (o POST dava 404 sem corpo e a tela mostrava erro de JSON).
-        try { const done = await api("/api/setup/apply"); invalidate(); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
+        // Grava em disco: POST com o token (revisão #14 / 2.2).
+        try { const done = await api("/api/setup/apply", {}); invalidate(); toolStatus(done.created.length ? `Criado: ${done.created.join(", ")}.` : "Nada a criar."); await toolSetup(body); }
         catch (e) { toolStatus(e.message, true); }
       })] : []),
       button("Verificar de novo", () => toolSetup(body)),

@@ -479,6 +479,22 @@ class TestSegurancaHTTP(BaseAPI):
         with erro.exception:
             self.assertEqual(erro.exception.code, 403)
 
+    def test_corpo_que_nao_e_objeto_json_da_400(self):
+        """3.3: JSON inválido, lista ou texto viravam 500 "erro interno"."""
+        for dados in (b"{quebrado", b"[1, 2]", b'"texto"'):
+            req = urllib.request.Request(self.url + "/api/library/update", data=dados,
+                                         headers={"Content-Type": "application/json", "X-PyRetro-CSRF": self.csrf_token})
+            with self.assertRaises(urllib.error.HTTPError) as erro:
+                urllib.request.urlopen(req, timeout=30)
+            with erro.exception:
+                self.assertEqual(erro.exception.code, 400, dados)
+
+    def test_setup_apply_so_por_post(self):
+        """2.2: grava em disco, então GET não existe mais (um <img src> de outro site disparava)."""
+        self.assertEqual(self.pedir("/api/setup/apply")[0], 404)
+        with mock.patch("core.firstrun.apply", return_value={"created": []}):
+            self.assertEqual(self.pedir("/api/setup/apply", {}), (200, {"created": []}))
+
     def test_cabecalhos_de_seguranca(self):
         req = urllib.request.Request(
             self.url + "/", headers={"X-Forwarded-Proto": "https"})

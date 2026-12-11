@@ -1671,6 +1671,10 @@ def _assinatura_catalogo(cfg, library_path):
     return repr(cfg), catalog_cache.assinatura(paths), tuple(map(catalog_cache.assinatura_pasta, covers))
 
 
+class CorpoInvalido(ValueError):
+    """Corpo de POST que não é um objeto JSON: 400, não 500."""
+
+
 class Handler(BaseHTTPRequestHandler):
     def _host_recusado(self) -> bool:
         if host_permitido(self.headers.get("Host", "")):
@@ -1808,7 +1812,13 @@ class Handler(BaseHTTPRequestHandler):
         # Guardado: uma rota pode olhar o corpo para decidir o formato e outra lê de novo.
         if "_cached_body" not in self.__dict__:
             length = int(self.headers.get("Content-Length", 0))
-            self._cached_body = json.loads(self.rfile.read(length)) if length else {}
+            try:
+                corpo = json.loads(self.rfile.read(length)) if length else {}
+            except ValueError:
+                corpo = None
+            if not isinstance(corpo, dict):  # 3.3: JSON inválido ou lista/texto viravam 500 "erro interno"
+                raise CorpoInvalido("corpo da requisição não é um objeto JSON válido")
+            self._cached_body = corpo
         return self._cached_body
 
     def _cover_path(self, code: str, label: str):
@@ -1916,6 +1926,8 @@ class Handler(BaseHTTPRequestHandler):
             achada = rotas.achar("POST", rota, self)
             with self._travas(achada.travas if achada else ()):
                 return self._atender(achada)
+        except CorpoInvalido as e:
+            return self._json({"error": str(e)}, 400)
         except Exception as e:
             return self._responder_erro(e)
 
