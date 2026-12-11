@@ -6,7 +6,6 @@ import android.provider.OpenableColumns
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 
@@ -14,11 +13,7 @@ class DownloadStore(private val store:LibraryStore) {
     private val resolver=store.context.contentResolver
     private val directory=File(store.context.filesDir,if(store.preferenceName=="pyretro")"downloads" else store.preferenceName+"-downloads").apply { mkdirs() }
     private val storage=SafStorage(store,12L*1024*1024*1024)
-    companion object {
-        private val paused=AtomicBoolean(false)
-        private val locks=ConcurrentHashMap<String,ReentrantLock>()
-        fun pause() { paused.set(true) }
-    }
+    companion object { private val locks=ConcurrentHashMap<String,ReentrantLock>() }
     private fun <T> exclusive(action:()->T):T {
         val lock=locks.getOrPut(store.preferenceName) { ReentrantLock() }
         require(lock.tryLock()) { "Há uma transferência em andamento. Pause e aguarde antes de descartar ou iniciar outra cópia." }
@@ -90,7 +85,6 @@ class DownloadStore(private val store:LibraryStore) {
         copy(game,sourceOverride,treeOverride,cancelled,onSize,progress)
     }
     private fun copy(game:Game,sourceOverride:Uri?,treeOverride:Uri?,cancelled:()->Boolean,onSize:(Long?)->Unit,progress:(Long)->Unit):Uri {
-        paused.set(false)
         val sourceText=sourceOverride?.toString() ?: store.prefs.getString("cloud:${game.key}",null) ?: error("Vincule a ROM ou indexe a nuvem primeiro.")
         BundleRules.parse(sourceText)?.let { bundle -> // conjunto de discos (CUE/M3U): vários arquivos, entry por último
             require(bundle.code==game.code) { "Origem pertence a outro sistema." }
@@ -98,7 +92,7 @@ class DownloadStore(private val store:LibraryStore) {
             require(tree.scheme=="file" || tree.authority==LocalPaths.AUTHORITY)
             require(store.accepts(game.code,bundle.entry.substringAfterLast('/'))) { "Este sistema não abre ${bundle.entry.substringAfterLast('.')} no celular." }
             onSize(bundle.size)
-            val entry=BundleStore(store,storage).download(game.key,bundle,tree,{ paused.get() || cancelled() },progress)
+            val entry=BundleStore(store,storage).download(game.key,bundle,tree,cancelled,progress)
             require(store.prefs.edit().putString("rom:${game.key}",entry.toString()).commit());return entry
         }
         val remote=RomSource.parse(sourceText);val drive=DriveSource.parse(sourceText);val source=Uri.parse(sourceText)
@@ -125,7 +119,7 @@ class DownloadStore(private val store:LibraryStore) {
         require(size==null || size<=12L*1024*1024*1024) { "ROM acima do limite de 12 GB." }
         if(size!=null)require(android.os.StatFs(store.context.filesDir.path).availableBytes>=maxOf(0,size-part(game.key).length())) { "Espaço insuficiente para o checkpoint privado. Libere espaço e continue a fila." }
         onSize(size)
-        val stop={ paused.get() || cancelled() }
+        val stop=cancelled
         val checksum=if(remote!=null)fetch(remote,part(game.key),stop,progress)
             else if(drive!=null)fetchDrive(drive,part(game.key),stop,progress)
             else resolver.openInputStream(source).use { input -> requireNotNull(input);ResumableCopy.copy(input,part(game.key),size,cancelled=stop,progress=progress) }

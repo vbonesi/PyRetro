@@ -77,7 +77,7 @@ class StorageSmoke:Instrumentation() {
             check(indexPlan.matches[game.key]==source.toString());index.apply(indexPlan)
             check(index.extra(listOf(game)).isEmpty())
             var paused=false
-            try { DownloadStore(fixture).download(game) { if(it>0)DownloadStore.pause() } } catch(_:ResumableCopy.Paused) { paused=true };check(paused)
+            var stop=false;try { DownloadStore(fixture).download(game,cancelled={ stop }) { if(it>0)stop=true } } catch(_:ResumableCopy.Paused) { paused=true };check(paused)
             check(DownloadStore(fixture).jobs().single().getLong("bytes") in 1 until payload.size.toLong())
             val downloaded=DownloadStore(fixture).download(game) {};game.localUri=downloaded
             check(DownloadStore(fixture).jobs().isEmpty())

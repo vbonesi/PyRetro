@@ -31,15 +31,16 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private var showOptions by mutableStateOf(false)
     private var statusNote by mutableStateOf("")
     private var wishKey by mutableStateOf<String?>(null)
-    private var wishItems = emptyList<WishItem>()
-    private var entries = emptyList<LibEntry>()
-    private var info = StatusInfo()
+    // Lidos também pelas threads de recarga, que montam o ShellData fora da tela.
+    @Volatile private var wishItems = emptyList<WishItem>()
+    @Volatile private var entries = emptyList<LibEntry>()
+    @Volatile private var info = StatusInfo()
     private val extras by lazy { NotebookExtras(store, filesDir) }
     private var onPicked: ((Int, Intent?) -> Unit)? = null
     private val picker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r -> val cb = onPicked; onPicked = null; cb?.invoke(r.resultCode, r.data) }
     private val senderPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { r -> val cb = onPicked; onPicked = null; cb?.invoke(r.resultCode, r.data) }
     private val flows by lazy {
-        GameFlows(this, store, drive, actions, { games }, { data != null }, ::changed, { syncNow(force = true) },
+        GameFlows(this, store, drive, extras, actions, { games }, { data != null }, ::changed, { syncNow(force = true) },
             { intent, done -> onPicked = done; picker.launch(intent) },
             { sender, done -> onPicked = done; senderPicker.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }).also { it.onRemovedLocally = ::removedLocally }
     }
@@ -47,9 +48,9 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     /** Logos dos cartões (R6/R7): cópia dos PNG de PyRetro-Nuvem/logos; vazio = silhuetas. */
     private val logosDir by lazy { java.io.File(filesDir, "logos") }
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var games = emptyList<Game>()
+    @Volatile private var games = emptyList<Game>()
     /** Ports instalados na última leitura; null até a primeira lista carregada (sem aviso de "novo" na abertura). */
-    private var portsInstalados: Set<String>? = null
+    @Volatile private var portsInstalados: Set<String>? = null
     /** Trabalho de fundo (recarregar a lista, sincronizar, Desejados): pode demorar na rede. */
     private val work = java.util.concurrent.Executors.newSingleThreadExecutor()
     /** Ações do usuário (remover, baixar, saves, capa, editar, testar conexão…): nunca esperam a sincronização de fundo. */
@@ -74,7 +75,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
      * Jogo retrô solto que pertence a uma versão unificada (FF VI de SNES dentro do card do Switch) não aparece duas vezes: sai das listas e o progresso dele
      * (iniciado, finalizado, favorito, nota) passa ao card pai; "Neste celular" não passa: card de console moderno só fica pronto com ROM local de verdade. Dentro de coleção ele fica, com a capa e o nome da coleção.
      */
-    private fun buildData(): ShellData {
+    private fun buildData(games: List<Game>, entries: List<LibEntry>, wishItems: List<WishItem>, info: StatusInfo, ports: Set<String>?): ShellData {
         val wish = wishGames(wishItems); val pais = Edicoes.pais(games, wish)
         val hidden = pais.filterValues { !it.second }.keys
         val merged = HashMap<String, LibEntry>()
@@ -88,7 +89,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Desejados = todo quero: os de wishlist (cards "wish:") e os quero do catálogo sem wishlist ("Sem loja").
         val wishIds = wish.map { it.id }.toSet(); val queroKeys = shown.filter { it.posse == "quero" }.map { it.key }.toSet()
         val semLoja = games.filter { it.key in queroKeys && (it.id.isBlank() || it.id !in wishIds) }.sortedBy { it.name.lowercase() }
-        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info, semLoja, portsInstalados.orEmpty())
+        return ShellData(store, games, shown, true, statusLine(games.isEmpty()), wish, wishItems.associateBy(ExtrasRules::wishKey), info, semLoja, ports.orEmpty())
     }
     private fun date(t: Long) = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
@@ -108,36 +109,47 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (isDestroyed || reader.isShutdown) return
         val generation = gate.next()
         reader.execute {
-            val loaded = runCatching { store.loadGames() }.getOrNull()
+            // Uma leitura da Biblioteca por recarga: catálogo, entradas e Desejados saem dela (antes eram três leituras inteiras).
+            val library = runCatching { store.cloudLibrary.takeIf { it.available() }?.journal?.library() }.getOrNull()
+            val loaded = runCatching { store.loadGames(library?.let(store.cloudLibrary::catalog) ?: store.cached()) }.getOrNull()
             val list = loaded?.games ?: emptyList()
             // F2b: favoritos, recentes e tempo dos cards absorvidos passam ao card que ficou.
             runCatching { store.migrateKeys(Edicoes.aliases(list)) }
-            val ent = store.entriesOf(list)
-            val wishes = runCatching { extras.wishlist(false) }.getOrDefault(emptyList())
+            val ent = runCatching { store.entriesOf(list, library?.let(JournalRules::games) ?: store.cloudLibrary.rows()) }.getOrDefault(emptyList())
+            val wishes = queroItens(runCatching { extras.wishlist(false, library) }.getOrDefault(emptyList()))
             val inf = runCatching { readInfo(loaded?.problems ?: emptyList(), list) }.getOrDefault(StatusInfo())
             // Volta do RecompLauncher: relê quais APKs de port existem e avisa os que chegaram.
             val inst = runCatching { RecompRules.instalados(list) { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null } }.getOrNull()
+            val before = portsInstalados; val ports = if (inst != null && list.isNotEmpty()) inst else before
+            val built = buildData(list, ent, wishes, inf, ports); val line = statusLine(list.isEmpty())
             runOnUiThread { if (!isDestroyed && gate.isCurrent(generation)) {
                 if (inst != null && list.isNotEmpty()) {
-                    RecompRules.avisoNovos(RecompRules.novos(list, portsInstalados, inst))?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
+                    RecompRules.avisoNovos(RecompRules.novos(list, before, inst))?.let { android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show() }
                     portsInstalados = inst
                 }
-                games = list; entries = ent; wishItems = queroItens(wishes); info = inf; status = statusLine(list.isEmpty()); data = buildData(); flows.deliverSession() } }
+                games = list; entries = ent; wishItems = wishes; info = inf; status = line; data = built; flows.deliverSession() } }
         }
         if (store.online) work.execute {
-            runCatching { extras.wishlist(true) }.onSuccess { fresh ->
-                runOnUiThread { if (!isDestroyed && queroItens(fresh) != wishItems) { wishItems = queroItens(fresh); data = buildData() } }
+            runCatching { queroItens(extras.wishlist(true)) }.onSuccess { fresh ->
+                if (fresh == wishItems) return@onSuccess
+                val built = buildData(games, entries, fresh, info, portsInstalados)
+                runOnUiThread { if (!isDestroyed) { wishItems = fresh; data = built } }
             }
         }
     }
 
     /** Remoção local concluída: o jogo sai de "Neste celular" na hora, antes da recarga completa. */
     private fun removedLocally(key: String) {
-        games = RemovalView.afterLocalRemoval(games, key)
-        // Só o jogo removido muda: refazer a lista inteira aqui travava a tela.
-        val restantes = games.associateBy { it.key }
-        entries = entries.mapNotNull { e -> if (e.key == key) restantes[key]?.let(store::entryOf) else e }; info = info.copy(readyGames = games.count { it.localUri != null }, catalogSize = games.size)
-        data = buildData(); rev++
+        if (isDestroyed || reader.isShutdown) return
+        val current = games; val currentEntries = entries; val currentInfo = info; val wishes = wishItems; val ports = portsInstalados
+        // Só o jogo removido muda, e fora da thread da tela (a recarga completa vem logo depois e prevalece).
+        reader.execute {
+            val list = RemovalView.afterLocalRemoval(current, key); val restantes = list.associateBy { it.key }
+            val ent = currentEntries.mapNotNull { e -> if (e.key == key) restantes[key]?.let { runCatching { store.entryOf(it) }.getOrNull() } else e }
+            val inf = currentInfo.copy(readyGames = list.count { it.localUri != null }, catalogSize = list.size)
+            val built = buildData(list, ent, wishes, inf, ports)
+            runOnUiThread { if (!isDestroyed) { games = list; entries = ent; info = inf; data = built; rev++ } }
+        }
     }
     private fun statusLine(catalogEmpty: Boolean) = AppSync.statusLine(store.online, store.prefs.getLong("updated", 0), catalogEmpty) {
         java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
@@ -330,12 +342,13 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private fun factsOf(game: Game): GameFacts {
         val rom = game.code in store.folders
         val queued = runCatching { DownloadQueue.get(store).contains(game.key) }.getOrDefault(false)
-        val t = store.tracking(game)
+        val row = runCatching { store.cloudLibrary.game(game.id) }.getOrNull()
+        val t = store.tracking(game, row)
         val posse = OndeRoda.posse(t, rom = shellRom(game))
         return GameFacts(game.key, game.id, game.code, game.platform, rom, game.localUri != null, queued, store.prefs.contains("cloud:${game.key}"),
             game.downloadable, game.pcLocal, game.drive, store.online, drive.connected, GameLogic.remotePackage(game.platform),
             packageManager.getLaunchIntentForPackage("com.github.stenzek.duckstation") != null,
-            ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game),
+            ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game, row),
             posse, OndeRoda.rotulos(OndeRoda.tenhoEm(t)), OndeRoda.existe(t).map { it.second })
     }
 

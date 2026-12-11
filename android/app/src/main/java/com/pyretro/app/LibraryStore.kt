@@ -242,7 +242,6 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
         }
         prefs.edit().remove("rom:${game.key}").apply();game.localUri=null
     }
-    fun download(game:Game,progress:(Long)->Unit):Uri = DownloadStore(this).download(game,progress=progress)
     fun tracking(game:Game):JSONObject = tracking(game,cloudLibrary.game(game.id))
     /** [row] é o registro da Biblioteca já lido (null = jogo sem cadastro). */
     fun tracking(game:Game,row:JSONObject?):JSONObject {

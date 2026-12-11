@@ -19,19 +19,17 @@ sealed interface Page {
     object Downloads : Page
     /** Saves pela nuvem de um jogo ou, com [custom], de um recorte (visão geral, PSP por ID, emulador inteiro); [filter] null = tudo. */
     data class Saves(val game: Game, val title: String? = null, val filter: ((String, String) -> Boolean)? = null, val custom: Boolean = false) : Page
-    /** Telas de ferramentas que eram da MainActivity (A5): "space", "trash", "sync-files", "organize", "textures", "index", "playlists", "folders", "apps", "pending", "title-saves". */
+    /** Telas de ferramentas: "space", "trash", "sync-files", "organize", "textures", "index", "playlists", "folders", "apps", "pending", "title-saves". */
     data class Tool(val id: String, val game: Game? = null) : Page
     data class Cover(val game: Game, val target: CoverTarget) : Page
     data class Edit(val game: Game) : Page
 }
 
 /**
- * Fluxos da ficha (A4b) rodando na casca: jogar com registro do tempo, baixar e fila, saves na nuvem, trocar capa, editar e remover.
- * A lógica sem tela é compartilhada (GameLauncher, PlaySession, DownloadFlow, RomRemoval, CloudPhone, NotebookExtras).
- * Só o que depende de seletor de pasta/arquivo ou OAuth (pasta Jogos, outra ROM, arquivo no Drive, conta Google, texturas, adicionar à
- * Biblioteca e saves de PSP) ainda abre a tela antiga por [legacy].
+ * Fluxos da ficha rodando na casca: jogar com registro do tempo, baixar e fila, saves na nuvem, trocar capa, editar e remover.
+ * A lógica sem tela fica à parte (GameLauncher, PlaySession, DownloadFlow, RomRemoval, CloudPhone, NotebookExtras).
  */
-class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val drive: GoogleDrive, private val work: Executor,
+class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val drive: GoogleDrive, val extras: NotebookExtras, private val work: Executor,
     private val games: () -> List<Game>, private val isLoaded: () -> Boolean, private val changed: () -> Unit, private val syncNow: () -> Unit,
     private val pick: (android.content.Intent, (Int, android.content.Intent?) -> Unit) -> Unit,
     private val pickSender: (android.content.IntentSender, (Int, android.content.Intent?) -> Unit) -> Unit) {
@@ -42,7 +40,6 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     var busy by mutableStateOf<BusyState?>(null)
     private var busyToken = 0
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    val extras = NotebookExtras(store, activity.filesDir)
     private val session = PrefsSessionStore(store.prefs)
 
     private fun log(text: String) { android.util.Log.i("PyRetro", text) }
@@ -74,7 +71,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     private fun bytes(size: Long) = android.text.format.Formatter.formatFileSize(activity, size)
     private fun failure(error: Throwable) = toast(error.message ?: "Não foi possível concluir.")
 
-    /** True quando a ação roda aqui; as demais seguem para a tela antiga. */
+    /** Toda ação da ficha passa por aqui; o `when` cobre o enum inteiro (ação nova esquecida não compila). */
     fun run(game: Game, action: GameAction) {
         log("ação ${action.id}: ${game.key}")
         when (action) {
@@ -92,7 +89,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             GameAction.DRIVE_SEARCH, GameAction.DRIVE_PICK -> driveSearch(game)
             GameAction.ADD_LIBRARY -> addToLibrary(game)
             GameAction.TEXTURES -> page = Page.Tool("textures", game)
-            else -> {}
+            GameAction.DRAW -> Unit // "Sortear novamente" é tratado pela tela de Sortear, não pela ficha
         }
     }
 
@@ -143,10 +140,15 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
         val asked = store.prefs.getInt("asked-notifications-count", 0)
         if (!allowed && asked < 2) { store.prefs.edit().putInt("asked-notifications-count", asked + 1).apply(); activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 30) }
     }
+    /** Enfileirar lê e grava a fila nas preferências (commit): fora da thread da tela; o aviso e a permissão voltam a ela. */
     private fun enqueue(game: Game) {
-        runCatching { DownloadFlow.enqueue(store, game); askNotifications() }
-            .onSuccess { toast("⬇ ${game.name}: baixando. O andamento aparece na fila; o jogo fica pronto em Neste celular."); changed() }
-            .onFailure { error -> notice = NoticeState("Downloads", error.message ?: "Não foi possível iniciar o download.", "Abrir fila") { page = Page.Downloads } }
+        work.execute {
+            val result = runCatching { DownloadFlow.enqueue(store, game) }
+            ui {
+                result.onSuccess { askNotifications(); toast("⬇ ${game.name}: baixando. O andamento aparece na fila; o jogo fica pronto em Neste celular."); changed() }
+                    .onFailure { error -> notice = NoticeState("Downloads", error.message ?: "Não foi possível iniciar o download.", "Abrir fila") { page = Page.Downloads } }
+            }
+        }
     }
     private fun pickFile(game: Game, title: String, labels: List<String>, link: (Int) -> Unit) { choice = ChoiceState(title, labels) { link(it); enqueue(game) } }
 
@@ -193,7 +195,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
         }
     }
 
-    // --- Remover ROM (mesma prévia e mesmo texto da tela antiga; nada some sem confirmação) --------------------------------------
+    // --- Remover ROM (prévia de arquivos exclusivos; nada some sem confirmação) --------------------------------------------------
     fun remove(game: Game) {
         choice = ChoiceState("Remover ROM: ${game.name}", listOf("Só deste celular", "Só do Drive (lixeira)", "Dos dois")) { which -> removalPreview(game, listOf("local", "drive", "both")[which]) }
     }

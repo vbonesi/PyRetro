@@ -43,8 +43,9 @@ object ExtrasRules {
 class NotebookExtras(private val store:LibraryStore,private val dir:File) {
     private fun cache(name:String)=File(dir,name)
     private fun save(name:String,raw:String) { val tmp=File(dir,"$name.tmp");tmp.writeText(raw);tmp.renameTo(cache(name)) }
-    fun wishlist(fresh:Boolean):List<WishItem> {
-        if(store.cloudLibrary.ready())return LibraryView.wishlist(store.cloudLibrary.journal.library())
+    /** [library]: a Biblioteca já lida pela recarga (os Desejados não a leem de novo). */
+    fun wishlist(fresh:Boolean,library:JSONObject?=null):List<WishItem> {
+        if(store.cloudLibrary.ready())return LibraryView.wishlist(library ?: store.cloudLibrary.journal.library())
         if(fresh) { val raw=store.request("/api/wishlist");save("wishlist.json",raw);store.prefs.edit().putLong("wishlist-at",System.currentTimeMillis()).apply() }
         return runCatching { val data=JSONObject(cache("wishlist.json").readText())
             ExtrasRules.sorted(ExtrasRules.STORES.keys.flatMap { source -> val list=data.optJSONArray(source) ?: JSONArray()

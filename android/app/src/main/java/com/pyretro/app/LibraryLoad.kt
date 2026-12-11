@@ -3,7 +3,7 @@ package com.pyretro.app
 /** Jogos do catálogo em cache ligados às ROMs das pastas do celular; [problems] são as pastas que não deu para ler. */
 class LoadedGames(val games: List<Game>, val problems: List<String>)
 
-/** Mesma leitura que a tela antiga fazia em `reloadLocal`; fora da thread principal. */
+/** Catálogo ligado às ROMs das pastas do celular; fora da thread principal. */
 fun LibraryStore.loadGames(catalog: List<Game> = cached()): LoadedGames {
     val problems = mutableListOf<String>()
     val roms = folders.keys.flatMap { code -> runCatching { files(code) }.getOrElse { problems.add(folders.getValue(code)); emptyList() } }
@@ -13,11 +13,9 @@ fun LibraryStore.loadGames(catalog: List<Game> = cached()): LoadedGames {
 /** Entrada da Biblioteca/Início a partir do jogo e do progresso guardado no celular. */
 fun LibraryStore.entryOf(game: Game): LibEntry = entryOf(game, cloudLibrary.game(game.id))
 
-/** Entradas de uma lista inteira: a Biblioteca é lida uma vez, não duas consultas por jogo. */
-fun LibraryStore.entriesOf(games: List<Game>): List<LibEntry> {
-    val rows = cloudLibrary.rows()
-    return games.map { entryOf(it, rows[it.id]) }
-}
+/** Entradas de uma lista inteira com a Biblioteca já lida ([rows] por id), não duas consultas por jogo. */
+fun LibraryStore.entriesOf(games: List<Game>, rows: Map<String, org.json.JSONObject> = cloudLibrary.rows()): List<LibEntry> =
+    games.map { entryOf(it, rows[it.id]) }
 
 private fun LibraryStore.entryOf(game: Game, row: org.json.JSONObject?): LibEntry {
     // favorite antes: tracking() pode acrescentar pendências ao próprio registro.

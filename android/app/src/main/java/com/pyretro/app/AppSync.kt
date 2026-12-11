@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Atualização automática de abertura e retomada, compartilhada pelas duas activities (casca em Compose e tela antiga):
- * progresso, catálogo do notebook/Drive e capas para o modo offline. O limite de 15 min vale para o processo todo.
+ * Atualização automática de abertura e retomada: progresso, catálogo do notebook/Drive e capas para o modo offline.
+ * O limite de 15 min vale para o processo todo.
  */
 object AppSync {
     const val INTERVAL_MS = 15 * 60 * 1000L
@@ -51,16 +51,16 @@ object AppSync {
     fun automaticUpdate(context: Context, store: LibraryStore, drive: GoogleDrive, work: Executor, force: Boolean, catalogEmpty: Boolean,
         onFresh: (catalog: List<Game>, message: String) -> Unit) {
         if (!claim(SystemClock.elapsedRealtime(), force)) return
-        val step = plan(drive.connected, store.pending(), isStale(store.prefs.getLong("updated", 0), System.currentTimeMillis()), catalogEmpty)
-        if (step == Step.WORKER_AND_TRACKING) LibraryWorker.schedule(context)
-        when (step) {
-            Step.WORKER_AND_TRACKING, Step.TRACKING -> work.execute {
-                runCatching { store.synchronize() }.onSuccess { result -> onFresh(store.cached(), "Online · catálogo atualizado. $result") }
+        // Contar pendências abre o banco e lê as preferências: fica na thread de trabalho (roda a cada volta do emulador).
+        work.execute {
+            val step = plan(drive.connected, runCatching { store.pending() }.getOrDefault(0), isStale(store.prefs.getLong("updated", 0), System.currentTimeMillis()), catalogEmpty)
+            if (step == Step.WORKER_AND_TRACKING) LibraryWorker.schedule(context)
+            when (step) {
+                // A recarga que [onFresh] pede já lê o catálogo; montá-lo aqui era trabalho jogado fora.
+                Step.WORKER_AND_TRACKING, Step.TRACKING -> runCatching { store.synchronize() }.onSuccess { result -> onFresh(emptyList(), "Online · catálogo atualizado. $result") }
+                Step.CATALOG -> runCatching { store.refresh() }.onSuccess { onFresh(it, "Online · catálogo atualizado agora.") }.onFailure { store.online = false }
+                Step.NONE -> {}
             }
-            Step.CATALOG -> work.execute {
-                runCatching { store.refresh() }.onSuccess { onFresh(it, "Online · catálogo atualizado agora.") }.onFailure { store.online = false }
-            }
-            Step.NONE -> {}
         }
     }
 
@@ -72,10 +72,16 @@ object AppSync {
 
     private val prefetching = AtomicBoolean(false)
     private val prefetchPool = Executors.newFixedThreadPool(4) { r -> Thread(r).apply { isDaemon = true } }
+    /** Fim da última pré-busca e quantos jogos ela viu: voltar do emulador logo depois não refaz a fila inteira. */
+    @Volatile private var prefetchedAt = 0L
+    @Volatile private var prefetchedCount = -1
+    const val PREFETCH_PAUSE_MS = 30 * 60 * 1000L
+    fun prefetchDue(now: Long, lastAt: Long, lastCount: Int, count: Int) = lastAt <= 0 || count != lastCount || now - lastAt >= PREFETCH_PAUSE_MS
 
     /** Capas dos jogos do celular, favoritos e fixados ficam no cache para o modo offline; com Wi-Fi, o resto da biblioteca. */
     fun prefetchCovers(context: Context, store: LibraryStore, drive: GoogleDrive, games: List<Game>) {
         if (!store.online && !drive.connected) return
+        if (!prefetchDue(SystemClock.elapsedRealtime(), prefetchedAt, prefetchedCount, games.size)) return
         if (!prefetching.compareAndSet(false, true)) return
         val wanted = runCatching {
             val pinned = SpaceStore(store).pinnedChecker(); val rows = store.cloudLibrary.rows()
@@ -87,7 +93,7 @@ object AppSync {
         repeat(4) {
             prefetchPool.execute {
                 try { while (true) { val game = queue.poll() ?: break; if (!store.online && !drive.connected) break; runCatching { store.cover(game, publish = false) } } }
-                finally { if (remaining.decrementAndGet() == 0) prefetching.set(false) }
+                finally { if (remaining.decrementAndGet() == 0) { prefetchedAt = SystemClock.elapsedRealtime(); prefetchedCount = games.size; prefetching.set(false) } }
             }
         }
     }

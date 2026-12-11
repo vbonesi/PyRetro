@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Diálogos dos fluxos da ficha: aviso/confirmação, escolha de arquivo/escopo e registro do tempo jogado. */
@@ -87,7 +88,7 @@ internal fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, co
     }
 }
 
-/** Fila de downloads: iniciar, pausar, reordenar, tentar de novo, tirar da fila e cópias parciais (A5: nada mais abre a tela antiga). */
+/** Fila de downloads: iniciar, pausar, reordenar, tentar de novo, tirar da fila e cópias parciais. */
 @Composable
 fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val store = flows.store
@@ -103,7 +104,9 @@ fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = M
             delay(1000)
         }
     }
-    fun act(block: () -> Unit) { runCatching(block).onFailure { error = it.message ?: "Não foi possível alterar a fila." }; tick++ }
+    val scope = rememberCoroutineScope()
+    // A fila grava nas preferências com commit (disco): fora da thread da tela.
+    fun act(block: () -> Unit) { scope.launch { withContext(Dispatchers.IO) { runCatching(block) }.onFailure { error = it.message ?: "Não foi possível alterar a fila." }; tick++ } }
     fun loadPartials() = flows.workExecute { val r = runCatching { DownloadStore(store).jobs() }; flows.runUi { r.onSuccess { partials = it }.onFailure { flows.toastText(it.message ?: "Não foi possível ler as cópias parciais.") } } }
     PageFrame("Downloads", onBack, modifier) {
         Text("Um arquivo por vez, na ordem escolhida. Ao sair do app, a fila continua em segundo plano com uma notificação de progresso, que tem Pausar. Retirar um item não descarta o parcial; descartá-lo é uma ação separada. Se o Android encerrar o app, a fila não recomeça sozinha: abra Downloads e continue.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -112,7 +115,7 @@ fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = M
             (active?.let { " · baixando ${it.game.name}" } ?: ""))
         ButtonFlow() {
             item { RingButton("Iniciar / continuar fila") { act { DownloadQueue.get(store).start() } } }
-            item { RingButton("Pausar fila") { act { DownloadQueue.get(store).pause(); DownloadStore.pause() } } }
+            item { RingButton("Pausar fila") { act { DownloadQueue.get(store).pause() } } }
             item { RingButton("Cópias parciais") { loadPartials() } }
         }
         val open = rows.filter { it.state != DownloadState.DONE }
@@ -141,7 +144,7 @@ fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = M
                     val game = flows.allGames().find { it.key == job.getString("key") } ?: Game("", job.getString("key"), job.getString("title"), store.folders[job.getString("code")] ?: "", job.getString("code"))
                     flows.notice = NoticeState(game.name, "Continuar a cópia ou descartar somente o checkpoint deste download? O jogo existente e a origem não serão apagados.", "Adicionar à fila", "Voltar", "Descartar parcial",
                         { flows.workExecute { val r = runCatching { DownloadQueue.get(store).remove(game.key); DownloadStore(store).discard(game.key) }; flows.runUi { r.onSuccess { flows.toastText("Cópia parcial descartada."); loadPartials() }.onFailure { flows.toastText(it.message ?: "Não foi possível descartar.") } } } }) {
-                        runCatching { DownloadFlow.enqueue(store, game) }.onSuccess { flows.toastText("⬇ ${game.name}: na fila."); tick++ }.onFailure { flows.toastText(it.message ?: "Não foi possível enfileirar.") }
+                        flows.workExecute { val r = runCatching { DownloadFlow.enqueue(store, game) }; flows.runUi { r.onSuccess { flows.toastText("⬇ ${game.name}: na fila."); tick++ }.onFailure { flows.toastText(it.message ?: "Não foi possível enfileirar.") } } }
                     }
                 }
             }
