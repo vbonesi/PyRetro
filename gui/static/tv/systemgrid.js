@@ -1,11 +1,11 @@
 /* Grade de um sistema (R3 do plano de 07/12/2026): capa do jogo em foco ao lado (hero), chips de situação (Todos, Tenho,
-   Quero, Jogando, Finalizados) e a ordem. Tenho vale na plataforma do cartão (Switch · Tenho), como no filtro único. */
+   Quero, Joguei, Jogando, Finalizados) e a ordem. Tenho vale na plataforma do cartão (Switch · Tenho), como no filtro único. */
 import {$, button} from "./dom.js";
 import {casaSituacao} from "./filtro.js";
 import {ORDERS, SORTERS, norm} from "./library.js";
 import {openChoicePanel} from "./panel.js";
 import {cardGames, posseTexto, state} from "./state.js";
-export const CHIPS = [["todos", "Todos"], ["tenho", "Tenho"], ["quero", "Quero"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
+export const CHIPS = [["todos", "Todos"], ["tenho", "Tenho"], ["quero", "Quero"], ["joguei", "Joguei"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
 const ondeDo = code => ["switch", "ps4", "xbox", "switch2"].includes(code) ? [code] : ["steam", "pc"].includes(code) ? ["pc"] : [];
 export function casaChip(g, chip, code) {
   if (!chip || chip === "todos") return true;

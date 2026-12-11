@@ -21,7 +21,10 @@ function gameBadges(g) {
     const mine = jogar.estado === "tenho" && jogar.plataforma === id;
     badges.push([`${mine ? "✓ " : ""}${label}`, `${mine ? "Você tem este jogo" : "Existe"} no ${label}${tamanho(id) ? ` (~${String(tamanho(id)).replace(".", ",")} GB)` : ""}${mine && id === "pc" && jogar.loja ? ` · ${jogar.loja}` : ""}`]);
   }
-  if ((t.tenho_em || []).length > 1 || ((t.tenho_em || []).length && (t.joguei_em || []).length)) badges.push([posseTexto(t), "Onde você tem e onde jogou este jogo"]);
+  // Onde tem e onde jogou sem ter: quando há mais de um lugar, quando jogou sem ter (Xbox 360, celular, emulação…) ou quando tem
+  // fora das plataformas dos selos (comprado no celular).
+  const foraDosSelos = (t.tenho_em || []).some(x => !RODA.some(([id]) => id === x.plataforma));
+  if ((t.tenho_em || []).length > 1 || (t.joguei_em || []).length || foraDosSelos) badges.push([posseTexto(t), "Onde você tem e onde jogou este jogo"]);
   if (!rodaOf(g).length && jogar.estado === "quero") badges.push(["♡ Quero jogar", "Quero jogar; ainda sem plataforma conhecida"]);
   if (observedSaves.get(badgeKey(g))) badges.push(['Save no PC', 'Save encontrado neste PC na última consulta']);
   return badges;

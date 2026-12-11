@@ -980,7 +980,7 @@ teste("modo TV: ranking conta jogos de dentro da coleção e a ficha edita o pro
     const cardEl = [...doc.querySelectorAll("#gallery .game")].find(c => c.textContent.includes("Crash Bandicoot (N. Sane Trilogy)"));
     cardEl.click();
     await esperar(() => doc.getElementById("game-title").textContent === "N. Sane Trilogy", "o item deve abrir a ficha da coleção");
-    verdade(doc.getElementById("tenho-em").textContent === "Tenho: PS4 · Steam · Joguei: Xbox (Game Pass)", "selo de onde tenho e onde joguei");
+    verdade(doc.getElementById("tenho-em").textContent === "Tenho: PS4 · Steam · Joguei: Xbox Series S (Game Pass)", "selo de onde tenho e onde joguei");
     const corpo = () => doc.getElementById("colecao-itens");
     verdade(corpo().textContent.includes("Crash Bandicoot: ★ 8 · ✓ finalizado") && corpo().textContent.includes("Crash Bandicoot 2: sem nota"));
     verdade(!corpo().textContent.includes("Velha"), "edição antiga não tem progresso próprio");
@@ -1953,6 +1953,21 @@ teste("modo TV: cartões da tela Sistemas seguem os casos compartilhados", async
   for (const [codigo, ids] of Object.entries(casos.esperado)) igual(doSistema(itens, codigo).map(g => g.id), ids, codigo);
 });
 
+// 11/12/2026: "joguei em" com vias e plataformas novas (Xbox 360, celular, retrô emulado): mesmos rótulos do Python e do Kotlin.
+teste("modo TV: rótulos do joguei em e situação Joguei seguem os casos compartilhados", async () => {
+  const {rotuloJoguei, VIAS_JOGUEI} = await import("/static/tv/state.js");
+  const {aplicar, vazio} = await import("/static/tv/filtro.js");
+  const casos = await (await fetch("/tests/fixtures/sistemas_casos.json")).json();
+  igual(Object.keys(VIAS_JOGUEI), casos.vias);
+  for (const c of casos.joguei) igual(rotuloJoguei(c.entrada), c.rotulo);
+  const itens = [{id: "a", tracking: {finalizado: true, jogar: {estado: "joguei"}, joguei_em: [{plataforma: "xbox360", via: "pirata"}]}},
+    {id: "b", consoles: ["xbox", "pc"], tracking: {tenho_em: [{plataforma: "pc"}], joguei_em: [{plataforma: "xbox", via: "assinatura"}]}},
+    {id: "c", tracking: {finalizado: true, jogar: {estado: "joguei"}}}, {id: "d", tracking: {tenho_em: [{plataforma: "switch"}]}}];
+  igual(aplicar(itens, {...vazio(), situacao: ["joguei"]}).map(g => g.id), ["a", "b", "c"]);
+  igual(aplicar(itens, {...vazio(), onde: ["xbox"], situacao: ["joguei"]}).map(g => g.id), ["b"]);
+  igual(aplicar(itens, {...vazio(), situacao: ["tenho"]}).map(g => g.id), ["b", "d"]);
+});
+
 // R3: grade de um sistema com chips de situação, ordem, capa em foco ao lado e ficha que volta ao mesmo jogo.
 teste("modo TV: grade do sistema filtra por chip e a ficha volta ao mesmo jogo", async () => {
   const sw = (name, tracking, extra = {}) => ({key: `pc:${name}`, id: name, name, platform: "Nintendo Switch", consoles: ["switch"], tracking: {onde_roda: {switch: {existe: true}}, ...tracking}, local: false, ...extra});
@@ -1963,7 +1978,7 @@ teste("modo TV: grade do sistema filtra por chip e a ficha volta ao mesmo jogo",
     await app.load("system", "switch");
     const nomes = () => [...doc.querySelectorAll("#gallery .game strong")].map(x => x.textContent.replace(/^★ /, ""));
     igual(nomes(), ["Celeste", "Hades", "Zelda"]);
-    igual([...doc.querySelectorAll("#quick [data-quick]")].map(b => b.textContent), ["Todos (3)", "Tenho (2)", "Quero (1)", "Jogando (1)", "Finalizados (1)"]);
+    igual([...doc.querySelectorAll("#quick [data-quick]")].map(b => b.textContent), ["Todos (3)", "Tenho (2)", "Quero (1)", "Joguei (0)", "Jogando (1)", "Finalizados (1)"]);
     verdade(!doc.getElementById("system-hero").hidden && doc.getElementById("system-hero-title").textContent === "Celeste", "capa em foco ausente");
     app.action("quick-next"); igual(nomes(), ["Celeste", "Zelda"], "LB/RB trocam o chip");
     doc.querySelector('#quick [data-quick="quero"]').click(); igual(nomes(), ["Hades"]);

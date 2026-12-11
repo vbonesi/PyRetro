@@ -3,7 +3,7 @@
    Com plataforma moderna em "onde", Tenho/Quero valem naquela plataforma. O último filtro fica guardado por tela. */
 import {RETRO_CONSOLES, RODA, SISTEMAS_CONSOLES, rodaMatch, state} from "./state.js";
 
-export const SITUACOES = [["tenho", "Tenho"], ["quero", "Quero"], ["jogando", "Jogando"], ["nao_comecei", "Não comecei"], ["finalizado", "Finalizado"]];
+export const SITUACOES = [["tenho", "Tenho"], ["quero", "Quero"], ["joguei", "Joguei"], ["jogando", "Jogando"], ["nao_comecei", "Não comecei"], ["finalizado", "Finalizado"]];
 export const ONDE = [["aqui", "Neste PC"], ...RODA, ...[...SISTEMAS_CONSOLES, ...RETRO_CONSOLES].map(([id, label]) => [`retro:${id}`, label])];
 export const QUEM = [["victor", "Victor"], ["thici", "Thici"], ["ambos", "Os dois"]];
 export const vazio = () => ({onde: [], situacao: [], genero: [], quem: []});
@@ -19,12 +19,16 @@ const queroEm = g => {
   return s;
 };
 const cruza = (a, lista) => lista.some(x => a.has(x));
+// "Joguei" (11/12/2026, igual a core/filtro._joguei): com plataforma moderna em "onde", jogou nela sem ter; sem, qualquer "joguei em…" ou o estado "joguei".
+const jogueiEm = g => new Set((t(g).joguei_em || []).map(x => x?.plataforma));
+const joguei = (g, modernas) => modernas.length ? cruza(jogueiEm(g), modernas) : jogueiEm(g).size > 0 || t(g).jogar?.estado === "joguei";
 export const casaOnde = (g, f) => !f.onde.length || f.onde.some(o => o === "aqui" ? !!g.local : rodaMatch(g, o));
 export function casaSituacao(g, f) {
   if (!f.situacao.length) return true;
   const modernas = f.onde.filter(o => MODERNAS.includes(o)), tr = t(g);
   return f.situacao.some(s => s === "tenho" ? (modernas.length ? cruza(tenhoEm(g), modernas) : tenhoEm(g).size > 0 || retroComRom(g))
     : s === "quero" ? (modernas.length ? cruza(queroEm(g), modernas) : queroEm(g).size > 0)
+    : s === "joguei" ? joguei(g, modernas)
     : s === "jogando" ? !!tr.iniciado && !tr.finalizado : s === "nao_comecei" ? !tr.iniciado && !tr.finalizado : !!tr.finalizado);
 }
 // `sem_outra` (atalhos Switch e PS4): com plataforma moderna em "onde", tira o que já é meu em outra plataforma moderna.

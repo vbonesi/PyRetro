@@ -37,7 +37,10 @@ export const itensDeColecao = items => items.flatMap(g => g.tracking?.tipo_card 
   .filter(e => e.tipo === "item" && e.progresso?.nota != null)
   .map(e => ({key: `${g.key || g.id}#${e.nome}`, name: `${e.nome} (${g.name})`, platform: g.platform, code: g.code, cover: g.cover, local: false, parent: g,
     tracking: {nota: e.progresso.nota, iniciado: e.progresso.iniciado, finalizado: e.progresso.finalizado, platinado: e.progresso.platinado, genero: g.tracking.genero}})));
-// "Joguei em…" sem ter o jogo ali (empréstimo, assinatura, demo): rótulo "Xbox (Game Pass)".
-const VIA = {emprestimo: "empréstimo", assinatura: "assinatura", demo: "demo"};
-export const rotuloJoguei = e => { const base = e.plataforma === "pc" && e.loja ? e.loja : (RODA.find(([id]) => id === e.plataforma)?.[1] || e.plataforma); const d = e.servico || VIA[e.via]; return d ? `${base} (${d})` : base; };
+// "Joguei em…" sem ter o jogo ali: rótulo "Xbox Series S (Game Pass)", "Celular (grátis)", "SNES (emulação)". Mesmos rótulos e vias de
+// core/onde_roda.py (rotulo_plataforma, VIAS_ROTULO) e do OndeRoda.kt; casos em tests/fixtures/sistemas_casos.json. Valor desconhecido = o código.
+export const VIAS_JOGUEI = {emprestimo: "empréstimo", assinatura: "assinatura", demo: "demo", pirata: "pirata", gratis: "grátis", emulacao: "emulação"};
+const ROTULO_PLATAFORMA = Object.fromEntries([["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox Series S"], ["pc", "PC"], ["switch2", "Switch 2"],
+  ["xbox360", "Xbox 360"], ["celular", "Celular"], ...SISTEMAS_CONSOLES, ...RETRO_CONSOLES]);
+export const rotuloJoguei = e => { const base = e.plataforma === "pc" && e.loja ? e.loja : (ROTULO_PLATAFORMA[e.plataforma] || e.plataforma); const d = e.servico || VIAS_JOGUEI[e.via]; return d ? `${base} (${d})` : base; };
 export const posseTexto = t => [(t?.tenho_em || []).length ? `Tenho: ${t.tenho_em.map(x => x.rotulo).join(" · ")}` : "", (t?.joguei_em || []).length ? `Joguei: ${t.joguei_em.map(rotuloJoguei).join(" · ")}` : ""].filter(Boolean).join(" · ");
