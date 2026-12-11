@@ -1,0 +1,178 @@
+"""Rotas POST de tv (antes na cadeia de `if` de gui/server.py). A trava de cada rota está no decorador."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from core import heavy_roms as heavy_mod
+from core import library_activity
+from core import pc_games as pc_games_mod
+from core import play as play_mod
+from core import playtime as playtime_mod
+from core import recent as recent_mod
+from core import tv_apps as tv_apps_mod
+from core import tv_home as tv_home_mod
+from core import tv_media as tv_media_mod
+from core import tv_saves as tv_saves_mod
+
+from rotas import rota, srv
+
+
+@rota("POST", "/api/tv/playtime")
+def tv_playtime(h, parts, query):
+    body = h._read_json_body()
+    try:
+        key = h._tv_key(body.get('key'))
+        minutes = body.get('minutes')
+        if type(minutes) not in (int,float) or not 1 <= minutes <= 1440:
+            raise ValueError('informe entre 1 e 1440 minutos')
+        result = playtime_mod.record(srv.PLAYTIME_PATH, key, minutes * 60, source='manual', event=body.get('event'))
+        selected=next((g for g in h._tv_catalog() if tv_home_mod.item_key(g)==key),None)
+        if selected:
+            library_activity.update(srv.load_config(),selected.get('id'),event=result['_events'][-1] if not body.get('event') else body['event'],seconds=minutes*60)
+        return h._json(playtime_mod.public(result))
+    except (ValueError, OSError) as error: return h._json({'error':str(error)}, 400)
+
+
+@rota("POST", "/api/tv/saves", prefixo=True, partes=4)
+def tv_saves_x(h, parts, query):
+    # Escrita de saves pela ficha do modo TV: sempre guarda cópia antes
+    # (core/tv_saves.py). Com jogo aberto o emulador regravaria por cima.
+    body = h._read_json_body(); cfg = srv.load_config()
+    code, label = body.get('code', ''), body.get('label', '')
+    if not (cfg['systems'].get(code) or heavy_mod.load_heavy_systems(cfg).get(code)):
+        return h._json({'error': 'sistema desconhecido'}, 404)
+    if srv.PLAY_SESSIONS.status().get('status') == 'running':
+        return h._json({'error': 'feche o jogo aberto antes de mexer nos saves'}, 409)
+    dirs = (Path(cfg['pc']['saves_root']).expanduser(), Path(cfg['pc']['states_root']).expanduser(), cfg['pc']['backups_root'])
+    try:
+        if parts[3] == 'backup':
+            return h._json(tv_saves_mod.backup(*dirs, code, label))
+        if parts[3] == 'remove':
+            return h._json(tv_saves_mod.remove(*dirs, code, label, body.get('name', ''), body.get('kind', ''), bool(body.get('legado'))))
+        if parts[3] == 'restore':
+            return h._json(tv_saves_mod.restore(*dirs, code, label, body.get('stamp', '')))
+    except LookupError as error:
+        return h._json({'error': str(error).strip("'")}, 404)
+    except (ValueError, OSError) as error:
+        return h._json({'error': str(error)}, 400)
+    return h._json({'error': 'ação desconhecida'}, 404)
+
+
+@rota("POST", "/api/tv/media")
+def tv_media(h, parts, query):
+    try:
+        key = h._tv_key(query.get('key',[''])[0])
+        kind = query.get('kind',[''])[0]
+        data = h.rfile.read(int(h.headers.get('Content-Length',0)))
+        return h._json(tv_media_mod.install(srv.TV_MEDIA_ROOT, key, kind, data))
+    except (ValueError,OSError) as error: return h._json({'error':str(error)}, 400)
+
+
+@rota("POST", "/api/tv/favorite")
+def tv_favorite(h, parts, query):
+    body = h._read_json_body()
+    try:
+        if not (isinstance(body.get('key'), str) and body['key'] or
+                isinstance(body.get('id'), str) and body['id'] or
+                isinstance(body.get('code'), str) and body['code'] and isinstance(body.get('name'), str) and body['name']):
+            raise ValueError('jogo não informado')
+        def matches(game):
+            if body.get('key'):
+                return body['key'] == tv_home_mod.item_key(game)
+            if body.get('id'):
+                return game.get('id') == body['id'] and game.get('code') == body.get('code')
+            return game.get('code') == body['code'] and game.get('romName') == body['name']
+
+        selected = next((game for game in h._tv_catalog() if matches(game)), None)
+        if selected is None:
+            raise ValueError('jogo não encontrado no catálogo')
+        key = tv_home_mod.item_key(selected)
+        data = tv_home_mod.update(srv.TV_PREFS_PATH, key=key, favorite=body.get('favorite'))
+        library_activity.update(srv.load_config(),selected.get('id'),favorite=body.get('favorite'))
+    except ValueError as e:
+        return h._json({'error': str(e)}, 400)
+    return h._json({**data, 'key': key})
+
+
+@rota("POST", "/api/tv/preferences")
+def tv_preferences(h, parts, query):
+    body = h._read_json_body()
+    try:
+        if 'theme' not in body:
+            raise ValueError('tema não informado')
+        data = tv_home_mod.update(srv.TV_PREFS_PATH, theme=body['theme'])
+    except ValueError as e:
+        return h._json({'error': str(e)}, 400)
+    return h._json(data)
+
+
+@rota("POST", "/api/tv/apps/launch")
+def tv_apps_launch(h, parts, query):
+    try:
+        result = tv_apps_mod.launch(srv.load_config(), h._read_json_body().get('id'))
+    except (OSError, ValueError) as e:
+        return h._json({"error": str(e)}, 400)
+    return h._json({"ok": True, **result})
+
+
+@rota("POST", "/api/play/stop")
+def play_stop(h, parts, query):
+    # Fecha o jogo aberto (sessão do PyRetro e emuladores da tela de Apps): botão "Encerrar jogo" do
+    # modo TV e atalho do Guide. Sem nada aberto responde normalmente (idempotente).
+    session = srv.PLAY_SESSIONS.stop()
+    failed = tv_apps_mod.stop()
+    if session.get('stopError') or failed:
+        return h._json({**session, 'apps': tv_apps_mod.running(),
+                           'error': 'o emulador não respondeu ao pedido para fechar'}, 500)
+    return h._json({**session, 'apps': tv_apps_mod.running()})
+
+
+@rota("POST", "/api/play/focus")
+def play_focus(h, parts, query):
+    play_mod.focus_emulator()
+    return h._json({'ok': True})
+
+
+@rota("POST", "/api/play/start")
+def play_start(h, parts, query):
+    body = h._read_json_body()
+    try:
+        args = (body.get('emulator'),) if body.get('emulator') else ()
+        session = srv.PLAY_SESSIONS.start(srv.load_config(), body.get("code"), body.get("name"), *args)
+    except (OSError, ValueError) as e:
+        return h._json({"error": str(e)}, 400)
+    try:
+        recent_mod.touch(srv.LAST_PLAYED_PATH, recent_mod.rom_key(body["code"], body["name"]))
+    except OSError:
+        pass
+    return h._json(session)
+
+
+@rota("POST", "/api/pc/launch")
+def pc_launch(h, parts, query):
+    body = h._read_json_body()
+    try:
+        found = h._pc_found(body.get("id"))
+        if not found:
+            return h._json({"error": "este jogo não está instalado na Steam/Heroic"}, 400)
+        pc_games_mod.launch(found)
+    except (OSError, ValueError) as e:
+        return h._json({"error": str(e)}, 400)
+    try:
+        recent_mod.touch(srv.LAST_PLAYED_PATH, recent_mod.pc_key(body["id"]))
+    except OSError:
+        pass
+    return h._json({"status": "launched", "store": found["store"]})
+
+
+@rota("POST", "/api/settings")
+def settings(h, parts, query):
+    body = h._read_json_body()
+    erro = srv.validar_settings_paths(body)
+    if erro:
+        return h._json({"error": erro}, 400)
+    try:
+        srv.write_settings_paths(body)
+    except Exception as e:
+        return h._json({"error": str(e)}, 500)
+    return h._json({"ok": True})
