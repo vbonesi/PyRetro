@@ -103,7 +103,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.pending(), store.prefs.getLong("library-sync-at", 0), rows.size, rows.count { it.state == DownloadState.FAILED }, rows.count { it.state == DownloadState.PAUSED }, version)
     }
 
-    /** Carrega os jogos como a tela antiga (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */
+    /** Carrega os jogos (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */
     private fun reload() {
         // Ação longa que termina depois de a tela ser destruída: os executores já foram desligados e agendar neles derrubava o app.
         if (isDestroyed || reader.isShutdown) return
@@ -155,7 +155,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it))
     }
 
-    /** Mesma rotina de abertura e retomada da tela antiga (AppSync): sonda o notebook, sincroniza progresso/catálogo e pré-busca capas. */
+    /** Rotina de abertura e retomada (AppSync): sonda o notebook, sincroniza progresso/catálogo e pré-busca capas. */
     private fun syncNow(force: Boolean) {
         fun update() = AppSync.automaticUpdate(this, store, drive, work, force, games.isEmpty()) { _, _ -> runOnUiThread { if (!isDestroyed) reload() } }
         AppSync.probe(store, force) { ok -> runOnUiThread { if (!isDestroyed) { if (ok) update(); reload() } } }

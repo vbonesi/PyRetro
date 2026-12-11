@@ -54,6 +54,15 @@ object DriveSource {
 /** A conta precisa de uma confirmação na tela (primeira vez ou permissão revogada). */
 class GoogleConsentNeeded(val result:AuthorizationResult):Exception("Conecte a conta Google em Opções para usar o Drive sem o notebook.")
 
+/** Token do Drive compartilhado pelo processo, válido por [TTL_MS] (o do Google dura cerca de uma hora). */
+internal object TokenCache {
+    const val TTL_MS=5*60*1000L
+    @Volatile private var value:Pair<String,Long>?=null
+    fun valid(now:Long):String? = value?.takeIf { now-it.second in 0 until TTL_MS }?.first
+    fun keep(token:String,now:Long) { value=token to now }
+    fun clear() { value=null }
+}
+
 class GoogleDrive(private val context:Context,private val prefs:android.content.SharedPreferences) {
     val connected get()=prefs.getBoolean("google:connected",false)
     val email get()=prefs.getString("google:email","").orEmpty()
@@ -61,12 +70,17 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
     /** Pedido interativo (tela): o resultado pode trazer um PendingIntent de consentimento. */
     fun authorize():Task<AuthorizationResult> = Identity.getAuthorizationClient(context).authorize(request())
     fun resultFromIntent(data:android.content.Intent?):AuthorizationResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
-    fun disconnect() { prefs.edit().remove("google:connected").remove("google:email").apply();folders.clear() }
-    /** Token de acesso em segundo plano; o Play Services renova sozinho enquanto a permissão valer. */
+    fun disconnect() { prefs.edit().remove("google:connected").remove("google:email").apply();folders.clear();TokenCache.clear() }
+    /**
+     * Token de acesso em segundo plano; o Play Services renova sozinho enquanto a permissão valer. Guardado por alguns minutos
+     * no processo (S3): antes cada requisição HTTP esperava um `authorize()`, centenas por sincronização.
+     */
     private fun token():String {
+        TokenCache.valid(System.currentTimeMillis())?.let { return it }
         val result=Tasks.await(authorize(),30,TimeUnit.SECONDS)
         if(result.hasResolution())throw GoogleConsentNeeded(result)
-        return requireNotNull(result.accessToken) { "O Google não devolveu acesso ao Drive." }
+        val token=requireNotNull(result.accessToken) { "O Google não devolveu acesso ao Drive." }
+        TokenCache.keep(token,System.currentTimeMillis());return token
     }
     private fun open(url:String,range:Long=0):HttpURLConnection {
         val connection=URL(url).openConnection() as HttpURLConnection
@@ -79,6 +93,7 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
         val connection=open(url)
         try {
             val status=connection.responseCode
+            if(status==401)TokenCache.clear()
             val text=(if(status in 200..299)connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
             require(status in 200..299) { runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("Drive recusou (HTTP $status).") }
             return JSONObject(text)
@@ -128,7 +143,7 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
         return connection
     }
     private fun created(connection:HttpURLConnection):JSONObject = try {
-        val status=connection.responseCode;val text=(if(status in 200..299)connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val status=connection.responseCode;if(status==401)TokenCache.clear();val text=(if(status in 200..299)connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
         require(status in 200..299) { runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("Drive recusou (HTTP $status).") }
         JSONObject(text)
     } finally { connection.disconnect() }

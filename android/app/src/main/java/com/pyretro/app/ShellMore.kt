@@ -185,7 +185,7 @@ fun WishDetailScreen(data: ShellData, game: Game, onLeave: (WishItem, Boolean) -
     ) }
 }
 
-/** Situação e opções (A4a): estado do notebook, do Drive, das pastas, da fila e a versão. Seletores de pasta e conta Google ainda abrem a tela antiga. */
+/** Situação e opções (A4a): estado do notebook, do Drive, das pastas, da fila e a versão. Seletores de pasta e conta Google ficam em `GameFlows`. */
 @Composable
 fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: () -> Unit, onSync: () -> Unit, onTool: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val i = data.info

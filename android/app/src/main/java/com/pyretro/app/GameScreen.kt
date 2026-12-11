@@ -38,7 +38,7 @@ internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: B
 
 /**
  * Ficha do jogo (A3): uma ação principal conforme o contexto, fileira secundária, progresso e nota direto aqui e o resto em "⋯ Mais".
- * Os fluxos pesados (baixar, jogar, saves, ROMs, Drive, editar, capa, remover) ainda são os da tela antiga: [onAction] os abre.
+ * Os fluxos pesados (baixar, jogar, saves, ROMs, Drive, editar, capa, remover) ficam em `GameFlows`: [onAction] os abre.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

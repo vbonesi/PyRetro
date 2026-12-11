@@ -49,7 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Tudo o que as telas em Compose leem; os jogos vêm do mesmo `LibraryStore` da tela antiga. */
+/** Tudo o que as telas em Compose leem; os jogos vêm do `LibraryStore` da casca. */
 class ShellData(val store: LibraryStore, val games: List<Game>, val entries: List<LibEntry>, val loaded: Boolean, val status: String = "",
     val wish: List<Game> = emptyList(), val wishItems: Map<String, WishItem> = emptyMap(), val info: StatusInfo = StatusInfo(), val quero: List<Game> = emptyList(),
     /** Pacotes de ports instalados neste celular (relido a cada volta ao app). */
@@ -64,7 +64,7 @@ class ShellData(val store: LibraryStore, val games: List<Game>, val entries: Lis
 @Composable
 internal fun focusRing(focused: Boolean) = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent
 
-/** Capa da lista: baixa do cache/Drive fora da thread principal e tenta de novo duas vezes, como a tela antiga. */
+/** Capa da lista: baixa do cache/Drive fora da thread principal e tenta de novo duas vezes. */
 @Composable
 internal fun rememberCover(store: LibraryStore, game: Game): ImageBitmap? {
     val bitmap by produceState<ImageBitmap?>(null, game.key, game.cover) {

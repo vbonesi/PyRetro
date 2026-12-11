@@ -2,7 +2,7 @@ package com.pyretro.app
 
 import org.json.JSONObject
 
-/** Passos de download e de "jogar no notebook" sem tela, compartilhados pela casca em Compose e pela tela antiga. */
+/** Passos de download e de "jogar no notebook" sem tela, usados pela casca em Compose. */
 object DownloadFlow {
     /** Vincula a origem escolhida ao jogo e coloca na fila (ou reaproveita/ reinicia o item que já está lá), iniciando a fila se estiver parada. */
     fun enqueue(store: LibraryStore, game: Game) {

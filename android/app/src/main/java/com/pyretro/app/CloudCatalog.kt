@@ -53,6 +53,7 @@ object CloudCatalog {
             result.add(owner?.copy(key="drive:$code:${ref.id}",name=name,romName=ref.name,drive=true)
                 ?: Game("", "drive:$code:${ref.id}",name,PlatformRules.find(code).name,code,ref.name,drive=true))
         }
-        return result.sortedBy { GameLogic.normalized(it.name) }
+        // Chave calculada uma vez por jogo (sortedBy a recalcularia a cada comparação).
+        return result.map { GameLogic.normalized(it.name) to it }.sortedBy { it.first }.map { it.second }
     }
 }

@@ -7,7 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/** Abre o jogo no emulador certo; compartilhado pela casca em Compose e pela tela antiga. */
+/** Abre o jogo no emulador certo (usado pela ficha e pela fila da casca). */
 object GameLauncher {
     /** Caminho real do arquivo (armazenamento interno ou cartão) a partir do endereço do seletor de pastas. */
     fun filePath(uri: Uri): String {

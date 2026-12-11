@@ -29,7 +29,7 @@ enum class GameAction(val id: String) {
 object GameRules {
     const val XBOX = "com.grill.xbxplay"
 
-    /** A próxima coisa que faz sentido para o jogo: uma só ação principal, com o texto do PC/tela antiga. */
+    /** A próxima coisa que faz sentido para o jogo: uma só ação principal, com o texto do PC. */
     fun primary(f: GameFacts): Pair<GameAction, String>? = when {
         f.onPhone -> GameAction.PLAY to "▶ Jogar neste celular"
         f.waiting -> GameAction.QUEUE to "⬇ Na fila · ver downloads"
