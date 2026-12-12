@@ -76,11 +76,12 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     // Girar troca a ficha entre uma e duas colunas e o foco se perde: volta ao botão que estava focado (ou fica no "‹ Voltar").
     val orientacao = androidx.compose.ui.platform.LocalConfiguration.current.orientation
     val fichaFocus = remember(game.key) { FichaFocus() }
+    // Lido na composição do giro: logo depois o botão some, o foco passa sozinho ao "‹ Voltar" e a memória viraria "".
+    val focoAntes = remember(game.key, orientacao) { fichaFocus.last }
     LaunchedEffect(game.key, orientacao) {
-        val antes = fichaFocus.last
-        if (antes == "") return@LaunchedEffect
-        if (antes != null) kotlinx.coroutines.delay(150) // espera a moldura nova compor os botões
-        runCatching { (antes?.let { fichaFocus.requesters[it] } ?: firstFocus).requestFocus() }
+        if (focoAntes == "") return@LaunchedEffect
+        if (focoAntes != null) kotlinx.coroutines.delay(150) // espera a moldura nova compor os botões
+        runCatching { (focoAntes?.let { fichaFocus.requesters[it] } ?: firstFocus).requestFocus() }
     }
     val cover = rememberCover(store, game)
     // Coleção com jogos retrô de dentro: cada um abre a própria ficha; o botão principal ("Procurar a ROM no Drive") só confundiria.
