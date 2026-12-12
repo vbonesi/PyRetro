@@ -7,6 +7,7 @@ from unittest import mock
 
 import isolamento  # noqa: F401
 from core import arcade, library
+from core.biblioteca import rom_link  # rom_name_keys procura os títulos no próprio módulo (4.2)
 
 DAT = '''<?xml version="1.0"?><datafile>
 <game name="kof97" romof="neogeo"><description>The King of Fighters '97 (NGM-2320)</description></game>
@@ -42,7 +43,7 @@ class ArcadeTitles(unittest.TestCase):
 
     def test_set_code_resolves_to_the_registered_game_ignoring_revision_code(self):
         index = library.index_by_rom_name(lib(("The King of Fighters '97", 'FBNeo - Arcade Games')))
-        with mock.patch.object(library, '_arcade_titles', return_value={'kof97': ["The King of Fighters '97 (NGM-2320)"]}):
+        with mock.patch.object(rom_link, '_arcade_titles', return_value={'kof97': ["The King of Fighters '97 (NGM-2320)"]}):
             self.assertEqual(library.find_for_rom(index, 'kof97', 'ARCADE')['id'], "The King of Fighters '97")
             self.assertEqual([g['id'] for g in library.records_for_rom(index, 'KOF97', 'ARCADE')], ["The King of Fighters '97"])
             self.assertIsNone(library.find_for_rom(index, 'kof97', 'FC'))  # outro sistema nunca herda o título
@@ -50,19 +51,19 @@ class ArcadeTitles(unittest.TestCase):
 
     def test_other_systems_keep_matching_only_by_name_and_edition_stays_separate(self):
         index = library.index_by_rom_name(lib(('Game', 'Nintendo - Super Nintendo Entertainment System')))
-        with mock.patch.object(library, '_arcade_titles', return_value={'game': ['Other Title']}):
+        with mock.patch.object(rom_link, '_arcade_titles', return_value={'game': ['Other Title']}):
             self.assertEqual(library.rom_name_keys('Game', 'SFC'), ['game'])
             self.assertEqual(library.find_for_rom(index, 'Game (USA)', 'SFC')['id'], 'Game')
 
     def test_unreadable_titles_never_break_matching(self):
         index = library.index_by_rom_name(lib(('kof97', 'FBNeo - Arcade Games')))
-        with mock.patch.object(library, '_arcade_titles', return_value={}):
+        with mock.patch.object(rom_link, '_arcade_titles', return_value={}):
             self.assertEqual(library.find_for_rom(index, 'kof97', 'ARCADE')['id'], 'kof97')
 
     def test_add_mobile_rom_reuses_the_record_found_by_title(self):
         library_ = lib(("The King of Fighters '97", 'FBNeo - Arcade Games'))
         cfg = {'systems': {'ARCADE': {'nome': 'FBNeo - Arcade Games'}}}
-        with mock.patch.object(library, '_arcade_titles', return_value={'kof97': ["The King of Fighters '97 (NGM-2320)"]}):
+        with mock.patch.object(rom_link, '_arcade_titles', return_value={'kof97': ["The King of Fighters '97 (NGM-2320)"]}):
             game, created = library.add_mobile_rom(library_, cfg, {'nome': 'kof97', 'code': 'ARCADE'})
         self.assertFalse(created)
         self.assertEqual(len(library_['games']), 1)
