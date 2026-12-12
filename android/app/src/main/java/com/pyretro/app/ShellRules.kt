@@ -63,14 +63,14 @@ object SituationRules {
         if (i.folderProblems.isEmpty()) "" else "\nNão foi possível ler: ${i.folderProblems.joinToString()}."
     fun tracking(i: StatusInfo, date: (Long) -> String) =
         (if (i.pending == 0) "Tudo enviado. Última sincronização: ${if (i.lastSyncAt > 0) date(i.lastSyncAt) else "ainda não"}." else "${i.pending} alteração(ões) guardada(s) neste celular para enviar pela nuvem.") +
-            (if (i.syncProblem.isBlank()) "" else "\n⚠ ${i.syncProblem}") + unreadable(i)
+            (if (i.syncProblem.isBlank()) "" else "\nAtenção: ${i.syncProblem}") + unreadable(i)
     /**
      * Revisão da rodada 1, #3 e #4: diário ou manifesto de saves ilegível na nuvem parava o aparelho sem nada na tela.
      * O diário de um aparelho ilegível segura só as mudanças dele (o resto e o envio seguem); o manifesto bloqueia baixar e esquecer saves.
      */
     fun unreadable(i: StatusInfo) =
-        (if (i.journalUnreadable.isEmpty()) "" else "\n⚠ Diário ilegível na nuvem (${i.journalUnreadable.joinToString()}): as mudanças desse aparelho não chegam aqui até o arquivo ser refeito; o resto sincroniza.") +
-            (if (i.savesUnreadable.isEmpty()) "" else "\n⚠ Manifesto de saves ilegível (${i.savesUnreadable.joinToString()}): baixar e esquecer saves ficam bloqueados; só sobe o que mudou neste celular.")
+        (if (i.journalUnreadable.isEmpty()) "" else "\nAtenção: diário ilegível na nuvem (${i.journalUnreadable.joinToString()}): as mudanças desse aparelho não chegam aqui até o arquivo ser refeito; o resto sincroniza.") +
+            (if (i.savesUnreadable.isEmpty()) "" else "\nAtenção: manifesto de saves ilegível (${i.savesUnreadable.joinToString()}): baixar e esquecer saves ficam bloqueados; só sobe o que mudou neste celular.")
     fun downloads(i: StatusInfo) = if (i.downloads == 0) "Fila vazia." else "${i.downloads} na fila · ${i.failedDownloads} com falha · ${i.pausedDownloads} pausado(s)."
 }
 

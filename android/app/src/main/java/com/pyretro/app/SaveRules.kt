@@ -8,8 +8,8 @@ object SaveRules {
     /** Aviso da prévia de saves quando um manifesto da nuvem não pôde ser lido (revisão da rodada 1, #4); nulo quando todos leram. */
     fun unreadableNotice(bad:Collection<String>,device:String):String? = when {
         bad.isEmpty() -> null
-        device in bad -> "⚠ O manifesto de saves deste celular está na nuvem mas não pôde ser lido: nada será aplicado até ele voltar a ser lido."
-        else -> "⚠ Manifesto de saves ilegível de ${bad.sorted().joinToString()}: baixar e esquecer ficam bloqueados; só sobe o que mudou neste celular."
+        device in bad -> "Atenção: o manifesto de saves deste celular está na nuvem mas não pôde ser lido: nada será aplicado até ele voltar a ser lido."
+        else -> "Atenção: manifesto de saves ilegível de ${bad.sorted().joinToString()}: baixar e esquecer ficam bloqueados; só sobe o que mudou neste celular."
     }
     private val suffix=Regex("[A-Za-z0-9]+(\\.[A-Za-z0-9]+){0,2}")
     fun belongs(path:String,code:String,label:String):Boolean {
