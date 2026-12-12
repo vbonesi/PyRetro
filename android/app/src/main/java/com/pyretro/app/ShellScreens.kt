@@ -139,6 +139,12 @@ fun GameCard(data: ShellData, game: Game, onOpen: (Game) -> Unit, modifier: Modi
  */
 @Composable
 internal fun ScreenHeader(title: String, subtitle: String, onOptions: () -> Unit, optionsLabel: String = "Situação", actions: @Composable RowScope.() -> Unit = {}) {
+    // Voltar da Situação devolve o foco ao botão que a abriu, não ao 1º card: a tela pede o foco do card antes (150–200 ms) e este pedido vem depois.
+    val situacao = remember { FocusRequester() }
+    // Vale só na volta seguinte: outra tela que abrir antes esquece a marca.
+    val voltando = remember { FocusMemory.get("cabecalho").let { if (it != null && it != title) FocusMemory.take("cabecalho"); it == title } }
+    if (voltando) LaunchedEffect(Unit) { kotlinx.coroutines.delay(300); FocusMemory.take("cabecalho"); runCatching { situacao.requestFocus() } }
+    val abre: () -> Unit = { FocusMemory.set("cabecalho", title); onOptions() }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= 560.dp
         @Composable fun Titulo(m: Modifier) = Column(m) {
@@ -146,10 +152,10 @@ internal fun ScreenHeader(title: String, subtitle: String, onOptions: () -> Unit
             Text(subtitle, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (wide) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Titulo(Modifier.weight(1f)); actions(); TextButton(onOptions) { Text(optionsLabel) }
+            Titulo(Modifier.weight(1f)); actions(); TextButton(abre, Modifier.focusRequester(situacao)) { Text(optionsLabel) }
         } else Column {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Titulo(Modifier.weight(1f)); TextButton(onOptions) { Text(optionsLabel) }
+                Titulo(Modifier.weight(1f)); TextButton(abre, Modifier.focusRequester(situacao)) { Text(optionsLabel) }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
         }

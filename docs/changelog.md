@@ -1,5 +1,9 @@
 # Changelog
 
+## 11/12/2026 — Android 0.49.1 (code 119): voltar da Situação (Claude)
+
+- Voltar da Situação devolve o foco ao botão Situação da tela que a abriu (Sistemas, Biblioteca, Busca, Desejados, Tem port no celular, Início), em vez de cair no 1º cartão. Instalada e conferida com o controle; a volta de "Abrir downloads" para a Situação e de um cartão para Sistemas seguem iguais. 272 testes JVM.
+
 ## 11/12/2026 — Auditoria, rodada 3: Python, modo TV e Android 0.49.0 (code 118) (Claude)
 
 - **Erros na tela:** passam por um ponto só. Mensagem escrita pelo PyRetro aparece limpa (sem a pasta do usuário; do rclone, só a primeira linha útil); erro inesperado vira "Falhou ao …; detalhes no log." e o detalhe vai para o journal.
