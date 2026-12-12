@@ -1,5 +1,13 @@
 # Changelog
 
+## 12/12/2026 — Tirar jogo da coleção; Android 0.49.2 (code 120) (Claude)
+
+- **Tirar da coleção:** jogo que entrou numa coleção por engano volta a ser card próprio (`core/edicoes.py:separar`, rota `/api/colecao/separar`). O card volta da cópia guardada na entrada (`registro`), com o progresso que a entrada ganhou depois; o ID sai dos `ids_antigos` da coleção e as sessões de jogo dele saem dela (nos dois, o tempo contaria em dobro). Favorito, "joguei em" e posse de loja ficam na coleção. Entrada só de nome (sem card guardado) não sai.
+- **Modo TV:** botão "Tirar da coleção" em cada linha de "Jogos da coleção" que veio de um card; o segundo A confirma.
+- **Android 0.49.2:** em "Jogos da coleção", "▸ Tirar jogo da coleção" lista as entradas separáveis; o segundo toque confirma. A separação é local e vai pelo diário (coleção e card novo juntos, o card como `add`). Compilada, não instalada.
+- Dados: Aladdin (NES, Master System, GBA) e The Lion King (NES) saíram das coleções da Disney; Mortal Kombat de Master System saiu do Mortal Kombat: Legacy Kollection (não fazem parte delas).
+- 766 testes Python, 110 JS e JVM (Edicoes.separar) passando.
+
 ## 11/12/2026 — Android 0.49.1 (code 119): voltar da Situação (Claude)
 
 - Voltar da Situação devolve o foco ao botão Situação da tela que a abriu (Sistemas, Biblioteca, Busca, Desejados, Tem port no celular, Início), em vez de cair no 1º cartão. Instalada e conferida com o controle; a volta de "Abrir downloads" para a Situação e de um cartão para Sistemas seguem iguais. 272 testes JVM.

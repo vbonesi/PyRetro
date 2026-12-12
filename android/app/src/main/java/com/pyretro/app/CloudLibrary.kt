@@ -49,6 +49,19 @@ class CloudLibrary(private val store:LibraryStore) {
         }
         if(store.preferenceName=="pyretro" && AppSync.enabled && drive.connected)LibraryWorker.enqueue(store.context)
     }
+    /** Tira um jogo de dentro de uma coleção (Edicoes.separar): coleção e card novo vão juntos para o diário (o card como `add`). */
+    fun separar(colId:String,entradaId:String):String {
+        seedOnce()
+        val nome=db.transaction {
+            val col=db.game(colId) ?: throw IllegalArgumentException("Coleção não encontrada.")
+            require(db.game(entradaId)==null) { "Já existe um card com esse jogo." }
+            val (novo,card)=Edicoes.separar(col,entradaId)
+            journal.recordGames(mapOf(colId to novo,entradaId to card))
+            card.optString("nome")
+        }
+        if(store.preferenceName=="pyretro" && AppSync.enabled && drive.connected)LibraryWorker.enqueue(store.context)
+        return nome
+    }
     fun session(game:Game,minutes:Int,event:String) {
         require(minutes in 1..1440)
         val row=this.game(game.id) ?: CloudCatalog.libraryFrom(listOf(game)).getJSONArray("games").getJSONObject(0)

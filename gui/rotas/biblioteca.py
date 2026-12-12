@@ -405,6 +405,23 @@ def colecao_progresso(h, parts, query):
     return h._json({"ok": True, "progresso": prog})
 
 
+@rota("POST", "/api/colecao/separar", travas=("biblioteca",))
+def colecao_separar(h, parts, query):
+    # Tira um jogo de dentro de uma coleção e devolve o card dele (core/edicoes.py:separar): {id, entrada: id da entrada}.
+    from core import edicoes as edicoes_mod
+    body = h._read_json_body()
+    cfg = srv.load_config()
+    library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
+    try:
+        with srv._library_transaction(library_path):
+            library = library_mod.load_library(library_path)
+            card = edicoes_mod.separar(library, str(body.get("id") or ""), str(body.get("entrada") or ""))
+            library_mod.save_library(library_path, library)
+    except (ValueError, TypeError) as e:
+        return h._json({"error": h._msg(e, "tirar o jogo da coleção")}, 400)
+    return h._json({"ok": True, "card": card["id"], "nome": card["nome"]})
+
+
 @rota("POST", "/api/adicionar", prefixo=True, partes=3, travas=("biblioteca",))
 def adicionar_x(h, parts, query):
     # Adicionar jogo com preenchimento automático (core/adicionar.py): buscar -> preparar (simula) -> aplicar.

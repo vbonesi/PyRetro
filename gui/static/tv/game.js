@@ -2,7 +2,7 @@ import {api, cached, invalidate, refreshCsrf} from "./api.js";
 import {setDetailCover} from "./cover-frame.js";
 import {fillBadges, refreshBadges} from "./cards.js";
 import {render} from "./catalog.js";
-import {$, arm, button, disarm, formatTime, heading, report, row} from "./dom.js";
+import {$, arm, button, confirmButton, disarm, formatTime, heading, report, row} from "./dom.js";
 import {openTextEntry} from "./search.js";
 import {updateFavoriteButton} from "./favorites.js";
 import {gameRoute, pushOverlay} from "./router.js";
@@ -87,9 +87,25 @@ function renderColecao(g) {
     // Uma lista só: nome (plataforma), progresso, ✎ e, quando há ROM retrô no Drive, ▶ que abre o jogo para baixar e jogar.
     const jogo = edicoesRetro({tracking: {edicoes: [e]}}).length ? jogoDaEdicao(catalogo, g, e) : null;
     const linha = row(`${e.nome}${e.plataforma ? ` (${e.plataforma})` : ""}: ${progressoTexto(e.progresso)}`,
-      ...(jogo ? [botaoFicha("▶ Jogar", `jogar:${e.nome}`, b => openGame(jogo, b))] : []), botaoFicha("✎ Editar", `editar:${e.nome}`, () => editarItem(g, e, linha)));
+      ...(jogo ? [botaoFicha("▶ Jogar", `jogar:${e.nome}`, b => openGame(jogo, b))] : []), botaoFicha("✎ Editar", `editar:${e.nome}`, () => editarItem(g, e, linha)),
+      ...(e.id ? [tirarDaColecao(g, e)] : []));
     return linha;
   })));
+}
+// 12/12/2026: jogo que entrou na coleção por engano volta a ser card próprio (core/edicoes.py:separar). Só a entrada que
+// veio de um card (tem id); a confirmação é o segundo A no mesmo botão.
+function tirarDaColecao(g, e) {
+  const b = confirmButton("Tirar da coleção", "Confirmar: tirar", async () => {
+    try {
+      await api("/api/colecao/separar", {id: g.id, entrada: e.id});
+      g.tracking.edicoes = (g.tracking.edicoes || []).filter(x => x !== e);
+      await renderColecao(g);
+      $("colecao-itens").querySelector("button")?.focus();
+      report(`${e.nome}${e.plataforma ? ` (${e.plataforma})` : ""} saiu da coleção e voltou a ter card próprio.`, false, "detail-status");
+    } catch (err) { report(err.message, true, "detail-status"); }
+  });
+  b.dataset.ficha = `tirar:${e.id}`;
+  return b;
 }
 function editarItem(g, e, linha) {
   const p = {...(e.progresso || {})};

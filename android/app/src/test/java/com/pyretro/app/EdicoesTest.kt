@@ -57,4 +57,23 @@ class EdicoesTest {
         val ff3 = Game("", "drive:SFC:9", "Final Fantasy III", "Super Nintendo", "SFC", drive = true)
         assertEquals(moderno to false, Edicoes.pais(listOf(moderno, ff3), emptyList())["drive:SFC:9"])
     }
+
+    @Test fun separarDevolveOCardComOProgressoDaEntrada() {
+        val col = JSONObject("""{"id":"c","tipo_card":"colecao","nome":"Disney","ids_antigos":["a1","x"],"nomes_alt":["Aladdin","Outro"],"_play_sessions":{"pc:1":600,"pc:2":60},
+            "edicoes":[{"id":"a1","nome":"Aladdin","plataforma":"NES","tipo":"item","rom":"rom:FC","progresso":{"finalizado":true,"iniciado":true},
+              "registro":{"id":"a1","nome":"Aladdin","plataforma":"Nintendo - Nintendo Entertainment System","fontes":["rom:FC"],"nota":5,"finalizado":false,"_play_sessions":{"pc:1":600}}},
+              {"id":null,"nome":"Final Cut","plataforma":"Mega Drive","tipo":"item","rom":null,"progresso":{},"registro":null}]}""")
+        val l = Edicoes.lista(col)
+        assertTrue(l[0].separavel); assertFalse(l[1].separavel)
+        val (novo, card) = Edicoes.separar(col, "a1")
+        assertEquals("a1", card.getString("id"))
+        assertTrue(card.getBoolean("finalizado")); assertTrue(card.isNull("nota"))  // nota apagada na entrada não volta do registro
+        assertEquals(1, novo.getJSONArray("edicoes").length())
+        assertEquals("x", novo.getJSONArray("ids_antigos").getString(0)); assertEquals(1, novo.getJSONArray("ids_antigos").length())
+        assertFalse(novo.getJSONObject("_play_sessions").has("pc:1")); assertTrue(novo.getJSONObject("_play_sessions").has("pc:2"))
+        assertEquals(listOf("Outro"), (0 until novo.getJSONArray("nomes_alt").length()).map { novo.getJSONArray("nomes_alt").getString(it) })
+        assertEquals(2, col.getJSONArray("edicoes").length())  // não mexe no original
+        assertThrows(IllegalArgumentException::class.java) { Edicoes.separar(col, "nao-existe") }
+        assertThrows(IllegalArgumentException::class.java) { Edicoes.separar(JSONObject().put("tipo_card", "versao"), "a1") }
+    }
 }

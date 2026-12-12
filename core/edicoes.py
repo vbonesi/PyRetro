@@ -160,3 +160,50 @@ def unificar(library: dict, fica_id: str, entram_ids: list[str], tipo: str = "ve
     return fica
 
 
+
+
+def separar(library: dict, col_id: str, entrada_id: str) -> dict:
+    """Desfaz a absorção de um jogo por uma coleção (pedido do Victor em 12/12/2026: ROMs que não fazem parte dela).
+
+    O card volta a partir de `registro`, com o progresso que a entrada ganhou depois (core/colecao.py); a entrada sai e
+    o ID dele deixa de ser alias da coleção e as sessões dele saem dela. Favorito, "joguei em" e posse de loja que a
+    absorção copiou para a coleção ficam nela: podem ser dela também. Em memória; quem chama grava. Devolve o card recriado."""
+    from core import colecao as colecao_mod
+    jogos = library["games"]
+    col = next((g for g in jogos if g["id"] == col_id), None)
+    if col is None or col.get("tipo_card") != "colecao":
+        raise ValueError("o card não é uma coleção")
+    e = next((x for x in col.get("edicoes") or [] if x.get("tipo") == "item" and x.get("id") == entrada_id), None)
+    if e is None:
+        raise ValueError("a coleção não tem esse jogo")
+    if not e.get("registro"):
+        raise ValueError(f"{e.get('nome')} não tem card guardado para voltar (entrada só de nome)")
+    if any(g["id"] == entrada_id for g in jogos):
+        raise ValueError(f"já existe um card com o ID {entrada_id}")
+    card = copy.deepcopy(e["registro"])
+    card["id"] = entrada_id
+    prog = e.get("progresso") or {}
+    for c in colecao_mod.CAMPOS:
+        if c in prog:
+            card[c] = prog[c]
+        elif card.get(c) not in (None, "", False, 0):
+            card[c] = False if c in colecao_mod._BOOL else None
+    col["edicoes"].remove(e)
+    sair = {entrada_id, *(card.get("ids_antigos") or [])}
+    col["ids_antigos"] = [i for i in col.get("ids_antigos") or [] if i not in sair]
+    if not col["ids_antigos"]:
+        col.pop("ids_antigos")
+    # Sessões são eventos únicos: as que vieram do card voltam só para ele (nos dois, o tempo contaria em dobro).
+    if col.get("_play_sessions") and card.get("_play_sessions"):
+        for evento in card["_play_sessions"]:
+            col["_play_sessions"].pop(evento, None)
+        if not col["_play_sessions"]:
+            col.pop("_play_sessions")
+    ficam = {x.get("nome") for x in col["edicoes"] if x.get("tipo") == "item"}
+    nomes = {card["nome"], *(card.get("nomes_alt") or [])} - ficam
+    if col.get("nomes_alt"):
+        col["nomes_alt"] = [n for n in col["nomes_alt"] if n not in nomes]
+    jogos.append(card)
+    orr.aplicar_regra(card)
+    orr.aplicar_regra(col)
+    return card

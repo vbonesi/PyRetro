@@ -72,6 +72,8 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
     val primary = GameRules.primary(facts)
     var progressOpen by rememberSaveable(game.key) { mutableStateOf(false) }
     var moreOpen by rememberSaveable(game.key) { mutableStateOf(false) }
+    var separarAberto by rememberSaveable(game.key) { mutableStateOf(false) }
+    var tirando by remember(game.key, rev) { mutableStateOf<String?>(null) }
     val firstFocus = remember { FocusRequester() }
     // Girar troca a ficha entre uma e duas colunas e o foco se perde: volta ao botão que estava focado (ou fica no "‹ Voltar").
     val orientacao = androidx.compose.ui.platform.LocalConfiguration.current.orientation
@@ -114,6 +116,18 @@ fun GameScreen(store: LibraryStore, game: Game, facts: GameFacts, rev: Int, onAc
                     val primeiro = colecaoRetro && i == abrem.indexOfFirst { it != null }
                     if (jogo != null) RingButton("$texto · abrir", Modifier.fillMaxWidth().then(if (primeiro) Modifier.focusRequester(firstFocus) else Modifier)) { onOpenGame(jogo) }
                     else Text(texto, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // 12/12/2026: jogo que entrou na coleção por engano volta a ser card próprio (Edicoes.separar); o segundo toque confirma.
+                val separaveis = if (Edicoes.colecao(tracking)) edicoes.filter { it.separavel } else emptyList()
+                if (separaveis.isNotEmpty()) {
+                    RingButton((if (separarAberto) "▾ " else "▸ ") + "Tirar jogo da coleção") { separarAberto = !separarAberto; tirando = null }
+                    if (separarAberto) separaveis.forEach { e ->
+                        val rotulo = e.nome + (if (e.plataforma.isNotBlank()) " · ${e.plataforma}" else "")
+                        RingButton(if (tirando == e.id) "Confirmar: $rotulo vira card próprio" else "Tirar $rotulo", Modifier.fillMaxWidth(), selected = tirando == e.id) {
+                            if (tirando != e.id) tirando = e.id
+                            else { tirando = null; val id = e.id ?: return@RingButton; Gravador.grava("separar:${game.key}:$id", { store.separarDaColecao(game, id) }, falhou, onChanged) }
+                        }
+                    }
                 }
             }
             if (sinopse.isNotBlank()) Text(sinopse, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
