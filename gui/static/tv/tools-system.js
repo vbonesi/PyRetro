@@ -6,12 +6,25 @@ import {state} from "./state.js";
 import {toolStatus} from "./tools.js";
 // Relatório do Codex (core/diagnostics.py): só presença de pastas e programas, sem caminhos.
 const NOMES_DIAG = {roms: "Pasta de ROMs", saves: "Pasta de saves", states: "Pasta de estados", backups: "Pasta de backups", rclone: "rclone", "bonisarch-emulator": "Lançador de emuladores"};
+// Nuvem (chave `cloud` de /api/diagnostics): segmento do diário e manifesto de saves que não deram para ler. Enquanto houver,
+// as mudanças daquele aparelho não chegam, ou baixar e esquecer saves ficam bloqueados; o servidor não manda caminho nem erro.
+const quando = t => t == null ? "ainda não conferido desde que o serviço subiu" : `conferido às ${new Date(t * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`;
+export function linhasNuvem(cloud) {
+  if (!cloud?.enabled) return [];
+  const diario = cloud.journal || {}, saves = cloud.saves || {}, linhas = [];
+  linhas.push(["Diário da Biblioteca", diario.ok === false ? `a última rotina falhou (${quando(diario.checked_at)}); veja o log do serviço` : `${(diario.unreadable || []).length ? "com problema" : "sem problema"} (${quando(diario.checked_at)})`, diario.ok === false || (diario.unreadable || []).length > 0]);
+  for (const u of diario.unreadable || []) linhas.push([`Diário do ${u.device} ilegível na nuvem (${u.segment})`, "as mudanças dele não chegam até ser corrigido.", true]);
+  linhas.push(["Saves na nuvem", `${(saves.unreadable || []).length ? "com problema" : "sem problema"} (${quando(saves.checked_at)})`, (saves.unreadable || []).length > 0]);
+  for (const u of saves.unreadable || []) linhas.push([`Manifesto de saves do ${u.device} ilegível (${u.group})`, "baixar e esquecer ficam bloqueados até ele ser lido.", true]);
+  return linhas;
+}
 export async function toolDiagnostics(body) {
   body.replaceChildren(hint("Conferindo…"));
   const r = await api("/api/diagnostics");
   const icon = {present: "✓", missing: "✗", unavailable: "?"};
   body.replaceChildren(
     ...r.checks.map(c => row(`${icon[c.status] || "?"} ${NOMES_DIAG[c.id] || c.id}${c.action ? ` · ${c.action}` : ""}`)),
+    ...linhasNuvem(r.cloud).map(([titulo, detalhe, problema]) => Object.assign(row(`${problema ? "✗" : "✓"} ${titulo} · ${detalhe}`), {className: problema ? "save-row error" : "save-row"})),
     hint(`Jogo aberto pelo PyRetro: ${{idle: "nenhum", running: "sim", starting: "abrindo", error: "erro na última sessão"}[r.play_state] || "desconhecido"}.`),
     ...r.limits.map(hint), hint(r.privacy),
     actions(button("Atualizar", () => toolDiagnostics(body))),

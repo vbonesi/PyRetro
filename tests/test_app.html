@@ -2372,6 +2372,32 @@ teste("rodada 3 (B12): o Diagnóstico mostra nomes, não ids crus", async () => 
   } finally { frame.remove(); }
 });
 
+teste("rodada 3 (r1 #3 e #4): o Diagnóstico mostra diário e manifesto de saves ilegíveis", async () => {
+  const base = {schema: 1, play_state: "idle", limits: [], privacy: "sem dados privados", checks: [{id: "roms", status: "present", action: ""}]};
+  const nuvem = {enabled: true, journal: {checked_at: 1765480000, ok: true, unreadable: [{device: "celular", segment: "00012-00034.json"}]}, saves: {checked_at: 1765480100, unreadable: [{group: "states/celular", device: "celular"}]}};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/diagnostics" ? {...base, cloud: nuvem} : undefined, "#/ferramentas/diagnostico");
+  try {
+    const {linhasNuvem} = await modulo(app, "tools-system");
+    igual(linhasNuvem(undefined), []); igual(linhasNuvem({enabled: false}), []);
+    const bom = linhasNuvem({enabled: true, journal: {checked_at: null, ok: null, unreadable: []}, saves: {checked_at: 1765480100, unreadable: []}});
+    igual(bom.map(l => l[2]), [false, false]); verdade(/ainda não conferido/.test(bom[0][1]));
+    await esperar(() => /Diário do celular ilegível na nuvem \(00012-00034\.json\)/.test(doc.body.textContent), "o segmento ilegível não apareceu");
+    verdade(/as mudanças dele não chegam/.test(doc.body.textContent));
+    verdade(/Manifesto de saves do celular ilegível \(states\/celular\)/.test(doc.body.textContent), "o manifesto ilegível não apareceu");
+    verdade([...doc.querySelectorAll(".save-row.error")].length === 4, "os problemas deveriam ficar em destaque");
+  } finally { frame.remove(); }
+  const rota = {...base, cloud: {enabled: true, journal: {checked_at: 1765480000, ok: false, unreadable: []}, saves: {checked_at: null, unreadable: []}}};
+  const outro = await abrirTV(url => url === "/api/diagnostics" ? rota : undefined, "#/ferramentas/diagnostico");
+  try { await esperar(() => /última rotina falhou/.test(outro.doc.body.textContent), "a falha da rotina não apareceu"); } finally { outro.frame.remove(); }
+});
+
+teste("rodada 3 (r1 #4): Saves na nuvem avisa manifesto ilegível", async () => {
+  const status = {enabled: true, items: [], counts: {}, unreadable: [{group: "saves", device: "celular"}]};
+  const {frame, doc} = await abrirTV(url => url.startsWith("/api/cloud/saves/status") ? status : undefined, "#/ferramentas/nuvem");
+  try { await esperar(() => /Manifesto de saves do celular ilegível \(saves\)/.test(doc.body.textContent), "o aviso não apareceu"); }
+  finally { frame.remove(); }
+});
+
 teste("E7/B20+B14+B18+B4+B17: ficha em duas colunas, sem botão nem frase à toa", async () => {
   const rom = {key: "rom:SFC:Jogo", name: "Jogo", code: "SFC", platform: "Nintendo - Super Nintendo Entertainment System", romName: "Jogo", local: true, tracking: {}};
   const desejo = e4Ps4("Desejo", {jogar: {estado: "quero"}});

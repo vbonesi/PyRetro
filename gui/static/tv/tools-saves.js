@@ -24,6 +24,8 @@ export async function toolCloudSaves(body) {
         } catch (e) { if (body.isConnected) { toolStatus(e.message, true); body.querySelectorAll("button").forEach(b => b.disabled = false); } }
         finally { busy = false; }
       };
+      // Manifesto de outro aparelho ilegível: baixar e esquecer ficam bloqueados (revisão r1 #4).
+      for (const u of status.unreadable || []) body.append(Object.assign(hint(`Manifesto de saves do ${u.device} ilegível (${u.group}): baixar e esquecer ficam bloqueados até ele ser lido.`), {className: "hint error"}));
       body.append(actions(button("Comparar novamente", draw), button(showAll ? "Mostrar só pendentes" : "Ver também saves em dia", () => { showAll = !showAll; draw(); }), button("Sincronizar sem resolver conflitos", () => perform("/api/cloud/saves/sync", {}))));
       if (!status.items?.length) body.append(hint("Saves em dia com a nuvem."));
       for (const item of status.items || []) {
