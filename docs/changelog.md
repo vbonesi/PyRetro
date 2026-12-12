@@ -1,5 +1,17 @@
 # Changelog
 
+## 11/12/2026 — Auditoria, rodada 3: Python, modo TV e Android 0.49.0 (code 118) (Claude)
+
+- **Erros na tela:** passam por um ponto só. Mensagem escrita pelo PyRetro aparece limpa (sem a pasta do usuário; do rclone, só a primeira linha útil); erro inesperado vira "Falhou ao …; detalhes no log." e o detalhe vai para o journal.
+- **"Apagar" da ficha** protege, como o "Remover…", jogo iniciado e não finalizado (além do ★ Favorito), com o mesmo motivo na tela.
+- **Catálogo:** o do modo TV é atualizado no fim de cada download, organização e sessão de jogo (antes podia ficar até 30 s velho); o de arcade na nuvem é reconferido uma vez por dia.
+- **Saves e unificar:** manifesto de saves apagado no meio da leitura não bloqueia mais a rodada (PC e Android); unificar não troca mais nota 0; tempo de jogo de item de coleção recusa texto inválido.
+- **Ilegíveis à vista:** segmento do diário e manifesto de saves que não deram para ler aparecem no Diagnóstico e em Saves na nuvem do modo TV (`/api/diagnostics`, chave `cloud`) e na Situação do Android, com contagem no botão; a prévia de saves diz qual aparelho está ilegível e o que fica bloqueado.
+- **Modo TV:** o "Continuar" guardado no navegador traz só chave, nome, capa e plataforma, e a ficha abre pelo jogo inteiro; "Saves na nuvem" avisa que a comparação pode levar até meio minuto; o Diagnóstico mostra o nome de cada verificação.
+- **Android 0.49.0:** a Busca não tira o foco do campo no meio da digitação; girar a ficha mantém o foco no mesmo botão; voltar de uma ferramenta (Lixeira incluída) ou de uma página aberta pela Situação devolve o foco ao botão que a abriu. Conectar outra conta Google troca o token guardado e esquece as pastas da conta anterior. O VACUUM do diário roda só com o app fora da tela. Banco gravado por versão mais nova mostra um aviso em vez de fechar o app. Instalada e conferida com o controle (foco da Lixeira, Situação, Busca e giro da ficha); a compilação final, que só troca "⚠" por "Atenção:" nos avisos, não foi instalada (celular desconectado).
+- **Código:** normalização de nomes em `core/nomes.py` e tabela de plataformas em `core/plataformas.py`, sem mudar nenhum casamento; `core/library.py` dividido em `core/biblioteca/` (registro, fontes_loja, desejos, rom_link, capas_loja), de 1.840 para 340 linhas, com os mesmos nomes importáveis.
+- 762 testes Python, 110 JS, 272 JVM. Revisão da rodada 3 sem bloqueio; f-strings do servidor voltaram a valer no Python 3.11.
+
 ## 11/12/2026 — Android 0.48.1 (code 117) (Claude)
 
 - Ficha sem ação principal (card só "joguei", por exemplo) abre com o foco em "☆ Favoritar", não em "‹ Voltar"; ↑ continua levando ao Voltar. Instalada e conferida com o controle (FIFA 14 no Xbox 360; ActRaiser 2 segue abrindo em "▶ Jogar neste celular").
