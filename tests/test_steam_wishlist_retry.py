@@ -6,6 +6,7 @@ import urllib.error
 from unittest import mock
 
 from core import library as L
+from core.biblioteca import fontes_loja  # _steam_get_json espera pelo _sleep do próprio módulo (4.2)
 
 
 class _Resp(io.BytesIO):
@@ -28,7 +29,7 @@ def _http(code, retry_after=None):
 class TestSteamRetry(unittest.TestCase):
     def setUp(self):
         self.esperas = []
-        p = mock.patch.object(L, "_sleep", self.esperas.append)
+        p = mock.patch.object(fontes_loja, "_sleep", self.esperas.append)
         p.start(); self.addCleanup(p.stop)
 
     def test_429_tenta_de_novo_e_respeita_retry_after(self):
