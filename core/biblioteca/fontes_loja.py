@@ -326,7 +326,9 @@ def _psn_access_token(npsso: str) -> str:
 
     access_token = token_data.get("access_token")
     if not access_token:
-        raise RuntimeError(f"Sony não devolveu access_token: {token_data}")
+        # A resposta pode trazer dados da conta: vai só para o log; na tela, só as chaves (revisão r3, B2).
+        logging.getLogger("pyretro").warning("Sony não devolveu access_token: %s", token_data)
+        raise RuntimeError(f"Sony não devolveu access_token (chaves: {', '.join(sorted(token_data)) if isinstance(token_data, dict) else type(token_data).__name__}; detalhes no log)")
     return access_token
 
 
@@ -422,7 +424,8 @@ def read_psn_library(psn_cfg: dict) -> list:
 
         page = data.get("data", {}).get("purchasedTitlesRetrieve", {}).get("games")
         if page is None:
-            raise RuntimeError(f"resposta inesperada da Sony (schema mudou?): {data}")
+            logging.getLogger("pyretro").warning("resposta inesperada da Sony: %s", data)
+            raise RuntimeError(f"resposta inesperada da Sony (schema mudou?; chaves: {', '.join(sorted(data)) if isinstance(data, dict) else type(data).__name__}; detalhes no log)")
         for g in page:
             prefix = "-".join(g["entitlementId"].split("-")[:2])
             if prefix in _PSN_NON_GAME_ENTITLEMENT_PREFIXES:

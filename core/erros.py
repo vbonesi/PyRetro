@@ -23,6 +23,9 @@ log = logging.getLogger("pyretro.erros")
 MAX_CHARS = 300
 _DATA_RCLONE = re.compile(r"^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\s+(?:(?P<nivel>[A-Z]+)\s*:\s*)?")
 _CASA = re.compile(r"/(?:home|Users)/[^/\s'\"]+")
+# Prefixo do remoto do rclone ("drive:Jogos/ROMs/…" → "Jogos/ROMs/…"); só colado num caminho com barra, para não comer
+# "rom:FC", horários nem "Erro: …" (revisão r3, B3).
+_REMOTO = re.compile(r"(?<![\w/.-])[A-Za-z][\w-]*:(?=[^\s/:'\"]+/)")
 
 
 class Exibivel(Exception):
@@ -33,7 +36,7 @@ def _sem_casa(texto: str) -> str:
     casa = str(Path.home())
     if casa not in ("/", ""):
         texto = texto.replace(casa, "~")
-    return _CASA.sub("~", texto)
+    return _REMOTO.sub("", _CASA.sub("~", texto))
 
 
 def linha_util(texto: str) -> str:

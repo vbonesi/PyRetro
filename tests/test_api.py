@@ -516,6 +516,27 @@ class TestSegurancaHTTP(BaseAPI):
         self.assertEqual(status, 200)
         self.assertFalse(pesada.exists())
 
+    def test_apagar_rom_de_item_iniciado_dentro_de_colecao_e_recusado(self):
+        """Revisão r3, B9: o progresso de um retrô unificado numa coleção mora na entrada; ele também protege a ROM."""
+        sfc = self.raiz / "ROMs" / "SFC"
+        leve = sfc / "Dentro.sfc"
+        leve.write_bytes(b"rom")
+        self.addCleanup(leve.unlink, missing_ok=True)
+        col = lm._blank_game("Coleção", "PlayStation 4", "colecao-ps4")
+        col["tipo_card"] = "colecao"
+        col["edicoes"] = [{"id": "dentro-sfc", "nome": "Dentro", "plataforma": "SNES", "tipo": "item",
+                           "fontes": ["rom:SFC"], "rom": "rom:SFC", "progresso": {"iniciado": True}, "registro": None}]
+        self.gravar_biblioteca([col])
+        self.addCleanup(self.gravar_biblioteca, [])
+        status, resposta = self.pedir("/api/cover/delete", {"code": "SFC", "label": "Dentro"})
+        self.assertEqual(status, 409)
+        self.assertEqual(resposta["error"], "protegido: jogo iniciado e não finalizado: Dentro (em Coleção)")
+        col["edicoes"][0]["progresso"]["finalizado"] = True
+        self.gravar_biblioteca([col])
+        status, _ = self.pedir("/api/cover/delete", {"code": "SFC", "label": "Dentro"})
+        self.assertEqual(status, 200)
+        self.assertFalse(leve.exists())
+
     def test_post_sem_csrf_e_bloqueado(self):
         dados = json.dumps({"code": "PS2", "label": "Jogo"}).encode()
         req = urllib.request.Request(

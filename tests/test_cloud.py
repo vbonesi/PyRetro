@@ -326,6 +326,20 @@ class TestCloudSync(unittest.TestCase):
             self.cs.sync(self.cfg, self.store)  # o deste aparelho ilegível para a rodada, mas fica lembrado
         self.assertEqual([i["device"] for i in self.cs.LAST_SAVES["unreadable"]], ["celular", "pc"])
 
+    def test_sync_lembra_o_manifesto_ilegivel_da_primeira_leitura(self):
+        """Revisão r3, B4: ilegível na prévia e legível na segunda leitura bloqueia a rodada; o Diagnóstico tem que ver."""
+        self.cs.sync(self.cfg, self.store)
+        bom = self.store.get("saves/devices/pc.json")
+        self.store.put("saves/devices/celular.json", bom.replace(b'"pc"', b'"celular"'), overwrite=True)
+        original, lidas = self.store.get, []
+        def get(path):
+            if path == "saves/devices/celular.json" and not lidas:
+                lidas.append(path); return b"{"
+            return original(path)
+        with mock.patch.object(self.store, "get", side_effect=get), self.assertLogs("pyretro", "WARNING"):
+            self.cs.sync(self.cfg, self.store)
+        self.assertEqual(self.cs.LAST_SAVES["unreadable"], [{"group": "saves", "device": "celular"}])
+
     def test_hash_cache_skips_rehashing_unchanged_files(self):
         self.cs.sync(self.cfg, self.store)
         from unittest import mock

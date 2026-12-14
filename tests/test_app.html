@@ -2380,7 +2380,10 @@ teste("rodada 3 (r1 #3 e #4): o Diagnóstico mostra diário e manifesto de saves
     const {linhasNuvem} = await modulo(app, "tools-system");
     igual(linhasNuvem(undefined), []); igual(linhasNuvem({enabled: false}), []);
     const bom = linhasNuvem({enabled: true, journal: {checked_at: null, ok: null, unreadable: []}, saves: {checked_at: 1765480100, unreadable: []}});
-    igual(bom.map(l => l[2]), [false, false]); verdade(/ainda não conferido/.test(bom[0][1]));
+    igual(bom.map(l => l[2]), [null, false]); verdade(/^ainda não conferido/.test(bom[0][1]), "não conferido não pode dizer sem problema");
+    const {iconeDiagnostico} = await modulo(app, "tools-system");
+    igual([null, false, true].map(iconeDiagnostico), ["?", "✓", "✗"]);
+    verdade(/conferido em \d\d\/\d\d às/.test(linhasNuvem({enabled: true, journal: {checked_at: 1700000000, ok: true, unreadable: []}, saves: {}})[0][1]), "dia anterior mostra a data");
     await esperar(() => /Diário do celular ilegível na nuvem \(00012-00034\.json\)/.test(doc.body.textContent), "o segmento ilegível não apareceu");
     verdade(/as mudanças dele não chegam/.test(doc.body.textContent));
     verdade(/Manifesto de saves do celular ilegível \(states\/celular\)/.test(doc.body.textContent), "o manifesto ilegível não apareceu");

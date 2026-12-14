@@ -71,7 +71,10 @@ def _ilegiveis(engines_):
 
 
 def _lembrar_manifestos(engines_):
-    LAST_SAVES.clear(); LAST_SAVES.update(at=time.time(), unreadable=_ilegiveis(engines_))
+    # Troca o dict inteiro (quem lê usa `cloud_sync.LAST_SAVES` na hora): um GET do Diagnóstico no meio não vê
+    # um dict vazio (revisão r3, B4).
+    global LAST_SAVES
+    LAST_SAVES = {'at': time.time(), 'unreadable': _ilegiveis(engines_)}
 
 
 def status(cfg, store=None, include_same=False):

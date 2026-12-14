@@ -239,6 +239,8 @@ class CloudSaves:
             items = self.plan(); unreadable = set(self.unreadable)
         baseline, manifests = self._baseline(), self.manifests()
         unreadable |= self.unreadable
+        # O Diagnóstico lê `self.unreadable`: guarda a união das duas leituras, a mesma que bloqueia (revisão r3, B4).
+        self.unreadable = set(unreadable)
         self._check_readable(unreadable)
         own = manifests.get(self.device) or {'version': 1, 'device': self.device, 'generation': 0, 'files': {}}
         results, wrote = [], False

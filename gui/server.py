@@ -543,10 +543,21 @@ def _protecoes(cfg: dict, code: str, label: str, names: list) -> list:
     """Motivos que protegem uma ROM de sair do PC, pelo "Remover…" ou pelo "Apagar" da ficha: jogo iniciado e
     não finalizado, ou fixado (★ Favorito). `label` é o nome sem extensão; `names`, os arquivos considerados."""
     lib_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
-    index = library_mod.index_by_rom_name(library_mod.load_library(lib_path)) if lib_path.is_file() else {}
+    library = library_mod.load_library(lib_path) if lib_path.is_file() else {"games": []}
+    index = library_mod.index_by_rom_name(library)
     motivos = [f"jogo iniciado e não finalizado: {record.get('nome')}"
                for record in library_mod.records_for_rom(index, label, code)
                if record.get("iniciado") and not record.get("finalizado")]
+    # Item retrô unificado dentro de uma coleção (ex.: coleção de PS4): o progresso mora na entrada (revisão r3, B9).
+    chaves = set(library_mod.rom_name_keys(label, code))
+    for card in library.get("games", []):
+        for e in card.get("edicoes") or []:
+            if not isinstance(e, dict) or e.get("tipo") != "item" or e.get("rom") != f"rom:{code}":
+                continue
+            nomes = [e.get("nome") or ""] + list((e.get("registro") or {}).get("nomes_alt") or [])
+            prog = e.get("progresso") or {}
+            if chaves & {covers_mod.normalize(n) for n in nomes if n} and prog.get("iniciado") and not prog.get("finalizado"):
+                motivos.append(f"jogo iniciado e não finalizado: {e.get('nome')} (em {card.get('nome')})")
     if _pinned_rom(cfg, code, names, index):
         motivos.append(tv_home_mod.PINNED_REASON)
     return motivos

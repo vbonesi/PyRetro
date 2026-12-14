@@ -14,6 +14,13 @@ from core.cloud import NotFound
 
 
 class TestParaTela(unittest.TestCase):
+    def test_tira_o_nome_do_remoto_do_rclone(self):
+        """Revisão r3, B3: "drive:Jogos/…" vira "Jogos/…"; "rom:FC", hora e "Erro: …" ficam."""
+        self.assertEqual(erros.para_tela(ValueError("falha ao mover drive:Jogos/ROMs/x.sfc: Failed to copy")),
+                         "falha ao mover Jogos/ROMs/x.sfc: Failed to copy")
+        for texto in ("fonte rom:FC sem arquivo", "às 10:30 deu Erro: nada", "veja https://x.com/a"):
+            self.assertEqual(erros.para_tela(ValueError(texto)), texto)
+
     def test_value_error_do_projeto_passa(self):
         self.assertEqual(erros.para_tela(ValueError("nome inválido"), "renomear"), "nome inválido")
 
