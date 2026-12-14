@@ -1,6 +1,6 @@
 import {api, cached, invalidate} from "./api.js";
 import {gameCard} from "./cards.js";
-import {$, report} from "./dom.js";
+import {$, button, report} from "./dom.js";
 import {openGame} from "./game.js";
 import {renderHome} from "./home.js";
 import {glifos} from "./input.js";
@@ -81,6 +81,22 @@ async function catalogoCompleto() {
   for (const g of catalogo) { if (g.id && vistos.has(g.id)) continue; if (g.id) vistos.add(g.id); out.push(g.id && ids.has(g.id) ? {...g, desejo: true} : g); }
   for (const g of quero.itens || []) if (!vistos.has(g.id)) { vistos.add(g.id); out.push({...g, cover: capas.get(g.id) || g.cover, desejo: true}); }
   return out;
+}
+// A Biblioteca não mostra o "quero" e os Desejados não mostram o que se tem: um jogo adicionado sem loja vai para os Desejados e a
+// busca na Biblioteca não o achava. O resumo da busca conta o que a outra lista tem e leva até ela.
+let avisoSeq = 0;
+async function avisoOutraLista() {
+  const marca = ++avisoSeq, {query, kind} = state;
+  if (!query || !["library", "wishlist"].includes(kind)) return;
+  const todos = await catalogoCompleto().catch(() => []);
+  if (marca !== avisoSeq || state.query !== query || state.kind !== kind) return;
+  const q = norm(query), desejos = kind === "library";
+  const n = todos.filter(g => !!g.desejo === desejos && norm(g.name).includes(q)).length;
+  if (!n) return;
+  const outra = desejos ? "wishlist" : "library";
+  const b = button(`Também ${desejos ? "nos Desejados" : "na Biblioteca"}: ${n.toLocaleString("pt-BR")}`, () => load(outra, "", {...semFiltro(), query}));
+  b.dataset.outraLista = outra;
+  $("search-summary").append(" · ", b);
 }
 // "Continuar" dos Sistemas: pedido depois dos consoles (os dois juntos se atrasam no servidor).
 export async function conferirContinuar() {
@@ -202,6 +218,7 @@ function desenhar() {
   $("home").hidden = !home; $("gallery").hidden = home; $("spotlight").hidden = !home;
   if (!home) $("spotlight-video").pause();
   $("search-summary").textContent = state.query ? `Busca: ${state.query}` : "";
+  avisoOutraLista();
   $("installed-only").setAttribute("aria-pressed", String(state.installedOnly));
   $("library-stats").hidden = true;
   if (home) return renderHome();

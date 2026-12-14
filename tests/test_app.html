@@ -396,6 +396,25 @@ teste("modo TV: pesquisar nos Desejados filtra os Desejados e 'preferir esta pla
     igual(posts.find(p => p.url === "/api/library/edit").body, {id: "grime", campos: {plataforma: "Nintendo Switch"}});
   } finally { frame.remove(); }
 });
+teste("modo TV: busca avisa o que está na outra lista (Biblioteca ↔ Desejados)", async () => {
+  // Um jogo adicionado sem loja vai para os Desejados e a busca na Biblioteca não o achava (Inside, 14/12).
+  // A troca de tela pelo atalho foi conferida no modo TV de verdade; aqui a página de teste não troca de rota.
+  const card = (id, nome, fontes) => ({key: `pc:${id}`, id, name: nome, platform: "Nintendo Switch", tracking: {fontes, plataforma: "Nintendo Switch"}, local: false});
+  const catalogo = [card("inside", "Inside", []), card("inside-out", "Inside Out", ["switch"]), card("outro", "Outro", ["switch"])];
+  const rotas = url => url === "/api/tv/catalog" ? catalogo : url === "/api/wishlist" ? {steam: [], psn: [], xbox: []}
+    : url.startsWith("/api/filtro") ? {ids: ["inside"], itens: []} : undefined;
+  for (const [rota, cards, aviso, destino] of [["#/biblioteca", 2, "Também nos Desejados: 1", "wishlist"], ["#/desejados", 1, "Também na Biblioteca: 1", "library"]]) {
+    const {frame, doc} = await abrirTV(rotas, rota);
+    try {
+      await esperar(() => doc.querySelectorAll("#gallery .game").length === cards, `${rota} não carregou`);
+      doc.getElementById("search-open").click(); doc.getElementById("search-input").value = "inside";
+      doc.getElementById("search-apply").click();
+      await esperar(() => doc.querySelector("[data-outra-lista]"), `o aviso não apareceu em ${rota}`);
+      igual([doc.querySelector("[data-outra-lista]").textContent, doc.querySelector("[data-outra-lista]").dataset.outraLista], [aviso, destino]);
+      igual(doc.querySelectorAll("#gallery .game").length, 1, `${rota} mostra só a própria lista`);
+    } finally { frame.remove(); }
+  }
+});
 // Modo de entrada: mouse, teclado e controle trocam body[data-input] e a barra de dicas sem recarregar.
 teste("modo TV: entrada em uso troca cursor, hover e dicas", async () => {
   const frame = document.createElement("iframe");

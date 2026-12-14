@@ -1,5 +1,9 @@
 # Changelog
 
+## 14/12/2026 — Busca do modo TV avisa o que está na outra lista (Claude)
+
+- A busca fora dos Desejados só olhava a Biblioteca: um jogo adicionado sem loja (vai para Desejados › Sem loja) não aparecia. Agora o resumo da busca mostra "Também nos Desejados: N" (ou "Também na Biblioteca: N" nos Desejados), e o botão abre a outra lista com a mesma busca. Conferido no modo TV com o Inside e com "mega man" (9 na Biblioteca, 5 nos Desejados). 111 JS.
+
 ## 14/12/2026 — Revisão r3: B2–B5 e B9 no PC e no modo TV (Claude)
 
 - **B2:** falha no token da PSN mostra só as chaves da resposta da Sony; o corpo vai ao log. **B3:** mensagens de erro para a tela tiram o nome do remoto do rclone. **B4:** o Diagnóstico de saves lembra a mesma união de manifestos ilegíveis que bloqueou a sincronização, e `LAST_SAVES` é trocado inteiro. **B5:** linha da nuvem ainda não conferida mostra "?" e "ainda não conferido" (não ✓); data quando não é de hoje. **B9:** item retrô iniciado e não finalizado dentro de uma coleção protege a ROM de Apagar e Remover. 770 Python e 110 JS.
