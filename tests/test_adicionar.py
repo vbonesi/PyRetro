@@ -187,5 +187,23 @@ class TestRota(BaseAPI):
         self.assertEqual(erro.exception.code, 403)
 
 
+class TestCapaNaNuvem(unittest.TestCase):
+    """14/12: a capa do jogo adicionado vai para a fila da nuvem na hora (antes só quando o modo TV a exibia)."""
+
+    def test_poe_na_fila_so_quem_tem_capa_e_nao_derruba_o_adicionar(self):
+        from unittest import mock
+        from rotas import biblioteca as rota
+        lib = {"games": [{"id": "inside", "capa": "capas/inside.png"}, {"id": "sem", "capa": None}]}
+        raiz = Path("/raiz")
+        with mock.patch.object(rota.cloud_covers, "displayed_library") as fila:
+            rota._publicar_capa({}, lib, "inside", raiz)
+            rota._publicar_capa({}, lib, "sem", raiz)
+            rota._publicar_capa({}, lib, "nao-existe", raiz)
+        fila.assert_called_once_with({}, "capas/inside.png", raiz / "capas/inside.png")
+        with mock.patch.object(rota.cloud_covers, "displayed_library", side_effect=OSError("rede")), \
+                self.assertLogs("pyretro", "WARNING"):
+            rota._publicar_capa({}, lib, "inside", raiz)
+
+
 if __name__ == "__main__":
     unittest.main()

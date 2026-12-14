@@ -1,5 +1,9 @@
 # Changelog
 
+## 14/12/2026 — "Adicionar jogo" publica a capa na nuvem na hora (Claude)
+
+- A capa de jogo adicionado só ia para a nuvem quando o modo TV a exibia pela rota de capas; o celular ficava sem ela (Inside e as 7 coletâneas de 14/12, publicadas à mão). Agora `/api/adicionar/aplicar` põe a capa na fila de fundo da nuvem logo depois de gravar, sem atrasar a resposta e sem derrubar o "Adicionar" se a nuvem falhar. Conferido: nenhum card com capa local ficou sem ponteiro na nuvem. 771 Python.
+
 ## 14/12/2026 — Busca do modo TV avisa o que está na outra lista (Claude)
 
 - A busca fora dos Desejados só olhava a Biblioteca: um jogo adicionado sem loja (vai para Desejados › Sem loja) não aparecia. Agora o resumo da busca mostra "Também nos Desejados: N" (ou "Também na Biblioteca: N" nos Desejados), e o botão abre a outra lista com a mesma busca. Conferido no modo TV com o Inside e com "mega man" (9 na Biblioteca, 5 nos Desejados). 111 JS.
