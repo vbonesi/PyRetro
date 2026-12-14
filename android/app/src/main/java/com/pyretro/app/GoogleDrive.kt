@@ -78,8 +78,12 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
     fun authorize():Task<AuthorizationResult> = Identity.getAuthorizationClient(context).authorize(request())
     fun resultFromIntent(data:android.content.Intent?):AuthorizationResult = Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data).also(::adopt)
     /** Autorização concluída na tela (com ou sem consentimento): o token dela passa a valer e as pastas lembradas são esquecidas. */
-    fun adopt(result:AuthorizationResult) { TokenCache.adopt(result.accessToken,System.currentTimeMillis());folders.clear() }
-    fun disconnect() { prefs.edit().remove("google:connected").remove("google:email").apply();folders.clear();TokenCache.adopt(null,System.currentTimeMillis()) }
+    fun adopt(result:AuthorizationResult) { TokenCache.adopt(result.accessToken,System.currentTimeMillis());folders.clear();prefs.edit().remove("drive-index-at").apply() }
+    fun disconnect() { forgetIndex(prefs.edit().remove("google:connected").remove("google:email"));folders.clear();TokenCache.adopt(null,System.currentTimeMillis()) }
+    /** Os ids de arquivo do índice são da conta que o leu: sem ela (ou com outra), o índice some e a próxima sincronização o relê (revisão r3, B7). */
+    private fun forgetIndex(edit:android.content.SharedPreferences.Editor) {
+        edit.remove("drive-index-at");for(key in prefs.all.keys)if(key.startsWith("drive-index:"))edit.remove(key);edit.apply()
+    }
     /**
      * Token de acesso em segundo plano; o Play Services renova sozinho enquanto a permissão valer. Guardado por alguns minutos
      * no processo (S3): antes cada requisição HTTP esperava um `authorize()`, centenas por sincronização.
@@ -189,7 +193,10 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
     fun trash(id:String) { created(send("PATCH","https://www.googleapis.com/drive/v3/files/${URLEncoder.encode(id,"UTF-8")}?fields=id",JSONObject().put("trashed",true).toString().toByteArray())) }
     fun accountId():String=json("https://www.googleapis.com/drive/v3/about?fields=user(permissionId)").getJSONObject("user").getString("permissionId")
     fun account():String { val email=json("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)").getJSONObject("user").getString("emailAddress")
-        prefs.edit().putBoolean("google:connected",true).putString("google:email",email).apply();return email }
+        val before=prefs.getString("google:email","").orEmpty()
+        val edit=prefs.edit().putBoolean("google:connected",true).putString("google:email",email)
+        if(before.isNotEmpty() && !before.equals(email,true))forgetIndex(edit) else edit.apply()
+        return email }
     /** Arquivos da pasta do sistema no Drive (Jogos/ROMs/<código>). */
     fun romFiles(code:String):List<DriveRef> {
         val folder=folderOrNull(DriveSource.ROMS+code,"root") ?: return emptyList()

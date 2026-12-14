@@ -36,7 +36,7 @@ class EdicoesTest {
         val aw2 = Game("", "drive:GBA:2", "Advance Wars 2 - Black Hole Rising", "Nintendo - Game Boy Advance", "GBA", "x.gba", drive = true)
         val e = Edicao("Advance Wars 2 - Black Hole Rising", "Nintendo - Game Boy Advance", "colecao", "rom:GBA", "")
         assertEquals(aw2, Edicoes.jogoDaEdicao(listOf(card, aw, aw2), card, e))
-        assertNull(Edicoes.jogoDaEdicao(listOf(card, aw, aw2), card, e.copy(rom = "rom:PS")))   // não retrô: nada a abrir
+        assertNull(Edicoes.jogoDaEdicao(listOf(card, aw, aw2), card, e.copy(rom = "rom:PS", plataforma = "PS1")))   // não retrô: nada a abrir (a plataforma da entrada é a do PS1)
         assertNull(Edicoes.jogoDaEdicao(listOf(card, aw), card, e))
     }
 

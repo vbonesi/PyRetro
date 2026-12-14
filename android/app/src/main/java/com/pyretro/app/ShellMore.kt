@@ -234,11 +234,13 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
     }
     // A11: a remoção "Só deste celular" apaga direto; a Lixeira só aparece enquanto sobrar algo das versões antigas.
     val lixeira = LocalTrash.any(flows.store.prefs)
-    val ferramentas = listOfNotNull("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", ("Lixeira de ROMs deste celular" to "trash").takeIf { lixeira }, "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
+    val todas = listOf("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
         "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
         "Apps instalados" to "apps", "Alterações pendentes" to "pending")
-    // Voltar de uma ferramenta devolve o foco ao botão dela (antes caía em "‹ Voltar"); se ele sumiu (lixeira esvaziada), fica o "‹ Voltar".
-    val volta = remember { FocusMemory.take("opcoes")?.takeIf { id -> ferramentas.any { it.second == id } } }
+    val ferramentas = todas.filter { it.second != "trash" || lixeira }
+    // Voltar de uma ferramenta devolve o foco ao botão dela (antes caía em "‹ Voltar"). Se ele sumiu (lixeira esvaziada ou restaurada por inteiro),
+    // o foco vai ao botão que ocupa o lugar dele, não ao "‹ Voltar" (revisão r3).
+    val volta = remember { FocusMemory.take("opcoes")?.let { id -> OptionsFocus.alvo(todas.map { it.second }, ferramentas.map { it.second }, id) } }
     val voltaFr = remember { FocusRequester() }
     if (volta != null) LaunchedEffect(Unit) { kotlinx.coroutines.delay(100); runCatching { voltaFr.requestFocus() } }
     fun abre(id: String) { FocusMemory.set("opcoes", id); onTool(id) }
@@ -273,5 +275,15 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
             }
             Text("PyRetro ${i.version}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** Para onde vai o foco ao voltar de uma ferramenta de Opções (testável sem Compose). */
+object OptionsFocus {
+    /** O próprio botão se ele existe; senão o próximo da ordem completa que ainda existe, ou o anterior; null se não sobrou nenhum. */
+    fun alvo(todas: List<String>, existentes: List<String>, id: String): String? {
+        if (id in existentes) return id
+        val i = todas.indexOf(id).takeIf { it >= 0 } ?: return null
+        return todas.drop(i + 1).firstOrNull { it in existentes } ?: todas.take(i).lastOrNull { it in existentes }
     }
 }

@@ -96,11 +96,8 @@ object OndeRoda {
      * Consoles de um card, igual a core/consoles.py: onde ele existe (`onde_roda`, tenho ou quero), o código da ROM, a fonte `rom:X` e as entradas de coleção
      * (`edicoes` de tipo "item" com `rom: rom:X`). Entrada de versão e sistema fora do retrô (PS1, PS2…) não contam.
      */
-    /** PS1…Wii pelo nome da plataforma do card (os Desejados vêm sem código), igual a core/consoles.sistema_da_plataforma. */
-    private val PLATAFORMA_SISTEMA = mapOf("sony - playstation" to "PS", "playstation" to "PS", "playstation 1" to "PS", "sony - playstation 2" to "PS2",
-        "playstation 2" to "PS2", "sony - psp" to "PSP", "psp" to "PSP", "nintendo - nintendo ds" to "NDS", "nintendo ds" to "NDS", "nintendo - 3ds" to "3DS",
-        "nintendo 3ds" to "3DS", "nintendo - gamecube" to "NGC", "gamecube" to "NGC", "nintendo - wii" to "WII", "wii" to "WII")
-    fun sistemaDaPlataforma(p: String?): String? = PLATAFORMA_SISTEMA[p.orEmpty().trim().lowercase()]
+    /** PS1…Wii pelo nome da plataforma do card (os Desejados vêm sem código), igual a core/consoles.sistema_da_plataforma; a tabela é a de [Plataformas]. */
+    fun sistemaDaPlataforma(p: String?): String? = Plataformas.codigo(p)?.takeIf { it in ENTRE_GERACOES }
     private fun noFiltro(c: String) = retro(c) || c in ENTRE_GERACOES
     fun consoles(code: String, tracking: JSONObject, plataforma: String = ""): Set<String> {
         val modernas = existe(tracking).map { it.first }.toMutableSet()

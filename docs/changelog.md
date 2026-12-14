@@ -1,5 +1,9 @@
 # Changelog
 
+## 14/12/2026 — Android 0.49.3 (code 121): B6, B7, B8 e foco da Lixeira (Claude)
+
+- **B6:** a Situação só troca o aviso de manifesto de saves ilegível quando todos os grupos foram lidos; falha de rede ou de pasta mantém o aviso anterior. **B7:** trocar ou desconectar a conta Google esquece o índice do Drive (`drive-index:*` e `drive-index-at`), que a próxima sincronização relê. **B8:** `Plataformas` (cópia de `core/plataformas.py`: "PS1", "PS2", "3DS", "PlayStation 1", "Famicom"…) alimenta `OndeRoda.sistemaDaPlataforma` e a plataforma retrô das entradas de coleção. **Foco:** voltar da Lixeira (ou de outra ferramenta de Opções que sumiu) cai no botão que ocupa o lugar dela, não em "‹ Voltar". Compilada, não instalada.
+
 ## 12/12/2026 — Tirar jogo da coleção; Android 0.49.2 (code 120) (Claude)
 
 - **Tirar da coleção:** jogo que entrou numa coleção por engano volta a ser card próprio (`core/edicoes.py:separar`, rota `/api/colecao/separar`). O card volta da cópia guardada na entrada (`registro`), com o progresso que a entrada ganhou depois; o ID sai dos `ids_antigos` da coleção e as sessões de jogo dele saem dela (nos dois, o tempo contaria em dobro). Favorito, "joguei em" e posse de loja ficam na coleção. Entrada só de nome (sem card guardado) não sai.

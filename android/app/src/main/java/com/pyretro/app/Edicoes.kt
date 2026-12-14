@@ -10,13 +10,14 @@ data class Edicao(val nome: String, val plataforma: String, val tipo: String, va
     /** Jogo de dentro de uma coleção que veio de um card: pode voltar a ser card próprio (Edicoes.separar). */
     val separavel: Boolean get() = tipo == "item" && id != null && temRegistro
     /** Sistema retrô da entrada: o `rom:` dela ou, quando o servidor o zerou (ROM saiu do Drive), o sistema que a plataforma original indica. */
-    val codigoRetro: String? get() = rom?.removePrefix("rom:")?.takeIf { OndeRoda.retro(it) } ?: Edicoes.PLATAFORMA_RETRO[plataforma.trim().lowercase()]
+    val codigoRetro: String? get() = rom?.removePrefix("rom:")?.takeIf { OndeRoda.retro(it) } ?: Edicoes.codigoDaPlataforma(plataforma)
 }
 
 object Edicoes {
-    val PLATAFORMA_RETRO = mapOf("nes" to "FC", "famicom" to "FC", "snes" to "SFC", "super nintendo" to "SFC", "gb" to "GB", "game boy" to "GB", "gbc" to "GBC", "game boy color" to "GBC",
-        "gba" to "GBA", "game boy advance" to "GBA", "n64" to "N64", "nintendo 64" to "N64", "mega drive" to "MD", "genesis" to "MD", "master system" to "SMS", "game gear" to "GG",
-        "pc engine" to "PCE", "turbografx-16" to "PCE", "pc engine cd" to "PCECD")
+    /** Rótulos curtos que o servidor manda no lugar do texto da loja ("gb", "n64"…); o resto vem de [Plataformas]. */
+    private val PLATAFORMA_CURTA = mapOf("gb" to "GB", "gbc" to "GBC", "gba" to "GBA", "n64" to "N64")
+    /** Sistema retrô do texto de plataforma (mesma tabela do Python), ou null. */
+    fun codigoDaPlataforma(plataforma: String): String? = (Plataformas.codigo(plataforma) ?: PLATAFORMA_CURTA[plataforma.trim().lowercase()])?.takeIf { OndeRoda.retro(it) }
     fun colecao(tracking: JSONObject) = tracking.optString("tipo_card") == "colecao"
     fun versao(tracking: JSONObject) = tracking.optString("tipo_card") == "versao"
 

@@ -46,7 +46,8 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
         val out=groups().associateWith { group -> runCatching { val engine=engine(group);engine.plan(includeSame).filter { filter==null || filter(group,it.path) }.also { bad+=engine.unreadable } } }
         lastUnreadable=bad.toList()
         // A Situação mostra o último que se viu (revisão da rodada 1, #4); some na próxima comparação sem manifesto ilegível.
-        store.prefs.edit().apply { if(bad.isEmpty())remove("saves-unreadable") else putString("saves-unreadable",bad.joinToString("\n")) }.apply()
+        // Só regrava quando todos os grupos foram lidos: uma falha de rede ou de pasta deixaria `bad` vazio e apagaria um aviso verdadeiro (revisão r3, B6).
+        if(out.values.all { it.isSuccess })store.prefs.edit().apply { if(bad.isEmpty())remove("saves-unreadable") else putString("saves-unreadable",bad.joinToString("\n")) }.apply()
         return out
     }
     /** Aparelhos com manifesto ilegível na última [analyze]. */
