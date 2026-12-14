@@ -1,5 +1,9 @@
 # Changelog
 
+## 14/12/2026 — Revisão r3: B2–B5 e B9 no PC e no modo TV (Claude)
+
+- **B2:** falha no token da PSN mostra só as chaves da resposta da Sony; o corpo vai ao log. **B3:** mensagens de erro para a tela tiram o nome do remoto do rclone. **B4:** o Diagnóstico de saves lembra a mesma união de manifestos ilegíveis que bloqueou a sincronização, e `LAST_SAVES` é trocado inteiro. **B5:** linha da nuvem ainda não conferida mostra "?" e "ainda não conferido" (não ✓); data quando não é de hoje. **B9:** item retrô iniciado e não finalizado dentro de uma coleção protege a ROM de Apagar e Remover. 770 Python e 110 JS.
+
 ## 14/12/2026 — Android 0.49.3 (code 121): B6, B7, B8 e foco da Lixeira (Claude)
 
 - **B6:** a Situação só troca o aviso de manifesto de saves ilegível quando todos os grupos foram lidos; falha de rede ou de pasta mantém o aviso anterior. **B7:** trocar ou desconectar a conta Google esquece o índice do Drive (`drive-index:*` e `drive-index-at`), que a próxima sincronização relê. **B8:** `Plataformas` (cópia de `core/plataformas.py`: "PS1", "PS2", "3DS", "PlayStation 1", "Famicom"…) alimenta `OndeRoda.sistemaDaPlataforma` e a plataforma retrô das entradas de coleção. **Foco:** voltar da Lixeira (ou de outra ferramenta de Opções que sumiu) cai no botão que ocupa o lugar dela, não em "‹ Voltar". Compilada, não instalada.
