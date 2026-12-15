@@ -1,5 +1,11 @@
 # Changelog
 
+## 15/12/2026 — 🔄 Steam cria o card completo (Claude)
+
+- O 🔄 Steam criava card só com nome e gênero: sem data, desenvolvedora, sinopse nem `onde_roda`, e a capa não ia para a nuvem. Agora, depois de gravar a lista, cada card cru (só com a marca da Steam e sem esses três dados) é completado como no "Adicionar jogo" e a capa entra na fila da nuvem. O jogo é achado no IGDB pelo número da loja; sem ele, pelo nome, só se houver um único candidato igual. A página da Steam cobre o que o IGDB não tem (`core/adicionar.py`: `preparar_desejo_steam`, `completar_desejo_steam`).
+- O gênero do IGDB substitui o da Steam só no card cru e se ninguém o mudou. IGDB fora do ar não perde nada: o card fica cru e o próximo 🔄 tenta de novo. Se já houver outro card do mesmo jogo, o job avisa.
+- Sinopse que a Steam só tem em inglês sai em "faltou" como `sinopse_pt`; códigos HTML (`&quot;`) são convertidos; nome novo perde ™ e ®. A linha de comando (`wishlist-sync`) ainda cria o card cru, e o 🔄 seguinte o completa. Ensaiado numa cópia da Biblioteca com a Steam e o IGDB reais. 785 Python.
+
 ## 15/12/2026 — Desejo da Steam não cai mais em card de ROM (Claude)
 
 - O 🔄 Steam casava o Battletoads da Steam (2020) com a ROM de NES de mesmo nome e punha a marca da Steam nela. Agora o desejo da Steam, como o da PSN, não entra em card com fonte `rom:`: casa com um card que não é ROM ou cria o seu (`core/biblioteca/desejos.add_to_wishlist`). Card "Battletoads" (Steam, 2020) criado pelo Adicionar jogo. Teste em `tests/test_library.py`.

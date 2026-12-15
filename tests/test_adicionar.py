@@ -209,17 +209,137 @@ class TestCapaNaNuvem(unittest.TestCase):
 
     def test_poe_na_fila_so_quem_tem_capa_e_nao_derruba_o_adicionar(self):
         from unittest import mock
-        from rotas import biblioteca as rota
+        import server as srv
         lib = {"games": [{"id": "inside", "capa": "capas/inside.png"}, {"id": "sem", "capa": None}]}
         raiz = Path("/raiz")
-        with mock.patch.object(rota.cloud_covers, "displayed_library") as fila:
-            rota._publicar_capa({}, lib, "inside", raiz)
-            rota._publicar_capa({}, lib, "sem", raiz)
-            rota._publicar_capa({}, lib, "nao-existe", raiz)
+        with mock.patch.object(srv.cloud_covers, "displayed_library") as fila:
+            srv.publicar_capa({}, lib, "inside", raiz)
+            srv.publicar_capa({}, lib, "sem", raiz)
+            srv.publicar_capa({}, lib, "nao-existe", raiz)
         fila.assert_called_once_with({}, "capas/inside.png", raiz / "capas/inside.png")
-        with mock.patch.object(rota.cloud_covers, "displayed_library", side_effect=OSError("rede")), \
+        with mock.patch.object(srv.cloud_covers, "displayed_library", side_effect=OSError("rede")), \
                 self.assertLogs("pyretro", "WARNING"):
-            rota._publicar_capa({}, lib, "inside", raiz)
+            srv.publicar_capa({}, lib, "inside", raiz)
+
+
+def loja_falsa(en="Escape the underworld.", pt="Fuja do submundo.", data="17 Sep, 2020"):
+    def http_json(url):
+        texto = en if "l=english" in url else pt
+        return {"1145360": {"data": {"short_description": texto, "developers": ["Estúdio da Loja"], "release_date": {"date": data}}}}
+    return http_json
+
+
+class TestDesejoDaSteamCompleto(unittest.TestCase):
+    """15/12: o 🔄 Steam criava card só com nome e gênero, sem capa na nuvem."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.raiz = Path(tmp.name)
+        self.lib = {"games": []}
+        library_mod.sync_wishlist(self.lib, "wishlist:steam", "Steam", ["Hades"])
+        self.card = self.lib["games"][0]
+        self.card["genero"] = "Ação"
+
+    @staticmethod
+    def igdb(com_appid=True, candidatos=(HADES,)):
+        def q(endpoint, corpo):
+            if endpoint == "external_games":
+                if "uid =" in corpo:
+                    return [{"game": HADES["id"]}] if com_appid else []
+                return [{"uid": "1145360"}]
+            if corpo.startswith("search"):
+                return list(candidatos)
+            return [HADES] if f"id = {HADES['id']}" in corpo else []
+        return q
+
+    def completar(self, q, http=None, genero="Ação"):
+        prep = ad.preparar_desejo_steam(self.lib, self.card, 1145360, q, http or loja_falsa())
+        return prep, ad.completar_desejo_steam(self.lib, self.card["id"], prep, genero, self.raiz, lambda u: b"")
+
+    def test_preenche_pelo_numero_da_loja_e_mantem_o_desejo(self):
+        self.assertTrue(ad.card_cru(self.card))
+        self.completar(self.igdb())
+        self.assertEqual((self.card["genero"], self.card["desenvolvedora"], self.card["lancamento"], self.card["sinopse"]),
+                         ("RPG", "Supergiant Games", "2020-09-24", "Fuja do submundo."))
+        self.assertEqual(self.card["pesquisa"]["igdb_id"], HADES["id"])
+        self.assertEqual(self.card["fontes"], ["wishlist:steam"])
+        self.assertEqual(self.card["jogar"]["estado"], "quero")
+        self.assertFalse(ad.card_cru(self.card))
+
+    def test_genero_mudado_a_mao_fica(self):
+        self.card["genero"] = "Briga de rua"
+        self.completar(self.igdb())
+        self.assertEqual(self.card["genero"], "Briga de rua")
+
+    def test_sem_numero_casa_so_com_nome_igual_e_unico(self):
+        self.assertEqual(ad.igdb_do_steam(1, "Hades", self.igdb(False)), HADES["id"])
+        self.assertIsNone(ad.igdb_do_steam(1, "Hades II", self.igdb(False)))
+        self.assertIsNone(ad.igdb_do_steam(1, "Hades", self.igdb(False, (HADES, {**HADES, "id": 9}))))
+
+    def test_fora_do_igdb_usa_a_pagina_da_steam(self):
+        prep, r = self.completar(self.igdb(False, ()))
+        self.assertIsNone(prep["igdb_id"])
+        self.assertEqual((self.card["desenvolvedora"], self.card["lancamento"], self.card["genero"]),
+                         ("Estúdio da Loja", "2020-09-17", "Ação"))
+        self.assertEqual(r["faltando"], ["capa"])
+
+    def test_sinopse_so_em_ingles_e_data_vaga(self):
+        d = ad.dados_steam(1145360, loja_falsa(pt="Escape the underworld.", data="Q3 2026"))
+        self.assertEqual((d["sinopse_lingua"], d["lancamento"]), ("en", None))
+        _, r = self.completar(self.igdb(), loja_falsa(pt="Escape the underworld."))
+        self.assertIn("sinopse_pt", r["faltando"])
+
+    def test_sinopse_sem_codigo_html(self):
+        loja = loja_falsa(pt="As &quot;Transformações&quot; de Ryu &amp; Fou-Lu.")
+        self.assertEqual(ad.dados_steam(1145360, loja)["sinopse"], 'As "Transformações" de Ryu & Fou-Lu.')
+        self.assertEqual(ad.sinopse_steam("1145360", loja), 'As "Transformações" de Ryu & Fou-Lu.')
+
+    def test_avisa_card_do_mesmo_jogo_mas_nao_o_proprio(self):
+        prep, _ = self.completar(self.igdb())
+        self.assertIsNone(prep["duplicata"]["mesmo"])
+        self.lib["games"].append({"id": "outro", "nome": "Hades (PS4)", "plataforma": "PlayStation 4", "fontes": [],
+                                  "pesquisa": {"igdb_id": HADES["id"]}})
+        prep, _ = self.completar(self.igdb())
+        self.assertEqual(prep["duplicata"]["mesmo"]["id"], "outro")
+
+    def test_card_com_outra_fonte_oculto_ou_ja_preenchido_nao_e_cru(self):
+        for mudanca in ({"fontes": ["wishlist:steam", "wishlist:psn"]}, {"oculto": True}, {"sinopse": "x"}):
+            self.assertFalse(ad.card_cru({**self.card, **mudanca}))
+
+    def rodar_job(self, aplicar=True, **falsos):
+        from unittest import mock
+        import server as srv
+        from core import igdb
+        path = self.raiz / "library.json"
+        library_mod.save_library(path, {**library_mod.load_library(path), "games": []})
+        linhas = []
+        with mock.patch.object(srv, "load_config", return_value={"pc": {"library_root": str(self.raiz)}, "steam": {}}), \
+                mock.patch.object(srv.library_mod, "read_steam_wishlist", return_value=[
+                    {"nome": "Hades", "appid": 1145360, "genero": "Ação"}, {"nome": "Outro", "appid": 2, "genero": "Ação"}]), \
+                mock.patch.object(igdb, "consulta", side_effect=falsos.get("q") or self.igdb()), \
+                mock.patch.object(ad, "http_json", side_effect=loja_falsa()), mock.patch.object(ad, "baixar", side_effect=OSError("sem rede")), \
+                mock.patch.object(srv, "publicar_capa") as publicar:
+            srv.run_wishlist_sync_job(lambda e: linhas.append(e["line"]), "steam", "", aplicar)
+        return {g["nome"]: g for g in library_mod.load_library(path)["games"]}, linhas, publicar
+
+    def test_job_completa_publica_e_segue(self):
+        jogos, linhas, publicar = self.rodar_job()
+        self.assertEqual(jogos["Hades"]["desenvolvedora"], "Supergiant Games")
+        self.assertIn("hades-steam", [c.args[2] for c in publicar.call_args_list])
+
+    def test_job_com_igdb_fora_do_ar_mantem_os_cards(self):
+        def q(endpoint, corpo):
+            raise RuntimeError("IGDB falhou: games")
+        jogos, linhas, _ = self.rodar_job(q=q)
+        self.assertEqual(set(jogos), {"Hades", "Outro"})
+        self.assertTrue(all(ad.card_cru(g) for g in jogos.values()))  # o próximo 🔄 tenta de novo
+        self.assertTrue(any("IGDB falhou" in linha for linha in linhas))
+
+    def test_simulacao_nao_completa_nem_grava(self):
+        jogos, linhas, _ = self.rodar_job(aplicar=False)
+        self.assertEqual(jogos, {})
+        self.assertFalse(any("completando" in linha for linha in linhas))
 
 
 if __name__ == "__main__":

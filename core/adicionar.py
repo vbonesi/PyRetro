@@ -8,6 +8,7 @@ atualizado/unido) com capa, gênero, desenvolvedora, lançamento, sinopse e `ond
 from __future__ import annotations
 
 import datetime
+import html
 import json
 import urllib.parse
 import urllib.request
@@ -135,7 +136,7 @@ def steam_appid(igdb_id: int, q) -> str | None:
 def sinopse_steam(appid: str, http_json) -> str | None:
     d = http_json(f"https://store.steampowered.com/api/appdetails?appids={appid}&l=brazilian") or {}
     texto = ((d.get(str(appid)) or {}).get("data") or {}).get("short_description")
-    return texto.strip() or None if texto else None
+    return html.unescape(texto).strip() or None if texto else None
 
 
 def relacionados(base: dict, q) -> tuple[dict[int, dict], dict[int, str]]:
@@ -288,6 +289,94 @@ def aplicar(library: dict, prep: dict, esc: dict, modo: str, alvo_id: str | None
             unidos = entram
     return {"id": game["id"], "nome": game["nome"], "criado": modo != "atualizar" and not alvo_id, "faltando": game["faltando"], "unidos": unidos,
             "jogar": game.get("jogar"), "capa": game.get("capa")}
+
+
+# --- Desejos da Steam: o 🔄 cria o card só com nome e gênero; aqui ele ganha o resto (15/12/2026) ---
+
+def card_cru(game: dict) -> bool:
+    """Card que só a lista da Steam criou e ainda está sem data, desenvolvedora e sinopse. Vale também para o que ficou
+    pela metade numa rodada anterior (IGDB fora do ar): o próximo 🔄 completa."""
+    return (game.get("fontes") == ["wishlist:steam"] and not game.get("oculto")
+            and not any(game.get(k) for k in ("desenvolvedora", "lancamento", "sinopse")))
+
+
+def igdb_do_steam(appid, nome: str, q) -> int | None:
+    """Id do IGDB pelo número da loja; sem ele, pelo nome, só se um único candidato de PC tiver o mesmo nome."""
+    for e in q("external_games", f'fields game; where uid = "{int(appid)}" & external_game_source = 1; limit 5;'):
+        if e.get("game"):
+            return int(e["game"])
+    chave = library_mod._wishlist_key(nome)
+    iguais = [c["igdb_id"] for c in buscar(nome, escolha("pc", "Steam"), q)
+              if "PC" in c["plataformas"] and library_mod._wishlist_key(c["nome"] or "") == chave]
+    return iguais[0] if len(iguais) == 1 else None
+
+
+def _data_steam(texto: str | None) -> str | None:
+    """"30 Nov, 2023" -> ISO. Data vaga ("Q3 2026", "Coming soon") fica sem preencher."""
+    for formato in ("%d %b, %Y", "%b %d, %Y"):
+        try:
+            return datetime.datetime.strptime((texto or "").strip(), formato).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def dados_steam(appid, http_json) -> dict:
+    """Desenvolvedora, data e sinopse da página da Steam. Sem texto em português a loja devolve o inglês: a língua sai
+    da comparação dos dois."""
+    def pagina(lingua):
+        d = http_json(f"https://store.steampowered.com/api/appdetails?appids={int(appid)}&l={lingua}") or {}
+        return (d.get(str(appid)) or {}).get("data") or {}
+    en, pt = pagina("english"), pagina("brazilian")
+    ingles = html.unescape(en.get("short_description") or "").strip()
+    sinopse = html.unescape(pt.get("short_description") or "").strip() or ingles or None
+    return {"desenvolvedora": ", ".join(en.get("developers") or []) or None,
+            "lancamento": _data_steam((en.get("release_date") or {}).get("date")), "sinopse": sinopse,
+            "sinopse_lingua": None if not sinopse else "en" if sinopse == ingles else "pt"}
+
+
+def preparar_desejo_steam(library: dict, game: dict, appid, q, http_json) -> dict:
+    """Só consulta: os dados do IGDB, com a página da Steam cobrindo o que ele não tem. Jogo fora do IGDB fica com
+    `igdb_id` nulo. `duplicata` olha os outros cards, não o próprio."""
+    esc = escolha("pc", "Steam")
+    igdb_id = igdb_do_steam(appid, game["nome"], q)
+    if igdb_id:
+        outros = {**library, "games": [g for g in library["games"] if g["id"] != game["id"]]}
+        prep = preparar(outros, game["nome"], esc, "quero", igdb_id, q, http_json)
+    else:
+        prep = {"igdb_id": None, "nome": game["nome"], "campos": {}, "capa_url": None, "situacao": "quero",
+                "duplicata": {"mesmo": None, "relacionados": []}}
+    try:
+        loja = dados_steam(appid, http_json)
+    except (OSError, ValueError):
+        loja = {}
+    campos = prep["campos"]
+    for k in ("desenvolvedora", "lancamento"):
+        campos[k] = campos.get(k) or loja.get(k)
+    if loja.get("sinopse"):
+        campos["sinopse"], campos["sinopse_lingua"] = loja["sinopse"], loja["sinopse_lingua"]
+    return prep
+
+
+def completar_desejo_steam(library: dict, game_id: str, prep: dict, genero_loja: str | None, capas_dir, baixar,
+                           api_key: str | None = None) -> dict:
+    """Grava `prep` no card: só o que está vazio, exceto o gênero que veio da própria Steam (o dela é genérico,
+    "Ação" ou "Indie"), que cede ao do IGDB."""
+    game = next((g for g in library["games"] if g["id"] == game_id), None)
+    if game is None:
+        raise ValueError("card de destino não encontrado")
+    campos = prep["campos"]
+    if campos.get("genero") and game.get("genero") == genero_loja:
+        game["genero"] = campos["genero"]
+    if prep["igdb_id"]:
+        return aplicar(library, prep, escolha("pc", "Steam"), "atualizar", game_id, capas_dir, baixar, api_key)
+    for k in ("desenvolvedora", "lancamento", "sinopse"):
+        if campos.get(k) and not game.get(k):
+            game[k] = campos[k]
+            if k == "sinopse":
+                game["sinopse_lingua"] = campos.get("sinopse_lingua")
+    game["faltando"] = faltando(game, bool(game.get("capa")))
+    return {"id": game_id, "nome": game["nome"], "faltando": game["faltando"], "capa": game.get("capa")}
 
 
 def http_json(url: str):

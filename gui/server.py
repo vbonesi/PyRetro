@@ -60,6 +60,7 @@ from core import mobile_textures as mobile_textures_mod
 from core import mobile_roms as mobile_roms_mod
 from core import removal as removal_mod
 from core import rom_bundles as rom_bundles_mod
+from core import cloud_covers
 from core import cloud_sync as cloud_sync_mod
 from core import recent as recent_mod
 from core import playlist as playlist_mod
@@ -1169,6 +1170,50 @@ def run_library_refresh_job(emit, source: str, apply: bool) -> None:
         emit({"type": "log", "line": "(modo simulação - nada foi salvo, marque \"aplicar\")"})
 
 
+def publicar_capa(cfg: dict, library: dict, game_id: str, raiz: Path) -> None:
+    """Capa de jogo recém-adicionado vai para a nuvem já (na fila de fundo): antes só ia quando o modo TV a exibia pela
+    rota de capas, e o celular ficava sem ela (Inside e as coletâneas de 14/12)."""
+    game = next((g for g in library.get("games", []) if g.get("id") == game_id), None)
+    if not game or not game.get("capa"):
+        return
+    try:
+        cloud_covers.displayed_library(cfg, game["capa"], raiz / game["capa"])
+    except Exception:  # a capa não pode derrubar o "Adicionar"; a exibição no modo TV tenta de novo
+        logging.getLogger("pyretro").warning("não deu para pôr na fila a capa de %s", game_id, exc_info=True)
+
+
+def _completar_desejos_steam(emit, cfg: dict, library_path: Path, itens: list) -> None:
+    """Data, desenvolvedora, gênero, sinopse, `onde_roda` e capa dos cards crus da lista da Steam (core/adicionar.py).
+    A consulta roda fora da trava; falha num jogo não para os outros, e o card cru volta a tentar no próximo 🔄."""
+    from core import adicionar as adicionar_mod, igdb as igdb_mod
+    por_nome = {library_mod._wishlist_key(it["nome"]): it for it in itens}
+    library = library_mod.load_library(library_path)
+    crus = [(g, por_nome[k]) for g in library["games"] if adicionar_mod.card_cru(g)
+            and (k := library_mod._wishlist_key(g["nome"])) in por_nome]
+    if not crus:
+        return
+    emit({"type": "log", "line": f"completando {len(crus)} card(s) pelo IGDB e pela Steam..."})
+    api_key = (cfg.get("steamgriddb") or {}).get("api_key")
+    capas_dir = library_path.parent / "capas"
+    for card, item in crus:
+        try:
+            # Sem o cache em disco: ele guardaria para sempre o "não achei" de um jogo que o IGDB ainda não tem.
+            prep = adicionar_mod.preparar_desejo_steam(library, card, item["appid"], igdb_mod.consulta, adicionar_mod.http_json)
+            genero = generos_mod._normalizar(item["genero"]) if item.get("genero") else None
+            with _library_transaction(library_path):
+                atual = library_mod.load_library(library_path)
+                r = adicionar_mod.completar_desejo_steam(atual, card["id"], prep, genero, capas_dir, adicionar_mod.baixar, api_key)
+                library_mod.save_library(library_path, atual)
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError) as e:
+            emit({"type": "log", "line": f"  {card['nome']}: " + erros_mod.para_tela(e, "completar o card")})
+            continue
+        publicar_capa(cfg, atual, card["id"], library_path.parent)
+        emit({"type": "log", "line": f"  {card['nome']}: " + (f"faltou {', '.join(r['faltando'])}" if r["faltando"] else "completo")})
+        mesmo = prep["duplicata"]["mesmo"]
+        if mesmo:
+            emit({"type": "log", "line": f"    aviso: já existe card deste jogo: {mesmo['nome']} ({mesmo['plataforma']})"})
+
+
 def run_wishlist_sync_job(emit, source: str, texto: str, apply: bool) -> None:
     """Lista de desejos (pedido do usuário 11/09: "sincronizar com a
     Wishlist da Steam ... PSN e Xbox eu gerenciaria manualmente").
@@ -1259,10 +1304,16 @@ def run_wishlist_sync_job(emit, source: str, texto: str, apply: bool) -> None:
 
     emit({"type": "log", "line": f"salvo - {len(library['games'])} jogo(s) no total"})
 
+    if source == "steam":
+        _completar_desejos_steam(emit, cfg, library_path, itens)
+        ids = {g["id"] for g in novos}
+        # Só falta capa para quem o IGDB não tinha arte (ou já existia sem ela).
+        novos = [g for g in library_mod.load_library(library_path)["games"] if g["id"] in ids and not g.get("capa")]
+
     if novos:
         api_key = cfg.get("steamgriddb", {}).get("api_key")
         if api_key:
-            emit({"type": "log", "line": f"buscando capa pro(s) {len(novos)} novo(s)..."})
+            emit({"type": "log", "line": f"buscando capa pra {len(novos)} jogo(s)..."})
             steam_appids = dict(library_mod.steam_appid_index(cfg.get("steam", {})))
             steam_appids.update(wishlist_appids)
             r = library_mod.fetch_covers({"games": novos}, capas_dir, api_key,
@@ -1276,6 +1327,8 @@ def run_wishlist_sync_job(emit, source: str, texto: str, apply: bool) -> None:
                         if not game.get("capa") and game["id"] in capas_por_id:
                             game["capa"] = capas_por_id[game["id"]]
                     library_mod.save_library(library_path, atual)
+                    for game_id in capas_por_id:
+                        publicar_capa(cfg, atual, game_id, library_root)
 
         if source != "steam":
             emit({"type": "log", "line": "buscando gênero pro(s) novo(s)..."})

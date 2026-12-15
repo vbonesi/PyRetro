@@ -3,12 +3,10 @@ from __future__ import annotations
 
 from pathlib import Path
 import copy
-import logging
 import subprocess
 import unicodedata
 import urllib.request
 
-from core import cloud_covers
 from core import covers as covers_mod
 from core import desktop_env as desktop_env_mod
 from core import filtro as filtro_mod
@@ -424,18 +422,6 @@ def colecao_separar(h, parts, query):
     return h._json({"ok": True, "card": card["id"], "nome": card["nome"]})
 
 
-def _publicar_capa(cfg, library, game_id, raiz):
-    """Capa de jogo recém-adicionado vai para a nuvem já (na fila de fundo): antes só ia quando o modo TV a exibia pela
-    rota de capas, e o celular ficava sem ela (Inside e as coletâneas de 14/12)."""
-    game = next((g for g in library.get("games", []) if g.get("id") == game_id), None)
-    if not game or not game.get("capa"):
-        return
-    try:
-        cloud_covers.displayed_library(cfg, game["capa"], raiz / game["capa"])
-    except Exception:  # a capa não pode derrubar o "Adicionar"; a exibição no modo TV tenta de novo
-        logging.getLogger("pyretro").warning("não deu para pôr na fila a capa de %s", game_id, exc_info=True)
-
-
 @rota("POST", "/api/adicionar", prefixo=True, partes=3, travas=("biblioteca",))
 def adicionar_x(h, parts, query):
     # Adicionar jogo com preenchimento automático (core/adicionar.py): buscar -> preparar (simula) -> aplicar.
@@ -460,7 +446,7 @@ def adicionar_x(h, parts, query):
             r = adicionar_mod.aplicar(library, prep, esc, str(body.get("modo") or "criar"), body.get("alvo_id"),
                                       library_path.parent / "capas", adicionar_mod.baixar, (cfg.get("steamgriddb") or {}).get("api_key"))
             library_mod.save_library(library_path, library)
-        _publicar_capa(cfg, library, r.get("id"), library_path.parent)
+        srv.publicar_capa(cfg, library, r.get("id"), library_path.parent)
         return h._json({"ok": True, **r})
     except (ValueError, TypeError) as e:
         return h._json({"error": h._msg(e, "adicionar o jogo")}, 400)

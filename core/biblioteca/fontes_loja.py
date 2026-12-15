@@ -201,6 +201,11 @@ def _steam_detail(appid) -> dict:
     return {"nome": nome, "tipo": tipo, "genero": generos[0]["description"] if generos else None, "em": time.time()}
 
 
+def _sem_marca(nome: str) -> str:
+    """"Theme Hospital™" -> "Theme Hospital": o card novo nasce com esse nome (e o id dele também)."""
+    return " ".join(re.sub("[™®©]", "", nome).split())
+
+
 def read_steam_wishlist(steam_cfg: dict, progress=None, cache_path=None) -> list:
     """[{"nome","appid","genero"}] da lista de desejos
     pública da Steam (pedido do usuário 11/09: "sincronizar com a
@@ -253,7 +258,7 @@ def read_steam_wishlist(steam_cfg: dict, progress=None, cache_path=None) -> list
                     cache[str(appid)] = detail
                     changed = True
             if detail["tipo"] == "game":
-                resultado.append({"nome": detail["nome"], "appid": appid, "genero": detail.get("genero")})
+                resultado.append({"nome": _sem_marca(detail["nome"]), "appid": appid, "genero": detail.get("genero")})
     finally:
         # Também quando a rodada é cancelada no meio: a próxima continua de onde parou.
         if cache_path and changed:

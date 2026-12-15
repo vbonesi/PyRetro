@@ -50,6 +50,12 @@ class TestSteamWishlistCompleta(unittest.TestCase):
         self.assertEqual([g["appid"] for g in jogos], [1])
         self.assertEqual(rede.call_count, 5)  # a lista e um appdetails por item: nenhuma busca de capa
 
+    def test_nome_da_loja_perde_as_marcas_registradas(self):
+        respostas = [io.BytesIO(b'{"response": {"items": [{"appid": 1}]}}'),
+                     io.BytesIO(json.dumps({"1": {"success": True, "data": {"name": "LEGO® Theme Hospital™", "type": "game"}}}).encode())]
+        with patch.object(lm.urllib.request, "urlopen", side_effect=respostas):
+            self.assertEqual(lm.read_steam_wishlist({"steamid64": "1"})[0]["nome"], "LEGO Theme Hospital")
+
     def test_tipo_ausente_cancela_coleta_em_vez_de_excluir_jogo(self):
         respostas = [
             io.BytesIO(b'{"response": {"items": [{"appid": 1}]}}'),
