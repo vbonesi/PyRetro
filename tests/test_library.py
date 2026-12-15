@@ -761,6 +761,14 @@ class TestAddToWishlist(unittest.TestCase):
         self.assertEqual(len(lib["games"]), 2)
         self.assertEqual(lib["games"][1]["plataforma"], "PlayStation 4")
 
+    def test_desejo_steam_nao_entra_em_registro_de_rom(self):
+        rom = jogo("Battletoads", "Nintendo - Nintendo Entertainment System", fontes=["rom:FC"])
+        steam = jogo("Battletoads", "Steam", fontes=["wishlist:steam"])
+        lib = {"games": [rom, steam]}
+        r = lm.sync_wishlist(lib, "wishlist:steam", "Steam", ["Battletoads"])
+        self.assertEqual((r["adicionados"], r["ja_tinha"], r["saiu"]), (0, 1, []))
+        self.assertEqual(rom["fontes"], ["rom:FC"])
+
     def test_psn_manual_grava_plataforma_ps4(self):
         self.assertEqual(lm.WISHLIST_MANUAIS["psn"], "PlayStation 4")
 

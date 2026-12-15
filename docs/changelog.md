@@ -1,5 +1,9 @@
 # Changelog
 
+## 15/12/2026 — Desejo da Steam não cai mais em card de ROM (Claude)
+
+- O 🔄 Steam casava o Battletoads da Steam (2020) com a ROM de NES de mesmo nome e punha a marca da Steam nela. Agora o desejo da Steam, como o da PSN, não entra em card com fonte `rom:`: casa com um card que não é ROM ou cria o seu (`core/biblioteca/desejos.add_to_wishlist`). Card "Battletoads" (Steam, 2020) criado pelo Adicionar jogo. Teste em `tests/test_library.py`.
+
 ## 15/12/2026 — "Adicionar jogo" não troca o IGDB de uma coleção pelo de um item dela (Claude)
 
 - Adicionar pelo celular um jogo que é nome alternativo de uma coleção (Darkstalkers na Capcom Fighting Collection do Switch) caía em "Atualizar o card existente" e gravava na coleção a pesquisa do IGDB do item (id, nome e `onde_roda`). Esse id é usado para achar duplicatas, unir cards e casar ports do RecompLauncher. Agora, quando o card achado já aponta para outro jogo do IGDB, `core/adicionar.aplicar` só grava a posse (fonte, quero/tenho/joguei): dados, capa e pesquisa ficam os do card. Teste em `tests/test_adicionar.py`.

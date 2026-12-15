@@ -86,8 +86,9 @@ def add_to_wishlist(library: dict, fonte: str, plataforma: str, nomes: list) -> 
         existentes = by_norm.get(norm)
         if existentes and fonte in WISHLIST_SO_DA_PLATAFORMA:
             existentes = [g for g in existentes if plataforma in plataformas(g)]
-        if existentes and fonte == "wishlist:psn":
-            # Desejo de PS4 não entra num registro de ROM de outro console (Shadow of the Colossus do PS2 não é o remake do PS4).
+        if existentes and fonte in ("wishlist:psn", "wishlist:steam"):
+            # Desejo de PS4/Steam não entra num registro de ROM de outro console (Shadow of the Colossus do PS2 não é o remake
+            # do PS4; o Battletoads da Steam, de 2020, não é a ROM de NES).
             existentes = [g for g in existentes if not any(f.startswith("rom:") for f in g["fontes"])]
         if existentes:
             alvo = existentes[0]
