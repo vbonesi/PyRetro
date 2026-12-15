@@ -252,23 +252,28 @@ def aplicar(library: dict, prep: dict, esc: dict, modo: str, alvo_id: str | None
             raise ValueError("card de destino não encontrado")
     else:
         raise ValueError("modo deve ser criar, atualizar ou unir")
+    # O card achado pode ser de OUTRO jogo do IGDB (ex.: a coleção cujo nome alternativo é o jogo pedido): aí só a
+    # posse muda; dados, capa e a pesquisa do IGDB ficam os do card, senão a coleção passa a se passar pelo item.
+    id_do_card = (game.get("pesquisa") or {}).get("igdb_id")
+    outro_jogo = modo == "atualizar" and id_do_card is not None and id_do_card != prep["igdb_id"]
     for k in ("genero", "desenvolvedora", "lancamento", "sinopse"):
-        if campos.get(k) and not game.get(k):
+        if not outro_jogo and campos.get(k) and not game.get(k):
             game[k] = campos[k]
             if k == "sinopse":
                 game["sinopse_lingua"] = campos.get("sinopse_lingua")
-    if not game.get("capa"):
+    if not game.get("capa") and not outro_jogo:
         _baixar_capa(game, prep.get("capa_url"), capas_dir, baixar, api_key)
     fonte = esc["fonte"]
     if situacao != "quero" and fonte not in game["fontes"]:
         game["fontes"].append(fonte)
     if esc["onde"]:
-        orr.aplicar_pesquisa(game, {**prep["onde"], "estado": "igdb"})
+        if not outro_jogo:
+            orr.aplicar_pesquisa(game, {**prep["onde"], "estado": "igdb"})
         if situacao == "quero":
             orr.quero_jogar(game)
         else:
             orr.tenho_em(game, esc["onde"], esc.get("loja"))
-    else:  # retrô
+    elif not outro_jogo:  # retrô
         game["pesquisa"] = {"fonte": "igdb", "estado": "igdb", "igdb_id": prep["igdb_id"], "igdb_nome": prep["nome"], "confianca": 1.0}
     if situacao == "joguei":
         game["iniciado"] = True

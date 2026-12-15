@@ -1,5 +1,10 @@
 # Changelog
 
+## 15/12/2026 — "Adicionar jogo" não troca o IGDB de uma coleção pelo de um item dela (Claude)
+
+- Adicionar pelo celular um jogo que é nome alternativo de uma coleção (Darkstalkers na Capcom Fighting Collection do Switch) caía em "Atualizar o card existente" e gravava na coleção a pesquisa do IGDB do item (id, nome e `onde_roda`). Esse id é usado para achar duplicatas, unir cards e casar ports do RecompLauncher. Agora, quando o card achado já aponta para outro jogo do IGDB, `core/adicionar.aplicar` só grava a posse (fonte, quero/tenho/joguei): dados, capa e pesquisa ficam os do card. Teste em `tests/test_adicionar.py`.
+- A Capcom Fighting Collection voltou ao IGDB 191745 pelo diário. Nenhum outro card teve o IGDB trocado assim. 772 Python.
+
 ## 14/12/2026 — "Adicionar jogo" publica a capa na nuvem na hora (Claude)
 
 - A capa de jogo adicionado só ia para a nuvem quando o modo TV a exibia pela rota de capas; o celular ficava sem ela (Inside e as 7 coletâneas de 14/12, publicadas à mão). Agora `/api/adicionar/aplicar` põe a capa na fila de fundo da nuvem logo depois de gravar, sem atrasar a resposta e sem derrubar o "Adicionar" se a nuvem falhar. Conferido: nenhum card com capa local ficou sem ponteiro na nuvem. 771 Python.

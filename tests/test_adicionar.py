@@ -158,6 +158,23 @@ class TestAplicar(unittest.TestCase):
         self.assertEqual((g["genero"], g["nota"]), ("Ação", 9))  # nada do que o Victor escreveu é trocado
         self.assertEqual(g["fontes"], ["psn"])
 
+    def test_atualizar_colecao_pelo_nome_de_um_item_nao_troca_o_igdb_nem_os_dados(self):
+        colecao = library_mod._blank_game("Hades Collection", "PlayStation 4", "hades-collection")
+        colecao["nomes_alt"] = ["Hades"]
+        colecao["pesquisa"] = {"fonte": "igdb", "estado": "igdb", "igdb_id": 191745, "igdb_nome": "Hades Collection", "confianca": 1.0}
+        colecao["onde_roda"] = {"ps4": {"existe": True, "gb": None, "manual": False}}
+        lib = {"games": [colecao]}
+        esc = ad.escolha("ps4")
+        prep = ad.preparar(lib, "Hades", esc, "tenho", HADES["id"], igdb_falso(), steam_falsa)
+        self.assertEqual(prep["duplicata"]["mesmo"]["id"], "hades-collection")
+        ad.aplicar(lib, prep, esc, "atualizar", "hades-collection", self.tmp / "capas", self.baixar)
+        self.assertEqual(len(lib["games"]), 1)
+        self.assertEqual(colecao["pesquisa"]["igdb_id"], 191745)
+        self.assertEqual(colecao["onde_roda"], {"ps4": {"existe": True, "gb": None, "manual": False}})
+        self.assertIsNone(colecao.get("sinopse"))
+        self.assertEqual(self.baixados, [])  # a capa do item não vira a da coleção
+        self.assertEqual((colecao["fontes"], colecao["jogar"]["estado"]), (["psn"], "tenho"))  # a posse vale
+
     def test_unir_absorve_o_card_relacionado(self):
         velho = library_mod._blank_game("Hades Classic", "Steam", "hades-classic")
         velho["pesquisa"] = {"igdb_id": 99}
