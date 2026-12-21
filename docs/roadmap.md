@@ -3,7 +3,37 @@
 Estado atual e próximos passos do PyRetro. Histórico detalhado (bugs
 achados, testes, o raciocínio por trás de cada decisão) fica em
 [`docs/changelog.md`](changelog.md) - este arquivo é só "o que está
-pronto" (resumo) e "o que vem a seguir". Atualizado em 10/12/2026.
+pronto" (resumo) e "o que vem a seguir". Atualizado em 21/12/2026.
+
+## Parecer técnico — 21/12/2026
+
+Revisão do projeto inteiro (código, testes, docs e boas práticas) com nove recomendações em ordem de ganho por esforço.
+As três primeiras entraram no PR de 21/12; as outras ficam aqui até alguém pegá-las.
+
+- [x] **L — 1. CI no GitHub Actions** (21/12). `.github/workflows/testes.yml` roda a suíte Python no 3.11 e no 3.13, com o
+  `7z` instalado, a cada push e pull request (a guarda de privacidade junto) e o `ruff check .` com as regras F. Para começar
+  verde, saíram os imports, variáveis e f-strings sem uso que o ruff apontava.
+- [x] **L — 2. `7z` como dependência declarada** (21/12). Sem ele, Organizar mostra "precisa do 7z" e não move nada; o
+  Diagnóstico confere o `7z`; os testes que abrem compactados são pulados com o motivo. README lista `7z`, `ffprobe` e
+  ImageMagick em Requisitos.
+- [ ] **L — 3. Registro de falhas no Android (A0).** 1ª parte feita em 21/12 (Android 0.50.0, code 122, não compilada nem
+  instalada): `Falhas.kt` grava no logcat e em `files/logs/falhas.log` e a Situação mostra as 50 mais recentes. Falta:
+  compilar e instalar a 0.50.0 e forçar um erro de abrir, de download e de sync para conferir; publicar o registro na nuvem;
+  o lado do PC (`pyretro-gui`, com o Diagnóstico do modo TV); revisar os `runCatching` que ainda descartam o erro (cerca de 75
+  dos 158 no parecer; os de download, saves e remoção já registram).
+- [ ] **L — 4. Enxugar a documentação.** Roadmap só com o estado atual (o resto vai para o changelog), planos concluídos em
+  `docs/arquivo/` e um CLAUDE.md curto (regras, mapa do código, comandos, armadilhas), com o diário de sessões em outro
+  arquivo. Junta com "Documentação enxuta", abaixo.
+- [ ] **L — 5. Formatador só nos arquivos mexidos.** `ruff format` no Python e ktlint no Kotlin, com limite de linha (651
+  linhas Python passam de 120 colunas e 787 Kotlin de 160). Nada de reformatar tudo de uma vez.
+- [ ] **P — 6. Dividir `gui/server.py` (2.085 linhas) e `retrosync.py` (1.201).** É o item 4.1 do plano de auditoria; seguir
+  `core/biblioteca/` e `gui/rotas/`. Depois do 1.0.
+- [ ] **L — 7. `pyproject.toml`.** `pip install .` falha (layout plano com vários pacotes) e a versão e a descrição são de
+  0.1.0. Listar os pacotes e alinhar versão e descrição, ou tirar o script e dizer que roda direto do checkout.
+- [ ] **L — 8. Pequenas brechas de privacidade.** `tests/test_public_docs.py` passar a recusar caminhos com a pasta do
+  usuário; avaliar uma pasta ou conta dedicada para o escopo `drive` do token do celular (`GoogleDrive.kt`). A ACL do
+  Tailscale para a porta 8443 fica opcional enquanto o tailnet só tiver aparelhos do Victor.
+- [ ] **M — 9. Build de release do Android para o 1.0** (item A8): R8 ligado e chave própria guardada fora do Git.
 
 ## Estado em 10/12/2026
 
@@ -13,7 +43,7 @@ pronto" (resumo) e "o que vem a seguir". Atualizado em 10/12/2026.
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **0.46.1 (code 111)**; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **0.49.3 (code 121)**, instalada em 21/12 (a 0.50.0, com o registro de falhas, ainda não foi compilada); Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 As seções abaixo são mais antigas: onde dizem "pendente" e contradizem o que está acima, vale o que está acima.
@@ -64,12 +94,11 @@ real ou revisão); **L** = leve (execução com critério de pronto claro); **V*
 - [x] **L — Repositório público sem artefatos do Drive** (10/12). O atalho do Insync e o pacote de revisão saíram do índice
   (continuam no disco), o `.gitignore` passou a cobri-los e `tests/test_public_docs.py` recusa atalhos, pacotes em `docs/` e
   e-mail pessoal.
-- [ ] **V — Histórico do Git.** Os dois arquivos continuam em commits antigos, já publicados (o atalho traz e-mail e ID de
-  documento). Decidir se vale reescrever o histórico e conferir se algum arquivo do Drive citado está compartilhado por link.
-- [ ] **L — Testes no GitHub Actions.** O repositório é público e só tem o workflow do Pages. Um
-  workflow de `unittest` (stdlib, segundos) faz a guarda de privacidade rodar em todo push.
-  *Pronto quando:* o Actions estiver verde no `main`. Os testes JS e o Android ficam locais por
-  enquanto.
+- [x] **V — Histórico do Git** (11/12). Reescrito a pedido do Victor sem os dois arquivos e enviado com força; todo hash citado
+  nos docs de 15/10 a 11/12 é do histórico antigo. Falta só conferir se algum arquivo do Drive citado está compartilhado por
+  link.
+- [x] **L — Testes no GitHub Actions** (21/12). O repositório não tinha nenhum workflow. Feito pelo parecer técnico de
+  21/12, item 1 acima. *Pronto quando:* o Actions estiver verde no `main`. Os testes JS e o Android seguem locais.
 - [ ] **L — Testes órfãos do Codex.** `codex/backups-nuvem` (`a0673c1`) tem 106 linhas de testes
   de envio paralelo e retomada de `publish_tree` que nunca chegaram ao `main`; a implementação
   equivalente entrou por `41af3e7`. Portar o que ainda valer e, depois, apagar as `codex/*` já

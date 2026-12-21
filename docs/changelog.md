@@ -1,5 +1,27 @@
 # Changelog
 
+Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
+atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
+
+## 21/12/2026 — Parecer técnico: CI, 7z declarado e registro de falhas no Android 0.50.0 (Claude)
+
+- **CI:** `.github/workflows/testes.yml` roda os testes Python no 3.11 e no 3.13 (com o `7z` instalado) a cada push e pull
+  request, inclusive a guarda de privacidade (`tests/test_public_docs.py`), e o `ruff check .` só com as regras F
+  (`pyproject.toml`). Para começar verde: saíram 14 imports, 7 variáveis e 6 f-strings sem uso; `gui/rotas/roms.py` importa
+  `queue`, que só aparecia numa anotação. O `tv_apps_mod` de `gui/server.py` ficou (os testes do modo TV o trocam por ali).
+- **7z:** `core/organize.py` chamava o `7z` sem conferir se ele existe. Agora, sem ele, o compactado aparece como "precisa do 7z" (era
+  "ilegível") e mover recusa com "instale o p7zip", sem tocar em nada; arquivo solto continua normal. O Diagnóstico confere o
+  `7z`. Os 5 testes que abrem compactados de verdade são pulados sem ele, com o motivo, e `TestSem7z` cobre o caminho sem ele.
+  README: `7z`, `ffprobe` e ImageMagick em Requisitos; Testes explica a CI; `emu-sync`, `wishlist-sync` e `fill-generos`
+  documentados em Comandos.
+- **Android 0.50.0 (code 122), A0 1ª parte:** `Falhas.kt` grava cada falha no logcat (tag `PyRetro`) e em
+  `files/logs/falhas.log` (gira em 256 KB e guarda o anterior); a Situação ganhou "Falhas registradas" com as 50 mais
+  recentes. Ligado em abrir jogo e nos avisos de erro do `GameFlows`, download que falha, saves depois do download, esvaziar a
+  lixeira de ROMs, sincronização em segundo plano e o serviço da fila. Testes JVM em `FalhasTest`. **Não compilada nem
+  instalada** (sessão sem SDK do Android).
+- **Docs:** roadmap com o estado do Android (0.49.3 instalada), o histórico do Git reescrito em 11/12, o item de CI fechado e as
+  seis recomendações restantes do parecer; um caminho local saiu de `docs/trabalho-em-conjunto.md`. 788 Python (17 pulados).
+
 ## 15/12/2026 — 🔄 Steam cria o card completo (Claude)
 
 - O 🔄 Steam criava card só com nome e gênero: sem data, desenvolvedora, sinopse nem `onde_roda`, e a capa não ia para a nuvem. Agora, depois de gravar a lista, cada card cru (só com a marca da Steam e sem esses três dados) é completado como no "Adicionar jogo" e a capa entra na fila da nuvem. O jogo é achado no IGDB pelo número da loja; sem ele, pelo nome, só se houver um único candidato igual. A página da Steam cobre o que o IGDB não tem (`core/adicionar.py`: `preparar_desejo_steam`, `completar_desejo_steam`).

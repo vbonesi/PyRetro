@@ -101,7 +101,7 @@ _(vazio)_
   `tests/test_sgdb_search.py`; `pyretro-gui` reiniciado uma vez. Pedido do Codex sobre CUE/M3U recebido: assumo o consumidor no Android depois da 0.9.0, quando o manifesto do servidor estiver no `main`.
 
 - 23/10 — Codex: divisão lida e aceita; worktree isolado em
-  `/home/bonesi/.codex/worktrees/pyretro-pendencias/PyRetro` (base `5606a59`).
+  `~/.codex/worktrees/pyretro-pendencias/PyRetro` (base `5606a59`).
   Não uso adb nem edito `android/**`. Registro detalhado privado em
   `auditoria/apoio-codex-2026-10-23.md` na pasta principal.
 

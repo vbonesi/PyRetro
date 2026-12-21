@@ -539,6 +539,22 @@ app diferente de `config/`/`playlists/` (que ficam em
 porque o arquivo em si é `0666` (confirmado com `adb shell stat` em
 24/08).
 
+### `emu-sync`, `wishlist-sync` e `fill-generos`
+
+```bash
+python3 retrosync.py emu-sync [fonte|all] [--apply]                      # saves de emulador PC <-> Drive <-> celular
+python3 retrosync.py wishlist-sync steam [--apply]                       # lista de desejos da Steam (API pública)
+python3 retrosync.py wishlist-sync psn --arquivo lista.txt [--apply]     # PSN/Xbox: um nome por linha, só acrescenta
+python3 retrosync.py fill-generos [roms|biblioteca|all] [--apply]        # completa o gênero que falta
+```
+
+Como os outros, sem `--apply` só mostram o que fariam. `emu-sync` leva o
+arquivo mais recente para os outros lados (memory cards e estados do
+PS2; as fontes estão em `core/emu_sync.py`).
+`wishlist-sync steam` faz o mesmo que o 🔄 Steam do modo TV, mas cria o
+card cru: o 🔄 seguinte o completa pelo IGDB. `fill-generos`
+só preenche gênero vazio, nunca troca o que já existe.
+
 ## Regras da Biblioteca
 
 Valem para o modo TV, a CLI e o servidor (o histórico de cada uma está no [changelog](docs/changelog.md)):
