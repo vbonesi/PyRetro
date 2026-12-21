@@ -1,5 +1,4 @@
 """TV: presença local real, sem inferir instalação por uma capa/descritor órfão."""
-from pathlib import Path
 from unittest.mock import patch
 import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 from test_api import BaseAPI
@@ -31,7 +30,6 @@ class TestTVCatalog(BaseAPI):
         self.assertNotIn('discs', next(g for g in grupo if g['name'] == 'Outro'))
 
     def test_catalog_keys_are_unique(self):
-        from core import tv_home
         (self.capas_dir / 'Jogo (Disc 1).png').write_bytes(b'x')
         (self.capas_dir / 'Jogo (Disc 2).png').write_bytes(b'x')
         with patch.object(pc_games, 'installed_indexes', return_value={k: {} for k in ('steam', 'legendary', 'gog', 'nile')}):

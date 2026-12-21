@@ -82,8 +82,8 @@ def cmd_fetch_covers(args) -> None:
         print(f"{code:9} exato:{result['exact']:4}  fuzzy:{len(result['fuzzy']):4}  "
               f"sem_match:{result['no_match']:4}  ja_registrado:{result['cached']:4}")
         if result["rate_limited"]:
-            print(f"          cota da API do GitHub esgotou no meio - parou aqui, "
-                  f"os itens restantes ficam pendentes (não foram marcados sem_match)")
+            print("          cota da API do GitHub esgotou no meio - parou aqui, "
+                  "os itens restantes ficam pendentes (não foram marcados sem_match)")
         for label, remote in result["fuzzy"]:
             all_fuzzy.append((code, label, remote))
         save_registry(registry)
@@ -183,8 +183,8 @@ def cmd_fetch_covers_cloud(args) -> None:
         print(f"{code:9} nuvem:{len(cloud_labels):4}  exato:{result['exact']:4}  fuzzy:{len(result['fuzzy']):4}  "
               f"sem_match:{result['no_match']:4}  ja_registrado:{result['cached']:4}")
         if result["rate_limited"]:
-            print(f"          cota da API do GitHub esgotou no meio - parou aqui, "
-                  f"os itens restantes ficam pendentes (não foram marcados sem_match)")
+            print("          cota da API do GitHub esgotou no meio - parou aqui, "
+                  "os itens restantes ficam pendentes (não foram marcados sem_match)")
         for label, remote in result["fuzzy"]:
             all_fuzzy.append((code, label, remote))
         save_registry(registry)
@@ -226,7 +226,7 @@ def cmd_convert_covers(args) -> None:
             if r["status"] == "falhou":
                 print(f"          FALHOU: {r['file']} - {r.get('erro', '')}")
 
-    print(f"\ntotal: " + "  ".join(f"{k}:{v}" for k, v in total.items()))
+    print("\ntotal: " + "  ".join(f"{k}:{v}" for k, v in total.items()))
     if not args.apply:
         print("(modo simulação - nada foi convertido, rode com --apply)")
 
@@ -260,7 +260,7 @@ def cmd_validate_covers(args) -> None:
         for r in results:
             print(f"          {r['status']}: {r['file']}" + (f" - {r.get('erro', '')}" if r.get("erro") else ""))
 
-    print(f"\ntotal: " + "  ".join(f"{k}:{v}" for k, v in total.items()))
+    print("\ntotal: " + "  ".join(f"{k}:{v}" for k, v in total.items()))
     if not args.apply:
         print("(modo simulação - nada foi corrigido, rode com --apply)")
 

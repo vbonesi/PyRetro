@@ -76,7 +76,7 @@ class TestAppImages(unittest.TestCase):
 
 class TestEmulatorsOpenedFromApps(unittest.TestCase):
     def test_launched_emulator_is_tracked_listed_and_stopped_with_its_children(self):
-        import os, subprocess, time
+        import subprocess
         proc = subprocess.Popen(['sh', '-c', 'sleep 60 & wait'], start_new_session=True)
         self.addCleanup(lambda: proc.poll() is None and proc.kill())
         with patch.dict(tv_apps._emulators, {'fritchii': (proc, 'Fritchii (Switch 2)', '')}, clear=True):

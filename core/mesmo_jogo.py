@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from core import fusao
 from core import nomes as nomes_mod
-from core import library as lib_mod
 from core import onde_roda as orr
 
 
@@ -61,7 +60,6 @@ def _componentes(cards: list[dict]) -> list[tuple[list[dict], list[str]]]:
             i = pai[i]
         return i
     elos: dict = {}
-    motivos: dict[tuple, str] = {}
     for i, g in enumerate(cards):
         for chave, rot in ((("id", _igdb(g)), f"id {_igdb(g)} no IGDB"), (("nome", chave_forte(g["nome"])), None)):
             if chave[1] in (None, ""):

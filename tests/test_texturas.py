@@ -2,7 +2,6 @@
 Sem rede: o pacote é um .zip criado na hora e o download é pulado passando
 `arquivo=`."""
 import hashlib
-import json
 import sys
 import tempfile
 import unittest

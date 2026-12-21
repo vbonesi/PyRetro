@@ -128,7 +128,7 @@ def library_cover_upload(h, parts, query):
         return h._json({"error": "jogo desconhecido"}, 404)
     try:
         data = base64.b64decode(data_b64)
-    except Exception as e:
+    except Exception:
         return h._json({"error": "base64 inválido"}, 400)
     if len(data) < 100:
         return h._json({"error": "arquivo vazio ou pequeno demais"}, 400)
@@ -327,7 +327,7 @@ def cover_upload(h, parts, query):
         return h._json({"error": f"extensão não suportada: {ext}"}, 400)
     try:
         data = base64.b64decode(data_b64)
-    except Exception as e:
+    except Exception:
         return h._json({"error": "base64 inválido"}, 400)
     if len(data) < 100:
         return h._json({"error": "arquivo vazio ou pequeno demais"}, 400)

@@ -123,7 +123,6 @@ def install(apply=False, config=None):
         raise ValueError('selecione a conta Steam com --config; não foi encontrada uma conta única')
     vdf = configs[0] / 'shortcuts.vdf'
     old = vdf.read_bytes() if vdf.exists() else b''
-    icon_name = 'pyretro'
     steam_icon = str(home / '.local/share/icons/hicolor/256x256/apps/pyretro.png')
     new, changed = add_shortcut(old, launcher, home, steam_icon)
     content = '[Desktop Entry]\nType=Application\nName=' + NAME + '\nExec="' + str(launcher) + '"\nIcon=pyretro\nCategories=Game;\nTerminal=false\n'

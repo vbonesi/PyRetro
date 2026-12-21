@@ -50,7 +50,7 @@ from core import organize as organize_mod
 from core import play as play_mod
 from core import pc_games as pc_games_mod
 from core import tv as tv_mod
-from core import tv_apps as tv_apps_mod
+from core import tv_apps as tv_apps_mod  # noqa: F401 - os testes de tests/test_tv.py o trocam por server.tv_apps_mod
 from core import tv_home as tv_home_mod
 from core import game_actions as game_actions_mod
 from core import playtime as playtime_mod

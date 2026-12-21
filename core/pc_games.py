@@ -9,7 +9,6 @@ import re
 import subprocess
 from pathlib import Path
 
-from core import covers as covers_mod
 from core import nomes as nomes_mod
 from core.desktop_env import session_env
 from core import library as library_mod

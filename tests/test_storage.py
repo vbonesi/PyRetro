@@ -1,5 +1,4 @@
 """Modelo de armazenamento: resolvedor de destinos e prévia de migração (somente leitura)."""
-import os
 import shutil
 import tempfile
 import unittest
@@ -139,7 +138,6 @@ class TestCopyVerified(unittest.TestCase):
         self.assertEqual((self.dst / "SFC/leia.txt").read_text(), "alterado")
 
     def test_corrupt_copy_is_removed_and_reported(self):
-        real = storage._sha256
         calls = []
         def broken(path):
             calls.append(path); return "0" * 64

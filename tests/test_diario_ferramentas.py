@@ -1,5 +1,4 @@
 """Ferramentas e CLI (processos fora do servidor) devem anotar no diário o que gravam na Biblioteca."""
-import json
 import tempfile
 import unittest
 from pathlib import Path

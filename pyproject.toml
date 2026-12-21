@@ -12,3 +12,8 @@ retrosync = "retrosync:main"
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+# Lint da CI (.github/workflows/testes.yml): só as regras F do pyflakes (import e variável sem uso, nome indefinido).
+# Sem formatador por enquanto; ver "Adotar formatador" no roadmap.
+[tool.ruff.lint]
+select = ["F"]

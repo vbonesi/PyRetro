@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from core import file_lock, recent, playtime, tv_media, library, library_activity
+from core import file_lock, recent, tv_media, library, library_activity
 from core import arquivos
 
 

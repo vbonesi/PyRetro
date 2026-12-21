@@ -1,0 +1,48 @@
+# Testes Python e lint a cada push e pull request (recomendação 1 do parecer técnico de 21/12/2026).
+# Inclui tests/test_public_docs.py, a guarda de privacidade do repositório público.
+# Os testes JS (precisam do navegador com o servidor no ar) e os do Android (precisam do SDK) seguem locais.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 é o mínimo do pyproject.toml; 3.13 é o da máquina do Victor.
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Instalar o 7z (Organizar e Texturas abrem compactados com ele)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          7z i > /dev/null
+      - name: Testes Python (stdlib, inclui a guarda de privacidade)
+        run: python -m unittest discover -s tests
+
+  lint:
+    name: Lint (ruff, regras F)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Instalar o ruff
+        run: python -m pip install "ruff==0.16.9"
+      - name: Import, variável e nome indefinido (configuração em pyproject.toml)
+        run: ruff check .

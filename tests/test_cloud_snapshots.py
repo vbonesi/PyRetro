@@ -47,7 +47,7 @@ class TestSnapshots(unittest.TestCase):
     def test_restore_verifies_hash_keeps_the_local_copy_and_refuses_tampering(self):
         self.write({"v": 1}); snap.publish(self.store, "library", self.lib, now=self.now)
         self.write({"v": 2})
-        out = snap.restore(self.store, "library", self.lib)
+        snap.restore(self.store, "library", self.lib)
         self.assertEqual(json.loads(self.lib.read_text()), {"v": 1})
         self.assertEqual(len(list(self.tmp.glob("library.json.antes-*"))), 1)
         path = snap.versions(self.store, "library")[0]["path"]

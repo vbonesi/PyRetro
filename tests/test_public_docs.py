@@ -1,6 +1,5 @@
 """Guarda de privacidade: o repositório é público, então nenhum arquivo versionado pode
 trazer o endereço real do tailnet (AUD28-01), e-mail pessoal, atalho do Insync ou pacote em docs/ (G1/G2)."""
-import re
 import subprocess
 import unittest
 from pathlib import Path
