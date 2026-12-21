@@ -5,7 +5,7 @@ import {openTextEntry} from "./search.js";
 import {state} from "./state.js";
 import {toolStatus} from "./tools.js";
 // Relatório do Codex (core/diagnostics.py): só presença de pastas e programas, sem caminhos.
-const NOMES_DIAG = {roms: "Pasta de ROMs", saves: "Pasta de saves", states: "Pasta de estados", backups: "Pasta de backups", rclone: "rclone", "bonisarch-emulator": "Lançador de emuladores"};
+const NOMES_DIAG = {roms: "Pasta de ROMs", saves: "Pasta de saves", states: "Pasta de estados", backups: "Pasta de backups", rclone: "rclone", "bonisarch-emulator": "Lançador de emuladores", "7z": "7z (compactados)"};
 // Nuvem (chave `cloud` de /api/diagnostics): segmento do diário e manifesto de saves que não deram para ler. Enquanto houver,
 // as mudanças daquele aparelho não chegam, ou baixar e esquecer saves ficam bloqueados; o servidor não manda caminho nem erro.
 // Problema: true = ✗, false = ✓, null = ? (ainda não conferido: não dá para dizer "sem problema"; revisão r3, B5).

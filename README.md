@@ -72,8 +72,14 @@ login, emuladores ou controle; não lê o conteúdo de ROMs/saves nem inclui log
 python3 -m unittest discover -s tests -v
 ```
 
-Sem dependência externa (`unittest` da stdlib), igual ao resto do
-projeto. Cobrem as regras que **quebram em silêncio** - as que não
+Sem dependência Python externa (`unittest` da stdlib), igual ao resto do
+projeto. Os testes que abrem compactados de verdade precisam do `7z` e
+são pulados, com o motivo, onde ele não estiver instalado. A CI do
+GitHub Actions (`.github/workflows/testes.yml`) instala o `7z`, roda a
+suíte inteira no Python 3.11 e 3.13 a cada push e pull request (inclusive
+a guarda de privacidade, `tests/test_public_docs.py`) e passa o
+`ruff check .` com as regras F (import e variável sem uso, nome
+indefinido). Cobrem as regras que **quebram em silêncio** - as que não
 levantam erro, só corrompem o acervo devagar e só aparecem dias depois
 olhando a tela:
 
@@ -131,6 +137,14 @@ O resultado fica em `window.RESULTADO`, pra checagem automatizada.
   https://github.com/bucanero/ps2vmc-tool/releases e coloque em
   `~/.local/bin`) - só necessário para a ferramenta de memory card
   PS1/PS2
+- `7z` no PATH (pacote `p7zip` no Arch, `p7zip-full` no Debian/Ubuntu) -
+  abre os `.zip`/`.7z`/`.rar` em Organizar e nas Texturas. Sem ele, o
+  compactado aparece como "precisa do 7z" e nada é movido; o Diagnóstico
+  avisa
+- `ffprobe` no PATH (pacote `ffmpeg`) - valida os vídeos da mídia do
+  modo TV
+- `convert` do ImageMagick no PATH - converte e confere capas
+  (`convert-covers`, `validate-covers`, LaunchBox e ScreenScraper)
 
 Sem `pip install` nenhum - CLI e servidor são só stdlib, de propósito. A janela
 nativa do modo TV (`gui/app.py`) usa o PyQt6/QtWebEngine do sistema.

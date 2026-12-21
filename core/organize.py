@@ -86,7 +86,6 @@ def move_to_system(roms_root: Path, staging_dir_name: str, name: str, code: str)
 # Itens vêm de mais de uma origem (pasta de organizar e Downloads), arquivos compactados são
 # abertos sem extrair para listar as ROMs de dentro (cada ROM vira uma linha), downloads ainda em
 # andamento aparecem mas não podem ser mexidos, e uma imagem com o mesmo nome ao lado vira a capa.
-import json as _json
 import shutil as _shutil
 import subprocess as _subprocess
 import tempfile as _tempfile
@@ -97,6 +96,10 @@ from core import nomes as _nomes
 ARCHIVES = {".zip", ".7z", ".rar"}
 PARTIAL = {".crdownload", ".part", ".tmp", ".download", ".!qb"}
 IMAGES = {".jpg", ".jpeg", ".png", ".webp"}
+# Compactados são lidos e extraídos só pelo 7z (pacote p7zip no Linux), que é dependência declarada no README.
+# Sem ele, o item aparece com este status em vez de "ilegível" e mover dá este erro, nunca um erro cru do sistema.
+SEM_7Z_STATUS = "precisa do 7z"
+SEM_7Z = "instale o p7zip (comando 7z) para abrir arquivos compactados; nada foi movido"
 
 
 def _norm(text: str) -> str:
@@ -139,10 +142,12 @@ def _item(source, name, member, size, candidates, status, roms_root, images, ste
             "exists_in": exists, "cover_image": match_image(stems, images) if status == "pronto" else None}
 
 
-def scan(roms_root: Path, sources: list, ext_index: dict, run=_subprocess.run) -> list:
+def scan(roms_root: Path, sources: list, ext_index: dict, run=_subprocess.run, which=_shutil.which) -> list:
     """Itens de todas as origens [(id da origem, pasta)]. Arquivos soltos de ROM, ROMs dentro de
-    .zip/.7z/.rar e downloads em andamento; imagens soltas só servem de capa."""
+    .zip/.7z/.rar e downloads em andamento; imagens soltas só servem de capa. Sem o 7z, cada
+    compactado vira uma linha com o status SEM_7Z_STATUS."""
     items = []
+    tem_7z = None
     for source, folder in sources:
         if not folder.is_dir():
             continue
@@ -156,6 +161,11 @@ def scan(roms_root: Path, sources: list, ext_index: dict, run=_subprocess.run) -
                 items.append(_item(source, entry.name, None, entry.stat().st_size, [], "baixando", roms_root, images, []))
                 continue
             if suffix in ARCHIVES:
+                if tem_7z is None:
+                    tem_7z = bool(which("7z"))
+                if not tem_7z:
+                    items.append(_item(source, entry.name, None, entry.stat().st_size, [], SEM_7Z_STATUS, roms_root, images, []))
+                    continue
                 try:
                     members = archive_members(entry, run)
                 except (ValueError, OSError, _subprocess.SubprocessError):
@@ -225,7 +235,8 @@ def place(files: list, dest_dir: Path, trash) -> list:
     return [placed[f] for f in files]
 
 
-def organize(roms_root: Path, sources: dict, item_id: str, code: str, trash, run=_subprocess.run) -> dict:
+def organize(roms_root: Path, sources: dict, item_id: str, code: str, trash, run=_subprocess.run,
+             which=_shutil.which) -> dict:
     """Move um item (arquivo solto ou ROM de dentro de um compactado) para roms_root/<code>.
     Devolve {"files": [destinos], "rom": arquivo principal, "label": nome sem extensão}."""
     source, _, rest = item_id.partition("/")
@@ -238,6 +249,8 @@ def organize(roms_root: Path, sources: dict, item_id: str, code: str, trash, run
         raise LookupError("o item não está mais na pasta; atualize a lista")
     if src.suffix.lower() in PARTIAL:
         raise ValueError("download ainda em andamento")
+    if member and not which("7z"):
+        raise ValueError(SEM_7Z)
     # ~/.cache (e não /tmp) porque a ROM extraída pode ter gigabytes; num HOME novo a pasta ainda não existe.
     cache = Path.home() / ".cache"
     cache.mkdir(parents=True, exist_ok=True)

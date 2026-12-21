@@ -15,6 +15,12 @@ INDEX = {"gba": [{"code": "GBA", "nome": "GBA", "kind": "leve"}], "bin": [{"code
          "cue": [{"code": "PS", "nome": "PlayStation", "kind": "pesado"}]}
 
 
+# Compactados são lidos pelo 7z de verdade; sem ele (máquina sem p7zip) esses testes são pulados, e o
+# comportamento sem 7z é coberto por TestSem7z. A CI instala o p7zip, então lá eles sempre rodam.
+SEM_7Z = "7z não instalado (pacote p7zip); o caminho sem 7z é coberto por TestSem7z"
+precisa_7z = unittest.skipUnless(shutil.which("7z"), SEM_7Z)
+
+
 class TestScanAndOrganize(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -42,6 +48,7 @@ class TestScanAndOrganize(unittest.TestCase):
     def items(self):
         return {i["id"]: i for i in om.scan(self.roms, list(self.sources.items()), INDEX)}
 
+    @precisa_7z
     def test_scan_lists_members_partials_and_side_image(self):
         items = self.items()
         hack = items["downloads/Hack v1.zip::Meu Hack v1 (BR) (T1.0) (www.romsportugues.com).gba"]
@@ -50,6 +57,7 @@ class TestScanAndOrganize(unittest.TestCase):
         self.assertEqual(items["downloads/Não confirmado 1.crdownload"]["status"], "baixando")
         self.assertEqual([c["code"] for c in items["downloads/Disco (BR).zip::Disco (BR) (T1.0) (www.romsportugues.com).cue"]["candidates"]], ["PS"])
 
+    @precisa_7z
     def test_multitrack_bins_are_tracks_not_roms(self):
         items = self.items()
         multi = [i for i in items.values() if i["name"] == "Multi (BR-J).zip"]
@@ -59,6 +67,7 @@ class TestScanAndOrganize(unittest.TestCase):
         self.assertIn('FILE "Multi (Track1).bin"', cue); self.assertIn('FILE "Multi (Track2).bin"', cue)
         self.assertEqual(sorted(p.name for p in (self.roms / "PS").iterdir()), ["Multi (Track1).bin", "Multi (Track2).bin", "Multi.cue"])
 
+    @precisa_7z
     def test_cue_from_archive_keeps_tracks_and_rewrites_names(self):
         result = om.organize(self.roms, self.sources, "downloads/Disco (BR).zip::Disco (BR) (T1.0) (www.romsportugues.com).cue", "PS", trash=mock.Mock())
         cue = self.roms / "PS" / "Disco.cue"
@@ -73,6 +82,7 @@ class TestScanAndOrganize(unittest.TestCase):
         self.assertTrue((self.down / "Solto.cue").exists())
         self.assertFalse((self.roms / "PS").exists())
 
+    @precisa_7z
     def test_incomplete_cue_inside_archive_is_refused(self):
         with zipfile.ZipFile(self.down / "Quebrado.zip", "w") as z:
             z.writestr("Quebrado.cue", 'FILE "sumiu.bin" BINARY\n  TRACK 01 MODE2/2352\n')
@@ -90,6 +100,7 @@ class TestScanAndOrganize(unittest.TestCase):
         self.assertTrue((self.down / "A*B.bin").exists() and (self.down / "AB.bin").exists())
         self.assertFalse((self.roms / "PS").exists())
 
+    @precisa_7z
     def test_cue_is_published_last(self):
         order = []
         real = om._shutil.move
@@ -113,6 +124,44 @@ class TestScanAndOrganize(unittest.TestCase):
             om.organize(self.roms, self.sources, "downloads/../fora.sfc", "SFC", mock.Mock())
         with self.assertRaises(LookupError):
             om.organize(self.roms, self.sources, "downloads/Sumiu.sfc", "SFC", mock.Mock())
+
+
+class TestSem7z(unittest.TestCase):
+    """Sem o 7z, compactado não vira "ilegível" nem erro cru: aparece como "precisa do 7z" e mover avisa o
+    que instalar, sem tocar em nada. Arquivo solto continua funcionando."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.roms = self.tmp / "ROMs"; self.down = self.tmp / "Downloads"
+        self.roms.mkdir(); self.down.mkdir()
+        with zipfile.ZipFile(self.down / "Hack v1.zip", "w") as z:
+            z.writestr("Meu Hack v1.gba", b"A" * 2048)
+        (self.down / "Jogo (BR).sfc").write_bytes(b"S" * 1024)
+        self.sources = {"downloads": self.down}
+        self.run = mock.Mock(side_effect=AssertionError("sem 7z, nenhum processo deve rodar"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_scan_marca_compactado_sem_chamar_o_7z(self):
+        items = {i["id"]: i for i in om.scan(self.roms, list(self.sources.items()), INDEX, run=self.run, which=lambda _: None)}
+        self.assertEqual(items["downloads/Hack v1.zip"]["status"], om.SEM_7Z_STATUS)
+        self.assertEqual(items["downloads/Hack v1.zip"]["candidates"], [])
+        self.assertEqual(items["downloads/Jogo (BR).sfc"]["status"], "pronto")
+        self.run.assert_not_called()
+
+    def test_mover_de_compactado_avisa_o_que_instalar_e_nao_mexe(self):
+        trash = mock.Mock()
+        with self.assertRaisesRegex(ValueError, "p7zip"):
+            om.organize(self.roms, self.sources, "downloads/Hack v1.zip::Meu Hack v1.gba", "GBA", trash,
+                        run=self.run, which=lambda _: None)
+        trash.assert_not_called(); self.run.assert_not_called()
+        self.assertTrue((self.down / "Hack v1.zip").exists())
+        self.assertFalse((self.roms / "GBA").exists())
+
+    def test_arquivo_solto_nao_precisa_do_7z(self):
+        om.organize(self.roms, self.sources, "downloads/Jogo (BR).sfc", "SFC", mock.Mock(), run=self.run, which=lambda _: None)
+        self.assertTrue((self.roms / "SFC" / "Jogo.sfc").exists())
 
 
 class TestOrganizeRoutes(BaseAPI):

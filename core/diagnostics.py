@@ -48,7 +48,8 @@ def report(cfg, play_state=None, which=shutil.which, cloud=None):
             status = 'unavailable'
         checks.append({'id': label, 'status': status, 'action': '' if status == 'present' else action})
     for binary, action in [('rclone', 'Instale o rclone para acessar ROMs que estão somente na nuvem.'),
-                           ('bonisarch-emulator', 'Instale o lançador do setup para abrir jogos no PC.')]:
+                           ('bonisarch-emulator', 'Instale o lançador do setup para abrir jogos no PC.'),
+                           ('7z', 'Instale o p7zip (comando 7z) para abrir arquivos compactados em Organizar e Texturas.')]:
         present = bool(which(binary))
         checks.append({'id': binary, 'status': 'present' if present else 'missing',
                        'action': '' if present else action})
