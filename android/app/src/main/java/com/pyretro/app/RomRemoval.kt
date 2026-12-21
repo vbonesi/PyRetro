@@ -101,7 +101,7 @@ class RomRemoval(private val store:LibraryStore) {
                 val target=store.direct(Uri.parse(record))
                 if(target.scheme=="file")require(LocalTrash.delete(java.io.File(target.path!!)))
                 else { require(LocalTrash.eligible(store.displayName(target)));require(saf.delete(target)) }
-            }.onSuccess { store.prefs.edit().remove("rom-trash:$record").commit();done++ }.onFailure { failed.add(original) }
+            }.onSuccess { store.prefs.edit().remove("rom-trash:$record").commit();done++ }.onFailure { failed.add(original);Falhas.registrar(store.context,"remoção","esvaziar lixeira: $original",it) }
         }
         done to failed
     }

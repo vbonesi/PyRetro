@@ -12,6 +12,7 @@ class LibraryWorker(context:Context,params:WorkerParameters):Worker(context,para
         if(!store.prefs.getBoolean("google:connected",false))return Result.success()
         return try { store.cloudLibrary.sync();if(!AppSync.visible)runCatching { store.cloudLibrary.vacuumIfPending() };Result.success() }
         catch(error:Exception) {
+            Falhas.registrar(applicationContext,"sincronização","Biblioteca em segundo plano",error)
             store.prefs.edit().putString("library-sync-result","Biblioteca pendente: ${error.message}").putString("library-sync-error",error.message ?: error.javaClass.simpleName).apply()
             if(error is GoogleConsentNeeded || error is JournalFromNewerApp)Result.failure() else Result.retry()
         }

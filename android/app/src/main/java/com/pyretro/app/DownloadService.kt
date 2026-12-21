@@ -46,6 +46,7 @@ class DownloadService:Service() {
         fun follow(context:Context) {
             val intent=Intent(context,DownloadService::class.java)
             runCatching { if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent) else context.startService(intent) }
+                .registrandoFalha(context,"download","manter a fila em segundo plano")
         }
     }
     private val handler=Handler(Looper.getMainLooper())

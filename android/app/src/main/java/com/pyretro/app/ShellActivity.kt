@@ -105,7 +105,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         return StatusInfo(list.count { it.localUri != null }, list.size, store.prefs.getLong("updated", 0), problems, store.base().isBlank(), store.online, drive.connected, drive.email,
             folders.firstOrNull { it.code == "ROOT" }?.access ?: FolderAccess.UNSELECTED, folders.firstOrNull { it.code == "retroarch" }?.access ?: FolderAccess.UNSELECTED,
             store.pending(), store.prefs.getLong("library-sync-at", 0), rows.size, rows.count { it.state == DownloadState.FAILED }, rows.count { it.state == DownloadState.PAUSED }, version,
-            lines("library-unreadable"), lines("saves-unreadable"), store.prefs.getString("library-sync-error", null)?.let { "Última sincronização em segundo plano falhou: $it" }.orEmpty())
+            lines("library-unreadable"), lines("saves-unreadable"), store.prefs.getString("library-sync-error", null)?.let { "Última sincronização em segundo plano falhou: $it" }.orEmpty(),
+            falhas = Falhas.ultimas(applicationContext))
     }
 
     /** Carrega os jogos (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */

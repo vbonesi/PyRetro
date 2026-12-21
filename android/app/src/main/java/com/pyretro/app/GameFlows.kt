@@ -69,7 +69,12 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     private fun ui(block: () -> Unit) = activity.runOnUiThread { if (!activity.isDestroyed) block() }
     fun toast(text: String) = android.widget.Toast.makeText(activity, text, android.widget.Toast.LENGTH_LONG).show()
     private fun bytes(size: Long) = android.text.format.Formatter.formatFileSize(activity, size)
-    private fun failure(error: Throwable) = toast(error.message ?: "Não foi possível concluir.")
+    private fun failure(error: Throwable) = falhou(error, "ação", "")
+    /** Aviso na tela e registro em [Falhas] (A0): o aviso some, o registro fica para a Situação. */
+    private fun falhou(error: Throwable, area: String, oque: String) {
+        Falhas.registrar(activity, area, oque, error)
+        toast(error.message ?: "Não foi possível concluir.")
+    }
 
     /** Toda ação da ficha passa por aqui; o `when` cobre o enum inteiro (ação nova esquecida não compila). */
     fun run(game: Game, action: GameAction) {
@@ -105,7 +110,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             PlaySession.begin(session, game.key, System.currentTimeMillis())
             store.prefs.edit().putLong("played:${game.key}", System.currentTimeMillis()).apply() // fileira Recentes do Início
             activity.startActivity(intent)
-        }.onFailure(::failure)
+        }.onFailure { falhou(it, "abrir", game.name) }
     }
     fun onPause() = PlaySession.markLeft(session)
     fun isRunning(game: Game) = PlaySession.active(session) == game.key

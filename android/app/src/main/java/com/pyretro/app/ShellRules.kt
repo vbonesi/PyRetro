@@ -40,6 +40,8 @@ data class StatusInfo(
     val savesUnreadable: List<String> = emptyList(),
     /** Última sincronização da Biblioteca em segundo plano que falhou (texto do erro); vazio quando a última deu certo. */
     val syncProblem: String = "",
+    /** Falhas registradas neste celular ([Falhas]), da mais nova para a mais antiga (A0 do plano 0.9). */
+    val falhas: List<String> = emptyList(),
 )
 
 object SituationRules {
@@ -50,6 +52,12 @@ object SituationRules {
         i.serverBlank -> "Endereço não configurado."
         i.online -> "Online para transmissões e manutenção do PC."
         else -> "Offline. Biblioteca local, jogos do celular e acesso direto ao Drive continuam disponíveis."
+    }
+    /** Histórico, não pendência: não entra na contagem do botão Situação. */
+    fun falhas(i: StatusInfo) = when (i.falhas.size) {
+        0 -> "Nenhuma falha registrada neste celular."
+        1 -> "1 mais recente:\n" + i.falhas.single()
+        else -> "${i.falhas.size} mais recentes, da mais nova para a mais antiga:\n" + i.falhas.joinToString("\n")
     }
     fun drive(i: StatusInfo) = if (i.driveConnected) "Conectada: ${i.driveEmail.ifBlank { "conta Google" }}. ROMs do Drive baixam direto, sem o notebook." else "Conta Google não conectada."
     /** Linha das Opções sobre o acesso por caminho (09/12/2026); sem ele, tudo segue pelo seletor de pasta. */

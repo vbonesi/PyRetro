@@ -105,13 +105,15 @@ class DownloadQueue private constructor(private val store:LibraryStore) {
                         update { it.copy(state=DownloadState.DONE,bytes=SpaceStore(store).stamp(uri).size ?: it.bytes,error=playlist) }
                         settled++
                         // Baixou a ROM: traz/envia os saves dela agora (seguro, sem sobrescrever conflito). Falha aqui nunca derruba o download.
-                        val saves=runCatching { GameSaveSync.run(store,GoogleDrive(store.context,store.prefs),next.game)?.takeIf { it.any }?.text() }.getOrNull()
+                        val saves=runCatching { GameSaveSync.run(store,GoogleDrive(store.context,store.prefs),next.game)?.takeIf { it.any }?.text() }
+                            .registrandoFalha(store.context,"saves","depois do download de ${next.game.name}").getOrNull()
                         store.prefs.edit().putString("save-sync-note",saves ?: "").apply()
                         completedAt=System.currentTimeMillis();store.prefs.edit().putLong("queue-completed-at",completedAt).apply()
                     } catch(error:Exception) {
                         // Falha comum marca só este item e a fila segue; pausa (pedida, ou a cópia parou por ela) sai no próximo giro.
                         val state=DownloadQueueRules.afterError(gate.stopping,error is ResumableCopy.Paused)
                         val paused=state==DownloadState.PAUSED
+                        if(!paused)Falhas.registrar(store.context,"download",next.game.name,error)
                         val partial=runCatching { DownloadStore(store).jobs().firstOrNull { it.getString("key")==next.game.key }?.getLong("bytes") }.getOrNull()
                         update { it.copy(state=state,bytes=partial ?: it.bytes,error=if(paused)"Cópia parcial preservada." else error.message ?: "Falha no download.") }
                         settled++
