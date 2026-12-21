@@ -86,7 +86,7 @@ _(vazio)_
   Sem instalar APK ou iniciar jogos.
 
 - 29/10 — Codex: revisão Android concluída; **celular livre**, APK principal 0.19.0 preservado.
-  Matriz/fila em `docs/REVISAO-ANDROID-PC-2026-10-29.md`: 48 telas/estados nas duas orientações,
+  Matriz/fila em `docs/historico/REVISAO-ANDROID-PC-2026-10-29.md`: 48 telas/estados nas duas orientações,
   repetidos com fontes 80% e 130%; 272 arquivos com metadados iguais; 435 Python/54 JS/82 JVM,
   build/lint e instrumentação aprovados. Corrigida a compilação da instrumentação antiga.
   Diferenças de produto continuam abertas; nenhum jogo, remoção ou sync real acionado.

@@ -18,7 +18,7 @@ com SHA-256 conferido na origem e no destino (1.915 arquivos, 41,7 GB, 0 erros; 
 NSW, Saves, Capas, Biblioteca e Backups ainda não foram copiados. Copiar de novo:
 `python3 -m core.storage --copy roms,bios` (idempotente, nunca sobrescreve). O que
 existe: `core/storage.py` (resolvedor de destinos `Layout` e `plan`) e `tests/test_storage.py`.
-Plano completo: [`plano-melhorias-2026-10-28.md`](plano-melhorias-2026-10-28.md), seções 5 a 8.
+Plano completo: [`historico/plano-melhorias-2026-10-28.md`](historico/plano-melhorias-2026-10-28.md), seções 5 a 8.
 
 ## Situação em 28/10 (noite)
 
@@ -46,7 +46,7 @@ Plano completo: [`plano-melhorias-2026-10-28.md`](plano-melhorias-2026-10-28.md)
   segurança de cada uma (histórico de versões do `library.json`, cópia fora do disco dos backups e
   transporte dos saves). Tirar do Drive exige antes o substituto: snapshot versionado da
   Biblioteca, backup remoto verificável e a etapa G (saves direto pelo Drive, que pede rclone com
-  escrita). Ver `plano-melhorias-2026-10-28.md`, seções 5.4 e 5.5.
+  escrita). Ver `historico/plano-melhorias-2026-10-28.md`, seções 5.4 e 5.5.
 
 ## Ver a prévia (somente leitura)
 

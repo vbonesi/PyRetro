@@ -79,7 +79,15 @@ GitHub Actions (`.github/workflows/testes.yml`) instala o `7z`, roda a
 suíte inteira no Python 3.11 e 3.13 a cada push e pull request (inclusive
 a guarda de privacidade, `tests/test_public_docs.py`) e passa o
 `ruff check .` com as regras F (import e variável sem uso, nome
-indefinido). Cobrem as regras que **quebram em silêncio** - as que não
+indefinido).
+
+Formatação: só nos arquivos que você mexer, nunca o projeto inteiro de uma vez.
+`tools/formatar-mexidos.sh` passa o `ruff format` (Python, 120 colunas,
+configuração no `pyproject.toml`) e o ktlint (Kotlin, 160 colunas, no
+`.editorconfig`) no que mudou desde o `main`; `--check` só confere. A CI
+cobra os arquivos Python que um pull request cria.
+
+Os testes cobrem as regras que **quebram em silêncio** - as que não
 levantam erro, só corrompem o acervo devagar e só aparecem dias depois
 olhando a tela:
 
@@ -146,7 +154,9 @@ O resultado fica em `window.RESULTADO`, pra checagem automatizada.
 - `convert` do ImageMagick no PATH - converte e confere capas
   (`convert-covers`, `validate-covers`, LaunchBox e ScreenScraper)
 
-Sem `pip install` nenhum - CLI e servidor são só stdlib, de propósito. A janela
+Sem `pip install` nenhum - CLI e servidor são só stdlib, de propósito, e rodam
+direto do checkout (o `pyproject.toml` guarda só os dados do projeto e a
+configuração do ruff). A janela
 nativa do modo TV (`gui/app.py`) usa o PyQt6/QtWebEngine do sistema.
 
 ## Setup
@@ -618,7 +628,7 @@ PyRetro/
 ├── android/              # app Kotlin
 ├── tools/                # build do APK, controles e utilitários
 ├── tests/                # unittest (Python) e test_app.html (JavaScript)
-├── docs/                 # documentação
+├── docs/                 # documentação (o que já foi superado fica em docs/historico/)
 └── cache/                # regenerável, fora do Git
 ```
 
@@ -636,7 +646,8 @@ Os módulos de `core/` por assunto:
 
 Documentos ativos: [roadmap](docs/roadmap.md), [changelog](docs/changelog.md), [modo TV](docs/modo-tv.md),
 [nuvem](docs/nuvem.md), [armazenamento](docs/armazenamento.md), [gráficos dos emuladores](docs/emuladores-graficos.md),
-[fontes de capas](docs/fontes_de_capas.md) e [editor de memory card](docs/memory_card_editor.md).
+[fontes de capas](docs/fontes_de_capas.md) e [editor de memory card](docs/memory_card_editor.md). Planos encerrados,
+roadmap antigo e o changelog até outubro: [`docs/historico/`](docs/historico/README.md).
 
 O mapa do acervo de Nintendo Switch por título-base e o plano de
 reorganização daquela pasta **não ficam no repositório**: são inventário

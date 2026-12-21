@@ -100,7 +100,7 @@ Aplicar filtros/busca antes do pódio; título **Top 3 desta seleção**. Tratar
 
 **Proposta:** monograma PR com play em negativo. O P identifica o nome, a perna diagonal sugere R e o triângulo interno remete a iniciar. Forma própria, sem depender de controle genérico ou marca de console.
 
-Arquivos de estudo: [símbolo vetorial](design/pyretro-logo-proposta.svg) e [prancha de aplicações](design/pyretro-identidade-proposta.svg). São propostas ainda não instaladas.
+Arquivos de estudo: [símbolo vetorial](../design/pyretro-logo-proposta.svg) e [prancha de aplicações](../design/pyretro-identidade-proposta.svg). São propostas ainda não instaladas.
 
 - Base `#11212E`, menta `#81E1CA`, texto `#EDF4FD`; conservar familiaridade com o app. Dourado reservado à nota 11.
 - Símbolo isolado, assinatura horizontal PyRetro, monocromático e reverso. Em 16/24 px, variante simplificada alinhada à grade; sem texto no favicon.

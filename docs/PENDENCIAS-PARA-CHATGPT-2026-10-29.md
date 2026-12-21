@@ -65,7 +65,7 @@ As limpezas de jogos/saves feitas pelo Claude a pedido do Victor continuam váli
 - [x] **Diferenças Android × PC:** Desejados, Ranking 1–2–3 em retrato/2–1–3 em paisagem, desempates,
   glifos automáticos/manuais, foco distinto da seleção, abas visíveis, espaço útil, ajuda, marca PR,
   nota 11, sorteio repetido, selos e indicação da fila foram aplicados. Histórico da revisão em
-  `REVISAO-ANDROID-PC-2026-10-29.md`; resultados físicos finais registrados ali.
+  `historico/REVISAO-ANDROID-PC-2026-10-29.md`; resultados físicos finais registrados ali.
 - [x] **BIOS Neo Geo:** `neogeo.zip` em `/sdcard/RetroArch/system/fbneo/`, MD5 igual ao PC.
   FBNeo iniciou KOF '97 sem arquivos faltantes e exibiu o boot Neo Geo. Configuração original inalterada;
   saves/estados/logs do teste ficaram em pasta própria, removida ao terminar.
