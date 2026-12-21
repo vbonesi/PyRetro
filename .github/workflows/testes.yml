@@ -34,11 +34,14 @@ jobs:
         run: python -m unittest discover -s tests
 
   lint:
-    name: Lint (ruff, regras F)
+    name: Lint (ruff, regras F) e formatação dos arquivos novos
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Histórico inteiro para comparar o pull request com a base (formatação dos arquivos novos, abaixo).
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -46,3 +49,17 @@ jobs:
         run: python -m pip install "ruff==0.16.9"
       - name: Import, variável e nome indefinido (configuração em pyproject.toml)
         run: ruff check .
+      # Recomendação 5 do parecer técnico de 21/12/2026: formatador só nos arquivos mexidos, nunca o projeto inteiro.
+      # A CI cobra só os arquivos Python que o pull request cria; nos que ele altera, quem muda roda
+      # tools/formatar-mexidos.sh antes do commit.
+      - name: Arquivos Python novos já formatados (ruff format)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git diff --name-only --diff-filter=A "origin/$BASE...HEAD" -- '*.py' > novos.txt
+          if [ -s novos.txt ]; then
+            xargs -d '\n' ruff format --check < novos.txt
+          else
+            echo "O pull request não cria arquivo Python."
+          fi

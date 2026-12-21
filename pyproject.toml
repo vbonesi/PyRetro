@@ -1,19 +1,25 @@
+# O PyRetro não é um pacote instalável: roda direto do checkout (`python3 retrosync.py`, `python3 gui/server.py`), só
+# com a biblioteca padrão. config.toml, cache/ e tools/ são achados a partir da pasta do checkout, por isso não há
+# script nem build-system aqui e `pip install .` não é caminho suportado (README, Requisitos). Este arquivo guarda os
+# dados do projeto e a configuração do ruff, lida pela CI e por `tools/formatar-mexidos.sh`.
 [project]
 name = "pyretro"
-version = "0.1.0"
-description = "CLI de manutenção de acervo RetroArch (PC + Android) - capas, saves e .cue"
+# Ciclo 0.9 até o 1.0 (docs/plano-0.9-2026-12-07.md). O app Android tem numeração própria (android/app/build.gradle.kts).
+version = "0.9.0"
+description = "Acervo de jogos no PC e no Android: CLI de manutenção, modo TV e app Android"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 readme = "README.md"
 
-[project.scripts]
-retrosync = "retrosync:main"
-
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+[tool.ruff]
+line-length = 120
 
 # Lint da CI (.github/workflows/testes.yml): só as regras F do pyflakes (import e variável sem uso, nome indefinido).
-# Sem formatador por enquanto; ver "Adotar formatador" no roadmap.
 [tool.ruff.lint]
 select = ["F"]
+
+# Formatador só nos arquivos mexidos (recomendação 5 do parecer técnico de 21/12/2026), nunca o projeto inteiro de uma
+# vez. `tools/formatar-mexidos.sh` formata o que mudou em relação ao main; a CI confere os arquivos Python novos de um
+# pull request. Aspas ficam como estão, para o diff mostrar só o que mudou de verdade.
+[tool.ruff.format]
+quote-style = "preserve"
