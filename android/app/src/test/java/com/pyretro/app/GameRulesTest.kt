@@ -68,7 +68,7 @@ class GameRulesTest {
         assertNull(GameRules.primary(facts(code = "PS", downloadable = true, linked = true)))
         assertFalse(facts(code = "NDS", linked = true).canDownload)
         assertEquals(GameAction.PLAY, GameRules.primary(facts(code = "PS", onPhone = true))!!.first)
-        assertEquals("Sem ROM no Drive · veja onde jogar", GameRules.state(facts(code = "3DS")))
+        assertEquals("Não baixa neste celular · veja onde jogar", GameRules.state(facts(code = "PS")))
         assertTrue(GameRules.notes(facts(code = "PS")).isEmpty())
         assertEquals(emptyList<GameAction>(), GameRules.more(facts(code = "PSP")))
     }

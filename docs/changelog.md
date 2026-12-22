@@ -7,6 +7,16 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Teste no aparelho, Android 1.2.2 (Claude)
+
+- **1.2.1 conferida com teclas:** selo em Sistemas, botão e painel da Saúde, B, ficha e volta. Ficha de PS1 sem DuckStation e sem texturas.
+- **1.2.2 (code 131), compilada, ainda não instalada:** o selo saiu de cima do logo e foi para a linha da contagem; voltar de um jogo aberto pelo
+  painel da Saúde deve cair nele (ia para o primeiro da grade); a ficha de PS1, PS2, PSP e DS dizia "Sem ROM no Drive" mesmo com a ROM lá, e agora
+  diz "Não baixa neste celular"; frase truncada corrigida na tela de texturas.
+- **PS1 do celular em 5x** (era 1x), medido no Gran Turismo 2 com o CRT: 2.801 quadros em corrida, 13 atrasados, nenhum perdido, GPU perto de 80%.
+  Um estado gravado em 1x abre em 5x.
+- "Entre gerações" do Sortear do PC deixa de procurar 3DS, GameCube e Wii; Manutenção não promete mais sincronizar saves.
+
 ## 22/12/2026 — Limpeza dos sistemas aposentados, Android 1.2.1 (Claude)
 
 - [`docs/sistemas.md`](sistemas.md) passa a ser a referência do que está em uso e do que saiu, com data e motivo.
@@ -25,7 +35,7 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - Quem confere continua sendo só o PC. Ele publica um resumo em `saude/resumo.json` na nuvem quando algo muda (`core/saude.py:publicar`); o app lê ao
   abrir e guarda uma cópia, que vale sem internet (`CloudSaude.kt`). O celular não lê ROM nenhuma para isso.
 - Com o serviço ligado, o PC verifica a cada 15 minutos se há resumo novo e faz a conferência diária mesmo sem ninguém abrir Sistemas (sem baixar disco).
-- 845 testes Python e 310 do Android. Ainda não conferido no aparelho.
+- 845 testes Python e 310 do Android.
 
 ## 22/12/2026 — O selo de Sistemas diz qual é o problema (Claude)
 

@@ -64,7 +64,7 @@ object GameRules {
         }
         f.streamPackage != null -> "Console · transmita do aparelho"
         f.pcLocal -> "Instalado no notebook"
-        f.rom && !f.retro -> "Sem ROM no Drive · veja onde jogar"
+        f.rom && !f.retro -> "Não baixa neste celular · veja onde jogar"
         f.posse == "quero" -> "Quero jogar"
         f.posse == "joguei" -> "Já joguei" + if (f.jogueiLabels.isNotEmpty()) " no " + f.jogueiLabels.joinToString(" · ") else ""
         f.posse == "tenho" -> "Tenho" + if (f.tenhoLabels.isNotEmpty()) " no " + f.tenhoLabels.joinToString(" · ") else ""

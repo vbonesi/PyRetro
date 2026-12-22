@@ -111,12 +111,15 @@ private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, selo: SaudeSe
         Box(Modifier.fillMaxWidth().height(if (baixa) 32.dp else 64.dp), contentAlignment = Alignment.Center) {
             if (logo != null) Image(logo, cartao.nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else StrokeIcon(cartao.silhueta, Color.White.copy(alpha = .85f), Modifier.size(if (baixa) 30.dp else 56.dp))
-            if (selo != null) Box(Modifier.align(Alignment.TopEnd).size(18.dp).clip(RoundedCornerShape(50)).background(corSelo(selo)).semantics { contentDescription = selo.texto }, contentAlignment = Alignment.Center) {
+        }
+        Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (baixa) 2.dp else 8.dp))
+        // O selo fica na linha da contagem: no canto do logo ele cobria o nome do console.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (contagem == 1) "1 jogo" else "$contagem jogos", Modifier.weight(1f), color = Color.White.copy(alpha = .8f), fontSize = 12.sp, maxLines = 1)
+            if (selo != null) Box(Modifier.size(18.dp).clip(RoundedCornerShape(50)).background(corSelo(selo)).semantics { contentDescription = selo.texto }, contentAlignment = Alignment.Center) {
                 Text(selo.marca, Modifier.clearAndSetSemantics { }, color = if (selo.estado == "atencao") Color.Black else Color.White, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (baixa) 2.dp else 8.dp))
-        Text(if (contagem == 1) "1 jogo" else "$contagem jogos", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
     }
 }
 
@@ -185,9 +188,11 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, saude: Saude, onOpen: (Gam
     val screen = "sistema:${cartao.code}"
     val gridState = rememberLazyGridState()
     val chipAtual = remember { FocusRequester() }
+    // Jogo aberto pelo painel da Saúde: ao fechar o painel, um card da grade ganha o foco e troca a memória; a volta usa esta, à parte.
+    remember(screen) { FocusMemory.take("$screen:volta")?.also { FocusMemory.set(screen, it) } }
     val restore = rememberRestore(screen, keys, gridState, chipAtual)
     val (focusKey, focusRequester) = restore
-    if (pendencias && selo != null) PendenciasPanel(cartao, selo, saude.quando, data.games, { pendencias = false }) { g -> pendencias = false; FocusMemory.set(screen, g.key); onOpen(g) }
+    if (pendencias && selo != null) PendenciasPanel(cartao, selo, saude.quando, data.games, { pendencias = false }) { g -> pendencias = false; FocusMemory.set("$screen:volta", g.key); onOpen(g) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false else when (e.key) {
             Key.ButtonL1 -> { chip = SistemaChips.passo(chip, -1); true }

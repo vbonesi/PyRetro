@@ -70,7 +70,7 @@ seguem abertas, com o motivo em cada uma.
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **1.2.1 (code 130)** instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **1.2.1 (code 130)** instalada e conferida em 22/12, 1.2.2 compilada; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 O plano revisado de 09/11, abaixo, é mais antigo: onde diz "pendente" e contradiz o que está acima, vale o que está acima.
