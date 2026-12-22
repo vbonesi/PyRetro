@@ -61,6 +61,23 @@ class StorageSmoke:Instrumentation() {
             check(sync.local("retro-saves").size==1)
             sync.restoreLocal(kept.single { it.id==oldest.id });check(sync.current("retro-saves","Synthetic.srm")!!.sha256==oldest.file.sha256)
             sync.pin(sync.versions("retro-saves","Synthetic.srm").single { it.id==oldest.id },false);check(sync.versions("retro-saves","Synthetic.srm").none { it.id==oldest.id && it.pinned })
+            // Save de PSP: a pasta volta, e é fixada, inteira.
+            val pspRoot=DocumentsContract.createDocument(resolver,testRoot,DocumentsContract.Document.MIME_TYPE_DIR,"psp")!!;sync.setTree("psp-saves",pspRoot)
+            val pasta="ULUS12345SAVE"
+            fun grava(nome:String,texto:String) { temp!!.writeText(texto);sync.install("psp-saves","$pasta/$nome",temp!!,hash(texto),sync.current("psp-saves","$pasta/$nome")?.sha256) }
+            fun emUso()=sync.folderVersions("psp-saves",pasta).current.mapValues { it.value.sha256 }
+            grava("DATA.BIN","d1");grava("PARAM.SFO","s1");grava("ICON0.PNG","i1");val inicio=emUso()
+            check(sync.pinFolder("psp-saves",pasta));check(!sync.pinFolder("psp-saves",pasta))
+            grava("DATA.BIN","d2");grava("PARAM.SFO","s2");val depois=emUso()
+            var lida=sync.folderVersions("psp-saves",pasta);val fixado=lida.points.single { it.fixada }
+            sync.restoreFolder(lida,fixado);check(emUso()==inicio)
+            lida=sync.folderVersions("psp-saves",pasta);sync.restoreFolder(lida,lida.points.first());check(emUso()==depois)
+            // Se um arquivo mudou no meio do caminho, nada muda.
+            lida=sync.folderVersions("psp-saves",pasta);grava("PARAM.SFO","s3");val antes=emUso()
+            check(runCatching { sync.restoreFolder(lida,lida.points.single { it.fixada }) }.isFailure);check(emUso()==antes)
+            lida=sync.folderVersions("psp-saves",pasta);val solto=lida.points.first();sync.pinPoint(lida,solto,true)
+            lida=sync.folderVersions("psp-saves",pasta);check(lida.points.single { it.id==solto.id }.fixada);sync.pinPoint(lida,lida.points.single { it.id==solto.id },false)
+            check(sync.folderVersions("psp-saves",pasta).points.count { it.fixada }==1)
             val derived=FileSync(store,"file-sync-smoke-derived");derived.setTree("retroarch",testRoot)
             check(derived.local("retro-saves").isEmpty())
             // A análise da pasta derivada não cria saves/; só aplicar cria o destino.

@@ -18,7 +18,7 @@ object PreviousVersions {
         val label get()=".pyretro-${if(pinned)PINNED else PREVIOUS}-$created-$uuid-$original"
     }
     fun name(original:String)=Version(original,System.currentTimeMillis(),UUID.randomUUID().toString(),false).label
-    fun pinnedName(original:String)=Version(original,System.currentTimeMillis(),UUID.randomUUID().toString(),true).label
+    fun pinnedName(original:String,created:Long=System.currentTimeMillis())=Version(original,created,UUID.randomUUID().toString(),true).label
     fun parse(label:String):Version? = pattern.matchEntire(label)?.let { m -> m.groupValues[2].toLongOrNull()?.let { Version(m.groupValues[4],it,m.groupValues[3],m.groupValues[1]==PINNED) } }
     /** Dos nomes de uma pasta, as versões soltas de [original] além das [keep] mais recentes (as mais antigas primeiro). */
     fun excess(names:Collection<String>,original:String,keep:Int=KEEP):List<String> =

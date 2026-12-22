@@ -331,13 +331,15 @@ class CloudSaves:
         é a do nome (hora em que saiu de uso), não a data do arquivo, que continua a da gravação do save."""
         history = self.root / '.pyretro-history' / rel
         history.mkdir(parents=True, exist_ok=True)
-        os.replace(target, history / f'{time.time_ns()}{ANTERIOR}')
+        guardado = history / f'{time.time_ns()}{ANTERIOR}'
+        os.replace(target, guardado)
         versions = sorted((p for p in history.glob('*' + ANTERIOR) if p.stem.isdigit()), key=lambda p: int(p.stem))
         for old in versions[:-HISTORY_KEEP]:
             try:
                 old.unlink()
             except OSError as error:  # a poda nunca impede a sincronização
                 log.warning('não deu para podar o histórico de %s: %s', rel, error)
+        return guardado
 
     # --- versões anteriores deste aparelho -----------------------------------------------
     def _alvo(self, rel):

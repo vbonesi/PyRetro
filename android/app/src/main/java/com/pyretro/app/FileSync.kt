@@ -17,6 +17,14 @@ data class SyncPlan(val group:String,val rootTag:String,val identity:String,val 
 
 data class LocalVersion(val group:String,val path:String,val tree:String,val file:SyncFile,val current:String?,val created:Long,val id:String,val pinned:Boolean)
 
+/** Uma pasta de save de PSP: o que está em uso, as versões de cada arquivo e os pontos para onde ela inteira pode voltar. */
+class FolderVersions(val group:String,val folder:String,val tree:String,val current:Map<String,SyncFile>,val versions:Map<String,List<LocalVersion>>) {
+    val points=SavesConjunto.pontos((current.keys+versions.keys).associateWith { name -> SavesConjunto.Historico(current[name]?.modified,versions[name].orEmpty().map { SavesConjunto.Versao(it.id,it.created,it.file.modified,it.pinned) }) })
+    fun file(line:SavesConjunto.Linha):SyncFile = if(line.versao==null)current.getValue(line.nome) else versions.getValue(line.nome).first { it.id==line.versao }.file
+    fun size(point:SavesConjunto.Ponto)=point.linhas.sumOf { file(it).size }
+    fun changes(point:SavesConjunto.Ponto)=point.linhas.filter { file(it).sha256!=current[it.nome]?.sha256 }
+}
+
 class FileSync(private val store:LibraryStore,preferenceName:String=if(store.preferenceName=="pyretro")"file-sync" else store.preferenceName+"-file-sync") {
     private val resolver=store.context.contentResolver
     private val prefs=store.context.getSharedPreferences(preferenceName,0)
@@ -109,6 +117,57 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
             resolver.openInputStream(version.file.uri).use { input -> requireNotNull(input);temp.outputStream().use { copyBounded(input,it) } }
             install(version.group,version.path,temp,version.file.sha256,version.current)
         } finally { temp.delete() }
+    }
+    // --- Save de PSP: a pasta volta, e é fixada, inteira ([SavesConjunto]) ---------------------------------------------------------
+    fun folderVersions(group:String,folder:String):FolderVersions {
+        val (root,parent)=existing(group,"$folder/x") ?: error("Pasta do save não encontrada.")
+        val current=linkedMapOf<String,SyncFile>();val versions=linkedMapOf<String,MutableList<LocalVersion>>()
+        val old=mutableListOf<Pair<PreviousVersions.Version,SyncFile>>()
+        for((label,uri) in children(root,parent)) {
+            val version=PreviousVersions.parse(label);val name=version?.original ?: label
+            if(!SyncRules.accepted(group,"$folder/$name") || SafStorage(store).isDirectory(uri))continue
+            if(version==null)current[name]=fingerprint(uri) else old.add(version to fingerprint(uri))
+        }
+        for((v,file) in old)versions.getOrPut(v.original) { mutableListOf() }.add(LocalVersion(group,"$folder/${v.original}",root.toString(),file,current[v.original]?.sha256,v.created,v.id,v.pinned))
+        return FolderVersions(group,folder,root.toString(),current,versions)
+    }
+    private fun copyOf(file:SyncFile):File = File.createTempFile("set-",".tmp",store.context.cacheDir).also { temp ->
+        try { resolver.openInputStream(file.uri).use { input -> requireNotNull(input);temp.outputStream().use { copyBounded(input,it) } } } catch(e:Exception) { temp.delete();throw e }
+    }
+    private fun pinCopy(group:String,path:String,file:SyncFile,created:Long) {
+        val (root,parent)=existing(group,path) ?: error("Pasta do save não encontrada.");val temp=copyOf(file)
+        try { SafStorage(store).publish(root,parent,PreviousVersions.pinnedName(path.substringAfterLast('/'),created),temp,file.sha256,null) } finally { temp.delete() }
+    }
+    /** Fixa uma cópia da pasta em uso; a mesma hora em todos os arquivos é o que os mantém juntos. `false` = já estava fixada. */
+    fun pinFolder(group:String,folder:String):Boolean {
+        val now=folderVersions(group,folder);require(now.current.isNotEmpty()) { "Não há save em uso para fixar." }
+        if(now.points.any { p -> p.fixada && p.linhas.map { it.nome }.toSet()==now.current.keys && now.changes(p).isEmpty() })return false
+        val created=System.currentTimeMillis();now.current.forEach { (name,file) -> pinCopy(group,"$folder/$name",file,created) };return true
+    }
+    /** Fixa ou solta um ponto. O arquivo que não mudou naquela troca ganha cópia própria, para a poda não levar. */
+    fun pinPoint(folder:FolderVersions,point:SavesConjunto.Ponto,pinned:Boolean) {
+        for(line in point.linhas) {
+            if(line.naTroca)pin(folder.versions.getValue(line.nome).first { it.id==line.versao },pinned)
+            else if(pinned)pinCopy(folder.group,"${folder.folder}/${line.nome}",folder.file(line),point.saiu+1) // +1: o ponto continua com o mesmo primeiro arquivo, e o mesmo id
+        }
+    }
+    /** Todas as cópias são feitas antes da primeira troca; se um arquivo falhar, os já trocados voltam. Arquivo criado depois continua lá. */
+    fun restoreFolder(folder:FolderVersions,point:SavesConjunto.Ponto) {
+        require(tree(folder.group).toString()==folder.tree) { "Pasta mudou; abra o histórico novamente." }
+        val lines=folder.changes(point);require(lines.isNotEmpty()) { "Esta versão já é a que está em uso." }
+        val temps=linkedMapOf<SavesConjunto.Linha,File>();val done=mutableListOf<SavesConjunto.Linha>()
+        try {
+            for(line in lines)temps[line]=copyOf(folder.file(line))
+            for((line,temp) in temps) { install(folder.group,"${folder.folder}/${line.nome}",temp,folder.file(line).sha256,folder.current[line.nome]?.sha256);done.add(line) }
+        } catch(e:Exception) {
+            val stuck=done.reversed().filter { line -> runCatching { undo(folder,line) }.isFailure }.map { it.nome }
+            if(stuck.isNotEmpty())throw IllegalStateException("A pasta ficou incompleta (${stuck.joinToString()}): restaure de novo. Causa: ${e.message}",e)
+            throw e
+        } finally { temps.values.forEach { it.delete() } }
+    }
+    private fun undo(folder:FolderVersions,line:SavesConjunto.Linha) {
+        val path="${folder.folder}/${line.nome}";val before=folder.current[line.nome]?.sha256
+        if(before==null)forget(folder.group,path,folder.file(line).sha256) else restoreLocal(versions(folder.group,path).first { it.file.sha256==before })
     }
     private fun hex(bytes:ByteArray)=bytes.joinToString("") { "%02x".format(it) }
     private fun sha(value:String)=hex(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))

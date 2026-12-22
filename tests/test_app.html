@@ -1998,6 +1998,30 @@ teste('modo TV: Saves restaura e fixa versão, B volta à lista e sem nuvem most
   } finally {frame.remove();}
 });
 
+teste('modo TV: save de PSP restaura e fixa a pasta inteira, não arquivo por arquivo', async () => {
+  const pasta='PPSSPP/SAVEDATA/ULUS12345SAVE',arq=n=>({...jogoSave({path:`${pasta}/${n}`,pasta}).arquivos[0]});
+  const versoes=[{id:'7',fixada:false,size:9000,gravado:1765000000,saiu:1765100000,arquivos:[{path:`${pasta}/DATA.BIN`,id:'7',incerto:false},{path:`${pasta}/ICON0.PNG`,id:null,incerto:true}]}],pedidos=[];
+  const {frame,app,doc,posts}=await abrirTV(url=>{
+    if(url==='/api/saves/painel')return painelSaves([jogoSave({},{chave:'PSP:ULUS-12345',code:'PSP',label:'',arquivos:[arq('DATA.BIN'),arq('ICON0.PNG')]})]);
+    if(url.startsWith('/api/saves/versoes')){pedidos.push(url);return {versoes};}
+    if(url==='/api/saves/fixar'){versoes[0].fixada=true;return {ok:true,id:'7'};}
+    if(url==='/api/saves/restaurar')return {ok:true};
+  });
+  try {
+    const corpo=()=>doc.getElementById('tool-body'),botoes=t=>[...corpo().querySelectorAll('button')].filter(b=>b.textContent.startsWith(t));
+    app.openTool('Saves',app.toolCloudSaves);await esperar(()=>corpo().querySelector('[data-jogo]'),'lista ausente');
+    corpo().querySelector('[data-jogo]').click();await esperar(()=>botoes('Versões anteriores').length,'ficha ausente');
+    igual(botoes('Versões anteriores').length,1);igual(botoes('Fixar').length,1);igual(botoes('Esquecer').length,2);
+    botoes('Versões anteriores')[0].click();await esperar(()=>botoes('Restaurar').length,'versão ausente');
+    igual(new URL(pedidos[0],'http://x').searchParams.get('pasta'),pasta);
+    verdade(corpo().textContent.includes('mais próxima: ICON0.PNG'),'não avisou do arquivo sem cópia');
+    [...corpo().querySelectorAll('button')].find(b=>b.textContent==='Fixar').click();await esperar(()=>botoes('Soltar').length,'não fixou');
+    igual(posts[0].body,{pasta,group:'saves',id:'7',fixada:true});
+    const r=botoes('Restaurar')[0];r.click();r.click();await esperar(()=>posts.length===2,'não restaurou');
+    igual(posts[1].body,{pasta,group:'saves',id:'7'});
+  } finally {frame.remove();}
+});
+
 // R1 (plano de 07/12/2026): a regra dos cartões em JS dá os mesmos cartões que o Python e o Kotlin (mesmo arquivo de casos).
 teste("modo TV: cartões da tela Sistemas seguem os casos compartilhados", async () => {
   const {doSistema} = await import("/static/tv/sistemas.js");

@@ -1,0 +1,33 @@
+[
+  {"nome": "duas sincronizações: cada ponto traz a pasta como estava antes dela",
+   "arquivos": {
+     "DATA": {"atual": 2000, "versoes": [["d1", 1000, 900, false], ["d2", 2000, 1000, false]]},
+     "ICON": {"atual": 500, "versoes": []},
+     "SFO": {"atual": 2001, "versoes": [["s1", 1010, 900, false], ["s2", 2001, 1010, false]]}},
+   "pontos": [
+     {"id": "d2", "fixada": false, "gravado": 1010, "arquivos": {"DATA": "d2", "ICON": null, "SFO": "s2"}, "incertos": []},
+     {"id": "d1", "fixada": false, "gravado": 900, "arquivos": {"DATA": "d1", "ICON": null, "SFO": "s1"}, "incertos": []}]},
+  {"nome": "arquivo que só mudou depois usa a versão seguinte; o regravado depois é incerto",
+   "arquivos": {
+     "A": {"atual": 2000, "versoes": [["a1", 1000, 900, false]]},
+     "B": {"atual": 5000, "versoes": [["b1", 5000, 800, false]]},
+     "C": {"atual": 4000, "versoes": []}},
+   "pontos": [
+     {"id": "b1", "fixada": false, "gravado": 4000, "arquivos": {"A": null, "B": "b1", "C": null}, "incertos": []},
+     {"id": "a1", "fixada": false, "gravado": 900, "arquivos": {"A": "a1", "B": "b1", "C": null}, "incertos": ["C"]}]},
+  {"nome": "o mesmo arquivo trocado duas vezes em seguida são dois pontos; a pasta fixada tem o mesmo id em todos",
+   "arquivos": {
+     "A": {"atual": 1010, "versoes": [["p", 1000, 900, true], ["a2", 1010, 900, false]]},
+     "B": {"atual": 900, "versoes": [["p", 1000, 900, true]]}},
+   "pontos": [
+     {"id": "a2", "fixada": false, "gravado": 900, "arquivos": {"A": "a2", "B": null}, "incertos": []},
+     {"id": "p", "fixada": true, "gravado": 900, "arquivos": {"A": "p", "B": "p"}, "incertos": []}]},
+  {"nome": "arquivo apagado antes do ponto fica de fora; só um fixado não fixa a pasta",
+   "arquivos": {
+     "A": {"atual": 3000, "versoes": [["a1", 3000, 2000, true]]},
+     "B": {"atual": 100, "versoes": []},
+     "X": {"atual": null, "versoes": [["x1", 1000, 900, false]]}},
+   "pontos": [
+     {"id": "a1", "fixada": false, "gravado": 2000, "arquivos": {"A": "a1", "B": null}, "incertos": []},
+     {"id": "x1", "fixada": false, "gravado": 900, "arquivos": {"A": "a1", "B": null, "X": "x1"}, "incertos": ["A"]}]}
+]

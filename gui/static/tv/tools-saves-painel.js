@@ -66,10 +66,22 @@ export async function toolCloudSaves(body) {
   const ficha = async jogo => {
     aberto = jogo.chave; const request = ++revision;
     const voltar = button("← Todos os saves", () => lista(jogo.chave)); voltar.dataset.voltar = "1";
-    const partes = jogo.arquivos.map(a => arquivo(a));
+    // PSP: a pasta é um save só. Versões e fixar ficam nela; nos arquivos sobra o que é de cada um (conflito, esquecer).
+    const pastas = [...new Set(jogo.arquivos.map(a => a.pasta).filter(Boolean))];
+    const partes = [...jogo.arquivos.filter(a => !a.pasta).map(a => arquivo(a)),
+      ...pastas.flatMap(p => { const dela = jogo.arquivos.filter(a => a.pasta === p); return [conjunto(p, dela), ...dela.map(a => arquivo(a))]; })];
     const copias = document.createElement("section");
     body.replaceChildren(actions(voltar), heading([jogo.nome, jogo.code && sistema(jogo)].filter(Boolean).join(" · ")), ...avisos(), ...partes, copias); voltar.focus();
     if (jogo.label && jogo.code !== "?") await guardadas(jogo, copias, () => request === revision && body.isConnected);
+  };
+  const conjunto = (pasta, arquivos) => {
+    const alvo = {pasta, group: arquivos[0].group}, aqui = arquivos.filter(a => a.local);
+    const box = document.createElement("section"); box.className = "panel save-file"; box.dataset.pasta = pasta;
+    box.append(heading(`Pasta ${pasta.split("/").pop()}`), hint(`Um save só, com ${arquivos.length} arquivo(s): volta e é fixado inteiro.`));
+    const versoes = document.createElement("div");
+    const ver = button("Versões anteriores da pasta", () => historico(alvo, versoes)); ver.dataset.versoes = pasta;
+    box.append(actions(ver, ...(aqui.length ? [button(`Fixar a pasta atual (${fmtBytes(aqui.reduce((n, a) => n + a.local.size, 0))})`, () => fixar(alvo, versoes, {}))] : [])), versoes);
+    return box;
   };
   const arquivo = a => {
     const box = document.createElement("section"); box.className = "panel save-file"; box.dataset.path = a.path;
@@ -83,27 +95,31 @@ export async function toolCloudSaves(body) {
       for (const v of a.nuvem) acoes.push(confirmButton(`${v.apagada ? "Usar exclusão confirmada" : "Usar da nuvem"}: ${v.aparelhos.join(", ")} · ${quando(v.at)}`, "Confirmar: usar esta versão", () => choose("remote", v.sha)));
     }
     const versoes = document.createElement("div");
-    const ver = button("Versões anteriores", () => historico(a, versoes)); ver.dataset.versoes = a.path; acoes.push(ver);
-    if (a.local) acoes.push(button("Fixar o save atual", () => fixar(a, versoes, {})));
+    if (!a.pasta) { const ver = button("Versões anteriores", () => historico(a, versoes)); ver.dataset.versoes = a.path; acoes.push(ver); }
+    if (a.local && !a.pasta) acoes.push(button("Fixar o save atual", () => fixar(a, versoes, {})));
     if (dados.enabled && !dados.erro && a.action !== "forget") acoes.push(confirmButton("Esquecer este save…", `Esquecer este save: ${a.path}`, () => perform("/api/cloud/saves/forget", {path: a.path, group: a.group, expectedLocal: a.local?.sha ?? null, expectedHeads: a.heads, confirm: `Esquecer este save: ${a.path}`}, "Save esquecido em todos os aparelhos na próxima sincronização. A cópia ficou no histórico.")));
     box.append(actions(...acoes), versoes); return box;
   };
+  // Um arquivo ({path}) ou uma pasta inteira ({pasta}).
+  const alvoDe = a => a.path ? {path: a.path, group: a.group} : {pasta: a.pasta, group: a.group};
   const fixar = async (a, box, extra) => {
     if (busy) return; busy = true;
     try {
-      await api("/api/saves/fixar", {path: a.path, group: a.group, ...extra});
+      await api("/api/saves/fixar", {...alvoDe(a), ...extra});
       toolStatus(extra.fixada === false ? "Versão solta: volta a contar nas 10 do histórico." : "Versão fixada: a limpeza do histórico não a apaga.");
       await historico(a, box, extra.id);
     } catch (e) { toolStatus(e.message, true); } finally { busy = false; }
   };
   const historico = async (a, box, foco) => {
     try {
-      const {versoes} = await api(`/api/saves/versoes?${new URLSearchParams({group: a.group, path: a.path})}`);
+      const {versoes} = await api(`/api/saves/versoes?${new URLSearchParams(alvoDe(a))}`);
       if (!box.isConnected) return;
-      box.replaceChildren(hint(versoes.length ? "Guardadas neste PC: as 10 mais recentes e todas as fixadas." : "Nenhuma versão anterior guardada neste PC."), ...versoes.map(v => {
+      box.replaceChildren(hint(versoes.length ? "Guardadas neste PC: as 10 mais recentes de cada arquivo e todas as fixadas." : "Nenhuma versão anterior guardada neste PC."), ...versoes.map(v => {
         const b = button(v.fixada ? "Soltar" : "Fixar", () => fixar(a, box, {id: v.id, fixada: !v.fixada})); b.dataset.versao = v.id;
-        const r = row(`${v.fixada ? "★ Fixada · " : ""}gravado em ${quando(v.gravado)} · ${fmtBytes(v.size)}`,
-          confirmButton("Restaurar", "Confirmar: restaurar", () => perform("/api/saves/restaurar", {path: a.path, group: a.group, id: v.id}, "Versão restaurada neste PC. O save que estava em uso foi para o histórico. Sincronize para levar aos outros aparelhos.")), b);
+        const incertos = (v.arquivos || []).filter(x => x.incerto).map(x => x.path.split("/").pop());
+        const daPasta = v.arquivos ? ` · ${v.arquivos.length} arquivo(s) · em uso até ${quando(v.saiu)}${incertos.length ? ` · sem cópia dessa data, vai a mais próxima: ${incertos.join(", ")}` : ""}` : "";
+        const r = row(`${v.fixada ? "★ Fixada · " : ""}gravado em ${quando(v.gravado)} · ${fmtBytes(v.size)}${daPasta}`,
+          confirmButton("Restaurar", "Confirmar: restaurar", () => perform("/api/saves/restaurar", {...alvoDe(a), id: v.id}, "Versão restaurada neste PC. O save que estava em uso foi para o histórico. Sincronize para levar aos outros aparelhos.")), b);
         return r;
       }));
       if (foco) box.querySelector(`[data-versao="${CSS.escape(foco)}"]`)?.focus();

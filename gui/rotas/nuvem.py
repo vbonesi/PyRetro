@@ -10,6 +10,7 @@ from core import emu_saves as emu_saves_mod
 from core import emu_sync as emu_sync_mod
 from core import game_save_ids
 from core import library as library_mod
+from core import saves_conjunto as saves_conjunto_mod
 from core import saves_painel as saves_painel_mod
 from core import serials as serials_mod
 
@@ -72,6 +73,8 @@ def saves_painel(h, parts, query):
 def saves_versoes(h, parts, query):
     try:
         motor = cloud_sync_mod.motor_local(srv.load_config(), query.get("group", ["saves"])[0])
+        if query.get("pasta"):
+            return h._json({"versoes": saves_conjunto_mod.listar(motor, query["pasta"][0])})
         return h._json({"versoes": motor.versoes(query.get("path", [""])[0])})
     except (ValueError, OSError) as error:
         return h._json({"error": h._msg(error, "listar as versões do save")}, 400)
@@ -85,6 +88,11 @@ def saves_versao(h, parts, query):
         return h._json({"error": "feche o jogo aberto antes de mexer nos saves"}, 409)
     try:
         motor = cloud_sync_mod.motor_local(srv.load_config(), body.get("group", "saves"))
+        if body.get("pasta"):
+            if parts[-1] == "restaurar":
+                return h._json(saves_conjunto_mod.restaurar(motor, body["pasta"], body.get("id")))
+            ident = saves_conjunto_mod.fixar(motor, body["pasta"], body.get("id"), body.get("fixada") is not False)
+            return h._json({"ok": True, "id": ident})
         if parts[-1] == "restaurar":
             return h._json(motor.restaurar(body.get("path"), body.get("id")))
         return h._json({"ok": True, "id": motor.fixar(body.get("path"), body.get("id"), body.get("fixada") is not False)})

@@ -7,7 +7,7 @@ serial (PSP e PS2) ou do cartão de memória. O que não é save de jogo (config
 
 import re
 
-from core import cloud_sync, consoles, serials
+from core import cloud_sync, consoles, saves_conjunto, serials
 
 _ESTADO = re.compile(r"\.state(?:\d+|\.auto)?(?:\.png)?$", re.I)
 _SERIAL = re.compile(r"^([A-Z]{4})[-_]?(\d{5})")
@@ -111,6 +111,7 @@ def _arquivo(motor, item, path) -> dict:
     local = {"sha": item["local"], "size": stat.st_size, "mtime": stat.st_mtime} if stat else None
     return {
         "path": path,
+        "pasta": saves_conjunto.pasta_de(path),  # PSP: restaura e fixa a pasta inteira
         "group": motor.group,
         "action": item["action"],
         "local": local,

@@ -7,6 +7,16 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Save de PSP volta inteiro, PC e Android 1.1.2 (Claude)
+
+- No PSP cada save é uma pasta com vários arquivos. Em Mais › Saves (PC) e Saves por jogo (Android) as versões, o restaurar e o fixar agora são
+  da **pasta inteira**; nos arquivos dela sobram só o conflito e o esquecer.
+- As trocas feitas juntas viram um ponto, e a pasta volta como estava logo antes delas. Se um arquivo falhar, os já trocados voltam; restaurar
+  também se desfaz pela versão que sai de uso. Arquivo criado depois continua lá.
+- O emulador grava sem passar pelo histórico: quando não há cópia daquela data, a tela diz qual arquivo vai com a cópia mais próxima.
+- Fixar a pasta copia todos os arquivos com a mesma hora. Regra em `core/saves_conjunto.py` e `SavesConjunto.kt`, com os mesmos casos de teste.
+- Conferido no celular com um save de mentira e em pasta de teste. 822 testes Python e 114 do modo TV.
+
 ## 22/12/2026 — Saves grandes pela nuvem, Android 1.1.1 (Claude)
 
 - Um arquivo de 388 MB nos saves de PSP estourava a memória do app e parava a sincronização do grupo inteiro. O conteúdo dos saves agora passa

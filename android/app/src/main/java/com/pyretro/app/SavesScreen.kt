@@ -19,6 +19,8 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
     var emUso by mutableStateOf<Map<String, SyncFile>>(emptyMap())
     /** Versões dos arquivos abertos na ficha: {chave do arquivo: lista}. */
     val versoes = mutableStateMapOf<String, List<LocalVersion>>()
+    /** Pastas de PSP abertas na ficha: {grupo/pasta: pontos}. */
+    val pastas = mutableStateMapOf<String, FolderVersions>()
     var busy by mutableStateOf(false)
     var loaded by mutableStateOf(false)
     var confirm by mutableStateOf<NoticeState?>(null)
@@ -106,21 +108,40 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
         val r = runCatching { FileSync(flows.store).versions(a.group, a.item.path) }
         flows.runUi { r.onSuccess { versoes[a.chave] = it }.onFailure { flows.toastText(it.message ?: "Não foi possível ler as versões.") } }
     }
-    private fun reopen() { arquivos.filter { it.chave in versoes }.forEach { readVersions(it) } }
-    private fun local(a: SavesPainel.Arquivo, reload: Boolean, action: (FileSync) -> String) {
+    private fun reopen() {
+        pastas.values.toList().forEach { readFolder(it.group, it.folder) }
+        arquivos.filter { it.chave in versoes }.forEach { readVersions(it) }
+    }
+    private fun local(a: SavesPainel.Arquivo, reload: Boolean, action: (FileSync) -> String) = local(reload, { if (a.chave in versoes || it) readVersions(a) }, action)
+    private fun local(reload: Boolean, reread: (Boolean) -> Unit, action: (FileSync) -> String) {
         if (busy) return
         busy = true
         flows.workExecute {
             val r = runCatching { action(FileSync(flows.store)) }
             flows.runUi {
                 busy = false; flows.toastText(r.getOrElse { it.message ?: "Não foi possível concluir." })
-                if (a.chave in versoes || r.isSuccess) readVersions(a)
+                reread(r.isSuccess)
                 if (r.isSuccess && reload) { flows.notifyChanged(); load(r.getOrNull()) }
             }
         }
     }
     fun pinCurrent(a: SavesPainel.Arquivo) = local(a, false) { if (it.pinCurrent(a.group, a.item.path)) "★ Save atual fixado." else "O save atual já estava fixado." }
     fun pin(a: SavesPainel.Arquivo, v: LocalVersion) = local(a, false) { it.pin(v, !v.pinned); if (v.pinned) "Versão solta: volta a contar nas 10 do histórico." else "★ Versão fixada." }
+
+    // --- Save de PSP: a pasta inteira ---------------------------------------------------------------------------------------------
+    fun toggleFolder(group: String, folder: String) { if (pastas.remove("$group/$folder") == null) readFolder(group, folder) }
+    private fun readFolder(group: String, folder: String) = flows.workExecute {
+        val r = runCatching { FileSync(flows.store).folderVersions(group, folder) }
+        flows.runUi { r.onSuccess { pastas["$group/$folder"] = it }.onFailure { flows.toastText(it.message ?: "Não foi possível ler as versões.") } }
+    }
+    private fun folder(group: String, folder: String, reload: Boolean, action: (FileSync) -> String) = local(reload, { readFolder(group, folder) }, action)
+    fun pinFolder(group: String, folder: String) = folder(group, folder, false) { if (it.pinFolder(group, folder)) "★ Pasta atual fixada." else "A pasta atual já estava fixada." }
+    fun pinPoint(f: FolderVersions, p: SavesConjunto.Ponto) = folder(f.group, f.folder, false) { it.pinPoint(f, p, !p.fixada); if (p.fixada) "Versão solta: volta a contar nas 10 do histórico." else "★ Pasta fixada." }
+    fun restorePoint(f: FolderVersions, p: SavesConjunto.Ponto, date: String) {
+        confirm = NoticeState("Restaurar a pasta inteira?", "${f.folder}\nComo estava até $date · ${f.changes(p).size} arquivo(s) mudam\n\nFeche o emulador antes. O que está em uso vai para o histórico, e a pasta restaurada segue para a nuvem na próxima sincronização.", "Restaurar", "Manter o atual") {
+            folder(f.group, f.folder, true) { it.restoreFolder(f, p); "Pasta de $date restaurada." }
+        }
+    }
     fun restore(a: SavesPainel.Arquivo, v: LocalVersion, date: String) {
         confirm = NoticeState("Restaurar esta versão?", "${SavesPainel.tipo(a.group, a.item.path)}\nGuardada em $date\n\nFeche o emulador antes. O save em uso vai para o histórico, e a versão restaurada segue para a nuvem na próxima sincronização.", "Restaurar", "Manter o atual") {
             local(a, true) { it.restoreLocal(v); "Versão de $date restaurada." }
@@ -137,7 +158,7 @@ fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier
     var ultimo by remember(page) { mutableStateOf<String?>(null) }
     LaunchedEffect(page) { model.load() }
     val jogo = if (page.list) model.jogos.firstOrNull { it.chave == aberto } else null
-    fun fechar() { aberto = null; model.versoes.clear() }
+    fun fechar() { aberto = null; model.versoes.clear(); model.pastas.clear() }
     BackHandler(enabled = jogo != null) { fechar() }
     when {
         jogo != null -> key(jogo.chave) {
@@ -195,8 +216,44 @@ private fun SavesLista(env: ToolEnv, page: Page.Saves, model: SavesModel, ultimo
 private fun SavesDoJogo(env: ToolEnv, model: SavesModel, arquivos: List<SavesPainel.Arquivo>) {
     val fraca = MaterialTheme.colorScheme.onSurfaceVariant
     if (arquivos.isEmpty()) { if (model.loaded) Text("Nenhum save deste jogo por aqui.", color = fraca); return }
-    if (arquivos.any { it.group == "psp-saves" }) Text("No PSP cada save é uma pasta com vários arquivos: ao restaurar, volte todos os da mesma data.", fontSize = 13.sp, color = fraca)
+    // PSP: a pasta é um save só. Versões e fixar ficam nela; nos arquivos sobra o que é de cada um (conflito, esquecer).
+    val porPasta = arquivos.groupBy { SavesConjunto.pasta(it.group, it.item.path) }
+    porPasta[null]?.let { Arquivos(env, model, it) }
+    porPasta.forEach { (pasta, dela) -> if (pasta != null) key(pasta) { PastaDoSave(env, model, dela.first().group, pasta, dela); Arquivos(env, model, dela) } }
+}
+
+@Composable
+private fun PastaDoSave(env: ToolEnv, model: SavesModel, group: String, pasta: String, arquivos: List<SavesPainel.Arquivo>) {
+    val fraca = MaterialTheme.colorScheme.onSurfaceVariant
+    val aberta = model.pastas["$group/$pasta"]
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalDivider()
+        Text("Pasta $pasta", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("Um save só, com ${arquivos.size} arquivo(s): volta e é fixado inteiro.", fontSize = 13.sp, color = fraca)
+        if (arquivos.any { it.item.local != null }) ButtonFlow {
+            item { RingButton((if (aberta != null) "▾ " else "▸ ") + "Versões anteriores da pasta") { model.toggleFolder(group, pasta) } }
+            item { RingButton("Fixar a pasta atual") { model.pinFolder(group, pasta) } }
+        }
+        if (aberta != null && aberta.points.isEmpty()) Text("Nenhuma versão guardada neste celular.", fontSize = 13.sp, color = fraca)
+        aberta?.points?.forEach { p -> key(p.id) {
+            val data = env.date(p.saiu); val emUso = aberta.changes(p).isEmpty(); val incertos = p.linhas.filter { it.incerto }.map { it.nome }
+            Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text((if (p.fixada) "★ Fixada · " else "") + "em uso até $data · ${p.linhas.size} arquivo(s) · ${env.bytes(aberta.size(p))}", fontSize = 14.sp)
+                if (incertos.isNotEmpty()) Text("Sem cópia dessa data, vai a mais próxima: ${incertos.joinToString()}", fontSize = 13.sp, color = fraca)
+                ButtonFlow {
+                    item { RingButton(if (p.fixada) "Soltar" else "★ Fixar") { model.pinPoint(aberta, p) } }
+                    item { RingButton(if (emUso) "Já em uso" else "Restaurar a pasta") { if (emUso) env.toast("Esta versão já é a que está em uso.") else model.restorePoint(aberta, p, data) } }
+                }
+            }
+        } }
+    }
+}
+
+@Composable
+private fun Arquivos(env: ToolEnv, model: SavesModel, arquivos: List<SavesPainel.Arquivo>) {
+    val fraca = MaterialTheme.colorScheme.onSurfaceVariant
     arquivos.forEach { a -> key(a.chave) {
+        val daPasta = SavesConjunto.pasta(a.group, a.item.path) != null
         val item = a.item
         // Resolver o conflito tira os botões da escolha: o foco passa para "Versões anteriores" do mesmo save.
         val versoesFr = remember { FocusRequester() }
@@ -214,8 +271,8 @@ private fun SavesDoJogo(env: ToolEnv, model: SavesModel, arquivos: List<SavesPai
                         RingButton((if (sha in item.deletedHeads) "Aceitar a exclusão" else "Usar o da nuvem") + " · ${devices.joinToString { SavesPainel.aparelho(it, model.device) }}$quando") { model.useRemote(a.group, item, sha) }
                     }
                 }
-                item { RingButton((if (a.chave in model.versoes) "▾ " else "▸ ") + "Versões anteriores", Modifier.focusRequester(versoesFr)) { model.toggleVersions(a) } }
-                if (item.local != null) item { RingButton("Fixar o save atual") { model.pinCurrent(a) } }
+                if (!daPasta) item { RingButton((if (a.chave in model.versoes) "▾ " else "▸ ") + "Versões anteriores", Modifier.focusRequester(versoesFr)) { model.toggleVersions(a) } }
+                if (item.local != null && !daPasta) item { RingButton("Fixar o save atual") { model.pinCurrent(a) } }
                 if (item.action != "forget" && item.action != SavesPainel.OFFLINE) item { RingButton("Esquecer este save…") { model.forget(a.group, item) } }
             }
             model.versoes[a.chave]?.let { lista ->
