@@ -27,7 +27,7 @@ SYSTEMS = {
 LAUNCHER = Path.home() / '.local/bin/bonisarch-emulator'
 CORE_ROOT = Path.home() / '.var/app/org.libretro.RetroArch/config/retroarch/cores'
 # Somente alternativas compatíveis conhecidas, se o core já estiver instalado. O PS1 abre só no
-# SwanStation (RetroArch), como no celular: o DuckStation saiu do PC em 08/11/2026.
+# SwanStation (RetroArch), como no celular.
 ALTERNATIVES = {'MD': {'picodrive': 'PicoDrive'}, 'SMS': {'picodrive': 'PicoDrive'},
                 'GG': {'picodrive': 'PicoDrive'}}
 
@@ -44,7 +44,7 @@ FLATPAK_APPS = {
     'PS2': 'net.pcsx2.PCSX2', 'PSP': 'org.ppsspp.PPSSPP',
 }
 RETROARCH_APP = 'org.libretro.RetroArch'
-EMULATOR_CLASSES = ('retroarch', 'pcsx2', 'ppsspp', 'duckstation', 'lichii')
+EMULATOR_CLASSES = ('retroarch', 'pcsx2', 'ppsspp', 'lichii')
 
 
 def raise_emulator_window():

@@ -1796,7 +1796,6 @@ teste("modo TV: ferramentas organizam, salvam só o alterado, desregistram card 
     if (url === "/api/settings") return {pc: {roms_root: "~/ROMs", capas_root: "~/Capas"}, android: {roms_root: "/sd"}};
     if (url === "/api/memcards") return [{console: "PS1", label: "Slot 1", key: "ps1:Slot 1", tool_ok: false}];
     if (url === "/api/memcards/remove") return {ok: true};
-    if (url === "/api/emu_sync/sources") return [];
     if (url.startsWith("/api/backup_config?")) return {job: "j"};
   });
   app.EventSource = class { constructor() { streams.push(this); } close() {} };

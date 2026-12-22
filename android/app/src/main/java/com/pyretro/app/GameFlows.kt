@@ -85,7 +85,6 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             GameAction.DOWNLOAD -> download(game)
             GameAction.STREAM -> GameLogic.remotePackage(game.platform)?.let(::openPackage)
             GameAction.MOONLIGHT -> moonlight(game)
-            GameAction.DUCKSTATION -> openPackage("com.github.stenzek.duckstation")
             GameAction.SAVES -> saves(game)
             GameAction.COVER -> cover(game)
             GameAction.EDIT -> edit(game)

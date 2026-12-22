@@ -38,7 +38,6 @@ from core import arquivos as arquivos_mod
 from core import catalog_cache
 from core import config_backup as config_backup_mod
 from core import covers as covers_mod
-from core import emu_sync as emu_sync_mod
 from core import erros as erros_mod
 from core import falhas as falhas_mod
 from core import file_lock as file_lock_mod
@@ -1796,43 +1795,6 @@ def run_rebuild_playlist_job(emit, code: str, target: str, apply: bool) -> None:
 
     if not apply:
         emit({"type": "log", "line": "(modo simulação - nada foi escrito)"})
-
-
-def run_emu_sync_job(emit, source: str, apply: bool) -> None:
-    cfg = load_config()
-    sources = list(emu_sync_mod.SOURCES) if source == "all" else [source]
-    local_mode = emu_sync_mod.running_in_termux()
-    serial = None
-    if not local_mode:
-        try:
-            serial = adb_mod.ensure_connected(cfg["android"].get("device_serial") or None)
-        except adb_mod.AdbError as e:
-            emit({"type": "log", "line": f"erro de adb: {erros_mod.para_tela(e, 'conectar ao celular')}"})
-            return
-
-    all_actions, all_conflicts = [], []
-    for src in sources:
-        result = emu_sync_mod.plan(src, cfg, serial=serial, local_mode=local_mode)
-        all_actions += result["actions"]
-        all_conflicts += result["conflicts"]
-
-    if not all_actions and not all_conflicts:
-        emit({"type": "log", "line": "nada pra sincronizar (tudo já igual nas três pontas)"})
-        return
-    for a in all_actions:
-        emit({"type": "log", "line": f"[{a['source']}] {a['direction']}: {a['rel_path']}"})
-    for c in all_conflicts:
-        emit({"type": "log", "line": f"CONFLITO [{c['source']}] {c['rel_path']} "
-                                      f"(pc={c['pc_mtime']}, android={c['android_mtime']})"})
-
-    if apply:
-        results = emu_sync_mod.apply(all_actions, cfg, serial=serial, local_mode=local_mode)
-        erros = [r for r in results if not r["ok"]]
-        emit({"type": "log", "line": f"aplicado: {len(results) - len(erros)}/{len(results)}"})
-        for r in erros:
-            emit({"type": "log", "line": f"erro: {r['source']}/{r['rel_path']}: {r['erro']}"})
-    else:
-        emit({"type": "log", "line": f"total: {len(all_actions)} ação(ões) (modo simulação)"})
 
 
 def host_permitido(host: str) -> bool:

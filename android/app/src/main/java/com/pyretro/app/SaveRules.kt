@@ -31,7 +31,7 @@ object SaveRules {
 }
 
 /** Saves de PSP por jogo, pelo ID do título (contrato `docs/mobile-save-ids.md`, espelho de
- *  `core/game_save_ids.matches`). O 3DS saiu em 07/12/2026, com o Azahar/Lime3DS. */
+ *  `core/game_save_ids.matches`). */
 object SaveIdRules {
     fun groups(code:String)=if(code=="PSP") listOf("psp-saves","psp-states") else emptyList()
     fun valid(code:String,titleId:String)=code=="PSP" && Regex("[A-Z]{4}[0-9]{5}").matches(titleId)

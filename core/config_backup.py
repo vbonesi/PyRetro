@@ -5,7 +5,7 @@ mesma pasta/prefixo que já vinha sendo feito na mão
 (Backups/retroarch_<pc|android>_<data>/, ver pasta existente, backups
 de 31/07 e 20/08). Só esses três - não inclui cores/ (redownloadável,
 ver docs/roadmap.md), nem saves/states/thumbnails (já têm sync próprio,
-ver core/pc_backup.py e core/sync.py), nem downloads/screenshots/system
+ver core/cloud_saves.py e core/sync.py), nem downloads/screenshots/system
 (BIOS - já vive em ROMs/<CODE>/, sincronizado pelo Drive).
 
 Cada rodada cria uma pasta NOVA (nome com a data de hoje) - nunca

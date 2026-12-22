@@ -90,7 +90,7 @@ def status(config_path, example_path, home=None, flatpaks=None, remotes=None, wh
     steps.append({'id': 'cloud', 'label': 'Nuvem (Google Drive)', 'state': state, 'detail': detail, 'fixable': False})
     installed = _flatpaks(which=which) if flatpaks is None else set(flatpaks)
     programs = [(name, app, need) for name, app, need in PROGRAMS if app not in installed]
-    # PS1 abre no SwanStation (núcleo do RetroArch); o DuckStation saiu do PC em 08/11/2026.
+    # PS1 abre no SwanStation (núcleo do RetroArch).
     if not (home / SWANSTATION).is_file():
         programs.append(('Núcleo SwanStation do RetroArch (PS1)', '', True))
     if not which('bonisarch-emulator') and not (home / '.local/bin/bonisarch-emulator').is_file():

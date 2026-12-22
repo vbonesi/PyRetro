@@ -3,7 +3,7 @@ package com.pyretro.app
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Adicionar jogo (28/11/2026): contrato das rotas `/api/adicionar/…` em docs/plano-lista-unica-2026-11-27.md. Sem Android. */
+/** Adicionar jogo (28/11/2026): contrato das rotas `/api/adicionar/…` em docs/historico/plano-lista-unica-2026-11-27.md. Sem Android. */
 data class Candidato(val igdbId: Long, val nome: String, val ano: String, val plataformas: List<String>, val capa: String)
 data class Parente(val id: String, val nome: String, val detalhe: String)
 data class Previa(val nome: String, val plataforma: String, val situacao: String, val campos: Map<String, String>, val sinopseLingua: String, val capaUrl: String,

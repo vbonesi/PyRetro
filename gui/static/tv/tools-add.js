@@ -4,7 +4,7 @@ import {$, actions, button, choice, confirmButton, heading, hint, row} from "./d
 import {openTextEntry} from "./search.js";
 import {toolStatus} from "./tools.js";
 // Adicionar jogo: nome, plataforma e situação -> busca no IGDB -> escolher -> prévia (capa, gênero, onde roda, duplicata) -> adicionar.
-// Contrato das rotas em docs/plano-lista-unica-2026-11-27.md (/api/adicionar/{buscar,preparar,aplicar}).
+// Contrato das rotas em docs/historico/plano-lista-unica-2026-11-27.md (/api/adicionar/{buscar,preparar,aplicar}).
 export const ADD_PLATAFORMAS = [["switch", "Switch"], ["ps4", "PS4"], ["xbox", "Xbox Series S"], ["pc", "PC"], ["switch2", "Switch 2"], ["retro", "Retrô"]];  // prioridade do Victor: Switch, depois PS4
 export const ADD_RETRO = ["FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD"].map(c => [c, c]);
 export const ADD_SITUACOES = [["quero", "Quero jogar"], ["tenho", "Tenho"], ["joguei", "Joguei"]];

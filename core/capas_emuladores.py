@@ -1,12 +1,10 @@
 """
 Mostra as capas do PyRetro (Capas/<sistema>/Named_Boxarts/<nome-da-ROM>.png)
 dentro dos emuladores, sem copiar nada: tudo vira symlink para a pasta de
-capas, então uma capa nova ou trocada no PyRetro aparece sozinha. (O ES-DE saiu
-do PC em 22/10/2026; o modo TV do PyRetro é o frontend.)
+capas, então uma capa nova ou trocada no PyRetro aparece sozinha.
 
   PCSX2        covers/<nome-da-ROM>.<ext>        (um link por ROM que existe; convive com as capas que
                o próprio PCSX2 baixou, nomeadas pelo serial)
-  (O Dolphin saiu do PC em 06/12/2026, junto com o GameCube e o Wii.)
 
 Nada existente é sobrescrito: um destino que já tem conteúdo de outra origem é
 pulado e aparece como "pulado" no relatório."""

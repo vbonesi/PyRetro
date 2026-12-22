@@ -82,7 +82,7 @@ def choose_pad(pads, controller):
     return guid if len(guid) == 32 else None
 
 
-EMULATORS=('retroarch','pcsx2-qt','duckstation-qt','PPSSPPSDL')
+EMULATORS=('retroarch','pcsx2-qt','PPSSPPSDL')
 
 
 def connected_profile(registry,pads):
@@ -168,17 +168,13 @@ def planned(home, controller=None,model_only=False):
         text = out.get(path, path.read_text(encoding='utf-8') if path.is_file() else '')
         out[path] = edit(text, section, values, append)
     pcsx = home / '.var/app/net.pcsx2.PCSX2/config/PCSX2/inis/PCSX2.ini'
-    duck = home / '.local/share/duckstation/settings.ini'
-    for path, section in ((pcsx, 'Pad1'), (duck, 'Controller1')):
-        if not path.is_file():
-            continue
+    path, section = pcsx, 'Pad1'
+    if path.is_file():
         change(path, 'InputSources', {'SDL': 'true'})
-        buttons = {'A': 'FaceSouth', 'B': 'FaceEast', 'X': 'FaceWest', 'Y': 'FaceNorth'} if path == pcsx else {}
+        buttons = {'A': 'FaceSouth', 'B': 'FaceEast', 'X': 'FaceWest', 'Y': 'FaceNorth'}
         change(path, section, {key: 'SDL-0/' + buttons.get(value, value) for key, value in PAD.items()}, True)
-        if path == duck:
-            change(path, section, {'Type': 'AnalogController'})
         change(path, section, {'LargeMotor': 'SDL-0/LargeMotor', 'SmallMotor': 'SDL-0/SmallMotor'})
-        names = dict(save='SaveStateToSlot', load='LoadStateFromSlot', next='NextSaveStateSlot', previous='PreviousSaveStateSlot', exit='ShutdownVM', speed='ToggleTurbo') if path == pcsx else dict(save='SaveSelectedSaveState', load='LoadSelectedSaveState', next='SelectNextSaveStateSlot', previous='SelectPreviousSaveStateSlot', exit='PowerOff', speed='ToggleFastForward')
+        names = dict(save='SaveStateToSlot', load='LoadStateFromSlot', next='NextSaveStateSlot', previous='PreviousSaveStateSlot', exit='ShutdownVM', speed='ToggleTurbo')
         bindings = {names['save']: 'LeftShoulder', names['load']: 'RightShoulder',
                     names['next']: 'DPadUp', names['previous']: 'DPadDown',
                     names['exit']: 'Start', names['speed']: 'DPadRight',

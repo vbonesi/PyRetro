@@ -1,7 +1,7 @@
 """
 Sorteio aleatório de jogos da coleção - junta sistemas leves (sempre
 locais, roms_root/<CODE>/ já sincronizado via Google Drive) e pesados
-(PS/PS2/GameCube/Wii/PSP/3DS, ver core/heavy_roms.py) num pool só.
+(PS/PS2/PSP/Switch 2, ver core/heavy_roms.py) num pool só.
 
 Sistema pesado é o complicado: boa parte só existe no Google Drive,
 nunca foi baixada pro PC, então sortear "de verdade" entre eles pede o
@@ -96,7 +96,7 @@ def _pool_celular(cfg: dict, catalog: dict, library: dict) -> list:
 
 
 def _pool_geracoes(library: dict) -> list:
-    """[(id, nome, "biblioteca")] dos cards de PS1, PS2, PSP, DS, 3DS, GameCube e Wii. Um card pode estar também em
+    """[(id, nome, "biblioteca")] dos cards de PS1, PS2, PSP e DS. Um card pode estar também em
     "quero" (ex.: um PS2 que existe no PS4)."""
     return [(g["id"], g["nome"], "biblioteca") for g in library["games"]
             if not g.get("oculto") and any(f.startswith("rom:") and f[4:] in SISTEMAS_ENTRE_GERACOES for f in g.get("fontes", []))]

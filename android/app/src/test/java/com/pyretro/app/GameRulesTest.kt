@@ -50,7 +50,7 @@ class GameRulesTest {
     }
     @Test fun `fileira secundaria e menu mais`() {
         assertEquals(listOf(GameAction.SAVES, GameAction.EDIT), GameRules.secondary(facts()))
-        assertEquals(listOf(GameAction.SAVES, GameAction.TEXTURES, GameAction.ADD_LIBRARY), GameRules.secondary(facts(code = "PS", id = "")))
+        assertEquals(listOf(GameAction.SAVES, GameAction.TEXTURES, GameAction.ADD_LIBRARY), GameRules.secondary(facts(code = "PSP", id = "")))
         assertEquals(emptyList<GameAction>(), GameRules.more(facts(code = "")))
         assertEquals(listOf(GameAction.OTHER_ROM, GameAction.DRIVE_PICK), GameRules.more(facts()))
         assertEquals(listOf(GameAction.MOONLIGHT, GameAction.OTHER_ROM, GameAction.DRIVE_PICK, GameAction.REMOVE), GameRules.more(facts(pcLocal = true, drive = true)))

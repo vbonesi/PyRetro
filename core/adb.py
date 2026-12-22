@@ -56,9 +56,7 @@ def run(args: list, serial: str | None = None, timeout: int = 30, retries: int =
         except subprocess.TimeoutExpired as e:
             last = subprocess.CompletedProcess(args, 1, stdout="", stderr=f"timeout: {e}")
         except FileNotFoundError as e:
-            # binário 'adb' nem existe (achado real: rodando local no
-            # Termux, modo Android - não tem "outro lado" pra falar via
-            # adb) - vira AdbError igual qualquer outra falha de
+            # binário 'adb' nem existe - vira AdbError igual qualquer outra falha de
             # conexão, pros mesmos try/except já espalhados pelo GUI
             # tratarem sem precisar de um caso novo em cada chamador.
             raise AdbError(f"adb não encontrado no PATH: {e}") from e
@@ -83,8 +81,7 @@ def shell(cmd: str, serial: str | None = None, timeout: int = 30) -> str:
 
 def push(local: Path, remote: str, serial: str | None = None, timeout: int = 1800, archive: bool = False) -> bool:
     """archive=True usa `-a` (preserva mtime/permissão do lado de
-    origem) - precisa disso pra sync por mtime real (ver
-    core/emu_sync.py); default False porque os outros usos (transferir
+    origem), pra comparar por mtime real; default False porque os outros usos (transferir
     ROM/capa) nunca dependeram do mtime sobreviver à cópia."""
     args = ["push"] + (["-a"] if archive else []) + [str(local), remote]
     r = run(args, serial=serial, timeout=timeout)

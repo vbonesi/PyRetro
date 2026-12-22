@@ -335,7 +335,6 @@ private fun TexturesTool(env: ToolEnv, game: Game?, onBack: () -> Unit, modifier
     }
     PageFrame("Texturas HD", onBack, modifier) {
         Hint("PSP: instalar na pasta compartilhadas escolhidas. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
-        if (game?.code == "PS") Hint("DuckStation guarda texturas em Android/data. No aparelho atual, a instalação exige o gerenciador do notebook via USB; o seletor Android não libera essa pasta.")
         OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("ID: ULUS10279") })
         RingButton("Escolher pacote local ZIP / 7z / RAR", Modifier.fillMaxWidth()) {
             val title = id.trim().uppercase()

@@ -551,7 +551,7 @@ def sortear_systems(h, parts, query):
         out.append({"code": c, "label": info.get("nome", c), "kind": "pesado"})
     out.sort(key=lambda x: x["label"])
     grupos = [{"code": "retro", "label": "🕹 Retrô (no Drive)", "kind": "grupo"},
-              {"code": "geracoes", "label": "💿 Entre gerações (PS1, PS2, PSP, DS, 3DS, GameCube, Wii)", "kind": "grupo"},
+              {"code": "geracoes", "label": "💿 Entre gerações (PS1, PS2, PSP, DS)", "kind": "grupo"},
               {"code": "quero", "label": "♡ Quero jogar (existe no Switch ou PS4)", "kind": "grupo"},
               {"code": "tenho", "label": "🎮 Já tenho (PS4, Xbox, PC)", "kind": "grupo"},
               {"code": "celular", "label": "📱 Dá para jogar no celular", "kind": "grupo"},
@@ -673,8 +673,7 @@ def sortear(h, parts, query):
 @rota("GET", "/api/library")
 def library(h, parts, query):
     # library_root já é a mesma pasta sincronizada pelo Google
-    # Drive que ROMs/Capas, então isso funciona igual rodando em
-    # modo Android (Termux) - nunca gera o arquivo sozinho, só lê
+    # Drive que ROMs/Capas - nunca gera o arquivo sozinho, só lê
     # o que já existe. Cadastro de fonte nova (loja) continua via
     # CLI (library-import-sheet/library-refresh/library-add);
     # tracking (nota/iniciado/etc) é editável na tela pra

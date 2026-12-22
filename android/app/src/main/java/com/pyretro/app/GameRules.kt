@@ -5,7 +5,7 @@ data class GameFacts(
     val key: String, val id: String, val code: String, val platform: String, val rom: Boolean,
     val onPhone: Boolean, val queued: Boolean, val linked: Boolean, val downloadable: Boolean, val pcLocal: Boolean, val drive: Boolean,
     val online: Boolean, val driveConnected: Boolean, val streamPackage: String?,
-    val duckStation: Boolean = false, val coverTarget: Boolean = false, val pinned: Boolean = false, val favorite: Boolean = false,
+    val coverTarget: Boolean = false, val pinned: Boolean = false, val favorite: Boolean = false,
     /** "tenho", "quero" ou "" (contrato S3); [tenhoLabels] = consoles onde tem; [ondeLabels] = plataformas onde o jogo existe (`onde_roda`). */
     val posse: String = "", val tenhoLabels: List<String> = emptyList(), val ondeLabels: List<String> = emptyList(),
     /** Onde jogou sem ter ("Xbox 360 (pirata)", "Celular (grátis)"…), de `joguei_em`. */
@@ -23,7 +23,7 @@ data class GameFacts(
 /** Ações da ficha; o [id] é o nome estável da ação. */
 enum class GameAction(val id: String) {
     PLAY("play"), QUEUE("queue"), DOWNLOAD("download"), STREAM("stream"), MOONLIGHT("moonlight"), DRIVE_SEARCH("drive-search"),
-    SAVES("saves"), ADD_LIBRARY("add-library"), DUCKSTATION("duckstation"), OTHER_ROM("other-rom"), DRIVE_PICK("drive-pick"),
+    SAVES("saves"), ADD_LIBRARY("add-library"), OTHER_ROM("other-rom"), DRIVE_PICK("drive-pick"),
     TEXTURES("textures"), EDIT("edit"), COVER("cover"), REMOVE("remove"), DRAW("draw");
     companion object { fun of(id: String?) = values().firstOrNull { it.id == id } }
 }
@@ -83,14 +83,13 @@ object GameRules {
         GameAction.SAVES.takeIf { f.rom },
         GameAction.COVER.takeIf { f.coverTarget },
         GameAction.EDIT.takeIf { f.id.isNotBlank() },
-        GameAction.TEXTURES.takeIf { f.code in setOf("PS", "PSP") },
+        GameAction.TEXTURES.takeIf { f.code == "PSP" },
         GameAction.ADD_LIBRARY.takeIf { f.id.isBlank() && f.rom },
     )
 
     /** Menu "⋯ Mais". */
     fun more(f: GameFacts): List<GameAction> = listOfNotNull(
         GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal && f.code != "NDS" },
-        GameAction.DUCKSTATION.takeIf { f.code == "PS" && f.duckStation },
         GameAction.OTHER_ROM.takeIf { f.rom && f.retro },
         GameAction.DRIVE_PICK.takeIf { f.rom && f.retro },
         GameAction.REMOVE.takeIf { f.onPhone || f.drive },
@@ -103,7 +102,6 @@ object GameRules {
         GameAction.TEXTURES -> "Texturas HD"
         GameAction.ADD_LIBRARY -> "Adicionar à Biblioteca"
         GameAction.MOONLIGHT -> "Jogar no notebook · Moonlight"
-        GameAction.DUCKSTATION -> "Abrir DuckStation · escolher jogo"
         GameAction.OTHER_ROM -> "Usar outra ROM deste celular"
         GameAction.DRIVE_PICK -> "Escolher o arquivo no Drive"
         GameAction.REMOVE -> "Remover…"

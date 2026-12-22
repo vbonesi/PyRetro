@@ -1,22 +1,17 @@
 """
-Gestão de ROMs dos consoles "pesados" (PS, PS2, GameCube, Wii, PSP,
-3DS) - configurados em config.toml [heavy_systems]. Diferente de
+Gestão de ROMs dos consoles "pesados" (PS, PS2, PSP e Switch 2) - configurados em config.toml [heavy_systems]. Diferente de
 [systems] (sempre sincronizado com o celular via Google Drive), esses
 ficam só no PC até serem enviados sob demanda. Nintendo Switch fica de
 fora de propósito - a gestão de ROM dele é feita por fora do PyRetro.
-Saturn (SS) e Dreamcast (SDC) passaram por aqui até 24/08 - voltaram a
-ser sistema leve normal (só [systems], sync automático) a pedido do
-usuário, ver docs/changelog.md.
 
 Um "item" aqui é qualquer entrada de primeiro nível dentro de
-roms_root/<CODE>/ - normalmente um arquivo (.iso, .3ds, etc), mas o
+roms_root/<CODE>/ - normalmente um arquivo (.iso, .chd, etc), mas o
 suporte a pasta inteira como um item só fica pra formatos que usam
 pasta por jogo (base + updates/DLC separados).
 
 PS usa .cue + .bin separado (achado em 02/08: .cue não está sozinho na
-pasta - "Front Mission 3.cue" tem "Front Mission 3.bin" do lado; o
-caso multi-track com vários ".bin" tipo "Sonic Adventure (Track 1).bin"
-era do Dreamcast, que não passa mais por este módulo - ver acima).
+pasta - "Front Mission 3.cue" tem "Front Mission 3.bin" do lado; disco
+multi-track tem vários ".bin", "Jogo (Track 1).bin" em diante).
 Mandar só o .cue sem os .bin quebra o jogo no celular - list_local
 soma o tamanho dos sidecars no item, e send_to_phone manda todos
 juntos.
@@ -109,11 +104,8 @@ def list_local(code: str, roms_root: Path, exts: list) -> list:
     try:
         entries = sorted(sysdir.iterdir())
     except OSError:
-        # pasta existe mas não é legível - achado real no Termux (modo
-        # Android): algumas subpastas do armazenamento compartilhado
-        # voltam PermissionError mesmo com a permissão de arquivos
-        # concedida ao app. Sem isso derrubava a aba inteira de ROMs
-        # Pesadas por causa de UM sistema sem acesso.
+        # pasta existe mas não é legível: não derruba a lista inteira de
+        # ROMs pesadas por causa de UM sistema sem acesso.
         return []
     for entry in entries:
         if entry.is_dir():

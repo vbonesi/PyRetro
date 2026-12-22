@@ -12,9 +12,7 @@ o PyRetro instalou (dumps e pacotes manuais ficam intactos).
 Pastas de destino (confirmadas em 16/10/2026 só para o PCSX2 - NFS Underground 2,
 SLUS-21065, com troca de textura vista em jogo; o PPSSPP segue a
 convenção documentada deles e ainda NÃO foram testados aqui):
-  (PS1 saiu em 08/11/2026: o PS1 abre no SwanStation, do RetroArch, e o DuckStation foi removido do PC e do celular)
   PS2   textures/<SERIAL>/replacements/     (PCSX2, Flatpak)
-  (GameCube e Wii saíram em 06/12/2026, com o Dolphin)
   PSP   PSP/TEXTURES/<ID DO DISCO>/         (PPSSPP, Flatpak)
 
 Cada emulador também precisa da opção "carregar texturas" ligada; set_loading
@@ -516,7 +514,6 @@ def fontes_da_biblioteca(jogos: list[dict], sistemas: list[str], fontes: list[di
 # do emulador e grava um manifesto. Pastas confirmadas por `adb shell ls` em
 # 16/10/2026; a troca de textura em jogo no celular AINDA NÃO foi testada.
 #   PSP  PPSSPP Gold  /sdcard/Jogos/PSP/PSP/TEXTURES/<ID>
-#   (3DS saiu em 07/12/2026, com o Azahar/Lime3DS)
 # ---------------------------------------------------------------------------
 _CELULAR = {
     "PSP": "/sdcard/Jogos/PSP/PSP/TEXTURES",

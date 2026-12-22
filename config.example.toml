@@ -84,8 +84,7 @@ softname        = "PyRetro"
 # ~/.local/bin). Uma entrada por arquivo de card real (.mcd/.gme/.srm pro
 # PS1, .ps2/.bin pro PS2) - o rótulo (chave) é só pra exibição na GUI.
 # PS1 abre no RetroArch/SwanStation: um cartão por jogo, em Saves/saves/PS/<jogo>.srm
-# (128 KB, mesmo formato do .mcd). Cartões antigos do DuckStation podem ser listados aqui
-# também (Saves/PS1-DuckStation/memcards/*.mcd) para tirar saves deles.
+# (128 KB, mesmo formato do .mcd).
 export_dir = "~/Downloads"
 [memcards.ps1]
 "Gran Turismo 2" = "~/Games/PyRetro/Saves/saves/PS/Gran Turismo 2.srm"
@@ -108,9 +107,7 @@ runtime_logs_root = "/storage/emulated/0/RetroArch/runtime-logs"
 # Usado por "backup-config" e "rebuild-playlist".
 retroarch_root     = "/storage/emulated/0/RetroArch"
 retroarch_cfg_path = "/storage/emulated/0/Android/data/com.retroarch/files/retroarch.cfg"
-# Mesmo library.json de [pc] library_root, só que pelo caminho que o
-# Google Drive sincroniza pro celular - Termux só LÊ isso pra exibir
-# (nenhum comando "library-*" que escreve roda em modo Android).
+# Caminho da Biblioteca no celular (o app Android guarda a própria cópia).
 library_root       = "/storage/emulated/0/Jogos/Biblioteca"
 
 # Uma entrada por pasta de sistema dentro de roms_root.
@@ -206,32 +203,11 @@ exts = ["iso", "chd"]
 capas = "Sony - PlayStation 2"
 repo  = "Sony_-_PlayStation_2"
 
-[heavy_systems.NGC]
-nome = "Nintendo - GameCube"
-# GameCube não roda mais no celular (decisão de 16/10/2026): sem "Enviar", sem
-# consulta por adb. A ROM continua no PC e no Drive.
-celular = false
-exts = ["iso", "rvz", "gcz"]
-capas = "Nintendo - GameCube"
-repo  = "Nintendo_-_GameCube"
-
-[heavy_systems.WII]
-nome = "Nintendo - Wii"
-exts = ["iso", "rvz", "wbfs", "wad", "gcz"]
-capas = "Nintendo - Wii"
-repo  = "Nintendo_-_Wii"
-
 [heavy_systems.PSP]
 nome = "Sony - PSP"
 exts = ["iso", "cso"]
 capas = "Sony - PlayStation Portable"
 repo  = "Sony_-_PlayStation_Portable"
-
-[heavy_systems.3DS]
-nome = "Nintendo - 3DS"
-exts = ["3ds", "cia", "cci", "cxi"]
-capas = "Nintendo - Nintendo 3DS"
-repo  = "Nintendo_-_Nintendo_3DS"
 
 # rclone (`rclone config`, remote "drive") - permite ver o que já
 # existe no Google Drive (nuvem) sem precisar do celular conectado via

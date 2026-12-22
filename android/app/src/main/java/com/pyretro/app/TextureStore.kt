@@ -96,7 +96,7 @@ class TextureStore(private val store:LibraryStore) {
             val root=staging.walkTopDown().maxDepth(5).firstOrNull { it.isDirectory && it.name.equals(id,true) } ?: staging
             val paths=root.walkTopDown().filter { it.isFile && it.extension.lowercase() in setOf("png","dds","ktx","ktx2","ini","txt") }.toList()
             require(paths.isNotEmpty()) { "Nenhuma textura encontrada." }
-            val base=if(code=="PSP")listOf("PSP","TEXTURES",id) else listOf("load","textures",id)
+            val base=listOf("PSP","TEXTURES",id)
             val dirs=mutableMapOf<String,Uri>("" to DocumentsContract.buildDocumentUriUsingTree(tree,store.documentId(tree)))
             fun children(parent:Uri):Map<String,Uri> {
                 val result=mutableMapOf<String,Uri>();resolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getDocumentId(parent)),arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME),null,null,null)?.use { cursor -> while(cursor.moveToNext())result[cursor.getString(1)]=DocumentsContract.buildDocumentUriUsingTree(tree,cursor.getString(0)) };return result

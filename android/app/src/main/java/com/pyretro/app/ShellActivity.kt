@@ -366,7 +366,6 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val posse = OndeRoda.posse(t, rom = shellRom(game))
         return GameFacts(game.key, game.id, game.code, game.platform, rom, game.localUri != null, queued, store.prefs.contains("cloud:${game.key}"),
             game.downloadable, game.pcLocal, game.drive, store.online, drive.connected, GameLogic.remotePackage(game.platform),
-            packageManager.getLaunchIntentForPackage("com.github.stenzek.duckstation") != null,
             ExtrasRules.coverTarget(game.id, game.cover) != null, rom && SpaceStore(store).pinned(game), store.favorite(game, row),
             posse, OndeRoda.rotulos(OndeRoda.tenhoEm(t)), OndeRoda.existe(t).map { it.second }, OndeRoda.jogueiLabels(t))
     }

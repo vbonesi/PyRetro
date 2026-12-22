@@ -16,8 +16,8 @@ saves_root/<código>/<label>.<ext> e states_root/<código>/<label>.state[.auto]
 (sort_save*_by_content_enable; a pasta da ROM é o código do sistema). A raiz
 achatada antiga continua sendo lida como legado (ver save_folders). Troca só
 "<label antigo>" + extensão(ões), nunca outro título (ver is_save_of).
-Sistemas com save gerenciado por emulador standalone (PS1/SDC via
-DuckStation/Flycast, PS2/etc via seus próprios apps) simplesmente não
+Sistemas com save gerenciado por emulador standalone (PS2,
+PSP) simplesmente não
 têm arquivo nesse padrão - não acha nada, não faz nada, sem tratamento
 especial necessário.
 

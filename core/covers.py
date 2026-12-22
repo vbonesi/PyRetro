@@ -27,12 +27,9 @@ from core import nomes as nomes_mod
 TREE_CACHE_DIR = Path("/tmp/lt_trees")
 ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
 
-# PS1 saiu da biblioteca de capas (o standalone DuckStation baixa capa
-# sozinho). Dreamcast e Saturn tinham saído pelo mesmo motivo
-# (Flycast/Kronos) mas voltaram em 24/08 a pedido do usuário - ver
-# docs/changelog.md. Continuam no config.toml normalmente mesmo
-# quando excluídos daqui; essa exclusão é só da tela de capas / sync
-# de capas, não do projeto como um todo. Definido aqui (não em
+# PS1 fica fora da busca e do sync de capas do libretro. Continua no
+# config.toml normalmente: a exclusão é só da tela de capas / sync de
+# capas, não do projeto como um todo. Definido aqui (não em
 # gui/server.py) porque core/sync.py também precisa dele e core não
 # deveria importar de gui.
 COVERS_EXCLUDED = {"PS", "NSW2"}  # NSW2: não há repositório do libretro para Switch 2
@@ -342,14 +339,13 @@ def process_system_cloud(code: str, capas_folder: str, repo: str, capas_root: Pa
     não uma varredura de capas_dir local.
 
     Pensado pra sistema onde a nuvem tem muito mais jogo do que o que
-    já foi baixado pro PC (achado em 24/08 com Saturn/Dreamcast, que
-    tinham só 1-2 jogos em roms_root/ mas dezenas na nuvem) - a capa
+    já foi baixado pro PC (1-2 jogos em roms_root/ e dezenas na nuvem) - a capa
     fica pronta antes do ROM em si existir local, mesmo princípio de
     "capa sem ROM correspondente não é lixo" (ver docstring do módulo),
     só que estendido pro lado cloud-only. Ao contrário de
     process_system, NÃO exige que capas_dir já exista - cria na hora
     (`mkdir`) se algum item for baixado, porque pra um sistema que
-    nunca teve nenhuma capa (caso de Saturn/Dreamcast em 24/08) a
+    nunca teve nenhuma capa a
     pasta simplesmente não existe ainda."""
     capas_dir = capas_root / capas_folder / "Named_Boxarts"
     result = {"exact": 0, "fuzzy": [], "no_match": 0, "cached": 0, "rate_limited": 0}
@@ -368,7 +364,7 @@ def process_system_cloud(code: str, capas_folder: str, repo: str, capas_root: Pa
     total = len(existing)
     for i, label in enumerate(existing, 1):
         cached_entry = reg_sys.get(label)
-        # Achado em 24/08 (Saturn): o registry tinha 62 entradas
+        # Achado em 24/08: o registry tinha 62 entradas
         # "replaced_exact" de um fetch-covers anterior a COVERS_EXCLUDED,
         # mas capas_dir nem existia mais (pasta inteira sumiu em algum
         # momento). Diferente de process_system (só olha label que já
@@ -446,10 +442,8 @@ def process_system_cloud(code: str, capas_folder: str, repo: str, capas_root: Pa
 
 def _iterdir_safe(path: Path):
     """iterdir() que não derruba a pagina inteira quando uma pasta
-    existe mas não é legível - achado real rodando no Termux (modo
-    Android): algumas subpastas dentro do armazenamento compartilhado
-    voltam PermissionError mesmo com a permissão de arquivos concedida
-    ao app, em vez de simplesmente não existir."""
+    existe mas não é legível (PermissionError), em vez de simplesmente
+    não existir."""
     try:
         return list(path.iterdir())
     except OSError:

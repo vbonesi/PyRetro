@@ -16,8 +16,7 @@ códigos ilegíveis, que era exatamente o problema que motivou pedir
 essa integração).
 
 Testado em 05/08/2026 direto contra os cartões reais do usuário
-(~/Drive/Jogos/Saves/PS1-DuckStation/memcards/ e
-~/Drive/Jogos/Saves/PS2/memcards/): listagem batendo com os saves
+(PS1 e PS2): listagem batendo com os saves
 reais (Crash Bandicoot - Warped, Gran Turismo 2, Driver, Jeremy
 McGrath Supercross 2000, Yu-Gi-Oh! Forbidden Memories no PS1; Guitar
 Hero III, Need for Speed Underground 2 no PS2) e exportação real

@@ -7,7 +7,6 @@ from core import adb as adb_mod
 from core import cloud_covers
 from core import cloud_sync as cloud_sync_mod
 from core import emu_saves as emu_saves_mod
-from core import emu_sync as emu_sync_mod
 from core import game_save_ids
 from core import library as library_mod
 from core import saves_conjunto as saves_conjunto_mod
@@ -112,18 +111,6 @@ def backup_config(h, parts, query):
     return h._json({"job": job_id})
 
 
-@rota("POST", "/api/emu_sync")
-def emu_sync(h, parts, query):
-    source = query.get("source", ["all"])[0]
-    apply = query.get("apply", ["0"])[0] == "1"
-    worker = srv.run_emu_sync_job if not apply else srv._run_exclusive_log_job
-    if apply:
-        job_id = srv._start_job(lambda emit: worker(srv.run_emu_sync_job, emit, source, apply))
-    else:
-        job_id = srv._start_job(lambda emit: worker(emit, source, apply))
-    return h._json({"job": job_id})
-
-
 @rota("POST", "/api/emu_saves/pull")
 def emu_saves_pull(h, parts, query):
     body = h._read_json_body()
@@ -158,11 +145,6 @@ def mobile_saves_game(h, parts, query):
 @rota("GET", "/api/mobile/sync", prefixo=True)
 def mobile_sync_x_get(h, parts, query):
     return h._json({'error':'Protocolo de saves encerrado. Atualize o app e use Saves na nuvem.'},410)
-
-
-@rota("GET", "/api/emu_sync/sources")
-def emu_sync_sources(h, parts, query):
-    return h._json([{"code": k, "nome": v["nome"]} for k, v in emu_sync_mod.SOURCES.items()])
 
 
 @rota("GET", "/api/cloud/snapshots")

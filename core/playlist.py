@@ -8,11 +8,7 @@ sanitize-names já usam - ignora sidecar tipo .bin de .cue/.gdi, BIOS
 solto etc., porque a extensão deles não bate).
 
 Sistemas "pesados" (heavy_systems) não sincronizam PC<->Android
-sozinhos - achado em 24/08 ao configurar a primeira playlist de
-sistema pesado (Saturn, na época - depois voltou a ser sistema leve
-normal, ver docs/changelog.md): o mesmo código pode ter jogos
-DIFERENTES em cada lado (ex: Saturn no PC tinha Daytona USA + Rabbit,
-no celular tinha NiGHTS + Virtua Fighter 2 + Virtua Racing). A
+sozinhos: o mesmo código pode ter jogos DIFERENTES em cada lado. A
 playlist de cada plataforma reflete só o que aquela plataforma tem
 local - por isso list_local_names/list_remote_names são funções
 separadas em vez de uma lista única compartilhada. Isso vale pra
@@ -45,7 +41,7 @@ def _exts_lower(exts: list) -> set:
 def list_local_names(code: str, roms_root: Path, exts: list) -> list:
     """Nomes de arquivo (só top-level, sem recursão) em roms_root/<CODE>/
     cuja extensão bate com [systems.<CODE>].exts. Ignora pasta (ex: BIOS
-    solto tipo ROMs/SS/Saturn/) e qualquer sidecar (.bin de .cue/.gdi
+    solto numa subpasta) e qualquer sidecar (.bin de .cue/.gdi
     tem extensão diferente, não entra)."""
     sysdir = roms_root / code
     if not sysdir.is_dir():

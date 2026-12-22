@@ -1,6 +1,6 @@
 {
  "primary": "gamesir-nova-2-lite",
- "note": "Só o Dolphin (nome do dispositivo), o Azahar (GUID) e os atalhos do RetroArch (campo retroarch: 'xpad' para Xbox, 'ds4' para controles no modo PS4) dependem do modelo; PCSX2, DuckStation e PPSSPP usam o mapeamento padrão do SDL e já servem a qualquer controle reconhecido. Entradas com sdl_name vazio ainda não foram medidas: conecte o controle e rode `python3 tools/configure_xbox.py --learn <id>`.",
+ "note": "Só os atalhos do RetroArch (campo retroarch: 'xpad' para Xbox, 'ds4' para controles no modo PS4) dependem do modelo; PCSX2 e PPSSPP usam o mapeamento padrão do SDL e já servem a qualquer controle reconhecido. Entradas com sdl_name vazio ainda não foram medidas: conecte o controle e rode `python3 tools/configure_xbox.py --learn <id>`.",
  "controllers": [
   {
    "id": "gamesir-nova-2-lite",

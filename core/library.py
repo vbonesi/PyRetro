@@ -246,8 +246,7 @@ def import_sheet_csv(library: dict, csv_path: Path) -> dict:
 # fontes continuam só via CLI (library-import-sheet/refresh/add), pra
 # não arriscar quebrar o "id" (slug de nome+plataforma) editando pela
 # tela. Diferente das fontes que só o PC fala com (Heroic/Steam/etc),
-# isso aqui é leitura+escrita de arquivo local só - funciona igual
-# rodando em modo Android (Termux), sem precisar de nada PC-only.
+# isso aqui é leitura+escrita de arquivo local só.
 # Campos booleanos e de texto livre editáveis pela tela. `nome` e
 # `plataforma` entraram em 28/08 (pedido: "estender o editar nome para
 # todos os campos" - o gatilho foi um nome errado vindo da planilha,

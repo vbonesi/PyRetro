@@ -4,34 +4,26 @@ RetroArch (não usam a convenção achatada saves_root/states_root) mas
 já guardam save individualizado por jogo nativamente - achado em
 05/08 explorando o aparelho real via adb:
 
-  - (Dolphin GameCube saiu em 16/10/2026: o GameCube não roda mais no
-    celular. Era um `.gci` por jogo em `GC/<REGIÃO>/Card A|B/`.)
   - **PPSSPP**: uma pasta por jogo em `SAVEDATA/<serial>` (ex:
     "ULUS10437GameData00" -> serial "ULUS-10437"). Nesse setup em
     particular o "memstick" do PPSSPP está configurado pra dentro da
     própria pasta de ROMs (`jogos_root/PSP/PSP/...`), não no local
     padrão do app.
 
-Os dois guardam save E state juntos na mesma unidade (não tem uma
+Ele guarda save E state juntos na mesma unidade (não tem uma
 pasta "save" e outra "state" separada como o RetroArch) - por isso um
 "item" aqui é sempre o arquivo/pasta inteiro de um jogo, ao contrário
 da separação save/state que a galeria de capas faz pros sistemas
 RetroArch (ver core/rom_rename.py find_flat_matches).
 
 Achado ao explorar `~/Drive/Jogos/Saves/` no PC: o usuário já mantém
-manualmente `Saves/Dolphin/` e `Saves/PPSSPP/` como espelho 1:1 da
-pasta de dados de cada app no celular (`Saves/Dolphin/GC/<REGIÃO>/
-Card X/*.gci`, `Saves/PPSSPP/SAVEDATA/<serial>/`) - o backup aqui
+manualmente `Saves/PPSSPP/` como espelho 1:1 da pasta de dados do app
+no celular (`Saves/PPSSPP/SAVEDATA/<serial>/`) - o backup aqui
 adota exatamente essa mesma estrutura em vez de inventar uma nova,
 pra não duplicar convenção. "Backup" é só PUXAR (nunca escrever de
 volta no celular) o que existe no aparelho e ainda não foi baixado -
 como o destino já fica dentro da árvore sincronizada pelo Google
 Drive, não precisa de nenhuma lógica de nuvem própria.
-
-Dreamcast (Flycast, VMU compartilhado) e Wii/3DS (estrutura tipo NAND
-por title-ID em hexadecimal, sem nome legível) ficaram de fora de
-propósito - não são individualizados por jogo do jeito simples que dá
-pra listar/nomear ainda. Ver docs/roadmap.md.
 """
 import re
 from pathlib import Path
@@ -110,7 +102,7 @@ def list_local(emu: str, cfg: dict) -> set:
 
 
 def pull_item(emu: str, item: dict, cfg: dict) -> Path:
-    """Puxa UM item (arquivo .gci ou pasta SAVEDATA/<serial> inteira)
+    """Puxa UM item (pasta SAVEDATA/<serial> inteira)
     do celular, preservando a mesma estrutura relativa que já existe
     localmente. `adb pull` já copia pasta inteira recursivamente
     quando o remoto é um diretório."""
