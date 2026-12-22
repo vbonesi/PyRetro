@@ -188,11 +188,9 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, saude: Saude, onOpen: (Gam
     val screen = "sistema:${cartao.code}"
     val gridState = rememberLazyGridState()
     val chipAtual = remember { FocusRequester() }
-    // Jogo aberto pelo painel da Saúde: ao fechar o painel, um card da grade ganha o foco e troca a memória; a volta usa esta, à parte.
-    remember(screen) { FocusMemory.take("$screen:volta")?.also { FocusMemory.set(screen, it) } }
     val restore = rememberRestore(screen, keys, gridState, chipAtual)
     val (focusKey, focusRequester) = restore
-    if (pendencias && selo != null) PendenciasPanel(cartao, selo, saude.quando, data.games, { pendencias = false }) { g -> pendencias = false; FocusMemory.set("$screen:volta", g.key); onOpen(g) }
+    if (pendencias && selo != null) PendenciasPanel(cartao, selo, saude.quando, data.games, { pendencias = false }) { g -> pendencias = false; FocusMemory.set(screen, g.key); onOpen(g) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false else when (e.key) {
             Key.ButtonL1 -> { chip = SistemaChips.passo(chip, -1); true }

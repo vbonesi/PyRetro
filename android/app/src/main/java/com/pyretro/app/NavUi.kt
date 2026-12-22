@@ -127,6 +127,10 @@ fun rememberRestore(screen: String, keys: List<String>, state: LazyGridState, fa
         androidx.compose.runtime.withFrameNanos { } // espera a primeira medição, com a rolagem já restaurada
         if (key == target && state.layoutInfo.visibleItemsInfo.none { it.index == i }) state.scrollToItem(i)
         delay(200); runCatching { fr.requestFocus() }
+        // O focusRestorer da grade desvia a entrada para o último card que teve o foco, que não é o lembrado quando o jogo foi aberto por um
+        // painel. Com o foco já dentro da grade, o segundo pedido chega ao card certo.
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { fr.requestFocus() }
     }
     // Lido na composição, antes de o card sair da grade.
     val had = remember(keys) { hasFocus[0] }

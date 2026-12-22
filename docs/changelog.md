@@ -10,8 +10,8 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 ## 22/12/2026 — Teste no aparelho, Android 1.2.2 (Claude)
 
 - **1.2.1 conferida com teclas:** selo em Sistemas, botão e painel da Saúde, B, ficha e volta. Ficha de PS1 sem DuckStation e sem texturas.
-- **1.2.2 (code 131), compilada, ainda não instalada:** o selo saiu de cima do logo e foi para a linha da contagem; voltar de um jogo aberto pelo
-  painel da Saúde deve cair nele (ia para o primeiro da grade); a ficha de PS1, PS2, PSP e DS dizia "Sem ROM no Drive" mesmo com a ROM lá, e agora
+- **1.2.2 (code 131), instalada; selo conferido em retrato e paisagem, volta do foco em retrato:** o selo saiu de cima do logo e foi para a linha da contagem; voltar de um jogo aberto pelo
+  painel da Saúde cai nele (o `focusRestorer` da grade desviava para o último card focado); a ficha de PS1, PS2, PSP e DS dizia "Sem ROM no Drive" mesmo com a ROM lá, e agora
   diz "Não baixa neste celular"; frase truncada corrigida na tela de texturas.
 - **PS1 do celular em 5x** (era 1x), medido no Gran Turismo 2 com o CRT: 2.801 quadros em corrida, 13 atrasados, nenhum perdido, GPU perto de 80%.
   Um estado gravado em 1x abre em 5x.
