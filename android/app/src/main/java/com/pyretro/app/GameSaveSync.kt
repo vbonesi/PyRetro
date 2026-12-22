@@ -3,7 +3,8 @@ package com.pyretro.app
 import android.provider.DocumentsContract
 
 /**
- * Saves de um jogo do RetroArch pela nuvem sem perguntar: ao terminar o download da ROM e ao voltar do jogo.
+ * Saves de um jogo do RetroArch pela nuvem sem perguntar: ao terminar o download da ROM, antes de abrir o jogo (22/12/2026,
+ * pedido do Victor: tudo sincronizado na hora de jogar) e ao voltar dele.
  * Só aplica o que é seguro (enviar versão nova, baixar quando o celular não mudou nada); conflito nunca é
  * sobrescrito e fica para a tela "Saves na nuvem". Falha de rede ou pasta não configurada não atrapalha nada.
  */
@@ -13,6 +14,10 @@ object GameSaveSync {
         fun text():String=listOfNotNull(sent.takeIf { it>0 }?.let { "↑ $it save(s) enviado(s)" },received.takeIf { it>0 }?.let { "↓ $it save(s) baixado(s)" },
             conflicts.takeIf { it>0 }?.let { "$it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
     }
+    /** Quanto o app espera a nuvem antes de abrir o jogo; passou disso (rede lenta ou ausente), abre com o save que tem. */
+    const val PRAZO_ANTES_DE_JOGAR_MS = 8_000L
+    /** Antes de abrir: só um conflito pede a escolha do Victor; sem conta, sem rede ou sem nada a trazer, o jogo abre direto. */
+    fun conflitoAntesDeJogar(outcome:Outcome?)=(outcome?.conflicts ?: 0)>0
     /** `null` quando não se aplica (PSP usa o ID do título; sem conta Google; pasta RetroArch não escolhida). */
     fun run(store:LibraryStore,drive:GoogleDrive,game:Game,storage:CloudStorage=DriveCloudStorage(drive)):Outcome? =
         describe(store,game)?.let { run(store,drive,it,storage) }
