@@ -3,6 +3,7 @@ package com.pyretro.app
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.io.File
 import java.security.MessageDigest
 
 /** Os arquivos locais de um grupo de saves (no Android, uma pasta SAF; nos testes, memória). */
@@ -12,6 +13,9 @@ interface LocalFiles {
     fun read(rel:String):ByteArray
     /** Grava o arquivo; se já existia, guarda a versão anterior no histórico antes de substituir. */
     fun write(rel:String,data:ByteArray)
+    /** Como [read] e [write], passando por arquivo (ver [CloudStorage.getTo]). [sha256] já conferido por quem chama. */
+    fun readTo(rel:String,target:File) = target.writeBytes(read(rel))
+    fun writeFrom(rel:String,source:File,sha256:String) = write(rel,source.readBytes())
     fun forget(rel:String,expected:String?) { error("Este adaptador não oferece histórico para exclusão.") }
 }
 
@@ -25,6 +29,12 @@ object CloudRules {
     const val PART=".pyretro-part"
 
     fun sha256(data:ByteArray):String=MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+
+    fun sha256(file:File):String {
+        val digest=MessageDigest.getInstance("SHA-256");val buffer=ByteArray(1024*1024)
+        file.inputStream().use { input -> while(true) { val n=input.read(buffer);if(n<0)break;digest.update(buffer,0,n) } }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     /** Caminho relativo aceito, principalmente os que vêm de um manifesto remoto (nunca confiáveis). */
     fun safeRelative(rel:String?):Boolean {
@@ -56,7 +66,7 @@ object CloudRules {
  */
 class CloudSavesEngine(private val storage:CloudStorage,private val device:String,private val local:LocalFiles,
                        val baseline:MutableMap<String,String> = mutableMapOf(),private val group:String="saves",
-                       private val prefix:String="",private val now:()->Long={ System.currentTimeMillis()/1000 }) {
+                       private val prefix:String="",private val temp:File?=null,private val now:()->Long={ System.currentTimeMillis()/1000 }) {
     init { require(device.isNotEmpty() && '/' !in device && !device.startsWith(".")) { "nome de dispositivo inválido" } }
 
     private fun manifestPath(who:String)="$group/devices/$who.json"
@@ -153,18 +163,25 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
     }
 
     private fun push(item:CloudItem,own:JSONObject,stamp:Double) {
-        val data=local.read(item.path);val sha=CloudRules.sha256(data)
-        if(sha!=item.local)error("${item.path}: o arquivo mudou durante a sincronização; tente de novo")
-        try { storage.put("$group/blobs/$sha",data) } catch(_:CloudExists) {}
+        val (sha,size)=upload(item.path,item.local)
         val base=JSONArray();item.heads.keys.sorted().forEach(base::put)
-        own.getJSONObject("files").put(prefix+item.path,JSONObject().put("sha256",sha).put("size",data.size).put("base",base).put("at",stamp))
+        own.getJSONObject("files").put(prefix+item.path,JSONObject().put("sha256",sha).put("size",size).put("base",base).put("at",stamp))
         baseline[item.path]=sha
     }
 
-    private fun pull(rel:String,sha:String) {
-        val data=storage.get("$group/blobs/$sha")
-        if(CloudRules.sha256(data)!=sha)error("$rel: o conteúdo baixado não confere com o hash; nada foi alterado")
-        local.write(rel,data);baseline[rel]=sha
+    private fun <T> temporary(use:(File)->T):T { val file=File.createTempFile("cloud-save-",".tmp",temp);try { return use(file) } finally { file.delete() } }
+    /** Publica o conteúdo local [expected]; devolve o hash e o tamanho. */
+    private fun upload(rel:String,expected:String?):Pair<String,Long> = temporary { file ->
+        local.readTo(rel,file);val sha=CloudRules.sha256(file)
+        if(sha!=expected)error("$rel: o arquivo mudou durante a sincronização; tente de novo")
+        try { storage.putFile("$group/blobs/$sha",file) } catch(_:CloudExists) {}
+        sha to file.length()
+    }
+
+    private fun pull(rel:String,sha:String) = temporary { file ->
+        storage.getTo("$group/blobs/$sha",file)
+        if(CloudRules.sha256(file)!=sha)error("$rel: o conteúdo baixado não confere com o hash; nada foi alterado")
+        local.writeFrom(rel,file,sha);baseline[rel]=sha
     }
 
     /** `choice` = "local": esta versão passa a substituir todas as cabeças. "remote": baixa a cabeça `sha`. Nada é apagado. */
@@ -183,7 +200,7 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
     fun forget(rel:String,expectedLocal:String?,expectedHeads:Set<String>):CloudResult {
         require(CloudRules.safeRelative(rel));val manifests=manifests();requireOwn(unreadable);check(unreadable.isEmpty()) { unreadableText(unreadable)+"; nada foi esquecido, tente de novo." };val heads=heads(manifests)[rel].orEmpty();val current=local.hashes()[rel]
         require(current==expectedLocal && heads.keys==expectedHeads) { "Save ou nuvem mudou; confira a prévia novamente." };require(current!=null || heads.isNotEmpty())
-        if(current!=null) { val bytes=local.read(rel);require(CloudRules.sha256(bytes)==current);try { storage.put("$group/blobs/$current",bytes) } catch(_:CloudExists) {} }
+        if(current!=null)upload(rel,current)
         val marker=CloudRules.sha256(("deleted:"+java.util.UUID.randomUUID()).toByteArray())
         val own=manifests[device] ?: JSONObject().put("device",device).put("generation",0).put("files",JSONObject())
         own.put("version",2);own.getJSONObject("files").put(prefix+rel,JSONObject().put("sha256",marker).put("size",0).put("deleted",true).put("at",nextAt(manifests)).put("base",JSONArray((heads.keys+listOfNotNull(current)).sorted())))

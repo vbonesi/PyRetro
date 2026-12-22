@@ -16,6 +16,9 @@ interface CloudStorage {
     fun exists(path:String):Boolean
     fun get(path:String):ByteArray
     fun put(path:String,data:ByteArray,overwrite:Boolean=false)
+    /** Como [get] e [put], passando por arquivo: um save de PSP pode ter centenas de MB e não cabe na memória do app. */
+    fun getTo(path:String,target:java.io.File) = target.writeBytes(get(path))
+    fun putFile(path:String,source:java.io.File) = put(path,source.readBytes())
     fun trash(path:String)
 
     companion object {

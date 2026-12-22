@@ -11,6 +11,11 @@ class FileSyncLocalFiles(private val sync:FileSync,private val group:String,priv
         val file=sync.local(group)[rel] ?: error("Arquivo local sumiu: $rel")
         return resolver.openInputStream(file.uri)?.use { it.readBytes() } ?: error("Não foi possível ler $rel")
     }
+    override fun readTo(rel:String,target:File) {
+        val file=sync.local(group)[rel] ?: error("Arquivo local sumiu: $rel")
+        resolver.openInputStream(file.uri)?.use { input -> target.outputStream().use { input.copyTo(it,1024*1024) } } ?: error("Não foi possível ler $rel")
+    }
+    override fun writeFrom(rel:String,source:File,sha256:String)=sync.install(group,rel,source,sha256,sync.current(group,rel)?.sha256)
     override fun forget(rel:String,expected:String?)=sync.forget(group,rel,expected)
     /** Usa o mesmo caminho seguro do sync com o notebook: confere o hash e guarda a versão anterior no histórico. */
     override fun write(rel:String,data:ByteArray) {
@@ -38,7 +43,7 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
     private fun namespace(group:String)=if(group in setOf("retro-states","psp-states"))"states/$device" else "saves"
     private fun baselineKey(group:String)=if(namespace(group)=="saves")"baseline:$group" else "baseline:${namespace(group)}:$group"
     private fun engine(group:String)=CloudSavesEngine(storage,device,FileSyncLocalFiles(sync,group,store.context.contentResolver,store.context.cacheDir),
-        baselineOf(prefs.getString(baselineKey(group),null)),namespace(group),prefixes.getValue(group))
+        baselineOf(prefs.getString(baselineKey(group),null)),namespace(group),prefixes.getValue(group),store.context.cacheDir)
 
     /** Prévia por grupo; um grupo ilegível vira erro de texto, não derruba os outros. */
     fun analyze(filter:((String,String)->Boolean)?=null,includeSame:Boolean=false):Map<String,Result<List<CloudItem>>> {

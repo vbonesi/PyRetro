@@ -7,6 +7,13 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saves grandes pela nuvem, Android 1.1.1 (Claude)
+
+- Um arquivo de 388 MB nos saves de PSP estourava a memória do app e parava a sincronização do grupo inteiro. O conteúdo dos saves agora passa
+  por arquivo temporário, em partes, nos dois sentidos.
+- Sincronização com erro em um arquivo atualiza a lista mesmo assim: o que já foi deixa de aparecer como pendente.
+- Instalada; sincronização completa feita no aparelho, sem conflito, com hash conferido. 300 testes JVM.
+
 ## 22/12/2026 — Saves por jogo no celular, Android 1.1.0 (Claude)
 
 - **Saves por jogo** (era "Saves na nuvem") lista jogos, pendentes primeiro, com a mesma regra do PC (`SavesPainel.kt`). Na ficha de cada um:

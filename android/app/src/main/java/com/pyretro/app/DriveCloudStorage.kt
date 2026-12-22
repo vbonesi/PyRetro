@@ -40,6 +40,22 @@ class DriveCloudStorage(private val drive:GoogleDrive,private val root:List<Stri
 
     override fun exists(path:String)=find(path)!=null
 
+    override fun getTo(path:String,target:java.io.File) {
+        val id=find(path)?.getString("id") ?: throw CloudNotFound(path)
+        val connection=drive.media(id,0)
+        try {
+            require(connection.responseCode in 200..299) { "Drive recusou a leitura de $path (HTTP ${connection.responseCode})." }
+            connection.inputStream.use { input -> target.outputStream().use { out ->
+                val buffer=ByteArray(1024*1024);var total=0L
+                while(true) { val n=input.read(buffer);if(n<0)break;total+=n;require(total<=maxBytes) { "Arquivo excede o limite de leitura." };out.write(buffer,0,n) }
+            } }
+        } finally { connection.disconnect() }
+    }
+    override fun putFile(path:String,source:java.io.File) { synchronized(writeLock) {
+        val (dirs,name)=split(path);if(matches(path).isNotEmpty())throw CloudExists(path)
+        drive.create(folderOf(dirs,true)!!,name,source)
+    } }
+
     override fun get(path:String):ByteArray {
         val id=find(path)?.getString("id") ?: throw CloudNotFound(path)
         val connection=drive.media(id,0)

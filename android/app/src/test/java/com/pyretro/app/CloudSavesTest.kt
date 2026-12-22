@@ -174,4 +174,20 @@ class CloudSavesTest {
         val item=b.plan().single { it.path=="x" }
         assertEquals("conflict",item.action);assertEquals(item.heads.keys,item.sentAt.keys);assertTrue(item.sentAt.values.single()>=1000L)
     }
+
+    /** O conteúdo de um save só passa por arquivo: 388 MB na memória derrubavam o grupo inteiro (22/12/2026). */
+    @Test fun contentNeverGoesThroughMemory() {
+        val cloud=object:CloudStorage by store {
+            override fun get(path:String):ByteArray { check("/blobs/" !in path);return store.get(path) }
+            override fun put(path:String,data:ByteArray,overwrite:Boolean) { check("/blobs/" !in path);store.put(path,data,overwrite) }
+            override fun getTo(path:String,target:java.io.File)=target.writeBytes(store.get(path))
+            override fun putFile(path:String,source:java.io.File)=store.put(path,source.readBytes()) }
+        class Disk(val inner:MemoryLocal):LocalFiles by inner {
+            override fun read(rel:String):ByteArray=error("leu para a memória");override fun write(rel:String,data:ByteArray)=error("gravou da memória")
+            override fun readTo(rel:String,target:java.io.File)=target.writeBytes(inner.read(rel))
+            override fun writeFrom(rel:String,source:java.io.File,sha256:String)=inner.write(rel,source.readBytes()) }
+        val one=CloudSavesEngine(cloud,"pc",Disk(pc),now={ clock++ });val two=CloudSavesEngine(cloud,"celular",Disk(phone),now={ clock++ })
+        pc.put("x","1");assertTrue(one.apply().all { it.ok });assertTrue(two.apply().all { it.ok });assertEquals("1",String(phone.files.getValue("x")))
+        val item=two.plan(true).single();assertTrue(two.forget(item.path,item.local,item.heads.keys).ok)
+    }
 }

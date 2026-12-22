@@ -8,7 +8,7 @@ divergirem do mapa, vale o mapa. O APK não contém banco, contas, IPs, ROMs nem
 
 ## Primeiro uso
 
-1. Instale `PyRetro-1.1.0-debug.apk`. É uma compilação pessoal de teste, assinada
+1. Instale `PyRetro-1.1.1-debug.apk`. É uma compilação pessoal de teste, assinada
    com a chave local de debug; preserve essa chave para atualizar sem desinstalar.
 2. Em **Mais → Opções e ferramentas**, escolha a **Pasta Jogos** (cada sistema
    fica em `Jogos/<sistema>`) e a **Pasta RetroArch** (saves e estados por sistema).
@@ -400,7 +400,7 @@ SHA-256 para `cache/artifacts/`, ignorados pelo Git. Não publicar a chave.
 Instalação posterior, com depuração USB autorizada:
 
 ```bash
-adb install --user 0 -r cache/artifacts/PyRetro-1.1.0-debug.apk
+adb install --user 0 -r cache/artifacts/PyRetro-1.1.1-debug.apk
 ```
 
 A versão atual e se está instalada: [`docs/roadmap.md`](../docs/roadmap.md).

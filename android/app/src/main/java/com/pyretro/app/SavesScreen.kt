@@ -79,7 +79,9 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
         busy = true; info = "Conferindo e aplicando…"
         flows.workExecute {
             val feedback = action()
-            flows.runUi { busy = false; info = feedback.message; flows.toastText(feedback.message); if (feedback.complete) { flows.notifyChanged(); reopen(); load() } }
+            flows.runUi { busy = false; info = feedback.message; flows.toastText(feedback.message); flows.notifyChanged(); reopen()
+                // Mesmo com erro em um arquivo, os outros já foram: a lista precisa mostrar isso, com o erro no alto.
+                load(feedback.message.takeUnless { feedback.complete }) }
         }
     }
     fun syncAll() { val p = phone?.getOrNull() ?: return; perform { CloudFeedback.batch { p.apply(filter = filter) } } }
