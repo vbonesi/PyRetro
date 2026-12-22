@@ -23,9 +23,11 @@ private fun LibraryStore.entryOf(game: Game, row: org.json.JSONObject?): LibEntr
     val t = tracking(game, row)
     return LibEntry(game.key, game.name, game.platform, game.localUri != null, t.optBoolean("iniciado"), t.optBoolean("finalizado"), favorito,
         TrackingRules.value(t, "nota") as Double?, game.genre, Edicoes.lista(t).joinToString(" ") { it.nome }, OndeRoda.consoles(game.code, t, game.platform),
-        OndeRoda.tenhoEm(t), OndeRoda.queroEm(t), retroRom(game) || OndeRoda.androidNativo(game.platform, t), retroRom(game), OndeRoda.maiorGb(t),
+        OndeRoda.tenhoEm(t), OndeRoda.queroEm(t), romAqui(game) || OndeRoda.androidNativo(game.platform, t), retroRom(game), OndeRoda.maiorGb(t),
         OndeRoda.posse(t, rom = retroRom(game) || game.localUri != null || game.downloadable),
         OndeRoda.fontes(t).toSet(), OndeRoda.lojasPc(t), OndeRoda.jogueiPlataformas(t))
 }
-/** ROM retrô no Drive, baixada ou no aparelho: o que "Neste aparelho" e "tenho" contam como retrô. */
+/** ROM que o celular abre, no aparelho ou pronta para baixar: o que "Neste aparelho" conta. */
+private fun romAqui(game: Game) = OndeRoda.baixa(game.code) && (game.downloadable || game.localUri != null)
+/** O mesmo só no retrô, onde ter a ROM vale como "tenho". */
 private fun retroRom(game: Game) = OndeRoda.retro(game.code) && (game.downloadable || game.localUri != null)

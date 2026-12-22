@@ -64,12 +64,18 @@ class GameRulesTest {
         assertEquals(GameAction.values().size, GameAction.values().map { it.id }.toSet().size)
         assertEquals("1h05 no celular", GameRules.playedLabel(65)); assertEquals("20 min no celular", GameRules.playedLabel(20)); assertNull(GameRules.playedLabel(0))
     }
-    @Test fun `fora do retro nao oferece download nem procura de ROM`() {
-        assertNull(GameRules.primary(facts(code = "PS", downloadable = true, linked = true)))
+    @Test fun `PS1 baixa e abre como o retro`() {
+        assertEquals(GameAction.DOWNLOAD, GameRules.primary(facts(code = "PS", downloadable = true, drive = true))!!.first)
+        assertEquals("Pronto para baixar do Drive", GameRules.state(facts(code = "PS", downloadable = true, drive = true)))
+        assertEquals(GameAction.DRIVE_SEARCH, GameRules.primary(facts(code = "PS"))!!.first)
+        assertTrue(Game("i", "k", "RayStorm", "PlayStation", "PS", drive = true).downloadable)
+    }
+    @Test fun `PSP e DS nao oferecem download nem procura de ROM`() {
+        assertNull(GameRules.primary(facts(code = "PSP", downloadable = true, linked = true)))
         assertFalse(facts(code = "NDS", linked = true).canDownload)
-        assertEquals(GameAction.PLAY, GameRules.primary(facts(code = "PS", onPhone = true))!!.first)
-        assertEquals("Não baixa neste celular · veja onde jogar", GameRules.state(facts(code = "PS")))
-        assertTrue(GameRules.notes(facts(code = "PS")).isEmpty())
+        assertEquals(GameAction.PLAY, GameRules.primary(facts(code = "PSP", onPhone = true))!!.first)
+        assertEquals("Não baixa neste celular · veja onde jogar", GameRules.state(facts(code = "PSP")))
+        assertTrue(GameRules.notes(facts(code = "PSP")).isEmpty())
         assertEquals(emptyList<GameAction>(), GameRules.more(facts(code = "PSP")))
     }
 }

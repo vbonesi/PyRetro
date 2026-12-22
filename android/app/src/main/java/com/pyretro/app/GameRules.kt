@@ -15,9 +15,9 @@ data class GameFacts(
     val pc get() = pcLocal || Regex("\\b(pc|windows|steam|epic|gog)\\b", RegexOption.IGNORE_CASE).containsMatchIn(platform)
     val semRom get() = code.isEmpty() && !key.startsWith("local:")
     val waiting get() = rom && !onPhone && queued
-    val retro get() = OndeRoda.retro(code)
-    /** Fora do retrô o card não oferece download: mostra onde o jogo existe. */
-    val canDownload get() = rom && retro && (linked || downloadable)
+    val baixa get() = OndeRoda.baixa(code)
+    /** Fora do que o celular baixa, o card não oferece download: mostra onde o jogo existe. */
+    val canDownload get() = rom && baixa && (linked || downloadable)
 }
 
 /** Ações da ficha; o [id] é o nome estável da ação. */
@@ -39,7 +39,7 @@ object GameRules {
         f.streamPackage != null -> GameAction.STREAM to "Transmitir do Xbox · XBXPlay"
         f.semRom && f.pc -> GameAction.MOONLIGHT to "Jogar no notebook · Moonlight"
         f.semRom -> null // console: sem stream, só [hint]
-        f.rom && f.retro -> GameAction.DRIVE_SEARCH to "Procurar a ROM no Drive"
+        f.rom && f.baixa -> GameAction.DRIVE_SEARCH to "Procurar a ROM no Drive"
         else -> null
     }
 
@@ -64,7 +64,7 @@ object GameRules {
         }
         f.streamPackage != null -> "Console · transmita do aparelho"
         f.pcLocal -> "Instalado no notebook"
-        f.rom && !f.retro -> "Não baixa neste celular · veja onde jogar"
+        f.rom && !f.baixa -> "Não baixa neste celular · veja onde jogar"
         f.posse == "quero" -> "Quero jogar"
         f.posse == "joguei" -> "Já joguei" + if (f.jogueiLabels.isNotEmpty()) " no " + f.jogueiLabels.joinToString(" · ") else ""
         f.posse == "tenho" -> "Tenho" + if (f.tenhoLabels.isNotEmpty()) " no " + f.tenhoLabels.joinToString(" · ") else ""
@@ -74,7 +74,7 @@ object GameRules {
     /** Frases de apoio sob a ação principal. */
     fun notes(f: GameFacts): List<String> = listOfNotNull(
         "Abrir o jogo direto não é possível: escolha-o no console depois de conectar.".takeIf { f.streamPackage != null },
-        "O notebook não tem esta ROM. Escolha o arquivo no Drive uma vez; depois o download é direto.".takeIf { f.rom && f.retro && !f.onPhone && !f.waiting && !f.linked && !f.downloadable },
+        "O notebook não tem esta ROM. Escolha o arquivo no Drive uma vez; depois o download é direto.".takeIf { f.rom && f.baixa && !f.onPhone && !f.waiting && !f.linked && !f.downloadable },
         ("Joguei também no " + f.jogueiLabels.joinToString(" · ")).takeIf { f.posse != "joguei" && f.jogueiLabels.isNotEmpty() },
     )
 
@@ -90,8 +90,8 @@ object GameRules {
     /** Menu "⋯ Mais". */
     fun more(f: GameFacts): List<GameAction> = listOfNotNull(
         GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal && f.code != "NDS" },
-        GameAction.OTHER_ROM.takeIf { f.rom && f.retro },
-        GameAction.DRIVE_PICK.takeIf { f.rom && f.retro },
+        GameAction.OTHER_ROM.takeIf { f.rom && f.baixa },
+        GameAction.DRIVE_PICK.takeIf { f.rom && f.baixa },
         GameAction.REMOVE.takeIf { f.onPhone || f.drive },
     )
 

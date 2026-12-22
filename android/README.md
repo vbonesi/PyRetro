@@ -35,7 +35,7 @@ Escolhas antigas de pasta por sistema e de core continuam respeitadas.
   Xbox** (XBXPlay; o jogo é escolhido no console; abrir direto não é possível) ou
   **🖥 Jogar no notebook · Moonlight** para jogos de PC. PS4 (Remote Play) e Switch
   (SysDVR) saíram do app em 28/11/2026: o PS4 e o Switch se chamam pelo PC.
-  Fora do retrô não há download: o card mostra só as plataformas onde o jogo existe. Ao lado: favoritar, fixar e **💾 Saves**.
+  Baixam os sistemas retrô e o PS1 (CHD ou PBP). Nos outros não há download: o card mostra só as plataformas onde o jogo existe. Ao lado: favoritar, fixar e **💾 Saves**.
   Trocar ROM, texturas e remoção ficam em **Mais opções**.
 - **Baixar em um toque:** com o notebook online, o celular pergunta ao PyRetro
   quais arquivos ele tem para o jogo (acervo do PC ou catálogo do Drive em cache)

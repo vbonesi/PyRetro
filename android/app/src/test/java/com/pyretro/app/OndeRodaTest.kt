@@ -16,7 +16,9 @@ class OndeRodaTest {
         assertEquals(listOf("♡ Quero jogar"), OndeRoda.selos(JSONObject("""{"jogar":{"estado":"quero"}}""")))
         assertEquals(emptyList<String>(), OndeRoda.selos(JSONObject()))
     }
-    @Test fun `so o retro baixa`() {
+    @Test fun `baixam o retro e o PS1`() {
+        assertEquals(OndeRoda.RETRO + "PS", OndeRoda.BAIXA)
+        assertFalse(listOf("PSP", "NDS", "PS2", "NSW", "").any(OndeRoda::baixa))
         assertTrue(listOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE").all(OndeRoda::retro))
         assertFalse(listOf("PS", "PSP", "NDS", "3DS", "NGC", "WII", "NSW", "").any(OndeRoda::retro))
     }

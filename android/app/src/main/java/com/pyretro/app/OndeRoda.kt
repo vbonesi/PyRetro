@@ -14,9 +14,12 @@ object OndeRoda {
     /** Plataforma preferida atual do card, ou null se o campo não bate com nenhuma. */
     fun preferida(plataforma: String): String? = NOME_PLATAFORMA.entries.firstOrNull { it.value.equals(plataforma.trim(), ignoreCase = true) }?.key
 
-    /** Sistemas que continuam no Drive e que o celular baixa (core/onde_roda.py: SISTEMAS_RETRO). */
+    /** Sistemas retrô, para grupos, filtros e posse (core/onde_roda.py: SISTEMAS_RETRO). O que o celular baixa é [BAIXA]. */
     val RETRO = setOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE")
     fun retro(code: String) = code in RETRO
+    /** O que o celular baixa e abre: o retrô e o PS1 (SwanStation, desde 22/12/2026). PSP e DS abrem, mas estão sem ROM no Drive. */
+    val BAIXA = RETRO + "PS"
+    fun baixa(code: String) = code in BAIXA
 
     /** Plataformas em que o jogo existe, na ordem do modo TV. */
     fun existe(tracking: JSONObject): List<Pair<String, String>> {

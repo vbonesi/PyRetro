@@ -7,6 +7,14 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — PS1 baixa no celular, Android 1.2.3 (Claude)
+
+- A ficha de PS1 oferece "Baixar para este celular" e depois "Jogar neste celular", como nos sistemas retrô. PSP e DS seguem sem download: não há ROM
+  deles no Drive.
+- "É retrô" e "o celular baixa" eram a mesma lista; agora `OndeRoda.BAIXA` é à parte. Grupos do Sortear e posse não mudam; o filtro "Neste
+  aparelho" passa a contar o PS1.
+- Code 132, instalado e conferido: Toy Story Racer baixado pelo app com MD5 idêntico, aberto no SwanStation em 5x. 311 testes do Android.
+
 ## 22/12/2026 — Teste no aparelho, Android 1.2.2 (Claude)
 
 - **1.2.1 conferida com teclas:** selo em Sistemas, botão e painel da Saúde, B, ficha e volta. Ficha de PS1 sem DuckStation e sem texturas.
