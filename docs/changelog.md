@@ -7,6 +7,16 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Conflito de PSP pela pasta inteira, PC e Android 1.1.3 (Claude)
+
+- O conflito de um save de PSP é escolhido uma vez, para a pasta: manter a deste aparelho ou usar a da nuvem, com o aparelho e a data de cada uma.
+- Enquanto não se escolhe, nenhum arquivo da pasta sincroniza. Antes, os que não estavam em conflito iam sozinhos e podiam deixar o save com
+  metade de cada aparelho.
+- O que vem da nuvem é baixado e conferido antes da primeira troca; sem rede, nada muda. O que sai de uso vai para o histórico da pasta.
+- Correção: com duas versões na nuvem (os dois aparelhos enviaram ao mesmo tempo), escolher uma podia não encerrar o conflito, em qualquer save.
+- Regra em `core/saves_conjunto.py` (`lados`, `resolver`) e `SavesConjunto.kt`/`CloudSaves.resolveFolder`, com os mesmos casos de teste.
+- 833 testes Python e 115 do modo TV; no celular, em pasta de teste e com nuvem simulada.
+
 ## 22/12/2026 — Save de PSP volta inteiro, PC e Android 1.1.2 (Claude)
 
 - No PSP cada save é uma pasta com vários arquivos. Em Mais › Saves (PC) e Saves por jogo (Android) as versões, o restaurar e o fixar agora são

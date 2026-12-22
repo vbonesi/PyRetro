@@ -67,6 +67,12 @@ def painel(cfg, store=None, nuvem=True) -> dict:
             path, dono = item["path"], jogo_de(item["path"])
             jogo = grupos.setdefault(dono["chave"], {**dono, "arquivos": []})
             jogo["arquivos"].append(_arquivo(motor, item, path))
+        for pasta in {saves_conjunto.pasta_de(i["path"]) for i in plano if i["action"] == "conflict"} - {None}:
+            dela = [i for i in plano if saves_conjunto.pasta_de(i["path"]) == pasta]
+            grupos[jogo_de(dela[0]["path"])["chave"]].setdefault("conflitos", {})[pasta] = [
+                {**lado, "aparelhos": sorted({nome_do_aparelho(d, motor.device) for d in lado["devices"]})}
+                for lado in saves_conjunto.lados(saves_conjunto.com_datas(motor, dela))
+            ]
     jogos = sorted(grupos.values(), key=lambda j: j["nome"].casefold())
     for jogo in jogos:
         jogo["arquivos"].sort(key=lambda a: (ORDEM.index(a["action"]), a["path"]))

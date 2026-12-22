@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 
-from core import cloud, cloud_saves, cloud_sync, saves_conjunto
+from core import cloud, cloud_saves, cloud_sync, saves_conjunto, saves_painel
 from tests.test_api import BaseAPI, srv
 
 CASOS = json.loads((Path(__file__).parent / "fixtures" / "saves_conjunto_casos.json").read_text())
@@ -133,7 +133,142 @@ class TestFixar(ComPasta):
         self.assertFalse(any(p["fixada"] for p in saves_conjunto.listar(self.pc, PASTA)))
 
 
+class TestLados(unittest.TestCase):
+    def test_casos_compartilhados_com_o_android(self):
+        for caso in json.loads((Path(__file__).parent / "fixtures" / "saves_lados_casos.json").read_text()):
+            with self.subTest(caso["nome"]):
+                self.assertEqual(saves_conjunto.lados(caso["itens"]), caso["lados"])
+                self.assertEqual([i["path"] for i in cloud_saves.segurar(caso["itens"])], caso["andam"])
+
+
+class TestConflito(ComPasta):
+    def grava_pc(self, **arquivos):
+        for nome, texto in arquivos.items():
+            (self.raiz / PASTA / nome).write_text(texto)
+
+    def conflito(self):
+        """O celular mudou DATA, SFO e PIC; o PC mudou DATA e SFO: PIC sozinho poderia ser baixado."""
+        self.rodada(DATA="d1", SFO="s1", PIC="p1", ICON="i")
+        for nome, texto in {"DATA": "dc", "SFO": "sc", "PIC": "pc"}.items():
+            (self.outra / PASTA / nome).write_text(texto)
+        self.cel.apply()
+        self.grava_pc(DATA="dp", SFO="sp")
+
+    def lados(self):
+        return saves_conjunto.lados(saves_conjunto.com_datas(self.pc, self.pc.plan(True)))
+
+    def em_dia(self):
+        for motor in (self.pc, self.cel, self.pc):
+            self.assertTrue(all(r["ok"] for r in motor.apply()))
+        self.assertEqual([i["action"] for m in (self.pc, self.cel) for i in m.plan()], [])
+        self.assertEqual(self.em_uso(), {p.name: p.read_text() for p in sorted((self.outra / PASTA).iterdir())})
+
+    def test_sincronizar_nao_mistura_a_pasta_em_conflito(self):
+        self.conflito()
+        resultado = self.pc.apply()
+        self.assertEqual({r["path"].rsplit("/", 1)[-1] for r in resultado}, {"DATA", "SFO"})
+        self.assertEqual(self.em_uso()["PIC"], "p1")
+
+    def test_manter_a_deste_aparelho(self):
+        self.conflito()
+        saves_conjunto.resolver(self.pc, PASTA, "local")
+        self.em_dia()
+        self.assertEqual(self.em_uso(), {"DATA": "dp", "ICON": "i", "PIC": "p1", "SFO": "sp"})
+
+    def test_usar_a_do_outro_guarda_a_daqui(self):
+        self.conflito()
+        lados = self.lados()
+        self.assertEqual([x["devices"] for x in lados], [["android-1"]])
+        saves_conjunto.resolver(self.pc, PASTA, "remote", lados[0]["versoes"])
+        self.em_dia()
+        self.assertEqual(self.em_uso(), {"DATA": "dc", "ICON": "i", "PIC": "pc", "SFO": "sc"})
+        saves_conjunto.restaurar(self.pc, PASTA, saves_conjunto.listar(self.pc, PASTA)[0]["id"])
+        self.assertEqual(self.em_uso(), {"DATA": "dp", "ICON": "i", "PIC": "p1", "SFO": "sp"})
+
+    def test_duas_versoes_na_nuvem(self):
+        for lado in ("local", "remote"):
+            with self.subTest(lado):
+                self.setUp()
+                self.rodada(DATA="d1", SFO="s1")
+                (self.outra / PASTA / "DATA").write_text("dc")
+                (self.outra / PASTA / "SFO").write_text("sc")
+                self.grava_pc(DATA="dp", SFO="sp")
+                planos = self.pc.plan(), self.cel.plan()  # os dois comparam antes de qualquer um enviar
+                self.pc.apply(planos[0])
+                self.cel.apply(planos[1])
+                versoes = next((x["versoes"] for x in self.lados() if x["devices"] == ["android-1"]), None)
+                saves_conjunto.resolver(self.pc, PASTA, lado, versoes if lado == "remote" else None)
+                self.em_dia()
+                self.assertEqual(self.em_uso()["DATA"], "dp" if lado == "local" else "dc")
+
+    def test_duas_versoes_de_um_arquivo_so(self):
+        for lado in ("local", "remote"):
+            with self.subTest(lado):
+                self.setUp()
+                for raiz, texto in ((self.outra, "c"), (self.raiz, "p")):
+                    raiz.mkdir(parents=True)
+                    (raiz / "J.srm").write_text(texto)
+                planos = self.pc.plan(), self.cel.plan()
+                self.pc.apply(planos[0])
+                self.cel.apply(planos[1])
+                sha = cloud_saves.sha256_bytes(b"c") if lado == "remote" else None
+                self.assertTrue(self.pc.resolve("J.srm", lado, sha)["ok"])
+                self.cel.apply()
+                self.assertEqual(self.pc.plan() + self.cel.plan(), [])
+                self.assertEqual((self.outra / "J.srm").read_text(), "p" if lado == "local" else "c")
+
+    def test_queda_de_rede_nao_muda_nada(self):
+        self.conflito()
+        versoes, antes, ler = self.lados()[0]["versoes"], self.em_uso(), self.pc.storage.get
+        sfo = versoes[PASTA + "/SFO"]
+
+        def cai(caminho):
+            if caminho.endswith(sfo):
+                raise OSError("sem rede")
+            return ler(caminho)
+
+        with patch.object(self.pc.storage, "get", cai), self.assertRaises(OSError):
+            saves_conjunto.resolver(self.pc, PASTA, "remote", versoes)
+        self.assertEqual(self.em_uso(), antes)
+        self.assertEqual(self.lados()[0]["versoes"], versoes)
+
+    def test_apagado_no_outro_aparelho(self):
+        self.rodada(DATA="d1", SFO="s1")
+        for item in self.cel.plan(True):
+            self.cel.forget(item["path"], item["local"], list(item["heads"]))
+        self.grava_pc(DATA="dp", SFO="sp")
+        saves_conjunto.resolver(self.pc, PASTA, "remote", self.lados()[0]["versoes"])
+        self.assertEqual(self.em_uso(), {})
+        self.assertEqual(self.pc.plan(), [])
+
+    def test_recusas(self):
+        self.rodada(DATA="d1")
+        with self.assertRaises(ValueError):
+            saves_conjunto.resolver(self.pc, PASTA, "local")  # não há conflito
+        self.conflito()
+        for escolha, versoes in (("remote", {PASTA + "/DATA": "0" * 64}), ("remote", None), ("os-dois", None)):
+            with self.assertRaises(ValueError):
+                saves_conjunto.resolver(self.pc, PASTA, escolha, versoes)
+        with self.assertRaises(ValueError):
+            saves_conjunto.resolver(self.pc, "saves/SFC", "local")
+
+    def test_painel_diz_os_lados(self):
+        self.conflito()
+        with patch.object(cloud_sync, "planos", return_value=([self.pc], [self.pc.plan(True)])):
+            jogo = saves_painel.painel({})["jogos"][0]
+        self.assertEqual([x["aparelhos"] for x in jogo["conflitos"][PASTA]], [["Celular"]])
+
+
 class TestRotas(BaseAPI):
+    def test_conflito_por_http(self):
+        corpo = {"pasta": PASTA, "group": "saves", "choice": "remote", "versoes": {"a": "b"}}
+        with (
+            patch.object(cloud_sync, "enabled", return_value=True),
+            patch.object(cloud_sync, "resolve_pasta", return_value={"ok": True}) as r,
+        ):
+            self.assertEqual(self.pedir("/api/cloud/saves/resolve", corpo)[0], 200)
+        self.assertEqual(r.call_args.args[1:], (PASTA, "remote", {"a": "b"}))
+
     def test_por_http(self):
         with tempfile.TemporaryDirectory() as tmp:
             motor = cloud_saves.CloudSaves(object(), "pc", tmp)

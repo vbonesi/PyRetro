@@ -38,4 +38,32 @@ object SavesConjunto {
             Ponto(g.id,g.desde,linhas.filter { !it.incerto }.maxOf { it.gravado },linhas.all { g.versoes[it.nome]?.fixada==true },linhas)
         }.reversed()
     }
+
+    // --- Conflito: a escolha também é da pasta inteira ---------------------------------------------------------------------------
+    /** Uma versão da pasta na nuvem: de quem é, quando foi enviada (segundos) e o conteúdo de cada arquivo. */
+    data class Lado(val devices:List<String>,val at:Long,val versoes:Map<String,String>)
+
+    /** Uma por aparelho, a mais recente primeiro. Arquivo que o aparelho não tem entre as versões atuais entra com a mais recente. */
+    fun lados(itens:List<CloudItem>):List<Lado> {
+        val achados=mutableListOf<Lado>()
+        for(aparelho in itens.filter { it.action=="conflict" }.flatMap { it.heads.values.flatten() }.toSortedSet()) {
+            val versoes=linkedMapOf<String,String>();var at=0L
+            for(i in itens) {
+                if(i.heads.isEmpty())continue
+                val dele=i.heads.filterValues { aparelho in it }.keys
+                versoes[i.path]=recente(i,dele.ifEmpty { i.heads.keys });at=maxOf(at,dele.maxOfOrNull { i.sentAt[it] ?: 0L } ?: 0L)
+            }
+            if(itens.all { (versoes[it.path] ?: it.local)==it.local })continue
+            val igual=achados.indexOfFirst { it.versoes==versoes }
+            if(igual>=0)achados[igual]=achados[igual].let { it.copy(devices=it.devices+aparelho,at=maxOf(it.at,at)) } else achados.add(Lado(listOf(aparelho),at,versoes))
+        }
+        return achados.sortedByDescending { it.at }
+    }
+    fun recente(item:CloudItem,shas:Collection<String> = item.heads.keys):String = shas.maxWith(compareBy({ item.sentAt[it] ?: 0L },{ it }))
+
+    /** O que pode andar sozinho: numa pasta com conflito, os outros arquivos esperam a escolha, senão o save ficaria com metade de cada aparelho. */
+    fun segurar(group:String,itens:List<CloudItem>):List<CloudItem> {
+        val presas=itens.filter { it.action=="conflict" }.mapNotNull { pasta(group,it.path) }.toSet()
+        return itens.filter { it.action=="conflict" || it.action=="same" || pasta(group,it.path) !in presas }
+    }
 }

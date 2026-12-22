@@ -69,27 +69,34 @@ export async function toolCloudSaves(body) {
     // PSP: a pasta é um save só. Versões e fixar ficam nela; nos arquivos sobra o que é de cada um (conflito, esquecer).
     const pastas = [...new Set(jogo.arquivos.map(a => a.pasta).filter(Boolean))];
     const partes = [...jogo.arquivos.filter(a => !a.pasta).map(a => arquivo(a)),
-      ...pastas.flatMap(p => { const dela = jogo.arquivos.filter(a => a.pasta === p); return [conjunto(p, dela), ...dela.map(a => arquivo(a))]; })];
+      ...pastas.flatMap(p => { const dela = jogo.arquivos.filter(a => a.pasta === p); return [conjunto(p, dela, jogo.conflitos?.[p]), ...dela.map(a => arquivo(a, !!jogo.conflitos?.[p]))]; })];
     const copias = document.createElement("section");
     body.replaceChildren(actions(voltar), heading([jogo.nome, jogo.code && sistema(jogo)].filter(Boolean).join(" · ")), ...avisos(), ...partes, copias); voltar.focus();
     if (jogo.label && jogo.code !== "?") await guardadas(jogo, copias, () => request === revision && body.isConnected);
   };
-  const conjunto = (pasta, arquivos) => {
+  const conjunto = (pasta, arquivos, lados) => {
     const alvo = {pasta, group: arquivos[0].group}, aqui = arquivos.filter(a => a.local);
     const box = document.createElement("section"); box.className = "panel save-file"; box.dataset.pasta = pasta;
     box.append(heading(`Pasta ${pasta.split("/").pop()}`), hint(`Um save só, com ${arquivos.length} arquivo(s): volta e é fixado inteiro.`));
+    const escolhas = [];
+    if (lados) {
+      const escolher = (choice, versoes) => perform("/api/cloud/saves/resolve", {...alvo, choice, ...(versoes ? {versoes} : {})}, "Conflito resolvido na pasta inteira. A outra versão ficou no histórico.");
+      box.append(hint("Conflito: escolha de quem fica a pasta inteira. Até lá, nenhum arquivo dela sincroniza."));
+      if (aqui.length) escolhas.push(confirmButton(`Manter a pasta deste PC · ${quando(Math.max(...aqui.map(a => a.local.mtime)))}`, "Confirmar: manter a deste PC", () => escolher("local")));
+      for (const l of lados) escolhas.push(confirmButton(`Usar a pasta da nuvem: ${l.aparelhos.join(", ")} · ${quando(l.at)}`, "Confirmar: usar esta pasta", () => escolher("remote", l.versoes)));
+    }
     const versoes = document.createElement("div");
     const ver = button("Versões anteriores da pasta", () => historico(alvo, versoes)); ver.dataset.versoes = pasta;
-    box.append(actions(ver, ...(aqui.length ? [button(`Fixar a pasta atual (${fmtBytes(aqui.reduce((n, a) => n + a.local.size, 0))})`, () => fixar(alvo, versoes, {}))] : [])), versoes);
+    box.append(actions(...escolhas, ver, ...(aqui.length ? [button(`Fixar a pasta atual (${fmtBytes(aqui.reduce((n, a) => n + a.local.size, 0))})`, () => fixar(alvo, versoes, {}))] : [])), versoes);
     return box;
   };
-  const arquivo = a => {
+  const arquivo = (a, presa) => {
     const box = document.createElement("section"); box.className = "panel save-file"; box.dataset.path = a.path;
-    box.append(heading(a.path.split("/").pop()), hint(`${situacao(a)} · ${a.path}`));
+    box.append(heading(a.path.split("/").pop()), hint(`${presa && a.action !== "same" ? "Espera a escolha da pasta" : situacao(a)} · ${a.path}`));
     box.append(hint(a.local ? `Neste PC: gravado em ${quando(a.local.mtime)} · ${fmtBytes(a.local.size)}` : "Neste PC: não há este arquivo"));
     for (const e of a.envios) box.append(hint(`${e.aparelho}: ${e.apagado ? "esqueceu" : "enviou"} em ${quando(e.at)}${e.atual ? " · versão atual da nuvem" : ""}`));
     const acoes = [];
-    if (a.action === "conflict") {
+    if (a.action === "conflict" && !a.pasta) {
       const choose = (choice, sha) => perform("/api/cloud/saves/resolve", {path: a.path, group: a.group, choice, ...(sha ? {sha} : {})}, "Conflito resolvido. A outra versão ficou no histórico.");
       if (a.local) acoes.push(confirmButton("Manter deste PC", "Confirmar: manter deste PC", () => choose("local")));
       for (const v of a.nuvem) acoes.push(confirmButton(`${v.apagada ? "Usar exclusão confirmada" : "Usar da nuvem"}: ${v.aparelhos.join(", ")} · ${quando(v.at)}`, "Confirmar: usar esta versão", () => choose("remote", v.sha)));

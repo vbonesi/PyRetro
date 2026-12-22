@@ -74,7 +74,8 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
     }.getOrDefault(emptyMap())
 
     val arquivos get() = jogos.flatMap { it.arquivos }
-    val pending get() = arquivos.count { it.item.action in setOf("push", "pull", "forget") }
+    /** Sem os arquivos de PSP que esperam a escolha da pasta: sincronizar não mexe neles. */
+    val pending get() = arquivos.groupBy { it.group }.values.sumOf { lista -> SavesConjunto.segurar(lista.first().group, lista.map { it.item }).count { it.action in setOf("push", "pull", "forget") } }
 
     private fun perform(action: () -> CloudFeedback) {
         if (busy) return
@@ -88,6 +89,18 @@ class SavesModel(private val flows: GameFlows, val game: Game, private val custo
     }
     fun syncAll() { val p = phone?.getOrNull() ?: return; perform { CloudFeedback.batch { p.apply(filter = filter) } } }
     fun keepLocal(group: String, item: CloudItem) { val p = phone?.getOrNull() ?: return; perform { CloudFeedback.resolve("Mantido o do celular: ${item.path}") { p.resolve(group, item.path, "local") } } }
+    fun keepFolder(group: String, folder: String) {
+        val p = phone?.getOrNull() ?: return
+        confirm = NoticeState("Manter a pasta deste celular?", "$folder\n\nEla passa a valer para todos os aparelhos. A versão da nuvem fica no histórico de quem a tinha.", "Manter a do celular", "Voltar") {
+            perform { CloudFeedback.resolve("Mantida a pasta do celular: $folder") { p.resolveFolder(group, folder, null) } }
+        }
+    }
+    fun useFolder(group: String, folder: String, lado: SavesConjunto.Lado, nome: String) {
+        val p = phone?.getOrNull() ?: return
+        confirm = NoticeState("Usar a pasta da nuvem?", "$folder\n$nome\n\nFeche o emulador antes. A pasta deste celular vai para o histórico e dá para restaurar.", "Usar a da nuvem", "Voltar") {
+            perform { CloudFeedback.resolve("Pasta da nuvem em uso: $folder") { p.resolveFolder(group, folder, lado.versoes) } }
+        }
+    }
     fun useRemote(group: String, item: CloudItem, sha: String) {
         val p = phone?.getOrNull() ?: return
         val deleted = sha in item.deletedHeads
@@ -219,7 +232,7 @@ private fun SavesDoJogo(env: ToolEnv, model: SavesModel, arquivos: List<SavesPai
     // PSP: a pasta é um save só. Versões e fixar ficam nela; nos arquivos sobra o que é de cada um (conflito, esquecer).
     val porPasta = arquivos.groupBy { SavesConjunto.pasta(it.group, it.item.path) }
     porPasta[null]?.let { Arquivos(env, model, it) }
-    porPasta.forEach { (pasta, dela) -> if (pasta != null) key(pasta) { PastaDoSave(env, model, dela.first().group, pasta, dela); Arquivos(env, model, dela) } }
+    porPasta.forEach { (pasta, dela) -> if (pasta != null) key(pasta) { PastaDoSave(env, model, dela.first().group, pasta, dela); Arquivos(env, model, dela, dela.any { it.item.action == "conflict" }) } }
 }
 
 @Composable
@@ -230,8 +243,24 @@ private fun PastaDoSave(env: ToolEnv, model: SavesModel, group: String, pasta: S
         HorizontalDivider()
         Text("Pasta $pasta", fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Text("Um save só, com ${arquivos.size} arquivo(s): volta e é fixado inteiro.", fontSize = 13.sp, color = fraca)
+        val conflito = arquivos.any { it.item.action == "conflict" }
+        // Resolver tira os botões da escolha: o foco passa para "Versões anteriores da pasta".
+        val versoesFr = remember { FocusRequester() }
+        var antes by remember { mutableStateOf(conflito) }
+        LaunchedEffect(conflito) { if (antes && !conflito) runCatching { versoesFr.requestFocus() }; antes = conflito }
+        if (conflito) {
+            val aqui = arquivos.mapNotNull { model.emUso[it.chave]?.modified }.maxOrNull()
+            Text("Conflito: escolha de quem fica a pasta inteira. Até lá, nenhum arquivo dela sincroniza." + (aqui?.let { "\nNeste celular: gravada em ${env.date(it)}" } ?: ""), fontSize = 14.sp)
+            ButtonFlow {
+                if (arquivos.any { it.item.local != null }) item { RingButton("Manter a do celular") { model.keepFolder(group, pasta) } }
+                items(SavesConjunto.lados(arquivos.map { it.item })) { lado ->
+                    val nome = lado.devices.joinToString { SavesPainel.aparelho(it, model.device) } + (if (lado.at > 0) " · enviada em ${env.date(lado.at * 1000)}" else "")
+                    RingButton("Usar a da nuvem · $nome") { model.useFolder(group, pasta, lado, nome) }
+                }
+            }
+        }
         if (arquivos.any { it.item.local != null }) ButtonFlow {
-            item { RingButton((if (aberta != null) "▾ " else "▸ ") + "Versões anteriores da pasta") { model.toggleFolder(group, pasta) } }
+            item { RingButton((if (aberta != null) "▾ " else "▸ ") + "Versões anteriores da pasta", Modifier.focusRequester(versoesFr)) { model.toggleFolder(group, pasta) } }
             item { RingButton("Fixar a pasta atual") { model.pinFolder(group, pasta) } }
         }
         if (aberta != null && aberta.points.isEmpty()) Text("Nenhuma versão guardada neste celular.", fontSize = 13.sp, color = fraca)
@@ -250,7 +279,7 @@ private fun PastaDoSave(env: ToolEnv, model: SavesModel, group: String, pasta: S
 }
 
 @Composable
-private fun Arquivos(env: ToolEnv, model: SavesModel, arquivos: List<SavesPainel.Arquivo>) {
+private fun Arquivos(env: ToolEnv, model: SavesModel, arquivos: List<SavesPainel.Arquivo>, presa: Boolean = false) {
     val fraca = MaterialTheme.colorScheme.onSurfaceVariant
     arquivos.forEach { a -> key(a.chave) {
         val daPasta = SavesConjunto.pasta(a.group, a.item.path) != null
@@ -262,9 +291,9 @@ private fun Arquivos(env: ToolEnv, model: SavesModel, arquivos: List<SavesPainel
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             HorizontalDivider()
             Text(SavesPainel.tipo(a.group, item.path), fontWeight = FontWeight.Bold)
-            Text(SavesPainel.situacao(item) + (model.emUso[a.chave]?.let { "\nNeste celular: ${env.date(it.modified)} · ${env.bytes(it.size)}" } ?: ""), fontSize = 13.sp, color = fraca)
+            Text((if (presa && item.action != "same") "Espera a escolha da pasta" else SavesPainel.situacao(item)) + (model.emUso[a.chave]?.let { "\nNeste celular: ${env.date(it.modified)} · ${env.bytes(it.size)}" } ?: ""), fontSize = 13.sp, color = fraca)
             ButtonFlow {
-                if (item.action == "conflict") {
+                if (item.action == "conflict" && !daPasta) {
                     if (item.local != null) item { RingButton("Manter o do celular") { model.keepLocal(a.group, item) } }
                     items(item.heads.entries.toList()) { (sha, devices) ->
                         val quando = item.sentAt[sha]?.takeIf { it > 0 }?.let { " · enviado em ${env.date(it * 1000)}" }.orEmpty()

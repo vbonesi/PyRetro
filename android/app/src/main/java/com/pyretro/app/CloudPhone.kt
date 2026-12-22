@@ -12,7 +12,7 @@ class FileSyncLocalFiles(private val sync:FileSync,private val group:String,priv
         return resolver.openInputStream(file.uri)?.use { it.readBytes() } ?: error("Não foi possível ler $rel")
     }
     override fun readTo(rel:String,target:File) {
-        val file=sync.local(group)[rel] ?: error("Arquivo local sumiu: $rel")
+        val file=sync.current(group,rel) ?: error("Arquivo local sumiu: $rel")
         resolver.openInputStream(file.uri)?.use { input -> target.outputStream().use { input.copyTo(it,1024*1024) } } ?: error("Não foi possível ler $rel")
     }
     override fun writeFrom(rel:String,source:File,sha256:String)=sync.install(group,rel,source,sha256,sync.current(group,rel)?.sha256)
@@ -61,7 +61,7 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
 
     fun apply(only:Set<String>?=null,filter:((String,String)->Boolean)?=null,safeOnly:Boolean=false,pushOnly:Boolean=false):Map<String,Result<List<CloudResult>>> = groups().filter { only==null || it in only }.associateWith { group ->
         runCatching {
-            val engine=engine(group);val results=engine.apply(engine.plan().filter { (filter==null || filter(group,it.path)) && (!safeOnly || CloudRules.automatic(it.action)) && (!pushOnly || it.action=="push") })
+            val engine=engine(group);val results=engine.apply(SavesConjunto.segurar(group,engine.plan()).filter { (filter==null || filter(group,it.path)) && (!safeOnly || CloudRules.automatic(it.action)) && (!pushOnly || it.action=="push") })
             val edit=prefs.edit().putString(baselineKey(group),JSONObject(engine.baseline as Map<*,*>).toString())
             if(results.all { it.ok && it.conflict==null })edit.putLong("at",System.currentTimeMillis())
             edit.apply()
@@ -72,6 +72,12 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
     fun resolve(group:String,path:String,choice:String,sha:String?=null):CloudResult {
         val engine=engine(group);val result=engine.resolve(path,choice,sha)
         prefs.edit().putString(baselineKey(group),JSONObject(engine.baseline as Map<*,*>).toString()).apply();return result
+    }
+    /** Conflito de um save de PSP: a pasta inteira de um lado só. */
+    fun resolveFolder(group:String,folder:String,versoes:Map<String,String>?):CloudResult {
+        val engine=engine(group)
+        // Mesmo quando para no meio, o que já trocou precisa ficar registrado.
+        try { return engine.resolveFolder(folder,versoes) } finally { prefs.edit().putString(baselineKey(group),JSONObject(engine.baseline as Map<*,*>).toString()).apply() }
     }
     fun lastAt():Long=prefs.getLong("at",0)
     fun forget(group:String,item:CloudItem):CloudResult {

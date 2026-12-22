@@ -2022,6 +2022,25 @@ teste('modo TV: save de PSP restaura e fixa a pasta inteira, não arquivo por ar
   } finally {frame.remove();}
 });
 
+teste('modo TV: conflito de PSP é escolhido uma vez, para a pasta inteira', async () => {
+  const pasta='PPSSPP/SAVEDATA/ULUS12345SAVE',versoes={[`${pasta}/DATA.BIN`]:'c'.repeat(64),[`${pasta}/PIC1.PNG`]:'d'.repeat(64)};
+  const arq=(n,action)=>jogoSave({path:`${pasta}/${n}`,pasta,action,nuvem:[{sha:'c'.repeat(64),aparelhos:['Celular'],at:1765480000,apagada:false}]}).arquivos[0];
+  const {frame,app,doc,posts}=await abrirTV(url=>{
+    if(url==='/api/saves/painel')return painelSaves([jogoSave({},{chave:'PSP:ULUS-12345',code:'PSP',label:'',situacao:'conflict',arquivos:[arq('DATA.BIN','conflict'),arq('PIC1.PNG','pull')],conflitos:{[pasta]:[{devices:['android-1'],aparelhos:['Celular'],at:1765480000,versoes}]}})]);
+    if(url==='/api/cloud/saves/resolve')return {ok:true};
+  });
+  try {
+    const corpo=()=>doc.getElementById('tool-body'),botoes=t=>[...corpo().querySelectorAll('button')].filter(b=>b.textContent.startsWith(t));
+    app.openTool('Saves',app.toolCloudSaves);await esperar(()=>corpo().querySelector('[data-jogo]'),'lista ausente');
+    corpo().querySelector('[data-jogo]').click();await esperar(()=>botoes('Manter').length,'ficha ausente');
+    igual(botoes('Manter').length,1);igual(botoes('Usar').length,1);igual(corpo().textContent.split('Espera a escolha da pasta').length,3);
+    const usar=botoes('Usar')[0];usar.click();igual(posts.length,0,'resolveu sem confirmar');usar.click();await esperar(()=>posts.length===1,'não resolveu');
+    igual(posts[0].body,{pasta,group:'saves',choice:'remote',versoes});
+    await esperar(()=>botoes('Manter').length&&!botoes('Confirmar').length,'não recarregou');const manter=botoes('Manter')[0];manter.click();manter.click();await esperar(()=>posts.length===2,'não manteve');
+    igual(posts[1].body,{pasta,group:'saves',choice:'local'});
+  } finally {frame.remove();}
+});
+
 // R1 (plano de 07/12/2026): a regra dos cartões em JS dá os mesmos cartões que o Python e o Kotlin (mesmo arquivo de casos).
 teste("modo TV: cartões da tela Sistemas seguem os casos compartilhados", async () => {
   const {doSistema} = await import("/static/tv/sistemas.js");

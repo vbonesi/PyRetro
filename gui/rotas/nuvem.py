@@ -48,6 +48,8 @@ def cloud_saves(h, parts, query):
         if parts[-1]=='forget':
             if body.get('confirm')!='Esquecer este save: '+str(body.get('path')):raise ValueError('confirmação diferente da exibida')
             return h._json(cloud_sync_mod.forget(cfg,body.get('path'),body.get('expectedLocal'),body.get('expectedHeads',[]),group=body.get('group','saves')))
+        if body.get('pasta'):
+            return h._json(cloud_sync_mod.resolve_pasta(cfg, body['pasta'], body.get('choice'), body.get('versoes'), group=body.get('group','saves')))
         return h._json({'ok': True, **cloud_sync_mod.resolve(cfg, body.get('path'), body.get('choice'), body.get('sha'), group=body.get('group','saves'))})
     except (ValueError, OSError) as error:
         return h._json({'error': h._msg(error, "sincronizar os saves")}, 400)

@@ -16,7 +16,7 @@ from core import cloud as cloud_mod
 from core import cloud_saves as cloud_saves_mod
 from core import cloud_snapshots as snapshots_mod
 from core import library_journal as journal_mod
-from core import file_lock
+from core import file_lock, saves_conjunto
 
 EXCLUDE = ('runtime-logs',)
 log = logging.getLogger('pyretro')
@@ -126,6 +126,14 @@ def resolve(cfg, path, choice, sha=None, store=None, group='saves'):
     if engine is None:
         raise ValueError('grupo de saves inválido')
     return engine.resolve(path, choice, sha)
+
+
+def resolve_pasta(cfg, pasta, choice, versoes=None, store=None, group='saves'):
+    """Conflito de um save de PSP: a pasta inteira de um lado só (core/saves_conjunto.py)."""
+    engine = next((e for e in engines(cfg, store) if e.group == group), None)
+    if engine is None:
+        raise ValueError('grupo de saves inválido')
+    return saves_conjunto.resolver(engine, pasta, choice, versoes)
 
 
 def forget(cfg,path,expected_local,expected_heads,store=None,group='saves'):

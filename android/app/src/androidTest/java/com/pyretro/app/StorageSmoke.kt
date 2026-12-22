@@ -78,6 +78,18 @@ class StorageSmoke:Instrumentation() {
             lida=sync.folderVersions("psp-saves",pasta);val solto=lida.points.first();sync.pinPoint(lida,solto,true)
             lida=sync.folderVersions("psp-saves",pasta);check(lida.points.single { it.id==solto.id }.fixada);sync.pinPoint(lida,lida.points.single { it.id==solto.id },false)
             check(sync.folderVersions("psp-saves",pasta).points.count { it.fixada }==1)
+            // Conflito da pasta com uma nuvem de mentira: o outro aparelho enviou enquanto este mudava.
+            val nuvem=MemoryCloudStorage();val outro=object:LocalFiles {
+                val files=linkedMapOf<String,ByteArray>()
+                override fun hashes()=files.mapValues { CloudRules.sha256(it.value) };override fun read(rel:String)=files.getValue(rel);override fun write(rel:String,data:ByteArray) { files[rel]=data }
+            }
+            val aqui=CloudSavesEngine(nuvem,"smoke",FileSyncLocalFiles(sync,"psp-saves",resolver,targetContext.cacheDir),temp=targetContext.cacheDir);val la=CloudSavesEngine(nuvem,"outro",outro)
+            check(aqui.apply().all { it.ok });check(la.apply().all { it.ok })
+            outro.files["$pasta/DATA.BIN"]="d9".toByteArray();outro.files["$pasta/PARAM.SFO"]="s9".toByteArray();check(la.apply().all { it.ok })
+            grava("DATA.BIN","d8");val minha=emUso();check(aqui.plan().any { it.action=="conflict" })
+            aqui.resolveFolder(pasta,SavesConjunto.lados(aqui.plan(true)).single().versoes)
+            check(emUso()==minha+mapOf("DATA.BIN" to hash("d9"),"PARAM.SFO" to hash("s9")));check(aqui.plan().isEmpty())
+            lida=sync.folderVersions("psp-saves",pasta);sync.restoreFolder(lida,lida.points.first());check(emUso()==minha)
             val derived=FileSync(store,"file-sync-smoke-derived");derived.setTree("retroarch",testRoot)
             check(derived.local("retro-saves").isEmpty())
             // A análise da pasta derivada não cria saves/; só aplicar cria o destino.

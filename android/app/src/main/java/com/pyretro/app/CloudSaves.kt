@@ -164,7 +164,7 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
 
     private fun push(item:CloudItem,own:JSONObject,stamp:Double) {
         val (sha,size)=upload(item.path,item.local)
-        val base=JSONArray();item.heads.keys.sorted().forEach(base::put)
+        val base=JSONArray();(item.heads.keys-sha).sorted().forEach(base::put) // citar a si mesma a anularia
         own.getJSONObject("files").put(prefix+item.path,JSONObject().put("sha256",sha).put("size",size).put("base",base).put("at",stamp))
         baseline[item.path]=sha
     }
@@ -178,10 +178,49 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         sha to file.length()
     }
 
-    private fun pull(rel:String,sha:String) = temporary { file ->
+    /** Conteúdo já baixado e conferido por [resolveFolder]. */
+    private val ready=hashMapOf<String,File>()
+    private fun fetch(rel:String,sha:String,file:File) {
         storage.getTo("$group/blobs/$sha",file)
         if(CloudRules.sha256(file)!=sha)error("$rel: o conteúdo baixado não confere com o hash; nada foi alterado")
-        local.writeFrom(rel,file,sha);baseline[rel]=sha
+    }
+    private fun pull(rel:String,sha:String) {
+        ready[sha]?.let { local.writeFrom(rel,it,sha) } ?: temporary { file -> fetch(rel,sha,file);local.writeFrom(rel,file,sha) }
+        baseline[rel]=sha
+    }
+
+    /** Save de PSP: resolve o conflito da pasta de uma vez, na mesma regra de `resolver` em core/saves_conjunto.py. [versoes] nula = fica a deste
+     *  aparelho, e o que só existe na nuvem vem junto; senão, o lado escolhido, como veio de [SavesConjunto.lados]. */
+    fun resolveFolder(folder:String,versoes:Map<String,String>?):CloudResult {
+        val items=plan(true).filter { it.path.substringBeforeLast('/',"")==folder }
+        check(unreadable.isEmpty()) { unreadableText(unreadable)+"; tente de novo." }
+        check(items.any { it.action=="conflict" }) { "esta pasta não está mais em conflito; compare novamente" }
+        if(versoes==null)check(items.any { it.local!=null }) { "não há versão local para manter" }
+        else check(SavesConjunto.lados(items).any { it.versoes==versoes }) { "a nuvem mudou; compare novamente e escolha de novo" }
+        val down=mutableListOf<CloudItem>();val gone=mutableListOf<CloudItem>();val up=mutableListOf<CloudItem>()
+        for(i in items) {
+            // Só existe aqui: segue para a nuvem na próxima sincronização.
+            val sha=(if(versoes==null)i.local ?: SavesConjunto.recente(i) else versoes[i.path]) ?: continue
+            if(sha in i.deletedHeads) { gone.add(i);continue }
+            if(sha!=i.local)down.add(i.copy(action="pull",heads=mapOf(sha to i.heads.getValue(sha)))) else if(i.heads.keys==setOf(sha))down.add(i.copy(action="same"))
+            if(i.heads.keys!=setOf(sha))up.add(i.copy(action="push",local=sha,baseline=null))
+        }
+        val done=mutableListOf<CloudResult>()
+        fun run(list:List<CloudItem>) {
+            if(list.isEmpty())return
+            val results=apply(list);done.addAll(results);val bad=results.filter { !it.ok }
+            check(bad.isEmpty()) { "a pasta ficou pela metade, escolha de novo o mesmo lado: "+bad.joinToString("; ") { "${it.path.substringAfterLast('/')} (${it.error})" } }
+        }
+        try {
+            // Tudo o que depende da rede vem antes da primeira troca.
+            for(i in down)if(i.action=="pull") { val sha=i.heads.keys.first();val file=File.createTempFile("cloud-set-",".tmp",temp);ready[sha]?.delete();ready[sha]=file;fetch(i.path,sha,file) }
+            val coming=down.filter { it.action=="pull" }.map { it.path }.toSet()
+            for(i in up)if(i.path !in coming)upload(i.path,i.local)
+            run(down)
+            for(i in gone)if(i.heads.size>1)done.add(forget(i.path,i.local,i.heads.keys)) else run(listOf(i.copy(action="forget")))
+            run(up)
+        } finally { ready.values.forEach { it.delete() };ready.clear() }
+        return CloudResult(folder,"resolve",true)
     }
 
     /** `choice` = "local": esta versão passa a substituir todas as cabeças. "remote": baixa a cabeça `sha`. Nada é apagado. */
@@ -192,7 +231,10 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
             "local" -> { requireNotNull(file) { "não há versão local para manter" };apply(listOf(CloudItem(rel,"push",file,null,heads.mapValues { it.value }))).first() }
             "remote" -> {
                 val pick=sha ?: heads.keys.singleOrNull(); require(pick!=null && pick in heads) { "escolha uma das versões da nuvem" }
-                apply(listOf(CloudItem(rel,if(pick in deletedHeads(manifests))"forget" else "pull",file,null,mapOf(pick to heads.getValue(pick))))).first()
+                val deleted=pick in deletedHeads(manifests)
+                val result=apply(listOf(CloudItem(rel,if(deleted)"forget" else "pull",file,null,mapOf(pick to heads.getValue(pick))))).first()
+                // Com duas versões na nuvem, só baixar não resolve: a escolhida precisa substituir a outra.
+                if(result.ok && !deleted && heads.size>1)apply(listOf(CloudItem(rel,"push",pick,null,heads))).first() else result
             }
             else -> throw IllegalArgumentException("escolha desconhecida: $choice")
         }

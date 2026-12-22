@@ -63,13 +63,14 @@ seguem abertas, com o motivo em cada uma.
   MD5 do Drive. Selo por cartão em Sistemas e conferência automática
   também feitos em 22/12. Falta: discos (CHD/ISO) e o Android. O Hasheous (RM1) não foi avaliado.
 - **Tela única de saves e fixar versão (B2, RM2):** feitas no PC (Mais › Saves) e no Android 1.1.0 em 22/12.
-  O save de PSP volta e é fixado como pasta inteira (Android 1.1.2). Falta escolher um conflito de PSP pela pasta inteira.
+  O save de PSP volta e é fixado como pasta inteira (Android 1.1.2), e o conflito
+  também é da pasta (1.1.3).
 - **Para o 1.1, ainda:**
   falhas publicadas na nuvem (A0), auditoria por sistema (B1) e o build de release (item 9, acima).
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **1.1.2 (code 127)**, instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **1.1.3 (code 128)**, instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 O plano revisado de 09/11, abaixo, é mais antigo: onde diz "pendente" e contradiz o que está acima, vale o que está acima.

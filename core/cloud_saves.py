@@ -18,6 +18,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import time
 import math
@@ -43,6 +44,22 @@ def sha256_bytes(data):
 
 
 log = logging.getLogger('pyretro')
+
+
+_PASTA = re.compile(r'^(?:.+/)?SAVEDATA/[^/]+$')
+
+
+def pasta_de(rel):
+    """PSP: a pasta que forma um save só (ver core/saves_conjunto.py); None quando o save é um arquivo só."""
+    pasta = rel.rpartition('/')[0]
+    return pasta if _PASTA.match(pasta) else None
+
+
+def segurar(items):
+    """Os itens que podem andar sozinhos: numa pasta com conflito, os outros arquivos dela esperam a escolha. Baixar
+    ou enviar só eles deixaria o save com metade de cada aparelho."""
+    presas = {pasta_de(i['path']) for i in items if i['action'] == 'conflict'} - {None}
+    return [i for i in items if i['action'] in ('conflict', 'same') or pasta_de(i['path']) not in presas]
 
 
 def sha256_file(path):
@@ -244,7 +261,7 @@ class CloudSaves:
         sobem arquivos: baixar ou esquecer com a nuvem pela metade poderia voltar um save no tempo."""
         unreadable = set()
         if items is None:
-            items = self.plan(); unreadable = set(self.unreadable)
+            items = segurar(self.plan()); unreadable = set(self.unreadable)
         baseline, manifests = self._baseline(), self.manifests()
         unreadable |= self.unreadable
         # O Diagnóstico lê `self.unreadable`: guarda a união das duas leituras, a mesma que bloqueia (revisão r3, B4).
@@ -309,7 +326,7 @@ class CloudSaves:
                 self.storage.put(f'{self.group}/blobs/{sha}', data)
             except cloud_mod.Exists:
                 pass  # mesmo hash = mesmo conteúdo
-            return {'sha256': sha, 'size': size, 'base': sorted(item['heads']), 'at': item.get('at',self.now())}, None
+            return {'sha256': sha, 'size': size, 'base': sorted(set(item['heads']) - {sha}), 'at': item.get('at',self.now())}, None
         except (OSError, ValueError, Conflict) as error:
             return None, str(error)
 
@@ -428,7 +445,11 @@ class CloudSaves:
             if sha not in heads:
                 raise ValueError('escolha uma das versões da nuvem')
             action='forget' if sha in self.deleted_heads(manifests) else 'pull'
-            return self.apply([{'path': rel, 'action': action, 'local': local, 'baseline': None, 'heads': {sha: heads[sha]}}])[0]
+            result = self.apply([{'path': rel, 'action': action, 'local': local, 'baseline': None, 'heads': {sha: heads[sha]}}])[0]
+            if result['ok'] and action == 'pull' and len(heads) > 1:
+                # Com duas versões na nuvem, só baixar não resolve: a escolhida precisa substituir a outra.
+                return self.apply([{'path': rel, 'action': 'push', 'local': sha, 'baseline': None, 'heads': heads}])[0]
+            return result
         raise ValueError('escolha desconhecida: ' + str(choice))
 
     def _next_at(self,manifests):
