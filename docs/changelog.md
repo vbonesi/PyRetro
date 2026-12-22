@@ -11,6 +11,10 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   Decisão do Victor: exigir `--apply` (PR #4, `tests/test_heavy_roms_cli.py`).
 - Docs enxutos (PR #3): changelog de 01/11 a 15/12, itens feitos do roadmap e o README do Android por versão foram para
   `docs/historico/`; comandos da CLI em `docs/cli.md`.
+- Depois do merge: `heavy-roms --send` sem `--apply` simula mesmo sem o celular conectado (apontamento da revisão do PR #4);
+  a ajuda do comando deixou de citar os sistemas que saíram. 845 testes Python.
+- `tools/formatar-mexidos.sh --check` passa a falhar quando há Kotlin mexido e falta o `ktlint` (correção prometida no
+  PR #2, fechado porque os commits dele já estavam no `main`).
 
 ## 22/12/2026 — PS1 baixa no celular, Android 1.2.3 (Claude)
 
