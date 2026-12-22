@@ -7,6 +7,20 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Tela única de saves e versão fixada (Claude)
+
+- **Mais › Saves** (era "Saves na nuvem") mostra os jogos, não mais uma lista de caminhos: pendentes primeiro, depois os em dia e, à
+  parte, configurações e pastas internas dos emuladores. PSP e PS2 aparecem pelo nome, a partir do serial (`core/saves_painel.py`).
+- Na ficha do jogo: o save deste PC, o último envio de cada aparelho, qual é a versão atual da nuvem, conflito com data e aparelho de
+  cada lado, versões anteriores e as cópias feitas pela ficha. B volta à lista, no mesmo jogo.
+- **Fixar versão (RM2):** a versão fixada não conta nas 10 do histórico nem é apagada pela limpeza. Dá para fixar também o save em uso.
+- **Restaurar versão anterior:** o save em uso vai para o histórico antes. Só muda o PC; a próxima sincronização envia, ou mostra
+  conflito se a nuvem também mudou.
+- Sem rede, a tela mostra o que está no PC, e fixar e restaurar continuam funcionando. Com jogo aberto, nada disso é aceito.
+- A leitura da nuvem ficou paralela: a comparação caiu de 21 s para 6 s no acervo real.
+- Limites: só PC; estados do celular não aparecem, porque cada aparelho guarda os seus; no PSP, restaurar é arquivo por arquivo.
+- 814 testes Python e 113 JS.
+
 ## 22/12/2026 — Saúde do acervo, primeira entrega do 1.1 (Claude)
 
 - **Mais › Saúde do acervo** (`core/saude.py`, `/api/saude`): confere as ROMs de cartucho do Drive e mostra suspeita de defeito,

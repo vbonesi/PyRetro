@@ -62,7 +62,8 @@ seguem abertas, com o motivo em cada uma.
 - **1.1 em andamento:** saúde do acervo (B3) feita no PC em 22/12 (Mais › Saúde do acervo): ROMs de cartucho reconhecidas pelo
   MD5 do Drive. Selo por cartão em Sistemas e conferência automática
   também feitos em 22/12. Falta: discos (CHD/ISO) e o Android. O Hasheous (RM1) não foi avaliado.
-- **Para o 1.1, ainda:** tela única de saves e fixar versão (B2, RM2),
+- **Tela única de saves e fixar versão (B2, RM2):** feitas no PC em 22/12 (Mais › Saves). Falta levar as duas ao Android.
+- **Para o 1.1, ainda:**
   falhas publicadas na nuvem (A0), auditoria por sistema (B1) e o build de release (item 9, acima).
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
