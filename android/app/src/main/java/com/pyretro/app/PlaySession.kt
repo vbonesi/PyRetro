@@ -37,6 +37,7 @@ object PlaySession {
 
     fun begin(store: SessionStore, gameKey: String, now: Long) = store.put(mapOf(KEY to gameKey, START to now, LEFT to false))
     fun active(store: SessionStore): String? = store.getString(KEY)
+    fun startedAt(store: SessionStore): Long = store.getLong(START)
     /** O PyRetro foi para segundo plano (o emulador abriu). Sem sessão ativa, não faz nada. */
     fun markLeft(store: SessionStore) { if (active(store) != null) store.put(mapOf(LEFT to true)) }
     /** Na volta: só encerra se o app realmente saiu de cena; devolve o jogo e o tempo. */

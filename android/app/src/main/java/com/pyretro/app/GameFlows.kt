@@ -108,6 +108,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
         log("jogar: ${game.key}")
         runCatching { GameLauncher.intentFor(activity, store, game) }.onSuccess { intent ->
             PlaySession.begin(session, game.key, System.currentTimeMillis())
+            work.execute { runCatching { GameSaveSync.describe(store, game)?.let { PendingSaves.add(session, it) } }.registrandoFalha(activity, "saves", game.name) }
             store.prefs.edit().putLong("played:${game.key}", System.currentTimeMillis()).apply() // fileira Recentes do Início
             activity.startActivity(intent)
         }.onFailure { falhou(it, "abrir", game.name) }
@@ -124,11 +125,19 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             is PlaySession.Resolution.Deliver -> {
                 log("sessão entregue: ${r.ended.key} ${r.ended.minutes} min")
                 val game = list.first { it.key == r.ended.key }
-                work.execute { runCatching { GameSaveSync.run(store, drive, game) }.getOrNull()?.takeIf { it.any }?.let { outcome -> ui { toast(outcome.text()) } } }
+                work.execute {
+                    // A pendência só sai com o envio feito; a tarefa em segundo plano cobre falha de rede e o app encerrado no meio.
+                    val item = GameSaveSync.describe(store, game) ?: return@execute
+                    PendingSaves.add(session, item)
+                    if (drive.connected) SavesWorker.enqueue(activity.applicationContext)
+                    val outcome = runCatching { GameSaveSync.run(store, drive, item) }.registrandoFalha(activity, "saves", game.name).getOrNull() ?: return@execute
+                    if (PendingSaves.finished(outcome, false)) PendingSaves.remove(session, item.key)
+                    if (outcome.any) ui { toast(outcome.text()) }
+                }
                 if (r.ended.worthOffering) timePrompt = TimePrompt(game, PlaySession.clamp(r.ended.minutes))
             }
             is PlaySession.Resolution.Missing -> { log("sessão de jogo ausente: ${r.ended.key}"); toast("Sessão de ${r.ended.minutes} min de um jogo que não está mais na lista; o tempo não foi registrado.") }
-            else -> Unit
+            else -> if (PlaySession.active(session) == null && PendingSaves.all(session).isNotEmpty()) SavesWorker.enqueue(activity.applicationContext)
         }
     }
     fun onResume() = deliverSession()

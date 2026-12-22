@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.work.*
 import java.util.concurrent.TimeUnit
 
-/** Só metadados/diário: nunca baixa ROMs, inicia jogos ou sincroniza saves em segundo plano. */
+/** Metadados/diário e saves pendentes ([PendingSaves]): nunca baixa ROMs nem inicia jogos em segundo plano. */
 class LibraryWorker(context:Context,params:WorkerParameters):Worker(context,params) {
     override fun doWork():Result {
         if(!AppSync.enabled)return Result.retry()
         val store=LibraryStore(applicationContext)
         if(!store.prefs.getBoolean("google:connected",false))return Result.success()
+        // Quem fecha o jogo e não volta ao PyRetro também tem o save enviado; a falha fica registrada e a pendência espera a próxima volta.
+        runCatching { GameSaveSync.pending(store,GoogleDrive(applicationContext,store.prefs)) }.registrandoFalha(applicationContext,"saves","pendentes em segundo plano")
         return try { store.cloudLibrary.sync();if(!AppSync.visible)runCatching { store.cloudLibrary.vacuumIfPending() };Result.success() }
         catch(error:Exception) {
             Falhas.registrar(applicationContext,"sincronização","Biblioteca em segundo plano",error)

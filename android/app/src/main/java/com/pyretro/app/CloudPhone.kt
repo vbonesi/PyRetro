@@ -54,9 +54,9 @@ class CloudPhone(private val store:LibraryStore,private val sync:FileSync,privat
     @Volatile var lastUnreadable:List<String> = emptyList();private set
     fun unreadableNotice():String? = SaveRules.unreadableNotice(lastUnreadable,device)
 
-    fun apply(only:Set<String>?=null,filter:((String,String)->Boolean)?=null,safeOnly:Boolean=false):Map<String,Result<List<CloudResult>>> = groups().filter { only==null || it in only }.associateWith { group ->
+    fun apply(only:Set<String>?=null,filter:((String,String)->Boolean)?=null,safeOnly:Boolean=false,pushOnly:Boolean=false):Map<String,Result<List<CloudResult>>> = groups().filter { only==null || it in only }.associateWith { group ->
         runCatching {
-            val engine=engine(group);val results=engine.apply(engine.plan().filter { (filter==null || filter(group,it.path)) && (!safeOnly || CloudRules.automatic(it.action)) })
+            val engine=engine(group);val results=engine.apply(engine.plan().filter { (filter==null || filter(group,it.path)) && (!safeOnly || CloudRules.automatic(it.action)) && (!pushOnly || it.action=="push") })
             val edit=prefs.edit().putString(baselineKey(group),JSONObject(engine.baseline as Map<*,*>).toString())
             if(results.all { it.ok && it.conflict==null })edit.putLong("at",System.currentTimeMillis())
             edit.apply()
