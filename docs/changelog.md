@@ -5,6 +5,13 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 22/12/2026 — `heavy-roms --send` e `--download` só copiam com `--apply`; docs enxutos (Claude)
+
+- `heavy-roms --send` e `--download` copiavam na hora, sem `--apply`, contra o princípio de que todo comando só simula.
+  Decisão do Victor: exigir `--apply` (PR #4, `tests/test_heavy_roms_cli.py`).
+- Docs enxutos (PR #3): changelog de 01/11 a 15/12, itens feitos do roadmap e o README do Android por versão foram para
+  `docs/historico/`; comandos da CLI em `docs/cli.md`.
+
 ## 22/12/2026 — PS1 baixa no celular, Android 1.2.3 (Claude)
 
 - A ficha de PS1 oferece "Baixar para este celular" e depois "Jogar neste celular", como nos sistemas retrô. PSP e DS seguem sem download: não há ROM
