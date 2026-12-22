@@ -30,10 +30,8 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
   Caminhos: (a) R8 num build de release ainda assinado com a chave de debug, sem desinstalar; (b) chave própria, criada
   pelo Victor com o `keytool` e guardada fora do Git, com uma reinstalação planejada. Os dois precisam compilar e testar
   no aparelho, porque o R8 pode quebrar o que usa reflexão.
-- [ ] **P — Pesados da auditoria geral de 09–10/12** ([plano](historico/plano-auditoria-2026-12-10.md), lotes E1 a E7 feitos):
-  uma conexão SQLite só para o diário no Android (A5); Biblioteca lida uma vez por recarga (A3+A4 de eficiência); estado do
-  diário por registro e compactação (S4); "Continuar", filtro navegável e ficha da TV em duas colunas (B19, B5, B20). O
-  diário e o `library.json` dentro da pasta do Insync (1.17) e os dados do lote D são decisão do Victor.
+- [ ] **V — Auditoria geral de 09–10/12** ([plano](historico/plano-auditoria-2026-12-10.md), lotes E1 a E7 feitos): falta
+  o que depende do Victor, o diário e o `library.json` dentro da pasta do Insync (1.17) e as 4 dúvidas de dados do lote D.
 - [ ] **V — RecompLauncher** ([plano](plano-recomplauncher-2026-12-08.md)). RL0–RL6 com código feito. Em 09/12 o Super Mario
   All-Stars PC Port foi instalado e aberto pelo PyRetro no PC e no celular (V0 e RL3). Em aberto: o Nova 2 Lite dentro
   do port, voltar ao PyRetro ao fechar o port e o teste do RL6 com Golden Sun ou Minish Cap e o G8. O Victor confirma os
@@ -64,7 +62,9 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 
 ### Plano de evolução (ordem do plano, com os ajustes de 09/11)
 
-1. ~~**P→L — Item 1, identificação por hash.**~~ Feito pela Saúde do acervo (B3) em 22/12/2026.
+1. **L — Item 1, identificação por hash.** O reconhecimento de cartuchos e discos foi feito pela Saúde do acervo (B3) em
+   22/12/2026. Em aberto: conferir o MD5 das BIOS (ausente ou errado) e carregar os DATs dos demais sistemas conhecidos, para
+   notar ROM no sistema errado.
 2. **L — Item 2, Descobrir.** Sugestão para a pergunta em aberto: promover para a Biblioteca
    **por clique**, coerente com "nada sozinho". Decisão do Victor.
 3. **P→L — Item 3, conquistas.** Softcore por padrão (sugestão a confirmar). Chave só no
