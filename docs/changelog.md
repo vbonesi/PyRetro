@@ -13,7 +13,7 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - **PC:** saiu o comando `emu-sync`, com a tela e as rotas dele: só levava saves do PS2 ao AetherSX2 do celular, que não está instalado.
   Era o último uso do modo Termux. Saíram também o DuckStation do perfil de controle e do foco de janela, e GameCube, Wii e 3DS do
   `config.example.toml` e do rótulo "Entre gerações".
-- **Android 1.2.1 (code 130), compilado e não instalado:** sem "Abrir DuckStation" e sem "Texturas HD" na ficha de PS1.
+- **Android 1.2.1 (code 130), instalado no mesmo dia:** sem "Abrir DuckStation" e sem "Texturas HD" na ficha de PS1.
 - Guias de emuladores e de armazenamento reescritos só com o que vale hoje; README, modo TV, nuvem e saves de PSP corrigidos. Treze
   documentos encerrados e o levantamento de agosto foram para [`historico/`](historico/README.md).
 - Os nomes dos sistemas antigos ficam nas tabelas de identificação: reconhecem jogos de coletânea e "joguei em".
