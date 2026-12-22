@@ -332,6 +332,9 @@ def cmd_heavy_roms(args) -> None:
             sys.exit("celular não conectado - não dá pra enviar agora")
         if args.send not in local_by_name:
             sys.exit(f"'{args.send}' não encontrado no PC (roms_root/{code}/) - baixe do Drive primeiro com --download")
+        if not args.apply:
+            print(f"(simulação) enviaria '{args.send}' de roms_root/{code}/ pro celular - rode com --apply")
+            return
         print(f"enviando '{args.send}'... (pode demorar - arquivos grandes)")
         ok, msg = heavy_mod.send_to_phone(
             code, args.send, roms_root, jogos_root, serial, sysinfo.get("exts", []), overwrite=args.overwrite,
@@ -342,6 +345,9 @@ def cmd_heavy_roms(args) -> None:
     if args.download:
         if args.download not in drive_by_name:
             sys.exit(f"'{args.download}' não encontrado no Drive (rclone drive:{{drive_roms_root}}/{code}/)")
+        if not args.apply:
+            print(f"(simulação) baixaria '{args.download}' do Drive pra roms_root/{code}/ - rode com --apply")
+            return
         print(f"baixando '{args.download}' do Drive... (pode demorar - arquivos grandes)")
         ok, msg = heavy_mod.download_from_drive(code, args.download, roms_root, cfg)
         print(("OK: " if ok else "FALHOU: ") + msg)
@@ -994,6 +1000,7 @@ def build_parser() -> argparse.ArgumentParser:
     heavy.add_argument("--send", metavar="NOME", help="manda esse item (arquivo ou pasta) pro celular")
     heavy.add_argument("--download", metavar="NOME", help="baixa esse item do Google Drive pro PC (via rclone)")
     heavy.add_argument("--overwrite", action="store_true", help="sobrescreve se ja existir no celular")
+    heavy.add_argument("--apply", action="store_true", help="envia/baixa de verdade (padrao: so mostra)")
 
     heavy_catalog = sub.add_parser(
         "heavy-catalog",
@@ -1085,7 +1092,7 @@ def main() -> None:
         library_path = Path(cfg["pc"]["library_root"]).expanduser() / "library.json"
         with file_lock_mod.exclusive(library_path):
             return _dispatch(args)
-    if args.command == "heavy-roms" and getattr(args, "send", None):
+    if args.command == "heavy-roms" and getattr(args, "send", None) and getattr(args, "apply", False):
         with file_lock_mod.exclusive(TRANSFER_LOCK_KEY):
             return _dispatch(args)
     return _dispatch(args)
