@@ -3,6 +3,7 @@
 Não escolhe jogo por aproximação nem aceita comandos do cliente. Apenas ROMs
 com extensão configurada e contidas no diretório do sistema podem ser abertas.
 """
+import logging
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,8 @@ import threading
 import time
 
 from core.desktop_env import session_env
+
+log = logging.getLogger("pyretro")
 
 SYSTEMS = {
     'FC': 'nes', 'SFC': 'snes', 'GB': 'gb', 'GBC': 'gbc', 'GBA': 'gba',
@@ -268,6 +271,8 @@ class Sessions:
             if code is not None:
                 # Fechado a pedido do Victor (SIGTERM/SIGKILL): é fim normal de sessão, não erro do emulador.
                 self.state.update(status='finished' if code == 0 or self.stopping else 'error', returncode=code)
+                if self.state['status'] == 'error':
+                    log.warning('o emulador fechou com erro (código %s): %s', code, self.state.get('name'))
                 if self.stopping:
                     self.state['stopped'] = True
                 self.stopping = False
@@ -287,7 +292,7 @@ class Sessions:
         try:
             function(*args)
         except Exception:  # noqa: BLE001
-            pass
+            log.warning('falhou a rotina de antes ou depois do jogo', exc_info=True)
 
     def status(self):
         with self.lock:

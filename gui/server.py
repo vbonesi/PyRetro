@@ -23,8 +23,8 @@ import subprocess
 from glob import escape as glob_escape
 import sys
 import threading
+import time
 import tomllib
-import traceback
 import urllib.parse
 import urllib.request
 from contextlib import ExitStack, contextmanager
@@ -40,6 +40,7 @@ from core import config_backup as config_backup_mod
 from core import covers as covers_mod
 from core import emu_sync as emu_sync_mod
 from core import erros as erros_mod
+from core import falhas as falhas_mod
 from core import file_lock as file_lock_mod
 from core import generos as generos_mod
 from core import heavy_roms as heavy_mod
@@ -115,10 +116,26 @@ def _cloud_after_play():
     cfg = load_config()
     try:
         if cloud_sync_mod.auto(cfg):
-            cloud_sync_mod.sync(cfg)
+            LIBRARY_POLLER.trigger()  # o progresso não espera as novas tentativas dos saves
+            _enviar_saves(cfg)
     finally:
         CATALOGO.invalidar()
         LIBRARY_POLLER.trigger()
+
+
+def _enviar_saves(cfg, esperas=(0, 30, 120, 600), dormir=time.sleep):
+    """Envia os saves e insiste se a rede falhar ou o emulador ainda estiver gravando: antes era uma tentativa só e o
+    save ficava só neste PC até o próximo jogo. Com outro jogo aberto, para: o fechamento dele sincroniza tudo."""
+    for espera in esperas:
+        dormir(espera)
+        if espera and PLAY_SESSIONS.status().get('status') == 'running':
+            return False
+        try:
+            if not cloud_sync_mod.sync(cfg)['errors']:
+                return True
+        except Exception:  # noqa: BLE001 - registrado; a próxima volta tenta de novo
+            logging.getLogger("pyretro").warning("envio dos saves falhou", exc_info=True)
+    return False
 
 
 PLAY_SESSIONS = play_mod.Sessions(record=_record_emulator_time, after=_cloud_after_play)
@@ -165,12 +182,26 @@ def _new_job_queue() -> "queue.Queue":
     return queue.Queue(maxsize=JOB_QUEUE_SIZE)
 
 
+def _registrar_falha_do_job(event: dict) -> None:
+    """Falha de tarefa (download, envio, capas…) só aparecia na tela de quem a iniciou."""
+    resultado = event.get("result")
+    if event.get("type") == "error":
+        mensagem = str(event.get("message") or "")
+    elif isinstance(resultado, dict) and resultado.get("ok") is False:
+        mensagem = str(resultado.get("message") or "terminou com erro")
+    else:
+        return
+    if not mensagem.endswith("detalhes no log."):  # essa o core/erros.py já registrou
+        logging.getLogger("pyretro").warning("tarefa: %s", mensagem)
+
+
 def _emit_job(q: "queue.Queue", event: dict) -> None:
     """Fila limitada: cliente SSE abandonado não cresce memória sem fim. O fim de qualquer job (download,
     organizar, envio...) invalida o catálogo da TV: o que ele mudou nem sempre aparece na assinatura
     (revisão da rodada 2, #2)."""
     if event.get("type") == "job_done":
         CATALOGO.invalidar()
+    _registrar_falha_do_job(event)
     try:
         q.put_nowait(event)
     except queue.Full:
@@ -1970,6 +2001,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _msg(self, e: BaseException, acao: str = "concluir a ação") -> str:
         """Texto de erro para o cliente: o do projeto, limpo; o inesperado, genérico e no log (core/erros.py)."""
+        if acao in ("abrir o jogo", "abrir o app") and erros_mod.exibivel(e):  # jogo ou app que não abriu: a inesperada já é registrada lá
+            logging.getLogger("pyretro").warning("falhou ao %s: %s", acao, e)
         return erros_mod.para_tela(e, acao)
 
     def _responder_erro(self, e: Exception) -> None:
@@ -1978,8 +2011,8 @@ class Handler(BaseHTTPRequestHandler):
         auditoria: um label inválido levantava FileNotFoundError e o
         cliente só via "conexão fechada", sem pista do que houve (no
         celular, isso aparecia como "bugou"). O traceback vai pro
-        terminal, que é onde o dono do servidor consegue ler."""
-        traceback.print_exc()
+        journal, que é onde o dono do servidor consegue ler."""
+        logging.getLogger("pyretro").error("erro interno em %s", urllib.parse.urlparse(self.path).path, exc_info=e)
         try:
             self._json({"error": "erro interno; consulte o log do serviço"}, 500)
         except Exception:
@@ -2061,6 +2094,14 @@ import rotas  # noqa: E402 - as rotas usam o que está acima (gui/rotas/__init__
 rotas.ligar(sys.modules[__name__])
 
 
+def pasta_de_logs() -> Path | None:
+    """`Logs` ao lado da Biblioteca (~/Games/PyRetro/Logs); sem configuração legível, não há registro em arquivo."""
+    try:
+        return Path(load_config()["pc"]["library_root"]).expanduser().parent / "Logs"
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def main() -> None:
     import argparse
     p = argparse.ArgumentParser()
@@ -2069,6 +2110,9 @@ def main() -> None:
                    help="endereço de escuta (padrão seguro: somente localhost)")
     args = p.parse_args()
     logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")  # sai no journal do systemd
+    pasta_logs = pasta_de_logs()
+    if pasta_logs:
+        falhas_mod.instalar(pasta_logs)
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     registrar_ganchos()

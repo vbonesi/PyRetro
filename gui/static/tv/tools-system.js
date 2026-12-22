@@ -28,7 +28,7 @@ export function linhasNuvem(cloud) {
 }
 export async function toolDiagnostics(body) {
   body.replaceChildren(hint("Conferindo…"));
-  const r = await api("/api/diagnostics");
+  const [r, registro] = await Promise.all([api("/api/diagnostics"), api("/api/falhas").catch(() => ({falhas: []}))]);
   const icon = {present: "✓", missing: "✗", unavailable: "?"};
   body.replaceChildren(
     ...r.checks.map(c => row(`${icon[c.status] || "?"} ${NOMES_DIAG[c.id] || c.id}${c.action ? ` · ${c.action}` : ""}`)),
@@ -36,6 +36,8 @@ export async function toolDiagnostics(body) {
     hint(`Jogo aberto pelo PyRetro: ${{idle: "nenhum", running: "sim", starting: "abrindo", error: "erro na última sessão"}[r.play_state] || "desconhecido"}.`),
     ...r.limits.map(hint), hint(r.privacy),
     actions(button("Atualizar", () => toolDiagnostics(body))),
+    heading("Falhas registradas"),
+    ...(registro.falhas.length ? registro.falhas.map(linha => row(linha)) : [hint("Nenhuma falha registrada neste PC.")]),
     // A página /diagnostics não tem suporte a controle (na janela nativa é um beco sem saída): o link some no modo controle.
     Object.assign(document.createElement("p"), {className: "hint diag-link", innerHTML: 'Versão para copiar e enviar: <a href="/diagnostics">/diagnostics</a>.'}));
 }

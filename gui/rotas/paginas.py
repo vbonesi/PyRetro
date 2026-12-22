@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from core import diagnostics as diagnostics_mod
+from core import falhas as falhas_mod
 from core import firstrun as firstrun_mod
 
 from rotas import rota, srv
@@ -43,6 +44,13 @@ def setup_apply(h, parts, query):
 @rota("GET", "/api/setup/status")
 def setup_status(h, parts, query):
     return h._json(firstrun_mod.status(srv.CONFIG_PATH, srv.EXAMPLE_CONFIG_PATH))
+
+
+# Fora do /api/diagnostics de propósito: aquele relatório é para copiar e enviar, e a falha pode citar o nome de um jogo.
+@rota("GET", "/api/falhas")
+def falhas_get(h, parts, query):
+    pasta = srv.pasta_de_logs()
+    return h._json({"falhas": falhas_mod.ultimas(pasta) if pasta else []})
 
 
 @rota("GET", "/api/diagnostics")
