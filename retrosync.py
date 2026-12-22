@@ -328,13 +328,13 @@ def cmd_heavy_roms(args) -> None:
         print(f"(celular indisponível: {e})")
 
     if args.send:
-        if not android_ok:
-            sys.exit("celular não conectado - não dá pra enviar agora")
         if args.send not in local_by_name:
             sys.exit(f"'{args.send}' não encontrado no PC (roms_root/{code}/) - baixe do Drive primeiro com --download")
         if not args.apply:
             print(f"(simulação) enviaria '{args.send}' de roms_root/{code}/ pro celular - rode com --apply")
             return
+        if not android_ok:
+            sys.exit("celular não conectado - não dá pra enviar agora")
         print(f"enviando '{args.send}'... (pode demorar - arquivos grandes)")
         ok, msg = heavy_mod.send_to_phone(
             code, args.send, roms_root, jogos_root, serial, sysinfo.get("exts", []), overwrite=args.overwrite,

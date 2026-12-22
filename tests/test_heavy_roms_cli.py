@@ -42,6 +42,13 @@ class HeavyRomsApply(unittest.TestCase):
         self.assertIn("simulação", self.rodar(send="Jogo.iso"))
         self.send.assert_not_called()
 
+    def test_send_sem_celular_so_o_apply_falha(self):
+        retrosync.adb_mod.ensure_connected.side_effect = retrosync.adb_mod.AdbError("sem celular")
+        self.assertIn("simulação", self.rodar(send="Jogo.iso"))
+        with self.assertRaises(SystemExit):
+            self.rodar(send="Jogo.iso", apply=True)
+        self.send.assert_not_called()
+
     def test_download_sem_apply_so_simula(self):
         self.assertIn("simulação", self.rodar(download="Jogo.iso"))
         self.download.assert_not_called()
