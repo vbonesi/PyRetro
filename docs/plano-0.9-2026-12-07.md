@@ -1,5 +1,7 @@
 # Plano — ciclo 0.9 até o 1.0 (07/12/2026)
 
+**Encerrado em 22/12/2026:** o Victor decidiu fechar o 1.0 sem esperar a semana de uso (V1). O que sobrou segue para o 1.1.
+
 Combinado com o Victor em 07/12: o 1.0 não depende de recurso novo, depende de o PyRetro deixar de precisar
 de conserto. A partir daqui **os recursos ficam congelados**: depois da navegação por sistemas
 (`docs/plano-sistemas-2026-12-07.md`), só entra o que está abaixo e o que os testes de uso levantarem.

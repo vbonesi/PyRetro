@@ -48,22 +48,23 @@ seguem abertas, com o motivo em cada uma.
   não o acervo posto lá pelo rclone. A saída seria uma conta Google só para o acervo (migrar o acervo e o remoto do
   rclone) ou manter o `drive`. A ACL do Tailscale para a porta 8443 segue opcional enquanto o tailnet só tiver aparelhos
   do Victor.
-- [ ] **M — 9. Build de release do Android para o 1.0** (item A8): R8 ligado e chave própria guardada fora do Git. Ficou
+- [ ] **M — 9. Build de release do Android, agora para o 1.1** (item A8; o 1.0 saiu com a chave de sempre): R8 ligado e chave própria guardada fora do Git. Ficou
   de fora do 2º PR porque depende do Victor: o app instalado é assinado com a chave de debug, e o Android só atualiza um
   app com a mesma chave. Trocar de chave obriga a desinstalar uma vez, o que apaga os dados internos do app no celular.
   Caminhos: (a) R8 num build de release ainda assinado com a chave de debug, sem desinstalar; (b) chave própria, criada
   pelo Victor com o `keytool` e guardada fora do Git, com uma reinstalação planejada. Os dois precisam compilar e testar
   no aparelho, porque o R8 pode quebrar o que usa reflexão.
 
-## Estado em 10/12/2026
+## Estado em 22/12/2026 — 1.0
 
-- **Plano ativo:** [ciclo 0.9 até o 1.0](plano-0.9-2026-12-07.md) (07/12). Recursos congelados: o 1.0 depende de uma semana
-  de uso sem atrito, não de recurso novo. Faltam o registro de falhas (A0), abrir e jogar (B1), saves sem vigiar (B2),
-  saúde do acervo (B3) e o uso do Victor (V0/V1).
+- **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](plano-0.9-2026-12-07.md). A semana de uso prevista foi dispensada pelo
+  Victor: atrito que aparecer vira 1.0.x.
+- **Para o 1.1:** identificação das ROMs por hash e saúde do acervo (B3, RM1), tela única de saves e fixar versão (B2, RM2),
+  falhas publicadas na nuvem (A0), auditoria por sistema (B1) e o build de release (item 9, acima).
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **0.50.1 (code 123)**, instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **1.0.0 (code 124)**, compilada em 22/12; no celular está a 0.50.1 (code 123); Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 O plano revisado de 09/11, abaixo, é mais antigo: onde diz "pendente" e contradiz o que está acima, vale o que está acima.

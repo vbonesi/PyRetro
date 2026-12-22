@@ -4,8 +4,8 @@
 # dados do projeto e a configuração do ruff, lida pela CI e por `tools/formatar-mexidos.sh`.
 [project]
 name = "pyretro"
-# Ciclo 0.9 até o 1.0 (docs/plano-0.9-2026-12-07.md). O app Android tem numeração própria (android/app/build.gradle.kts).
-version = "0.9.0"
+# O app Android tem numeração própria (android/app/build.gradle.kts).
+version = "1.0.0"
 description = "Acervo de jogos no PC e no Android: CLI de manutenção, modo TV e app Android"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }

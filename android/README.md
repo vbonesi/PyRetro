@@ -1,19 +1,21 @@
 # PyRetro Android
 
-App nativo em Kotlin, com Android 8 ou superior. O banco principal continua no
-notebook; o APK não contém banco, contas, IPs, ROMs nem credenciais do Drive.
+App nativo em Kotlin, com Android 8 ou superior. A Biblioteca fica em SQLite no
+aparelho e se sincroniza pelo Drive, sem precisar do notebook ligado
+([`docs/nuvem.md`](../docs/nuvem.md)). Mapa das telas no [README principal](../README.md).
+As seções com número de versão abaixo contam como cada parte nasceu; onde
+divergirem do mapa, vale o mapa. O APK não contém banco, contas, IPs, ROMs nem credenciais do Drive.
 
 ## Primeiro uso
 
-1. Instale `PyRetro-0.7.0-debug.apk`. É uma compilação pessoal de teste, assinada
+1. Instale `PyRetro-1.0.0-debug.apk`. É uma compilação pessoal de teste, assinada
    com a chave local de debug; preserve essa chave para atualizar sem desinstalar.
-2. Em **Opções → Configurar este celular**, escolha a **Pasta Jogos** (cada sistema
+2. Em **Mais → Opções e ferramentas**, escolha a **Pasta Jogos** (cada sistema
    fica em `Jogos/<sistema>`) e a **Pasta RetroArch** (saves e estados por sistema).
-3. Salve o endereço HTTPS privado do PyRetro com **Salvar endereço e atualizar
-   catálogo**, com o Tailscale conectado. O endereço não vem no APK.
-4. **Neste celular** mostra arquivos locais; **Catálogo** também mostra os jogos
-   que só estão no PC/Drive. A presença no notebook não conta como presença no
-   celular. NDS/3DS têm prioridade de execução local.
+3. Em **Mais → Opções e ferramentas**, conecte a **conta Google**: dela vêm a
+   Biblioteca, as capas, os saves e as ROMs.
+4. Opcional: salve o endereço HTTPS privado do notebook, com o Tailscale conectado,
+   para usar o que só ele faz (organizar ROMs, por exemplo). O endereço não vem no APK.
 
 ## Hub de jogos (0.6)
 
@@ -397,10 +399,12 @@ SHA-256 para `cache/artifacts/`, ignorados pelo Git. Não publicar a chave.
 Instalação posterior, com depuração USB autorizada:
 
 ```bash
-adb install --user 0 -r cache/artifacts/PyRetro-0.7.0-debug.apk
+adb install --user 0 -r cache/artifacts/PyRetro-1.0.0-debug.apk
 ```
 
-A **0.7.0 (code 13) está instalada** desde 22/10/2026 (43 testes JVM, build e lint).
+A versão atual e se está instalada: [`docs/roadmap.md`](../docs/roadmap.md).
+
+A **0.7.0 (code 13)** foi instalada em 22/10/2026 (43 testes JVM, build e lint).
 A 0.6 foi validada no aparelho nesse dia: download do PC e do Drive com pausa e
 retomada, saves por jogo online/offline, stream e Situação/Opções nas duas
 orientações. A suíte de status desliga a atualização automática durante a navegação

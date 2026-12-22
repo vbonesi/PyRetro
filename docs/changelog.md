@@ -7,6 +7,13 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — PyRetro 1.0 (Claude)
+
+- **PC 1.0.0** (tag `v1.0`) e **Android 1.0.0 (code 124)**. Sem recurso novo: é a 0.50.1 com o número do 1.0, assinada com a mesma
+  chave, para atualizar por cima sem perder os dados do app.
+- README com o que o PyRetro faz e o mapa das telas; primeiros passos do README do Android refeitos (falavam da 0.7).
+- O Victor decidiu fechar sem a semana de uso prevista no plano. O que ficou para o 1.1 está no [roadmap](roadmap.md).
+
 ## 22/12/2026 — Saves insistem até subir, falhas do PC em arquivo e corte do 1.0 (Claude)
 
 - **Defeito:** ao voltar do jogo, o app tentava enviar os saves uma vez só, já tinha apagado a sessão e descartava o erro. Rede

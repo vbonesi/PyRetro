@@ -10,6 +10,26 @@ emuladores, lojas e clientes remotos instalados pelo setup.
 
 Estado e próximos passos: [`docs/roadmap.md`](docs/roadmap.md). Histórico: [`docs/changelog.md`](docs/changelog.md).
 
+## O que ele faz
+
+- Reúne em uma única Biblioteca os jogos retrô, de console e de PC, com capa, sinopse, progresso, nota, tempo e **onde jogar**.
+- Abre o jogo no emulador, na loja ou na transmissão do console; no celular, baixa a ROM do Drive quando você pede.
+- Leva saves e progresso entre PC e celular pela nuvem. O envio insiste até conseguir, e conflito nunca é sobrescrito.
+- Guarda os desejos, sorteia o que jogar e organiza ROMs, capas, texturas e memory cards.
+
+### Mapa das telas
+
+| Onde | No PC (modo TV) | No Android |
+|---|---|---|
+| **Sistemas** | início: um cartão por console, mais Jogando e Desejados | igual |
+| **Buscar** | Biblioteca inteira, com filtros e ordem | igual |
+| **Sortear** | um jogo ao acaso, dentro do filtro | igual |
+| **Adicionar** | busca no IGDB e cria o cartão | igual |
+| **Ficha do jogo** | jogar, baixar, favoritar, progresso e tempo, saves, capa, edição | igual, mais fixar e remover do celular |
+| **Mais** | Destaques, Apps e stream, Estatísticas e as ferramentas: organizar ROMs, memory cards, saves na nuvem, texturas, ports, capas, manutenção, configurações, Diagnóstico | Destaques, Desejados, Estatísticas, Situação, Downloads, ports e Opções (pastas, conta Google, espaço, saves, texturas) |
+
+Se algo falhar, o registro está em **Mais › Diagnóstico** no PC e em **Situação › Falhas registradas** no Android.
+
 ## Princípios (não mudar sem revisitar o motivo)
 
 Essas regras existem por causa de incidentes reais durante o desenvolvimento,
