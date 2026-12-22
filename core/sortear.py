@@ -61,7 +61,7 @@ RETRO_CODES = frozenset({"FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N6
 MOBILE = frozenset({"Mobile", "Android"})   # 03/12/2026: Android e iOS viraram uma plataforma só
 GRUPOS_ONDE_JOGAR = ("retro", "geracoes", "quero", "tenho", "celular", "todos")
 # "Entre gerações": os sistemas que não são retrô nem moderno (pedido do Victor, 28/11/2026).
-SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII"})
+SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP", "NDS"})
 _PLATAFORMAS_QUERO = ("switch", "ps4")        # "quero jogar" que existe no Switch ou no PS4
 _PLATAFORMAS_TENHO = ("ps4", "xbox", "pc")    # "já tenho" no PS4, Xbox ou PC
 

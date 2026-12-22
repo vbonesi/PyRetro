@@ -334,7 +334,7 @@ private fun TexturesTool(env: ToolEnv, game: Game?, onBack: () -> Unit, modifier
         }
     }
     PageFrame("Texturas HD", onBack, modifier) {
-        Hint("PSP: instalar na pasta compartilhadas escolhidas. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
+        Hint("PSP: as texturas vão para a pasta Jogos escolhida no app. Feche o emulador antes. ZIP local funciona offline; fontes RAR/7z usam o notebook para preparar o pacote. Ative carregar/substituir texturas no emulador.")
         OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth().tecladoSoNoConfirmar(), singleLine = true, label = { Text("ID: ULUS10279") })
         RingButton("Escolher pacote local ZIP / 7z / RAR", Modifier.fillMaxWidth()) {
             val title = id.trim().uppercase()

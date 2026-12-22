@@ -16,7 +16,7 @@ Critério: render interno entre 1080p e 1440p, que cabe na potência e fica nít
 
 | Sistema | PC | Celular |
 |---|---|---|
-| PS1 | SwanStation, **5x**, PGXP, true color, 16:9 com hack de widescreen, fast boot | SwanStation, 1x, sem PGXP, 16:9 com hack de widescreen, fast boot |
+| PS1 | SwanStation, **5x**, PGXP, true color, 16:9 com hack de widescreen, fast boot | SwanStation, **5x** desde 22/12/2026, sem PGXP, 16:9 com hack de widescreen, fast boot |
 | PS2 | PCSX2, Vulkan **fixado na RTX**, **3x**, anisotrópico 16x, VSync, patches de widescreen e de remover entrelaçamento | não abre |
 | PSP | PPSSPP, Vulkan, **5x**, anisotrópico 16x, VSync | PPSSPP, Vulkan, 5x, upscale de textura xBRZ 2x |
 | N64 | Mupen64Plus-Next (GLideN64), 1920×1440, MSAA 4x, filtro bilinear no lugar do CRT, **sem rewind** | igual, com o CRT royale global por cima, sem rewind |
