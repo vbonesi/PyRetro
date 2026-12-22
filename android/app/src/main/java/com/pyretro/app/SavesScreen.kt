@@ -140,7 +140,7 @@ fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier
     when {
         jogo != null -> key(jogo.chave) {
             PageFrame(jogo.nome, ::fechar, modifier) {
-                Text(listOfNotNull(sistema(env, jogo.code), model.info).joinToString("\n"), fontSize = 14.sp)
+                Text(listOfNotNull(sistema(env, jogo.code).takeUnless { jogo.outros }, model.info).joinToString("\n"), fontSize = 14.sp)
                 SavesDoJogo(env, model, jogo.arquivos)
             }
         }
@@ -175,13 +175,13 @@ private fun SavesLista(env: ToolEnv, page: Page.Saves, model: SavesModel, ultimo
     PageFrame(page.title ?: page.game.name, onBack, modifier, focus = volta == null) {
         Text(model.info, fontSize = 14.sp)
         SavesAcoes(model)
-        val (pendentes, demais) = model.jogos.partition { it.pendente }
-        listOf("Pendentes" to pendentes, (if (demais.any { it.situacao == SavesPainel.OFFLINE }) "Neste celular" else "Em dia") to demais).forEach { (titulo, lista) ->
+        val (pendentes, demais) = model.jogos.filter { !it.outros }.partition { it.pendente }
+        listOf("Pendentes" to pendentes, (if (demais.any { it.situacao == SavesPainel.OFFLINE }) "Neste celular" else "Em dia") to demais, "Outros arquivos" to model.jogos.filter { it.outros }).forEach { (titulo, lista) ->
             if (lista.isEmpty()) return@forEach
             Text("$titulo (${lista.size})", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             lista.forEach { j ->
                 key(j.chave) {
-                    val texto = listOfNotNull(j.nome, sistema(env, j.code), j.arquivos.first().item.takeIf { j.pendente }?.let { SavesPainel.situacao(it) }).joinToString(" · ")
+                    val texto = listOfNotNull(j.nome, sistema(env, j.code).takeUnless { j.outros }, j.arquivos.first().item.takeIf { j.pendente }?.let { SavesPainel.situacao(it) }).joinToString(" · ")
                     RingButton(texto, Modifier.fillMaxWidth().then(if (j.chave == volta) Modifier.focusRequester(fr) else Modifier)) { onOpen(j.chave) }
                 }
             }

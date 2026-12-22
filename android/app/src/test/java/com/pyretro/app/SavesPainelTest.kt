@@ -24,6 +24,11 @@ class SavesPainelTest {
         assertEquals(setOf("",  "MD"),jogos.map { it.code }.toSet())
     }
 
+    @Test fun pastaQueNaoEDeSistemaFicaNumGrupoSo() {
+        val jogos=SavesPainel.jogos(listOf(arq("retro-saves","Backup/A.srm","same"),arq("retro-states","Backup/B.state","push"),arq("retro-saves","SFC/A.srm","same")))
+        assertEquals(listOf("outros:Backup","SFC:A"),jogos.map { it.chave });assertTrue(jogos[0].outros);assertFalse(jogos[1].outros)
+    }
+
     @Test fun textos() {
         assertEquals("Estado automático",SavesPainel.tipo("retro-states","SFC/A.state.auto"));assertEquals("Estado 0",SavesPainel.tipo("retro-states","SFC/A.state"))
         assertEquals("Estado 3 · imagem",SavesPainel.tipo("retro-states","SFC/A.state3.png"));assertEquals("Save · A.srm",SavesPainel.tipo("retro-saves","SFC/A.srm"))

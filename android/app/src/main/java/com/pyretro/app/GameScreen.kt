@@ -47,7 +47,7 @@ internal fun RingButton(label: String, modifier: Modifier = Modifier, primary: B
         // Um botão só para marcado e desmarcado: trocar de componente ao marcar destruía o focado e o controle caía em "‹ Voltar".
         else -> OutlinedButton(onClick, m,
             colors = if (selected) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.outlinedButtonColors(),
-            border = if (selected) null else ButtonDefaults.outlinedButtonBorder(true)) { Text(label) }
+            border = if (selected) null else ButtonDefaults.outlinedButtonBorder(true)) { Text(label, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
     }
 }
 

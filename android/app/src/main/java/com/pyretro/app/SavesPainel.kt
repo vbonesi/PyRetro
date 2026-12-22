@@ -12,10 +12,13 @@ object SavesPainel {
     private val estado=Regex("\\.state(\\d+|\\.auto)?(\\.png)?$",RegexOption.IGNORE_CASE)
     private val titulo=Regex("^[A-Z]{4}[0-9]{5}")
 
+    private val sistemas=Plataformas.textos.values.toSet()
+
     data class Dono(val chave:String,val nome:String,val code:String)
     data class Arquivo(val group:String,val item:CloudItem) { val chave get()="$group/${item.path}" }
     data class Jogo(val chave:String,val nome:String,val code:String,val arquivos:List<Arquivo>) {
         val situacao get()=arquivos.first().item.action
+        val outros get()=chave.startsWith("outros:")
         val pendente get()=situacao!="same" && situacao!=OFFLINE
     }
 
@@ -23,6 +26,8 @@ object SavesPainel {
         val partes=path.split('/');val arquivo=partes.last()
         if(group.startsWith("psp-")) { val id=titulo.find(partes.first())?.value ?: partes.first();return Dono("PSP:$id",id,"PSP") }
         val code=if(partes.size>1)partes.first() else ""
+        // Pasta que não é de sistema (ex.: Backup) não vira um "jogo" por arquivo.
+        if(code.isNotEmpty() && code !in sistemas)return Dono("outros:$code","Pasta $code","")
         val label=if(group=="retro-states")arquivo.replace(estado,"") else arquivo.substringBeforeLast('.')
         return Dono("$code:$label",label,code)
     }

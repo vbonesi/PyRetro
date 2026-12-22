@@ -102,15 +102,21 @@ class GoogleDrive(private val context:Context,private val prefs:android.content.
         if(range>0)connection.setRequestProperty("Range","bytes=$range-")
         return connection
     }
-    private fun json(url:String):JSONObject {
+    private fun fetch(url:String):Pair<Int,String> {
         val connection=open(url)
         try {
             val status=connection.responseCode
             if(status==401)TokenCache.clear()
-            val text=(if(status in 200..299)connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            require(status in 200..299) { runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("Drive recusou (HTTP $status).") }
-            return JSONObject(text)
+            return status to (if(status in 200..299)connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
         } finally { connection.disconnect() }
+    }
+    /** O token do Play Services pode vencer entre o pedido e o uso: a primeira recusa (401) busca outro e repete a leitura uma vez (visto em aparelho em 22/12/2026). */
+    private fun json(url:String):JSONObject {
+        var (status,text)=fetch(url)
+        if(status==401)fetch(url).let { status=it.first;text=it.second }
+        require(status!=401) { "O Google recusou o acesso ao Drive agora. Tente de novo; se continuar, reconecte a conta em Opções." }
+        require(status in 200..299) { runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrDefault("Drive recusou (HTTP $status).") }
+        return JSONObject(text)
     }
     private fun list(query:String,fields:String="id,name,size,md5Checksum,mimeType"):List<JSONObject> {
         val out=mutableListOf<JSONObject>();var page=""
