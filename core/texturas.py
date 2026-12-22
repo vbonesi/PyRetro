@@ -432,8 +432,22 @@ def set_loading(sistema: str) -> str:
     return "ligado"
 
 
+# Pacotes publicados sem o subtítulo que a ROM traz. Um a um, porque "um nome começa pelo
+# outro" juntaria jogos diferentes ("Need for Speed Underground" e "... Underground 2").
+NOMES_COMPLETOS = {"blood will tell": "Blood Will Tell - Tezuka Osamu's Dororo"}
+
+
+def _palavras(s: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", re.sub(r"\(.*?\)|\[.*?\]", "", s.lower()))
+
+
+def nome_completo(s: str) -> str:
+    """Nome do jogo com o subtítulo, quando o pacote saiu sem ele; senão, o próprio nome."""
+    return NOMES_COMPLETOS.get(" ".join(_palavras(s)), s)
+
+
 def _normalizar(s: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", re.sub(r"\(.*?\)|\[.*?\]", "", s.lower())))
+    return set(_palavras(nome_completo(s)))
 
 
 def tem_rom(pacote: dict, nomes_rom: list[str]) -> bool:

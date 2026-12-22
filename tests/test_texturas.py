@@ -130,6 +130,16 @@ class TexturasTest(unittest.TestCase):
             with self.assertRaises(tx.TexturaErro):
                 tx.set_loading("PS2")
 
+    def test_pacote_sem_subtitulo_casa_com_a_rom_completa(self):
+        pacote = {"sistema": "PS2", "nome": "Blood Will Tell (USA)", "id_jogo": "SLUS-20782"}
+        self.assertTrue(tx.tem_rom(pacote, ["Blood Will Tell - Tezuka Osamu's Dororo.iso"]))
+        self.assertTrue(tx.tem_rom(pacote, ["Blood Will Tell (USA).iso"]))
+        self.assertFalse(tx.tem_rom(pacote, ["Blood Omen 2.iso"]))
+        jogos = [{"nome": "Blood Will Tell - Tezuka Osamu's Dororo", "plataforma": "Sony - PlayStation 2"}]
+        fontes = [{"sistema": "PS2", "nome": "Blood Will Tell", "url": "https://gbatemp.net/f", "serial": ""}]
+        r = tx.fontes_da_biblioteca(jogos, ["PS2"], fontes, [pacote])
+        self.assertEqual([(f["id_jogo"], f["no_catalogo"]) for f in r], [("SLUS-20782", True)])
+
     def test_tem_rom_ignora_regiao_e_versao(self):
         self.assertTrue(tx.tem_rom(self.pacote, ["Need for Speed - Underground 2 (USA).iso"]))
         self.assertFalse(tx.tem_rom(self.pacote, ["Need for Speed - Underground (USA).iso"]))

@@ -6,7 +6,7 @@ import {TEXTURE_SYSTEMS, state} from "./state.js";
 function textureMatch(pack, g) {
   const a = looseName(pack.nome), b = looseName(g.name);
   if (!b) return 0;
-  if (a === b || pack.id_jogo.toLowerCase() === (g.romName || "").toLowerCase().replace(/\.[^.]+$/, "")) return 2;
+  if (a === b || looseName(pack.nome_completo || "") === b || pack.id_jogo.toLowerCase() === (g.romName || "").toLowerCase().replace(/\.[^.]+$/, "")) return 2;
   return a.startsWith(b + " ") || b.startsWith(a + " ") ? 1 : 0;
 }
 $("textures-toggle").onclick = () => {

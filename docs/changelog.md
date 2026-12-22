@@ -12,6 +12,9 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - `core/texturas_fontes.json` regerado com a "Texture Packs Archive" de 21/12: 936 → 964 fontes (32 novas: 27 de PS2, 2 de
   PSP, 3 de PS1; 4 saíram, todas de um autor que a planilha pôs na lista negra). Nenhuma das novas é de jogo da Biblioteca.
 - `tools/gerar_fontes_texturas.py` não lê mais a aba 3DS: rodar o gerador traria de volta o sistema retirado em 07/12.
+- Blood Will Tell: o pacote do catálogo (SLUS-20782, o mesmo código da ROM) passa a casar com "Blood Will Tell - Tezuka
+  Osamu's Dororo" na ficha, na lista de texturas e no índice de fontes. Exceção nomeada em `core/texturas.py`
+  (`NOMES_COMPLETOS`), porque a regra geral continua sendo nome igual. 790 testes Python e 111 JS.
 - Catálogo do Internet Archive conferido: os 352 pacotes seguem lá com o mesmo SHA-1; nenhum pacote novo nos dois itens.
 
 ## 21/12/2026 — Parecer técnico, 2º PR: docs enxutos, formatador, pyproject e guarda de caminhos (Claude)

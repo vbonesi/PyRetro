@@ -1030,6 +1030,7 @@ def _texturas_lista(alvo: str = "pc") -> dict:
         else:
             est = texturas_mod.estado(p, cfg)
         out.append({**{k: p[k] for k in ("id", "sistema", "id_jogo", "nome", "tamanho", "origem")},
+                    "nome_completo": texturas_mod.nome_completo(p["nome"]),
                     **est, "tem_rom": texturas_mod.tem_rom(p, nomes[sis]), "em_andamento": andamento})
     return {"pacotes": out, "alvo": alvo, "celular_ok": serial is not None if alvo == "celular" else None,
             "sistemas": _texturas_sistemas(alvo),
