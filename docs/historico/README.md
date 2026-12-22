@@ -29,4 +29,11 @@ Movidos em 22/12/2026, na limpeza dos sistemas aposentados:
   [maquete](maquete-sistemas.html) e [ciclo 0.9](plano-0.9-2026-12-07.md).
 - [`planning/`](planning/PATHFINDER-2026-08-07/README.md) - levantamento de agosto.
 
+Movidos em 22/12/2026, para os docs ativos ficarem curtos:
+
+- [`changelog-2026-11-a-12.md`](changelog-2026-11-a-12.md) - changelog de 01/11 a 15/12/2026.
+- [`roadmap-concluido-2026-12.md`](roadmap-concluido-2026-12.md) - itens feitos do parecer técnico e do plano revisado de 09/11.
+- [`android-readme-ate-1.2.md`](android-readme-ate-1.2.md) - o README do Android com as seções por versão (0.2 a 0.14) e os
+  testes de cada uma.
+
 Seguem em `docs/` os planos com algo aberto: auditoria de 10/12, RecompLauncher e evolução.
