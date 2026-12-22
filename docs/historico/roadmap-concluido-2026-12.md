@@ -46,3 +46,14 @@ está no roadmap; os detalhes de cada entrega, no [changelog](../changelog.md).
   [`historico/roadmap-ate-2026-11.md`](roadmap-ate-2026-11.md) e o changelog até 31/10 para
   [`historico/changelog-2026-07-a-10.md`](changelog-2026-07-a-10.md), com as entradas fora de lugar (28–29/10 e
   Android 0.37.3 a 0.38.1, não as 0.24.x) na ordem certa. Item 4 do parecer técnico, acima.
+
+## Homologação física do plano de 09/11 (feita)
+
+O Victor confirmou em 22/12/2026 que esta homologação já foi feita. Tabela como estava no roadmap:
+
+| Fluxo | Onde | Situação em 09/11 |
+|---|---|---|
+| Atalhos do Nova 2 Lite em jogo (salvar e carregar estado, sair) | RetroArch, PCSX2, PPSSPP | pendente |
+| PS1 no SwanStation com controle, gravando no cartão | PC → celular | pendente (só captura sem controle) |
+| Foco por geometria (abas, Sortear, pesquisa, Filtro) | Android 0.25.4 com o G8 | pendente (eventos simulados ok) |
+| Moonlight → Sunshine com o PyRetro primeiro | cliente Moonlight | validado em 29/10; o app caiu em 09/11, reconfirmar |

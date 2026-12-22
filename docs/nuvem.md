@@ -20,7 +20,8 @@ O Insync não transporta esses dados.
 Cada campo da Biblioteca resolve concorrência pelo relógio persistente, dispositivo e sequência.
 Sessões novas possuem identidade imutável e não são somadas duas vezes. Segmentos do diário são
 imutáveis e conferidos; recibos só avançam após salvar. Ambiguidades e alterações antigas sem cadastro
-não são descartadas. Desejados, edição, cadastro e estatísticas também usam a Biblioteca local.
+não são descartadas. Desejados, edição e estatísticas também usam a Biblioteca local. Adicionar jogo novo busca no IGDB
+pelo notebook, nos dois lados.
 
 Capas são enviadas sob demanda para os jogos exibidos, conforme decisão do Victor. Pré-busca não
 envia toda a coleção. `catalog/arcade.json` contém nomes e pais do DAT já existente no PC;
