@@ -288,7 +288,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private fun openTool(id: String) {
         flows.page = when (id) {
             "downloads" -> Page.Downloads
-            "cloud-saves" -> Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves na nuvem", null, true)
+            "cloud-saves" -> Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves", null, true, true)
             else -> Page.Tool(id)
         }
     }

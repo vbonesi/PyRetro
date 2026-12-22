@@ -15,7 +15,7 @@ data class SyncRow(val path:String,val local:SyncFile?,val remote:JSONObject?,va
 /** [partial]: só os arquivos de um jogo; não substitui o registro da última comparação do grupo. */
 data class SyncPlan(val group:String,val rootTag:String,val identity:String,val rows:List<SyncRow>,val partial:Boolean=false)
 
-data class LocalVersion(val group:String,val path:String,val tree:String,val file:SyncFile,val current:String?,val created:Long)
+data class LocalVersion(val group:String,val path:String,val tree:String,val file:SyncFile,val current:String?,val created:Long,val id:String,val pinned:Boolean)
 
 class FileSync(private val store:LibraryStore,preferenceName:String=if(store.preferenceName=="pyretro")"file-sync" else store.preferenceName+"-file-sync") {
     private val resolver=store.context.contentResolver
@@ -49,24 +49,61 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
     }
     fun localHistory(group:String):List<LocalVersion> {
         val root=tree(group) ?: error("Escolha a pasta do grupo.");val result=mutableListOf<LocalVersion>()
-        val pattern=Regex("\\.pyretro-previous-([0-9]+)-[0-9a-f-]{36}-(.+)")
         fun scan(parent:Uri,prefix:String,depth:Int) {
             require(depth<=16)
             val query=DocumentsContract.buildChildDocumentsUriUsingTree(root,store.documentId(parent))
             resolver.query(query,arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_MIME_TYPE),null,null,null)?.use { c ->
                 while(c.moveToNext()) {
-                    val name=c.getString(0);val uri=DocumentsContract.buildDocumentUriUsingTree(root,c.getString(1));val match=pattern.matchEntire(name)
-                    if(match!=null && SyncRules.accepted(group,prefix+match.groupValues[2])) {
-                        val path=prefix+match.groupValues[2];val current=children(root,parent)[match.groupValues[2]]?.let(::fingerprint)
-                        require(result.size<20000);result.add(LocalVersion(group,path,root.toString(),fingerprint(uri),current?.sha256,match.groupValues[1].toLong()))
+                    val name=c.getString(0);val uri=DocumentsContract.buildDocumentUriUsingTree(root,c.getString(1));val old=PreviousVersions.parse(name)
+                    if(old!=null && SyncRules.accepted(group,prefix+old.original)) {
+                        val current=children(root,parent)[old.original]?.let(::fingerprint)
+                        require(result.size<20000);result.add(LocalVersion(group,prefix+old.original,root.toString(),fingerprint(uri),current?.sha256,old.created,old.id,old.pinned))
                     } else if(!name.startsWith(".pyretro-") && c.getString(2)==DocumentsContract.Document.MIME_TYPE_DIR)scan(uri,prefix+name+"/",depth+1)
                 }
             } ?: error("Histórico indisponível: confira a permissão da pasta.")
         }
         folder(group,false)?.let { scan(it,"",0) };return result.sortedByDescending { it.created }
     }
+    /** Pasta de um save que já existe; nunca cria nada. */
+    private fun existing(group:String,path:String):Pair<Uri,Uri>? {
+        require(SyncRules.accepted(group,path)) { "Arquivo não pertence ao grupo." }
+        val root=tree(group) ?: error("Escolha a pasta do grupo.");var current=folder(group,false) ?: return null
+        for(part in path.split('/').dropLast(1))current=children(root,current)[part] ?: return null
+        return root to current
+    }
+    /** O save em uso, sem ler o resto do grupo. */
+    fun current(group:String,path:String):SyncFile? = existing(group,path)?.let { (root,parent) -> children(root,parent)[path.substringAfterLast('/')]?.let(::fingerprint) }
+    /** Versões guardadas de um arquivo só, a que saiu de uso por último primeiro. */
+    fun versions(group:String,path:String):List<LocalVersion> {
+        val (root,parent)=existing(group,path) ?: return emptyList();val files=children(root,parent);val name=path.substringAfterLast('/')
+        val current=files[name]?.let(::fingerprint)?.sha256
+        return files.mapNotNull { (label,uri) -> PreviousVersions.parse(label)?.takeIf { it.original==name }?.let { LocalVersion(group,path,root.toString(),fingerprint(uri),current,it.created,it.id,it.pinned) } }
+            .sortedWith(compareByDescending<LocalVersion> { it.created }.thenByDescending { it.id })
+    }
+    /** Fixada fica fora da conta das [PreviousVersions.KEEP] e não é apagada pela poda; solta, volta a contar. */
+    fun pin(version:LocalVersion,pinned:Boolean) {
+        val (root,parent)=existing(version.group,version.path) ?: error("Pasta do save não encontrada.")
+        require(root.toString()==version.tree) { "Pasta mudou; abra as versões novamente." }
+        val (label,uri)=children(root,parent).entries.firstOrNull { PreviousVersions.parse(it.key)?.let { v -> v.original==version.path.substringAfterLast('/') && v.id==version.id }==true } ?: error("Esta versão não existe mais.")
+        val wanted=PreviousVersions.parse(label)!!.copy(pinned=pinned).label
+        if(label!=wanted)require(DocumentsContract.renameDocument(resolver,uri,wanted)!=null) { "Não foi possível ${if(pinned)"fixar" else "soltar"} a versão." }
+    }
+    /** Fixa uma cópia do save em uso. `false` = este conteúdo já estava fixado. */
+    fun pinCurrent(group:String,path:String):Boolean {
+        val (root,parent)=existing(group,path) ?: error("Não há save em uso para fixar.")
+        val file=current(group,path) ?: error("Não há save em uso para fixar.")
+        if(versions(group,path).any { it.pinned && it.file.sha256==file.sha256 })return false
+        val temp=File.createTempFile("pin-",".tmp",store.context.cacheDir)
+        try {
+            resolver.openInputStream(file.uri).use { input -> requireNotNull(input);temp.outputStream().use { copyBounded(input,it) } }
+            SafStorage(store).publish(root,parent,PreviousVersions.pinnedName(path.substringAfterLast('/')),temp,file.sha256,null)
+        } finally { temp.delete() }
+        return true
+    }
+    /** A versão é copiada antes de o save em uso ir para o histórico: a poda pode levar justo ela. */
     fun restoreLocal(version:LocalVersion) {
         require(tree(version.group).toString()==version.tree) { "Pasta mudou; abra o histórico novamente." }
+        require(version.current!=version.file.sha256) { "Esta versão já é a que está em uso." }
         val temp=File.createTempFile("restore-",".tmp",store.context.cacheDir)
         try {
             resolver.openInputStream(version.file.uri).use { input -> requireNotNull(input);temp.outputStream().use { copyBounded(input,it) } }

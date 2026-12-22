@@ -1,6 +1,8 @@
 package com.pyretro.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,5 +30,20 @@ class PreviousVersionsTest {
     @Test fun nomeGeradoEReconhecido() {
         val names=(1..11).map { PreviousVersions.name("x.state") }
         assertEquals(1,PreviousVersions.excess(names,"x.state").size)
+    }
+
+    @Test fun fixadaNaoContaNemSaiNaPoda() {
+        val names=(1L..11L).map { version(it,"Jogo.srm") };val old=PreviousVersions.parse(names.first())!!
+        val pinned=old.copy(pinned=true)
+        assertEquals(old.id,pinned.id);assertEquals(pinned,PreviousVersions.parse(pinned.label))
+        assertTrue(PreviousVersions.excess(names.drop(1)+pinned.label,"Jogo.srm").isEmpty())
+        assertEquals(names.first(),PreviousVersions.parse(pinned.label)!!.copy(pinned=false).label)
+        assertTrue(PreviousVersions.parse(PreviousVersions.pinnedName("a.state"))!!.pinned)
+    }
+
+    @Test fun fixadaNuncaESincronizada() {
+        assertFalse(SyncRules.accepted("retro-saves","SFC/"+PreviousVersions.pinnedName("Jogo.srm")))
+        assertFalse(SyncRules.accepted("retro-states","SFC/"+PreviousVersions.pinnedName("Jogo.state")))
+        assertNull(PreviousVersions.parse("Jogo.srm"));assertNull(PreviousVersions.parse(".pyretro-trash-x-Jogo.srm"))
     }
 }

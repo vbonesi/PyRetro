@@ -23,7 +23,7 @@ class FileSyncLocalFiles(private val sync:FileSync,private val group:String,priv
  * Saves na nuvem pelo celular: cada grupo de pastas do aparelho vira um prefixo do caminho comum da nuvem,
  * o mesmo que o notebook enxerga em `~/Games/PyRetro/Saves` (ver docs/nuvem.md). Os runtimes ficam de fora.
  */
-class CloudPhone(private val store:LibraryStore,private val sync:FileSync,private val storage:CloudStorage,private val device:String=store.cloudLibrary.journal.device) {
+class CloudPhone(private val store:LibraryStore,private val sync:FileSync,private val storage:CloudStorage,val device:String=store.cloudLibrary.journal.device) {
     companion object {
         val prefixes=linkedMapOf("retro-saves" to "saves/","retro-states" to "states/","psp-saves" to "PPSSPP/SAVEDATA/","psp-states" to "PPSSPP/PPSSPP_STATE/")
         fun baselineOf(text:String?):MutableMap<String,String> {

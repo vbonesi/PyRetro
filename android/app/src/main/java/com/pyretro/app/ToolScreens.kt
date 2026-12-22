@@ -38,7 +38,7 @@ internal class ToolEnv(val flows: GameFlows) {
     }
     fun openEmulatorSaves(game: Game) {
         val groups = SaveIdRules.groups(game.code).toSet()
-        flows.page = Page.Saves(game, "Todos os jogos de PPSSPP", { group, _ -> group in groups }, true)
+        flows.page = Page.Saves(game, "Todos os jogos de PPSSPP", { group, _ -> group in groups }, true, true)
     }
 }
 
@@ -187,7 +187,7 @@ private fun SyncFilesTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
             val list = versions
             if (list == null) Text("Consultando versões locais…")
             else PagedButtons(list.map { v ->
-                "${env.date(v.created)} · ${v.path} · ${v.file.size} B" to {
+                "${if (v.pinned) "★ " else ""}${env.date(v.created)} · ${v.path} · ${v.file.size} B" to {
                     env.confirm("Restaurar versão local?", "${v.path}\n${env.date(v.created)}\nFeche o emulador. O arquivo atual também será preservado no histórico. A restauração funciona offline.", "Restaurar") {
                         env.bg({ FileSync(env.store).restoreLocal(v) }) { r -> r.onSuccess { env.toast("Versão restaurada. Analise a sincronização antes de copiar ao notebook.") }.onFailure(env::fail) }
                     }
@@ -197,9 +197,9 @@ private fun SyncFilesTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
         return
     }
     PageFrame("Saves e estados", onBack, modifier) {
-        Hint("Sincroniza direto pelo Drive (pasta Jogos/PyRetro-Nuvem), sem o notebook ligado. Feche os emuladores. Conflito nunca sobrescreve: você escolhe; versões substituídas ficam no histórico.")
+        Hint("Sincroniza direto pelo Drive (pasta Jogos/PyRetro-Nuvem), sem o notebook ligado. Feche os emuladores. Conflito nunca sobrescreve: você escolhe; as 10 últimas versões substituídas ficam no histórico, e a que você fixar (★) não sai de lá.")
         Hint("Estados ficam separados por aparelho; jogos instalados ficam fora.")
-        RingButton("Comparar e sincronizar tudo", Modifier.fillMaxWidth()) { env.flows.page = Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves na nuvem", null, true) }
+        RingButton("Saves por jogo · comparar e sincronizar", Modifier.fillMaxWidth()) { env.flows.page = Page.Saves(Game("", "overview", "Saves na nuvem", ""), "Saves", null, true, true) }
         RingButton("Escolher pasta RetroArch", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder("retroarch") }
         groups.forEach { (group, label) -> RingButton("Pasta de $label", Modifier.fillMaxWidth()) { env.flows.pickSyncFolder(group) } }
         groups.forEach { (group, label) -> RingButton("Versões deste celular · $label", Modifier.fillMaxWidth()) { versionsOf = group } }

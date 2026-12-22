@@ -15,7 +15,9 @@ interface LocalFiles {
     fun forget(rel:String,expected:String?) { error("Este adaptador não oferece histórico para exclusão.") }
 }
 
-data class CloudItem(val path:String,val action:String,val local:String?,val baseline:String?,val heads:Map<String,List<String>>,val deletedHeads:Set<String> = emptySet())
+data class CloudItem(val path:String,val action:String,val local:String?,val baseline:String?,val heads:Map<String,List<String>>,val deletedHeads:Set<String> = emptySet(),
+    /** {sha da nuvem: quando foi enviado, em segundos}. */
+    val sentAt:Map<String,Long> = emptyMap())
 data class CloudResult(val path:String,val action:String,val ok:Boolean,val error:String?=null,val conflict:Map<String,List<String>>?=null)
 
 object CloudRules {
@@ -110,6 +112,8 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
         val seen=manifests.values.flatMap { m -> val files=m.getJSONObject("files");files.keys().asSequence().map { files.getJSONObject(it).optDouble("at",0.0) }.filter { it.isFinite() }.toList() }.maxOrNull() ?: 0.0
         return maxOf(now().toDouble(),Math.nextUp(seen))
     }
+    private fun sentAt(manifests:Map<String,JSONObject>,rel:String,heads:Map<String,List<String>>)=heads.mapValues { (_,devices) ->
+        devices.maxOf { manifests[it]?.getJSONObject("files")?.optJSONObject(prefix+rel)?.optDouble("at",0.0)?.takeIf(Double::isFinite)?.toLong() ?: 0L } }
     fun plan(includeSame:Boolean=false):List<CloudItem> {
         val manifests=manifests();planUnreadable=unreadable;val files=local.hashes();val heads=heads(manifests);val deleted=deletedHeads(manifests);val items=mutableListOf<CloudItem>()
         for(rel in (files.keys+heads.keys).toSortedSet()) {
@@ -117,7 +121,7 @@ class CloudSavesEngine(private val storage:CloudStorage,private val device:Strin
             if(h.isNotEmpty() && h.keys.all { it in deleted } && files[rel]==null && baseline[rel] in h)continue
             if(h.isNotEmpty() && h.keys.all { it in deleted } && (files[rel]==null || files[rel]==baseline[rel]))action="forget"
             if(action=="none" || (!includeSame && action=="same" && baseline[rel]==files[rel]))continue
-            items.add(CloudItem(rel,action,files[rel],baseline[rel],h.mapValues { it.value.sorted() },h.keys intersect deleted))
+            items.add(CloudItem(rel,action,files[rel],baseline[rel],h.mapValues { it.value.sorted() },h.keys intersect deleted,sentAt(manifests,rel,h)))
         }
         return items
     }

@@ -18,7 +18,7 @@ class BusyState(val text: String, val cancelable: Boolean = true)
 sealed interface Page {
     object Downloads : Page
     /** Saves pela nuvem de um jogo ou, com [custom], de um recorte (visão geral, PSP por ID, emulador inteiro); [filter] null = tudo. */
-    data class Saves(val game: Game, val title: String? = null, val filter: ((String, String) -> Boolean)? = null, val custom: Boolean = false) : Page
+    data class Saves(val game: Game, val title: String? = null, val filter: ((String, String) -> Boolean)? = null, val custom: Boolean = false, val list: Boolean = false) : Page
     /** Telas de ferramentas: "space", "trash", "sync-files", "organize", "textures", "index", "playlists", "folders", "apps", "pending", "title-saves". */
     data class Tool(val id: String, val game: Game? = null) : Page
     data class Cover(val game: Game, val target: CoverTarget) : Page
@@ -424,68 +424,6 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     internal fun phone() = runCatching { CloudPhone(store, FileSync(store), DriveCloudStorage(drive)) }
     internal fun notifyChanged() = changed()
     internal fun toastText(text: String) = toast(text)
-}
-
-/** Saves de um jogo pela nuvem: compara, sincroniza o que é seguro e deixa os conflitos para o usuário decidir. */
-class SavesModel(private val flows: GameFlows, val game: Game, private val custom: ((String, String) -> Boolean)? = null, private val useCustom: Boolean = false) {
-    var info by mutableStateOf("Comparando com o Drive…")
-    var result by mutableStateOf<Map<String, Result<List<CloudItem>>>>(emptyMap())
-    var busy by mutableStateOf(false)
-    var showAll by mutableStateOf(false)
-    var confirm by mutableStateOf<NoticeState?>(null)
-    private var phone: Result<CloudPhone>? = null
-    private var filter: ((String, String) -> Boolean)? = null
-
-    fun load() {
-        busy = true
-        flows.workExecute {
-            val store = flows.store
-            val label = SaveRules.label(game.localUri?.let { runCatching { store.displayName(it) }.getOrNull() } ?: game.romName.substringAfterLast('/').ifBlank { game.name }, store.extensionsFor(game.code))
-            val mine: ((String, String) -> Boolean)? = if (useCustom) custom else { g, path -> g in setOf("retro-saves", "retro-states") && SaveRules.belongs(path, game.code, label) }
-            val p = flows.phone(); val analysis = p.mapCatching { it.analyze(mine, showAll) }
-            val aviso = p.getOrNull()?.unreadableNotice()
-            flows.runUi {
-                phone = p; filter = mine; busy = false
-                val res = analysis.getOrElse { info = "Não foi possível comparar: ${it.message}"; return@runUi }
-                if (res.isEmpty()) { info = "Escolha as pastas de saves em Situação (pasta RetroArch e PPSSPP)."; return@runUi }
-                result = res
-                val counts = res.values.mapNotNull { it.getOrNull() }.flatten().groupingBy { it.action }.eachCount()
-                val failed = res.filterValues { it.isFailure }
-                info = if (counts.isEmpty() && failed.isEmpty()) "Tudo em dia com a nuvem." else
-                    "Enviar: ${counts["push"] ?: 0} · Baixar: ${counts["pull"] ?: 0} · Guardar no histórico: ${counts["forget"] ?: 0} · Conflitos: ${counts["conflict"] ?: 0}" +
-                        if (failed.isEmpty()) "" else "\nErro em: ${failed.map { "${it.key}: ${it.value.exceptionOrNull()?.message}" }.joinToString()}"
-                aviso?.let { info = (if (counts.isEmpty() && failed.isEmpty()) "Nada a aplicar agora." else info) + "\n" + it }
-            }
-        }
-    }
-    val pending get() = result.values.mapNotNull { it.getOrNull() }.flatten().count { it.action in setOf("push", "pull", "forget") }
-    val conflicts get() = result.flatMap { (g, r) -> r.getOrNull().orEmpty().filter { it.action == "conflict" }.map { g to it } }
-    val forgettable get() = result.flatMap { (g, r) -> r.getOrNull().orEmpty().filter { it.action != "forget" }.map { g to it } }
-
-    private fun perform(action: () -> CloudFeedback) {
-        if (busy) return
-        busy = true; info = "Conferindo e aplicando…"
-        flows.workExecute {
-            val feedback = action()
-            flows.runUi { busy = false; info = feedback.message; if (feedback.complete) { flows.toastText(feedback.message); flows.notifyChanged(); load() } }
-        }
-    }
-    fun syncAll() { val p = phone?.getOrNull() ?: return; perform { CloudFeedback.batch { p.apply(filter = filter) } } }
-    fun keepLocal(group: String, item: CloudItem) { val p = phone?.getOrNull() ?: return; perform { CloudFeedback.resolve("Mantido o do celular: ${item.path}") { p.resolve(group, item.path, "local") } } }
-    fun useRemote(group: String, item: CloudItem, sha: String) {
-        val p = phone?.getOrNull() ?: return
-        val deleted = sha in item.deletedHeads
-        confirm = NoticeState(item.path, if (deleted) "Guardar a cópia local no histórico e aceitar a exclusão explícita deste save?" else "Usar esta versão da nuvem? A versão local fica no histórico.", "Confirmar", "Manter") {
-            perform { CloudFeedback.resolve("Versão escolhida: ${item.path}") { p.resolve(group, item.path, "remote", sha) } }
-        }
-    }
-    fun forget(group: String, item: CloudItem) {
-        val p = phone?.getOrNull() ?: return
-        confirm = NoticeState("Esquecer este save: ${item.path}", "Retirar somente este save do uso e impedir que os outros aparelhos restaurem a versão antiga? Cópias locais vão para o histórico na próxima sincronização; blobs antigos permanecem. Saves de outros jogos ficam.", "Esquecer este save", "Manter") {
-            perform { CloudFeedback.resolve("Save esquecido com histórico: ${item.path}") { p.forget(group, item) } }
-        }
-    }
-    fun toggleAll() { showAll = !showAll; load() }
 }
 
 /** Trocar capa: busca no SteamGridDB (só a busca mais recente desenha) e aplica depois de confirmar. */

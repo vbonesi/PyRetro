@@ -213,7 +213,7 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
             Section("⏳ Biblioteca, progresso e tempo", SituationRules.tracking(i, date), "Sincronizar agora" to onSync)
             Section("⬇ Downloads", SituationRules.downloads(i), go("Abrir downloads", "downloads"))
             Section("Pastas", "Jogos: ${SituationRules.folder(i.rootFolder)}\nRetroArch (saves): ${SituationRules.folder(i.retroarchFolder)}",
-                go("Escolher pastas", "options"), go("Saves na nuvem", "cloud-saves"))
+                go("Escolher pastas", "options"), go("Saves por jogo", "cloud-saves"))
             Section("Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", go("Abrir opções", "options"))
             Section("Falhas registradas", SituationRules.falhas(i))
             Section("ℹ Versão", "PyRetro ${i.version}")
@@ -235,7 +235,7 @@ fun OptionsScreen(data: ShellData, flows: GameFlows, onTool: (String) -> Unit, o
     }
     // A11: a remoção "Só deste celular" apaga direto; a Lixeira só aparece enquanto sobrar algo das versões antigas.
     val lixeira = LocalTrash.any(flows.store.prefs)
-    val todas = listOf("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves na nuvem" to "cloud-saves",
+    val todas = listOf("Adicionar jogo" to "adicionar", "Espaço e jogos fixados" to "space", "Lixeira de ROMs deste celular" to "trash", "Saves e estados · todos os jogos" to "sync-files", "Saves por jogo" to "cloud-saves",
         "Organizar ROMs novas (notebook)" to "organize", "Texturas HD" to "textures", "Índice manual do Drive" to "index", "Playlists do RetroArch" to "playlists", "Pastas e permissões" to "folders",
         "Apps instalados" to "apps", "Alterações pendentes" to "pending")
     val ferramentas = todas.filter { it.second != "trash" || lixeira }

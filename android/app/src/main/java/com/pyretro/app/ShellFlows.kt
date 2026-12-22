@@ -78,9 +78,9 @@ fun FlowDialogs(flows: GameFlows) {
 }
 
 @Composable
-internal fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun PageFrame(title: String, onBack: () -> Unit, modifier: Modifier, focus: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize()) {
-        BackBar(onBack)
+        BackBar(onBack, focus)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             content()
@@ -149,37 +149,6 @@ fun DownloadsScreen(flows: GameFlows, onBack: () -> Unit, modifier: Modifier = M
                 }
             }
         }
-    }
-}
-
-/** Saves do jogo pela nuvem: nada é sobrescrito sem escolha; esquecer um save e resolver conflito pedem confirmação. */
-@Composable
-fun SavesScreen(flows: GameFlows, page: Page.Saves, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val game = page.game
-    val model = remember(page) { flows.savesModel(page) }
-    LaunchedEffect(page) { model.load() }
-    PageFrame(page.title ?: "${game.name}", onBack, modifier) {
-        Text(model.info, fontSize = 14.sp)
-        ButtonFlow() {
-            item { RingButton("Comparar novamente") { if (!model.busy) model.load() } }
-            item { RingButton(if (model.showAll) "Mostrar só pendentes" else "Ver também saves em dia") { if (!model.busy) model.toggleAll() } }
-            if (model.pending > 0) item { RingButton("Sincronizar agora (${model.pending})") { model.syncAll() } }
-        }
-        model.conflicts.forEach { (group, item) ->
-            Text("Conflito: ${item.path}", fontWeight = FontWeight.Bold)
-            ButtonFlow() {
-                if (item.local != null) item { RingButton("Manter o do celular") { model.keepLocal(group, item) } }
-                items(item.heads.entries.toList()) { (sha, devices) ->
-                    RingButton((if (sha in item.deletedHeads) "Usar exclusão confirmada" else "Usar da nuvem") + " · ${devices.joinToString()} · ${sha.take(12)}") { model.useRemote(group, item, sha) }
-                }
-            }
-        }
-        model.forgettable.forEach { (group, item) -> RingButton("Esquecer este save… · ${item.path}", Modifier.fillMaxWidth()) { model.forget(group, item) } }
-    }
-    model.confirm?.let { n ->
-        AlertDialog(onDismissRequest = { model.confirm = null }, title = { Text(n.title) }, text = { Text(n.text, fontSize = 14.sp) },
-            confirmButton = { TextButton({ model.confirm = null; n.onConfirm?.invoke() }) { Text(n.confirm ?: "Confirmar") } },
-            dismissButton = { TextButton({ model.confirm = null }) { Text(n.dismiss) } })
     }
 }
 

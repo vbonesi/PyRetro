@@ -53,6 +53,14 @@ class StorageSmoke:Instrumentation() {
             check(sync.local("retro-saves").getValue("Synthetic.srm").sha256==hash("first"))
             refused=false;try { sync.restoreLocal(savedVersion) } catch(_:IllegalArgumentException) { refused=true };check(refused)
             check(sync.localHistory("retro-saves").any { it.file.sha256==hash("second") })
+            // Fixada: fora da poda e da sincronização; restaurar uma versão antiga não a perde.
+            val oldest=sync.versions("retro-saves","Synthetic.srm").last();sync.pin(oldest,true)
+            check(oldest.file.sha256==hash("first") && !sync.pinCurrent("retro-saves","Synthetic.srm"))
+            for(i in 1..12) { val now=sync.current("retro-saves","Synthetic.srm")!!.sha256;temp.writeText("v$i");sync.install("retro-saves","Synthetic.srm",temp,hash("v$i"),now) }
+            val kept=sync.versions("retro-saves","Synthetic.srm");check(kept.count { !it.pinned }==PreviousVersions.KEEP);check(kept.any { it.id==oldest.id && it.pinned })
+            check(sync.local("retro-saves").size==1)
+            sync.restoreLocal(kept.single { it.id==oldest.id });check(sync.current("retro-saves","Synthetic.srm")!!.sha256==oldest.file.sha256)
+            sync.pin(sync.versions("retro-saves","Synthetic.srm").single { it.id==oldest.id },false);check(sync.versions("retro-saves","Synthetic.srm").none { it.id==oldest.id && it.pinned })
             val derived=FileSync(store,"file-sync-smoke-derived");derived.setTree("retroarch",testRoot)
             check(derived.local("retro-saves").isEmpty())
             // A análise da pasta derivada não cria saves/; só aplicar cria o destino.

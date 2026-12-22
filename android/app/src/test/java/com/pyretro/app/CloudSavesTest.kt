@@ -167,4 +167,11 @@ class CloudSavesTest {
         for(bad in listOf("../x","/abs","a//b","a/./b",""))assertThrows(bad,IllegalArgumentException::class.java) { store.put(bad,ByteArray(0)) }
         store.trash("a/b");assertFalse(store.exists("a/b"));assertEquals(listOf("a/b"),store.trashed)
     }
+
+    @Test fun planTellsWhenEachCloudVersionWasSent() {
+        pc.put("x","1");a.apply();b.apply()
+        pc.put("x","2");phone.put("x","3");a.apply()
+        val item=b.plan().single { it.path=="x" }
+        assertEquals("conflict",item.action);assertEquals(item.heads.keys,item.sentAt.keys);assertTrue(item.sentAt.values.single()>=1000L)
+    }
 }
