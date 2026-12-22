@@ -1,9 +1,9 @@
-# Nuvem independente — estado em 29/10/2026
+# Nuvem do PyRetro
 
-PC e Android 0.22.0 mantêm dados locais e acessam a nuvem diretamente. O notebook não é necessário
+PC e Android mantêm dados locais e acessam a nuvem diretamente. O notebook não é necessário
 para consultar a Biblioteca, alterar progresso/favoritos, registrar sessões ou usar o catálogo do Drive
 no celular após conectar a conta. Jogos locais e alterações funcionam offline; envio ocorre quando há rede.
-O Insync deixa de transportar esses dados; a desmarcação seletiva continua sendo feita só pelo Victor.
+O Insync não transporta esses dados.
 
 ## Componentes em uso
 
@@ -47,10 +47,8 @@ sem apagar blobs. Outro aparelho com a mesma cópia arquiva a versão local; se 
 o motor apresenta conflito. Restaurar uma versão histórica cria uma cabeça de conteúdo normal.
 Saves de jogos finalizados permanecem, mesmo sem ROM. Nenhuma rotina de limpeza em lote os esquece.
 
-PSP/3DS exigem ID de título verificado/escolhido, com região/árvore quando necessário. Extdata não
-é inferida automaticamente. A opção de sincronizar todos os jogos do emulador é apresentada por extenso.
-Saves/extdata 3DS continuam compartilhados por escolha do Victor; os dados removidos por pedido dele
-não devem ser recriados. O protocolo HTTP/Insync de saves foi removido; suas rotas respondem 410.
+O PSP exige ID de título verificado ou escolhido, com região. A opção de sincronizar todos os jogos do emulador é apresentada por extenso.
+Dados removidos a pedido do Victor não devem ser recriados. O protocolo HTTP/Insync de saves foi removido; suas rotas respondem 410.
 
 ## Escritas e integridade no Drive
 
@@ -63,12 +61,10 @@ Foi criada uma árvore nova, conferida e promovida: **505 arquivos de Backups po
 As árvores anteriores permanecem em `backups-preservado-20261029-*` e `states-preservado-20261029-*`.
 Não houve deduplicação destrutiva dos arquivos reais. Recibos privados ficaram fora do Git.
 
-## Verificar antes de desmarcar o Insync
+## Conferir
 
-Com emuladores fechados, executar `python3 -m core.cloud_sync status` (sem ações pendentes = `{}`)
-e conferir o snapshot mais recente da Biblioteca. Backups exigem conferência por hash, não só contagem.
-Só o Victor desmarca Saves, Capas, Biblioteca e Backups na sincronização seletiva; não usar remoção local
-em `~/Drive` para simular essa ação.
+Com os emuladores fechados, `python3 -m core.cloud_sync status` mostra as ações pendentes (`{}` = nenhuma). Backups se
+conferem por hash, não só por contagem.
 
 ## Futuro, sem decisão
 

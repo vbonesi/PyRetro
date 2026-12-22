@@ -8,7 +8,7 @@ backups viajam pela nuvem própria do PyRetro, via rclone ([`docs/nuvem.md`](doc
 precisam que RetroArch, PCSX2 etc. estejam instalados na máquina onde rodam. Para jogar pelo modo TV, o notebook usa os
 emuladores, lojas e clientes remotos instalados pelo setup.
 
-Estado e próximos passos: [`docs/roadmap.md`](docs/roadmap.md). Histórico: [`docs/changelog.md`](docs/changelog.md).
+Sistemas em uso e os que saíram: [`docs/sistemas.md`](docs/sistemas.md). Estado e próximos passos: [`docs/roadmap.md`](docs/roadmap.md). Histórico: [`docs/changelog.md`](docs/changelog.md).
 
 ## O que ele faz
 
@@ -80,7 +80,7 @@ Compilação: `python3 tools/build_android.py`, com JDK/SDK configurados (no not
 ## Gráficos dos emuladores
 
 Resolução interna, shaders e diferenças PC × celular de cada emulador, com o
-hardware medido e como desfazer: [`docs/emuladores-graficos.md`](docs/emuladores-graficos.md).
+hardware medido e os cuidados: [`docs/emuladores-graficos.md`](docs/emuladores-graficos.md).
 
 ## Testes
 
@@ -217,8 +217,8 @@ nome curto de verdade.
 ### `fetch-covers-cloud` — busca capas a partir do catálogo completo no Drive
 
 ```bash
-python3 retrosync.py fetch-covers-cloud SS              # simula
-python3 retrosync.py fetch-covers-cloud SS --apply       # baixa de verdade
+python3 retrosync.py fetch-covers-cloud SFC              # simula
+python3 retrosync.py fetch-covers-cloud SFC --apply       # baixa de verdade
 python3 retrosync.py fetch-covers-cloud all --apply      # todos os sistemas (exceto COVERS_EXCLUDED)
 ```
 
@@ -227,23 +227,18 @@ vem do catálogo completo no Google Drive (via `rclone`,
 `core/heavy_roms.list_drive_items`) em vez de escanear `roms_root` local -
 pra sistema onde a nuvem tem muito mais jogo do que o que já foi baixado
 pro PC. `fetch-covers` sozinho não serve pra isso porque só REVISA capas
-que já existem em `capas_root` - nunca descobre um sistema novo do zero
-(achado em 24/08 com Saturn/Dreamcast: as pastas de capas nem existiam
-ainda). Não baixa ROM nenhuma, só a capa - mesmo princípio de "capa sem
+que já existem em `capas_root` - nunca descobre um sistema novo do zero.
+Não baixa ROM nenhuma, só a capa - mesmo princípio de "capa sem
 ROM correspondente não é lixo" (ver Princípios acima), estendido pro lado
 cloud-only. Sistema que dá `no_match` nas duas fontes (aqui +
 `fetch-covers-fallback`) fica listado sem capa mesmo - revisão manual
 depois, igual todo `no_match` do projeto.
 
-Achado no mesmo dia: o `cache/covers_registry.json` já tinha 62 entradas
-de Saturn marcadas `replaced_exact` de antes do sistema entrar em
-`COVERS_EXCLUDED`, mas a pasta de capas nem existia mais no disco -
-`process_system_cloud` (`core/covers.py`) só confia num cache
-"replaced_exact"/"replaced_fuzzy" se o `.png` ainda existir de verdade;
-`no_match` continua confiável sempre.
+O cache (`cache/covers_registry.json`) só vale para capa achada se o `.png`
+ainda existir de verdade; `no_match` continua confiável sempre.
 
-Também funciona pra **sistema pesado** (PS2/GameCube/Wii/PSP/3DS -
-PS1 fica de fora, `COVERS_EXCLUDED`), desde que o código seja passado
+Também funciona pra **sistema pesado** (PS2 e PSP -
+PS1 e Switch 2 ficam de fora, `COVERS_EXCLUDED`), desde que o código seja passado
 explícito (`"all"` continua só leve, de propósito - `list_drive_items`
 pode levar ~90s por sistema pesado, não vale rodar à toa em todo "all"):
 
@@ -367,8 +362,7 @@ python3 retrosync.py heavy-roms PS2 --download "Baroque.iso"     # baixa do Driv
 ```
 
 Sistemas configurados em `config.toml` `[heavy_systems]` (PS,
-PS2, GameCube, Wii, PSP, 3DS - Switch fica de fora de propósito, gestão
-feita por fora do PyRetro). Diferente dos sistemas em `[systems]`
+PS2 e PSP; o Switch 2 já vem no código). Diferente dos sistemas em `[systems]`
 (sincronizados sozinhos via Google Drive), esses ficam só no PC até
 serem enviados/baixados sob demanda - `retrosync heavy-roms <CODIGO>`
 mostra o que existe em `roms_root/<CODIGO>/`, no Google Drive (via
@@ -390,8 +384,7 @@ Consulta o Google Drive (via `rclone`) pra cada sistema de
 `[heavy_systems]` e salva a lista completa (nome, tamanho, se é pasta)
 em `cache/heavy_catalog.json`. Existe porque listar isso ao vivo pode
 levar até ~90s por sistema (ver `heavy-roms` acima) - inviável fazer
-isso toda vez que o `sortear` roda, ainda mais sorteando "de tudo" (6
-sistemas pesados = minutos de espera). Rode de novo depois que a nuvem
+isso toda vez que o `sortear` roda, ainda mais sorteando "de tudo". Rode de novo depois que a nuvem
 mudar (jogo novo baixado no Drive) pra manter o catálogo em dia; sem
 rodar nunca, `sortear` funciona só com sistemas leves.
 
@@ -449,8 +442,6 @@ relatório - nunca são mescladas sozinhas, mesmo cuidado que o
   steamcommunity.com/dev/apikey). Só funciona com "Detalhes do jogo"
   público no perfil Steam - senão a API devolve biblioteca vazia sem
   erro nenhum.
-- ~~Shop do Switch (Tinfoil)~~ **aposentado em 27/11/2026**: saíram o comando `switch-shop`, o `tinfoil-auth` e o botão do modo TV
-  (o jogo de Switch passou a ser um card "onde jogar"; o PyRetro não distribui mais dump).
 - **`switch`** (27/08) - lê `roms_root/NSW/` (cada jogo é uma pasta,
   ex: `Nine Sols [NSZ]`), removendo qualquer tag entre colchetes do
   nome (formato do dump, não é parte do nome do jogo). Na organização
@@ -524,9 +515,9 @@ direito pede uma tela com escolha manual, não um comando de linha.
 ### `rebuild-playlist` — monta playlist `.lpl` do RetroArch
 
 ```bash
-python3 retrosync.py rebuild-playlist SS              # simula PC + Android
-python3 retrosync.py rebuild-playlist SS pc --apply    # so PC
-python3 retrosync.py rebuild-playlist SS android --apply # so Android
+python3 retrosync.py rebuild-playlist SFC              # simula PC + Android
+python3 retrosync.py rebuild-playlist SFC pc --apply    # so PC
+python3 retrosync.py rebuild-playlist SFC android --apply # so Android
 ```
 
 Lê o que existe DE VERDADE em `roms_root/<CODE>/` (PC) e/ou no celular
@@ -538,14 +529,8 @@ padrão de toda playlist de sistema em disco gerada pelo próprio
 RetroArch) - o núcleo certo é resolvido sozinho assim que estiver
 instalado, não precisa reescrever a playlist depois de baixar o core.
 
-Sistemas pesados (`PS2`, `GameCube`...) não sincronizam PC↔Android
-sozinhos - achado em 24/08, quando Saturn e Dreamcast ainda eram
-`heavy_systems` (voltaram a ser sistema leve normal logo em seguida, a
-pedido do usuário - ver `docs/changelog.md`): o PC tinha "Daytona USA"
-+ "Rabbit" de Saturn, o celular tinha "NiGHTS into Dreams" + "Virtua
-Fighter 2" + "Virtua Racing", nenhum jogo em comum. A playlist de cada
-lado reflete só o que aquele lado tem local - normal em qualquer
-sistema pesado, não é bug. Rode de novo depois de mandar/tirar jogo de
+A playlist de cada lado reflete só o que aquele lado tem local: PC e
+celular baixam ROMs sob demanda e podem ter jogos diferentes. Rode de novo depois de mandar/tirar jogo de
 um lado (`heavy-roms --send`) pra manter a playlist em dia.
 
 ### `backup-config` — snapshot datado das configs do RetroArch
@@ -562,25 +547,22 @@ Copia `retroarch.cfg` + `config/` (shaders/opções/remaps por core) +
 mesma pasta/convenção que já vinha sendo feita na mão. Cada rodada cria
 uma pasta **nova** com a data de hoje, nunca sobrescreve um snapshot
 anterior. Não inclui `cores/` (redownloadável, ver `docs/roadmap.md`)
-nem saves/states/thumbnails (já têm sync próprio - `core/pc_backup.py`,
+nem saves/states/thumbnails (já têm sync próprio - `core/cloud_saves.py`,
 `core/sync.py`). No Android, `retroarch.cfg` mora numa pasta privada do
 app diferente de `config/`/`playlists/` (que ficam em
 `/storage/emulated/0/RetroArch/`, pública) - só é acessível via `adb`
 porque o arquivo em si é `0666` (confirmado com `adb shell stat` em
 24/08).
 
-### `emu-sync`, `wishlist-sync` e `fill-generos`
+### `wishlist-sync` e `fill-generos`
 
 ```bash
-python3 retrosync.py emu-sync [fonte|all] [--apply]                      # saves de emulador PC <-> Drive <-> celular
 python3 retrosync.py wishlist-sync steam [--apply]                       # lista de desejos da Steam (API pública)
 python3 retrosync.py wishlist-sync psn --arquivo lista.txt [--apply]     # PSN/Xbox: um nome por linha, só acrescenta
 python3 retrosync.py fill-generos [roms|biblioteca|all] [--apply]        # completa o gênero que falta
 ```
 
-Como os outros, sem `--apply` só mostram o que fariam. `emu-sync` leva o
-arquivo mais recente para os outros lados (memory cards e estados do
-PS2; as fontes estão em `core/emu_sync.py`).
+Como os outros, sem `--apply` só mostram o que fariam.
 `wishlist-sync steam` faz o mesmo que o 🔄 Steam do modo TV, mas cria o
 card cru: o 🔄 seguinte o completa pelo IGDB. `fill-generos`
 só preenche gênero vazio, nunca troca o que já existe.
@@ -659,12 +641,12 @@ Os módulos de `core/` por assunto:
 | Biblioteca e regras | `library`, `onde_roda`, `onde_igdb`, `mesmo_jogo`, `edicoes`, `colecao`, `fusao`, `filtro`, `sistemas`, `consoles`, `sortear`, `adicionar`, `igdb`, `generos`, `estatisticas`, `library_activity`, `playtime`, `recent` |
 | Nuvem e diário | `cloud`, `cloud_sync`, `cloud_saves`, `cloud_snapshots`, `cloud_covers`, `cloud_catalog`, `library_journal`, `journal_rules`, `file_lock` |
 | ROMs e armazenamento | `heavy_roms`, `organize`, `rom_bundles`, `rom_rename`, `rename_links`, `removal`, `sanitize`, `cues`, `arcade`, `playlist`, `storage`, `switch_upload`, `mobile_roms` |
-| Saves | `save_paths`, `save_layout`, `emu_saves`, `emu_sync`, `memcard`, `serials`, `game_save_ids`, `tv_saves`, `saves_painel` |
+| Saves | `save_paths`, `save_layout`, `emu_saves`, `memcard`, `serials`, `game_save_ids`, `tv_saves`, `saves_painel` |
 | Capas e mídia | `covers`, `launchbox`, `screenscraper`, `logos`, `capas_emuladores`, `texturas`, `mobile_textures`, `tv_media` |
 | Modo TV e jogar | `tv`, `tv_home`, `tv_apps`, `catalog_cache`, `play`, `pc_games`, `game_actions`, `recomp`, `desktop_env`, `firstrun`, `diagnostics` |
 | Celular | `adb`, `sync` (só capas), `config_backup` |
 
-Documentos ativos: [roadmap](docs/roadmap.md), [changelog](docs/changelog.md), [modo TV](docs/modo-tv.md),
+Documentos ativos: [sistemas](docs/sistemas.md), [roadmap](docs/roadmap.md), [changelog](docs/changelog.md), [modo TV](docs/modo-tv.md),
 [nuvem](docs/nuvem.md), [armazenamento](docs/armazenamento.md), [gráficos dos emuladores](docs/emuladores-graficos.md),
 [fontes de capas](docs/fontes_de_capas.md) e [editor de memory card](docs/memory_card_editor.md). Planos encerrados,
 roadmap antigo e o changelog até outubro: [`docs/historico/`](docs/historico/README.md).

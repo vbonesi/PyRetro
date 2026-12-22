@@ -340,5 +340,5 @@ Batches 1 and 2 have no interdependencies and can be assigned to separate `/make
 overlap file regions with item 10's memcard.py changes — do item 6 first, or combine them into
 one plan for core/memcard.py to avoid merge friction) and are lower urgency since they touch
 call sites with existing test coverage per the project's own status table
-([`README.md`](../README.md) — memcard.py and emu_saves.py are both marked "implementado e
+([`README.md`](README.md) — memcard.py and emu_saves.py are both marked "implementado e
 testado contra o aparelho/cartões reais").

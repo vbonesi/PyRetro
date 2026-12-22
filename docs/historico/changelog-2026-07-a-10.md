@@ -546,7 +546,7 @@ de propósito: coletânea russa de ShootEmUp (ainda baixando, arquivos `.part`) 
   título) e `plan` (prévia somente leitura: destinos, tamanhos, dependências CUE/GDI/M3U, colisões,
   links, espaço e consumidores da pasta antiga). `python3 -m core.storage` imprime a prévia.
 - Nenhum consumidor foi religado e nada foi copiado. Detalhes e ordem da migração em
-  [`armazenamento.md`](../armazenamento.md). Pedido de ajustes (lançador, overrides do Flatpak,
+  [`armazenamento.md`](armazenamento-migracao-2026-10-28.md). Pedido de ajustes (lançador, overrides do Flatpak,
   Insync) enviado à conversa do setup. 375 testes Python.
 
 ## 28/10/2026 — ícones de plataforma (etapa B do plano)
@@ -1783,7 +1783,7 @@ ao navegar; com o serviço do PC parado, aviso Offline e capas do cache exibidas
   Dreamcast.
 - O teste regravou o `states/Super Mario 64.state.auto` do celular, porque lá
   `savestate_auto_save` está ligado. Não havia cópia anterior. Registrado em
-  [`emuladores-graficos.md`](../emuladores-graficos.md) para os próximos testes.
+  [`emuladores-graficos.md`](emuladores-graficos-2026-10-16.md) para os próximos testes.
 
 ## 16/10/2026 — Teste real dos emuladores (tela desbloqueada, 60 Hz)
 
@@ -1807,7 +1807,7 @@ ao navegar; com o serviço do PC parado, aviso Offline e capas do cache exibidas
 - PCSX2 3x Vulkan + widescreen; Dolphin 3x + MSAA 2x; DuckStation 5x + PGXP; PPSSPP 5x;
   Flycast 1920×1440; N64 e Dreamcast com preset bilinear em vez do CRT global. Os presets 2D
   (CRT royale, Mega Bezel etc.) não mudaram. Detalhes e tabela PC × celular em
-  [`emuladores-graficos.md`](../emuladores-graficos.md).
+  [`emuladores-graficos.md`](emuladores-graficos-2026-10-16.md).
 - **DuckStation não abria jogo pelo lançador:** o `-batch` parava na pergunta do AppImage
   sobre criar atalho, e o Vulkan pegava a Intel. Corrigido no `settings.ini`
   (`NoDesktopFile`, `[GPU] Adapter`). A pergunta foi achada lendo o diálogo por AT-SPI,
@@ -4578,7 +4578,7 @@ filtros unificados).
   projeto. Implementação começando - usuário configurando `rclone
   config` (passo interativo, precisa da conta Google dele).
 - **Passo a passo de instalação no Termux escrito**
-  ([`docs/termux_setup.md`](../termux_setup.md)) - ainda não testado
+  ([`docs/termux_setup.md`](termux_setup.md)) - ainda não testado
   contra o aparelho real.
 - **Apagar com cascata** (ROM + capa + save/state numa ação só):
   `delete_with_cascade` em `core/rom_rename.py`, botão "🗑 Apagar" na

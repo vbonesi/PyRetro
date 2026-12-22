@@ -15,7 +15,7 @@ só com o estado atual e os próximos passos. Onde dizem "pendente" ou "próximo
   Android, catálogo direto do Drive, capas sob demanda com cache permanente e saves pelo
   protocolo v2 ([`nuvem.md`](../nuvem.md)). Foco do controle por geometria: testado com eventos
   simulados, falta o G8 físico.
-- PC: acervo em `~/Games/PyRetro`, só com os jogos em andamento ([`armazenamento.md`](../armazenamento.md)).
+- PC: acervo em `~/Games/PyRetro`, só com os jogos em andamento ([`armazenamento.md`](armazenamento-migracao-2026-10-28.md)).
   A nuvem é direta, por rclone, e o Insync não transporta mais ROMs, BIOS, saves, capas,
   Biblioteca nem backups. O modo TV é a janela nativa (PyQt6/QtWebEngine), aberta pelo
   Guide/PS/Home; o Bigscreen foi aposentado. O controle principal é o GameSir Nova 2 Lite. O
@@ -89,7 +89,7 @@ só com o estado atual e os próximos passos. Onde dizem "pendente" ou "próximo
 | Montar playlist `.lpl` do RetroArch (`retrosync rebuild-playlist`) | ✅ Pronto, testado no aparelho real (24/08) - PC e Android tratados separado, `core_path`/`core_name` "DETECT" |
 | Backup datado das configs do RetroArch (`retrosync backup-config`) | ✅ Pronto, testado no aparelho real (24/08) - `retroarch.cfg`+`config/`+`playlists/`, PC e Android |
 | Busca de capa a partir do catálogo no Drive (`retrosync fetch-covers-cloud`) | ✅ Pronto, testado no acervo real (24/08) - Saturn 37/37, Dreamcast 9/9 (1 via fallback LaunchBox) |
-| PyRetro rodando no Android (Termux) | ❌ **Descontinuado (22/09/2026)** - saiu do plano: o PyRetro não roda mais no celular. O passo a passo ([`docs/termux_setup.md`](../termux_setup.md)) fica como histórico, nunca chegou a ser testado no aparelho. O backend Python continua no PC; desde 20/10 há também cliente Android nativo, com offline (veja `android/README.md`). O `adb` permanece disponível para manutenção. |
+| PyRetro rodando no Android (Termux) | ❌ **Descontinuado (22/09/2026)** - saiu do plano: o PyRetro não roda mais no celular. O passo a passo ([`docs/termux_setup.md`](termux_setup.md)) fica como histórico, nunca chegou a ser testado no aparelho. O backend Python continua no PC; desde 20/10 há também cliente Android nativo, com offline (veja `android/README.md`). O `adb` permanece disponível para manutenção. |
 | `sync.py` pra saves/states/runtime-logs | Trilha antiga cancelada; cliente Android 0.2 implementa sincronização explícita por grupo |
 
 ## Avaliação de robustez — encerramento de 21/10/2026
@@ -337,7 +337,7 @@ função ter lugar no app; nada é removido antes disso. Ordem proposta:
    Xbox físico, retorno de foco, Steam Link e sessões PS4/Xbox remoto; no Android,
    G8, Drive, emuladores (com NDS/3DS priorizados), pacote real de texturas e saves
    com emuladores fechados/estados compatíveis. Detalhes em
-   [`plano-frontend.md`](../plano-frontend.md) e [`../android/README.md`](../../android/README.md).
+   [`plano-frontend.md`](plano-frontend.md) e [`../android/README.md`](../../android/README.md).
 2. **Acabamento da interface:** aproximar a identidade visual PC/Android, indicar
    claramente a aba ativa e reduzir passos nas ações frequentes. Preservar foco,
    rolagem e legibilidade com controle e touch, conferindo retrato/paisagem.
@@ -444,4 +444,4 @@ A ideia registrada em agosto passou a implementação em outubro. O PyRetro
 orquestra os emuladores/lojas/clientes remotos existentes pelo modo TV, com início,
 favoritos, pesquisa e sorteio pelo controle. O usuário escolheu experiência de console;
 transmissão do Switch Lite usa SysDVR. Situação e limitações atuais estão em
-[`modo-tv.md`](../modo-tv.md) e [`plano-frontend.md`](../plano-frontend.md).
+[`modo-tv.md`](../modo-tv.md) e [`plano-frontend.md`](plano-frontend.md).

@@ -3,7 +3,8 @@
 Estado atual e próximos passos do PyRetro. Histórico detalhado (bugs
 achados, testes, o raciocínio por trás de cada decisão) fica em
 [`docs/changelog.md`](changelog.md) - este arquivo é só "o que está
-pronto" (resumo) e "o que vem a seguir". Atualizado em 21/12/2026. As seções superadas, os planos encerrados e
+pronto" (resumo) e "o que vem a seguir". Atualizado em 22/12/2026. Os sistemas em uso e os que saíram estão em
+[`docs/sistemas.md`](sistemas.md). As seções superadas, os planos encerrados e
 o changelog até outubro ficam em [`docs/historico/`](historico/).
 
 ## Parecer técnico — 21/12/2026
@@ -27,8 +28,7 @@ seguem abertas, com o motivo em cada uma.
   planos encerrados (auditoria e revisão de outubro, plano de melhorias de 28/10, PyRetro Shop) foram para
   [`docs/historico/`](historico/), não para o changelog nem para `docs/arquivo/` como o parecer sugeria: o roadmap já
   previa `docs/historico/` ("Documentação enxuta", abaixo). Este roadmap caiu de 591 para cerca de 170 linhas e o changelog
-  de 5.760 para cerca de 1.050. Falta o CLAUDE.md curto, que fica fora do Git (no Drive): é do Victor decidir se o diário de
-  sessões sai dele.
+  de 5.760 para cerca de 1.050. O CLAUDE.md, fora do Git, foi encurtado em 22/12; o diário de sessões virou arquivo privado.
 - [x] **L — 5. Formatador só nos arquivos mexidos** (21/12, 2º PR). `pyproject.toml` (ruff, 120 colunas, aspas como estão)
   e `.editorconfig` (Kotlin com ktlint no estilo IntelliJ, 160 colunas). `tools/formatar-mexidos.sh` formata só o que mudou
   desde o `main` (`--check` só confere); a CI cobra os arquivos Python que um pull request cria. Nada foi reformatado em
@@ -42,7 +42,7 @@ seguem abertas, com o motivo em cada uma.
   em `site-packages` quebraria esses caminhos. Saíram o script `retrosync` e o build-system; versão 0.9.0 (ciclo 0.9) e
   descrição atual.
 - [ ] **L — 8. Pequenas brechas de privacidade.** Feito em 21/12 (2º PR): `tests/test_public_docs.py` recusa caminho
-  `/home/<nome>` com nome que não seja de exemplo (o caminho que estava em `docs/trabalho-em-conjunto.md` teria sido pego).
+  `/home/<nome>` com nome que não seja de exemplo (o caminho que estava em `docs/historico/trabalho-em-conjunto.md` teria sido pego).
   Falta decisão do Victor sobre o escopo `drive` do token do celular (`GoogleDrive.kt`): o app cria pastas, envia, move e
   manda para a lixeira no Drive, então não serve `drive.readonly`; e o `drive.file` só enxerga o que o próprio app criou,
   não o acervo posto lá pelo rclone. A saída seria uma conta Google só para o acervo (migrar o acervo e o remoto do
@@ -57,7 +57,7 @@ seguem abertas, com o motivo em cada uma.
 
 ## Estado em 22/12/2026 — 1.0
 
-- **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](plano-0.9-2026-12-07.md). A semana de uso prevista foi dispensada pelo
+- **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](historico/plano-0.9-2026-12-07.md). A semana de uso prevista foi dispensada pelo
   Victor: atrito que aparecer vira 1.0.x.
 - **1.1 em andamento:** saúde do acervo (B3) feita no PC em 22/12 e mostrada no Android 1.2.0 (Mais › Saúde do acervo): ROMs de cartucho reconhecidas pelo
   MD5 do Drive. Selo por cartão em Sistemas e conferência automática
@@ -70,7 +70,7 @@ seguem abertas, com o motivo em cada uma.
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **1.1.3 (code 128)**, instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **1.2.0 (code 129)** instalada em 22/12 e **1.2.1 (code 130)** compilada; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 O plano revisado de 09/11, abaixo, é mais antigo: onde diz "pendente" e contradiz o que está acima, vale o que está acima.
@@ -103,9 +103,8 @@ real ou revisão); **L** = leve (execução com critério de pronto claro); **V*
   de envio paralelo e retomada de `publish_tree` que nunca chegaram ao `main`; a implementação
   equivalente entrou por `41af3e7`. Portar o que ainda valer e, depois, apagar as `codex/*` já
   integradas e a ref ambígua `codex/rodada-2` (as remotas, só com OK do Victor).
-- [ ] **V/L — DuckStation do celular.** `Mcd001/002.mcd` e os estados existem só dentro do
-  app. Exportar pelo próprio DuckStation e guardar em `Backups/` antes de qualquer
-  desinstalação. No próximo APK, tirar o aviso do DuckStation da ficha de PS.
+- [x] **V/L — DuckStation do celular** (08/11). O Victor apagou o app, sem nada a perder; o último resto dele no código do
+  Android saiu em 22/12 (1.2.1).
 
 ### 🟡 Próximas entregas (ordem do plano de evolução, com ajustes)
 
@@ -132,10 +131,10 @@ real ou revisão); **L** = leve (execução com critério de pronto claro); **V*
   confere os hashes e registra a data do último ensaio bem-sucedido. `/diagnostics` avisaria
   quando o ensaio passasse de 30 dias ou houvesse pendências de `cloud_sync` com mais de 24 h.
   *Pronto quando:* o ensaio rodar em fixtures e uma vez com dados reais, com autorização.
-- [ ] **L — Regras de 29/10 no `AGENTS.md`.** Levar ao `AGENTS.md` versionado as regras que
+- [x] **L — Regras de 29/10 no `AGENTS.md`** (22/12; `AGENTS.md` e `CLAUDE.md` ficam fora do Git). Levar ao `AGENTS.md` versionado as regras que
   hoje só estão em `PENDENCIAS-PARA-CHATGPT-2026-10-29.md`: ROM só sai depois de `rclone check`
   ou MD5 idêntico, nada de `pkill -f` com padrão da própria linha, um agente por vez no
-  celular. Só então mover esse documento para histórico; o destinatário original não existe mais.
+  celular. O documento foi para o histórico.
 - [x] **L — Documentação enxuta** (21/12). As seções superadas deste roadmap foram para
   [`historico/roadmap-ate-2026-11.md`](historico/roadmap-ate-2026-11.md) e o changelog até 31/10 para
   [`historico/changelog-2026-07-a-10.md`](historico/changelog-2026-07-a-10.md), com as entradas fora de lugar (28–29/10 e
@@ -147,22 +146,21 @@ real ou revisão); **L** = leve (execução com critério de pronto claro); **V*
 
 | Fluxo | Onde | Situação em 09/11 |
 |---|---|---|
-| Atalhos do Nova 2 Lite em jogo (salvar e carregar estado, sair) | RetroArch, Dolphin, Azahar | pendente |
+| Atalhos do Nova 2 Lite em jogo (salvar e carregar estado, sair) | RetroArch, PCSX2, PPSSPP | pendente |
 | PS1 no SwanStation com controle, gravando no cartão | PC → celular | pendente (só captura sem controle) |
 | Foco por geometria (abas, Sortear, pesquisa, Filtro) | Android 0.25.4 com o G8 | pendente (eventos simulados ok) |
-| Atalhos de tela e sessão longa no 3DS | celular | pendente |
 | Moonlight → Sunshine com o PyRetro primeiro | cliente Moonlight | validado em 29/10; o app caiu em 09/11, reconfirmar |
 
 Registrar data, aparelho e resultado nesta tabela ao homologar.
 
 ### Decisões do Victor
 
-- DS e 3DS no PC: a divisão de 15/10 ("somente celular") continua? O PC já abre os dois.
 - Retirar o override `/run/udev:ro` do Chrome Flatpak e o fallback web do modo TV?
 - Perguntas abertas do plano de evolução: promoção do "Quero jogar", softcore e limite da mídia.
 
 ## Outros documentos
 
+- [`docs/sistemas.md`](sistemas.md) - sistemas em uso e os que saíram.
 - [`docs/changelog.md`](changelog.md) - histórico detalhado, bugs
   achados, testes.
 - [`docs/fontes_de_capas.md`](fontes_de_capas.md) - pesquisa de fontes
@@ -171,10 +169,4 @@ Registrar data, aparelho e resultado nesta tabela ao homologar.
   capas não resolvidas por nenhuma fonte automática.
 - [`docs/memory_card_editor.md`](memory_card_editor.md) - pesquisa do
   editor de memory card PS1/PS2.
-- [`docs/termux_setup.md`](termux_setup.md) - passo a passo pra rodar o
-  PyRetro direto no Android. **Histórico:** a trilha foi descontinuada em
-  22/09/2026 e o passo a passo nunca foi testado no aparelho. Fica em `docs/` porque o código aponta para ele.
-- [`docs/historico/`](historico/) - o que já foi superado: o roadmap até novembro (com "Arquitetura de dois modos",
-  citada em `core/sync.py` e `core/emu_sync.py`, "Status atual" de outubro e os encerramentos de 21–22/10), o changelog de
-  31/07 a 31/10, a auditoria e a revisão Android × PC de outubro, o plano de melhorias de 28/10 e o plano aposentado do
-  PyRetro Shop.
+- [`docs/historico/`](historico/) - o que já foi superado, com o índice no [README](historico/README.md) de lá.

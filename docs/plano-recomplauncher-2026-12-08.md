@@ -3,7 +3,7 @@
 Origem: o Victor instalou o RecompLauncher (0.95.0-beta.1, AppImage, Tauri) no PC e no celular e pediu uma integração
 com o PyRetro. Opus planejou; o Sonnet executa. Itens marcados **P** (pesado), **L** (leve) e **V** (Victor).
 
-**Quando:** o ciclo 0.9 congelou recursos (`docs/plano-0.9-2026-12-07.md`), então este plano entra em
+**Quando:** o ciclo 0.9 congelou recursos (`docs/historico/plano-0.9-2026-12-07.md`), então este plano entra em
 "Depois do 1.0". Só o RL0 (investigação, sem código de produto) e o V0 podem correr antes, se o Victor quiser.
 
 ## O que o RecompLauncher é

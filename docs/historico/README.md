@@ -14,6 +14,19 @@ arquivos diz "pendente" ou "próximo", vale o roadmap.
   09/11.
 - [`plano-switch-shop.md`](plano-switch-shop.md) - PyRetro Shop para o Switch, aposentado em 27/11.
 
-Ficaram em `docs/`, mesmo antigos: os planos com algo ainda aberto (navegação, lista única, PS4, sistemas,
-RecompLauncher, evolução, frontend), `PENDENCIAS-PARA-CHATGPT-2026-10-29.md` (o roadmap só o aposenta depois que as
-regras dele forem para outro lugar) e `termux_setup.md` (o código aponta para ele).
+Movidos em 22/12/2026, na limpeza dos sistemas aposentados:
+
+- [`emuladores-graficos-2026-10-16.md`](emuladores-graficos-2026-10-16.md) - ajuste e testes gráficos de outubro e novembro, com
+  Dolphin, DuckStation e Flycast. O guia atual é [`emuladores-graficos.md`](../emuladores-graficos.md).
+- [`armazenamento-migracao-2026-10-28.md`](armazenamento-migracao-2026-10-28.md) - migração do acervo para `~/Games/PyRetro`. O
+  guia atual é [`armazenamento.md`](../armazenamento.md).
+- [`termux_setup.md`](termux_setup.md) - PyRetro no Termux, descontinuado em 22/09.
+- [`plano-frontend.md`](plano-frontend.md) e [`setup-pyretro-unico.md`](setup-pyretro-unico.md) - fim do ES-DE e do Bigscreen.
+- [`PENDENCIAS-PARA-CHATGPT-2026-10-29.md`](PENDENCIAS-PARA-CHATGPT-2026-10-29.md) e
+  [`trabalho-em-conjunto.md`](trabalho-em-conjunto.md) - divisão de trabalho com o Codex, encerrada.
+- Planos concluídos: [navegação](plano-navegacao-2026-11-17.md), [PS4 e navegação](plano-ps4-navegacao-2026-11-27.md),
+  [lista única](plano-lista-unica-2026-11-27.md) (traz o contrato de "Adicionar jogo"), [sistemas](plano-sistemas-2026-12-07.md) com a
+  [maquete](maquete-sistemas.html) e [ciclo 0.9](plano-0.9-2026-12-07.md).
+- [`planning/`](planning/PATHFINDER-2026-08-07/README.md) - levantamento de agosto.
+
+Seguem em `docs/` os planos com algo aberto: auditoria de 10/12, RecompLauncher e evolução.

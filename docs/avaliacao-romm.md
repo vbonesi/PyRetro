@@ -49,7 +49,7 @@ aparelhos; o PyRetro reúne ROMs, lojas, desejos e progresso de uma pessoa, sem 
 
 ### O que aproveitar, em ordem
 
-1. **Hash das ROMs** (B3 do [plano 0.9](plano-0.9-2026-12-07.md)): avaliar o Hasheous ao lado dos DATs.
+1. **Hash das ROMs** (B3 do [plano 0.9](historico/plano-0.9-2026-12-07.md)): avaliar o Hasheous ao lado dos DATs.
 2. **Fixar uma versão do save** (B2): a versão fixada não conta nas 10 nem é apagada pela limpeza.
 3. **Conquistas** (1.1): dependem do hash.
 4. **Duração no filtro e no Sortear** (depois do 1.0): conferir antes se o IGDB, já usado, fornece o dado.

@@ -1,4 +1,4 @@
-# Saves PSP/3DS por jogo — consulta v1
+# Saves de PSP por jogo — consulta v1
 
 `GET /api/mobile/saves/game?id=<ID da Biblioteca>` usa o `id` de
 `/api/tv/catalog` ou `/api/library/add-rom`. Consulta sem escrita, sem rede/adb,
@@ -45,35 +45,4 @@ depois de validar pelo `save_paths.accepted`: `ULUS12345DATA00/**` para saves,
 `ULUS12345*.ppst/jpg/png` para states. Não confundir região ou usar simples busca
 por substring. `core/game_save_ids.matches` é referência para espelhar no Kotlin.
 
-## 3DS: cabeçalho local NCCH/NCSD
-
-Fonte escolhida: Program ID de 64 bits do cabeçalho da própria ROM, conforme
-[estruturas do Azahar](https://github.com/azahar-emu/azahar/blob/master/src/core/file_sys/ncch_container.h)
-e [leitura NCSD/NCCH](https://github.com/azahar-emu/azahar/blob/master/src/core/file_sys/ncch_container.cpp).
-É evidência da versão local; não depende de uma lista de nomes inferidos.
-Lê no máximo dois cabeçalhos de 512 bytes, sem descriptografar ROM ou alterar
-conteúdo. Magic em 0x100, Program ID little-endian em NCCH+0x118; NCSD usa
-partição principal da tabela 0x120, offset/tamanho em unidades de 512 bytes.
-Confere limites e aceita apenas aplicação base `00040000xxxxxxxx` não nula.
-
-Consulta arquivos `.3ds/.cci/.cxi` correspondentes ao nome/aliases na raiz 3DS
-ou na pasta do título, sem seguir symlinks. Diferentes IDs retornam candidatos;
-candidato ilegível impede seleção automática (`incomplete:true`). CIA, arquivos
-comprimidos, jogo só no celular/nuvem sem cabeçalho no PC e ausência de evidência
-retornam unknown. O app pode espelhar `read_3ds_id` sobre a ROM SAF local para
-esse caso, vinculando o resultado ao ID da Biblioteca; não derivar pelo filename,
-product code, região ou ID do cadastro.
-
-Para identificado: `source:"ncch-program-id"`, `titleIds:["0004000000123400"]`,
-`filters:[{group:"3ds-saves",kind:"3ds-title",titleId:"0004000000123400",
-high:"00040000",low:"00123400"}]`, `extdataStatus:"unknown"`.
-Filtro inclui somente `Nintendo 3DS/<ID0>/<ID1>/title/<high>/<low>/data/**`,
-validando ID0/ID1 e o caminho completo. Havendo várias árvores ID0/ID1, o app
-deve pedir a árvore usada pelo emulador, não misturá-las. O layout de save vem
-do [ArchiveSource_SDSaveData do Azahar](https://github.com/azahar-emu/azahar/blob/master/src/core/file_sys/archive_source_sd_savedata.cpp).
-
-**Extdata é outro identificador** e não pode ser derivado cortando o title ID.
-Não entra no filtro por jogo nesta versão: exige metadado verificável ou escolha
-explícita da pasta no fluxo de grupo. A sincronização de grupo existente continua
-disponível. Updates/DLC, NAND, content e histórico nunca entram nesse filtro.
-Testes sintéticos comprovam mapeamento/limites, não homologam saves reais.
+O 3DS saiu em 07/12/2026: a rota responde `unsupported` para ele.

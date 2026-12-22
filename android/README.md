@@ -8,7 +8,7 @@ divergirem do mapa, vale o mapa. O APK não contém banco, contas, IPs, ROMs nem
 
 ## Primeiro uso
 
-1. Instale `PyRetro-1.1.3-debug.apk`. É uma compilação pessoal de teste, assinada
+1. Instale o APK mais recente de `cache/artifacts/`. É uma compilação pessoal de teste, assinada
    com a chave local de debug; preserve essa chave para atualizar sem desinstalar.
 2. Em **Mais → Opções e ferramentas**, escolha a **Pasta Jogos** (cada sistema
    fica em `Jogos/<sistema>`) e a **Pasta RetroArch** (saves e estados por sistema).
@@ -54,7 +54,7 @@ Escolhas antigas de pasta por sistema e de core continuam respeitadas.
 - **💾 Saves deste jogo:** lista saves/estados do RetroArch do jogo (pasta do
   sistema, inclusive `ARCADE/fbneo/`) e, com o notebook, compara e sincroniza só
   esses arquivos, com escolha em conflitos e versões anteriores preservadas.
-  PSP/3DS usam IDs próprios e abrem o grupo inteiro. Ao voltar de um jogo, o
+  O PSP usa o ID do título e trata a pasta do save inteira. Ao voltar de um jogo, o
   registro de tempo oferece **Salvar e ver saves**.
 
 Sem notebook/Tailscale, continuam funcionando as pastas locais, catálogo já
@@ -148,7 +148,7 @@ Jogos em CUE/M3U baixam o conjunto inteiro pelo notebook; removê-los é pela pa
 **Saves pela nuvem** (0.12.0): com o notebook fora e a conta conectada, 💾 Saves compara com
 `Jogos/Saves` no Drive. O que vem do Drive é gravado com histórico; o que o celular manda não
 sobrescreve nada no Drive: vira uma pendência que o notebook aplica (modo TV → Ferramentas →
-☁ Saves enviados pelo celular). PSP/3DS usam o ID do título de cada jogo (0.11.0); uma ROM só
+☁ Saves enviados pelo celular). O PSP usa o ID do título de cada jogo (0.11.0); uma ROM só
 do celular pode ser cadastrada na Biblioteca pela ficha.
 
 **🗂 Organizar ROMs novas** (0.14.0, em Opções): lista a pasta de organizar e os Downloads do
@@ -167,10 +167,9 @@ varia entre eles. O PyRetro não altera seus atalhos.
 
 ## Abrir jogos e transmissões
 
-A aba **Stream**, na barra horizontal de coleções, reúne **Xbox · XBXPlay**,
-**PS4 · Remote Play** e **PC e Switch · Moonlight**. Ela substitui a antiga fileira
-de atalhos no topo. Busca e paginação de jogos ficam ocultas nessa aba; clientes
-não instalados ficam desativados. Abrir a aba não liga consoles nem inicia sessões.
+**Mais › Apps e stream** reúne os clientes de transmissão: **Xbox · XBXPlay**,
+**PC · Moonlight** e **PS4 · Chiaki**. O Switch é chamado pelo PC.
+Clientes não instalados ficam desativados. Abrir a tela não liga consoles nem inicia sessões.
 Para solicitar um título ao notebook, use a ação nos detalhes do jogo. Login,
 pareamento e escolha do computador/console continuam nos clientes.
 
@@ -179,11 +178,10 @@ pareamento e escolha do computador/console continuam nos clientes.
   PC Engine Beetle PCE. Desde a 0.6 não há escolha de core na interface; uma
   escolha feita antes continua valendo. Não baixa cores automaticamente.
 - PPSSPP/PPSSPP Gold: `ACTION_VIEW` com URI e permissão de leitura.
-- Lime3DS/Azahar: `ACTION_VIEW` com URI `content` e permissão de leitura.
-- Xbox abre XBXPlay; PS4 abre o PS Remote Play oficial; PC abre Moonlight.
+- Xbox abre XBXPlay; PC abre Moonlight; PS4 abre o Chiaki.
   Pareamento/login/seleção do console permanecem nesses aplicativos.
 - Para jogos do notebook, a ação pede confirmação, solicita abertura ao servidor
-  e abre Moonlight. Não há lançamento de NDS/3DS no PC por essa tela.
+  e abre Moonlight. O DS não é aberto no PC por essa tela.
 
 O app não instala cores, BIOS ou emuladores e não muda configurações existentes.
 O lançamento precisa ser homologado no aparelho com os cores instalados. O
@@ -294,14 +292,13 @@ Eventos têm identificador para que uma repetição da sincronização não dupl
 a sessão no servidor. Não lê nem soma automaticamente runtime logs antigos.
 
 Desde a versão 0.2, **Opções → Saves e estados · todos os jogos** oferece sincronização
-por grupos: saves/estados/runtime do RetroArch, SAVEDATA/PPSSPP_STATE do PPSSPP e
-saves/extdata do SDMC do 3DS. O notebook usa os diretórios de saves configurados;
-PPSSPP fica em `Saves/PPSSPP/` e 3DS em `Saves/Lime3DS/sdmc/`.
+por grupos: saves/estados/runtime do RetroArch e SAVEDATA/PPSSPP_STATE do PPSSPP. O notebook
+usa os diretórios de saves configurados; PPSSPP fica em `Saves/PPSSPP/`.
 
 1. Escolha **Pasta RetroArch** uma vez. Saves e estados usam `saves/` e `states/`;
    runtime usa `playlists/logs/`, conforme o padrão encontrado no aparelho. Se
    mudou esses caminhos no emulador, escolha a pasta de cada grupo separadamente.
-   PSP/3DS aproveitam a pasta Jogos já concedida, com opção de trocar o destino.
+   O PSP aproveita a pasta Jogos já concedida, com opção de trocar o destino.
    Uma subpasta padrão ainda inexistente fica vazia na análise; só é criada ao
    aplicar a primeira cópia para ela.
 2. Feche os emuladores nas duas pontas e use **Analisar sem copiar**. O app compara
@@ -326,11 +323,10 @@ chama-se `.pyretro-fixada-…`, não conta nas 10 e não é apagada. No PSP a pa
 
 Estados precisam de core/versão compatíveis. Runtime é copiado como arquivo, sem
 somar tempos acumulados nem importá-los automaticamente no tempo do PyRetro.
-3DS inclui somente `title/.../data` e `extdata`; não copia jogos instalados,
-NAND, firmware ou configurações. BIOS/texturas/configurações não fazem parte desses
+BIOS/texturas/configurações não fazem parte desses
 planos. A restauração não redefine automaticamente o último estado comum de
 sincronização; analise o grupo antes de enviar a versão restaurada à outra ponta.
-Não use FolderSync em paralelo nas mesmas pastas.
+Não use outro sincronizador de pastas em paralelo.
 
 Ao marcar um jogo baixado como **Finalizado** (inclusive pela cascata de
 Platinado), o app pergunta **Manter ROM** ou **Excluir ROM local**, salvo se o
@@ -347,7 +343,7 @@ automática em lote.
 Desde a versão 0.3, **Opções → Avançado → Playlists do RetroArch** gera/atualiza a playlist
 JSON convencional de cada sistema compatível, usando apenas ROMs presentes no
 telefone. A concessão da pasta RetroArch é a mesma usada pelos saves; o destino
-é `playlists/<nome do sistema>.lpl`. PSP/3DS ficam nos emuladores próprios.
+é `playlists/<nome do sistema>.lpl`. O PSP fica no PPSSPP.
 
 Use **Analisar atualização** para ver quantas entradas serão adicionadas/removidas.
 Só são retiradas entradas ausentes da raiz local e das extensões do sistema
@@ -365,21 +361,17 @@ Mudança de pastas exige nova ativação. Operações externas exigem análise m
 o APK não monitora os emuladores. CUE/M3U locais entram como descritores: sua
 presença não comprova que todas as faixas/discos existem.
 
-## Texturas PSP e 3DS
+## Texturas de PSP
 
 **Texturas** oferece fontes PSP já verificadas pelo notebook e upload de ZIP,
-7z ou RAR local. Confira o ID/região: PSP usa quatro letras e cinco números;
-3DS usa title ID de 16 hexadecimais. Feche o emulador antes de instalar.
+7z ou RAR local. Confira o ID/região: quatro letras e cinco números. Feche o emulador antes de instalar.
 
 - ZIP local funciona offline. RAR/7z é enviado ao notebook para preparação;
   catálogo PSP também é baixado/verificado nele e recebido como ZIP pelo celular.
-- Destinos relativos à pasta escolhida: PSP `PSP/TEXTURES/<ID>`; 3DS
-  `load/textures/<ID>`. Ative carregar/substituir texturas no emulador.
+- Destino relativo à pasta escolhida: `PSP/TEXTURES/<ID>`. Ative carregar/substituir texturas no emulador.
 - Caminhos fora da pasta e pacotes acima de 12 GB/50 mil arquivos são recusados.
   Arquivos idênticos são reaproveitados; uma textura diferente existente bloqueia
   a instalação antes de substituir arquivos.
-- PS1/DuckStation exige o gerenciador do notebook via USB por causa das restrições
-  de `Android/data`; fontes locais também podem ser enviadas pela interface web.
 
 ## Compilar e verificar
 
@@ -400,7 +392,7 @@ SHA-256 para `cache/artifacts/`, ignorados pelo Git. Não publicar a chave.
 Instalação posterior, com depuração USB autorizada:
 
 ```bash
-adb install --user 0 -r cache/artifacts/PyRetro-1.1.3-debug.apk
+adb install --user 0 -r cache/artifacts/PyRetro-<versão>-debug.apk
 ```
 
 A versão atual e se está instalada: [`docs/roadmap.md`](../docs/roadmap.md).

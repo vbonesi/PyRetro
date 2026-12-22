@@ -1,7 +1,7 @@
 # Rodar o PyRetro direto no Android (Termux) - passo a passo
 
 Modo experimental, ainda não testado de verdade contra o aparelho (é o
-"modo Android" previsto em [`docs/roadmap.md`](roadmap.md) "Arquitetura
+"modo Android" previsto em [`docs/roadmap.md`](../roadmap.md) "Arquitetura
 de dois modos"). Documentado como ponto de partida - espera relato de
 uso real pra virar suportado de verdade.
 

@@ -7,6 +7,17 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Limpeza dos sistemas aposentados, Android 1.2.1 (Claude)
+
+- [`docs/sistemas.md`](sistemas.md) passa a ser a referência do que está em uso e do que saiu, com data e motivo.
+- **PC:** saiu o comando `emu-sync`, com a tela e as rotas dele: só levava saves do PS2 ao AetherSX2 do celular, que não está instalado.
+  Era o último uso do modo Termux. Saíram também o DuckStation do perfil de controle e do foco de janela, e GameCube, Wii e 3DS do
+  `config.example.toml` e do rótulo "Entre gerações".
+- **Android 1.2.1 (code 130), compilado e não instalado:** sem "Abrir DuckStation" e sem "Texturas HD" na ficha de PS1.
+- Guias de emuladores e de armazenamento reescritos só com o que vale hoje; README, modo TV, nuvem e saves de PSP corrigidos. Treze
+  documentos encerrados e o levantamento de agosto foram para [`historico/`](historico/README.md).
+- Os nomes dos sistemas antigos ficam nas tabelas de identificação: reconhecem jogos de coletânea e "joguei em".
+
 ## 22/12/2026 — Saúde do acervo no celular, Android 1.2.0 (Claude)
 
 - Cada sistema do app mostra o mesmo selo do modo TV (✓, ! ou ✗). Dentro de um sistema com pendência, o primeiro botão diz o motivo e abre a lista:
@@ -127,7 +138,7 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
   copiar e enviar, continua sem eles.
 - **Conflito e restauração** testados com cópias de um save real: divergência detectada, nada sobrescrito, versão vencida
   guardada e cópia restaurada igual.
-- **1.0:** corte registrado no [plano 0.9](plano-0.9-2026-12-07.md). 795 testes Python e 291 JVM.
+- **1.0:** corte registrado no [plano 0.9](historico/plano-0.9-2026-12-07.md). 795 testes Python e 291 JVM.
 
 ## 22/12/2026 — Índice de texturas atualizado pela planilha nova (Claude)
 

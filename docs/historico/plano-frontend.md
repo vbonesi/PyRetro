@@ -40,7 +40,7 @@ Implementado no modo TV (`/tv`):
   appid/artes/tags/perfil Steam Input. Atalho web antigo oculto; interface completa continua
   em `/`, pelo navegador.
 - Perfil Xbox e hotkeys comuns nos cinco emuladores instalados, com simulação/cópia anterior
-  por `tools/configure_xbox.py`. Detalhes em [`modo-tv.md`](modo-tv.md).
+  por `tools/configure_xbox.py`. Detalhes em [`modo-tv.md`](../modo-tv.md).
 
 A integração de entrada/saída da sessão Plasma Bigscreen é mantida no setup do notebook,
 fora do PyRetro. O fluxo escolhido é **botão Modo TV → Bigscreen → PyRetro/Steam/apps**,
@@ -76,7 +76,7 @@ estiver em foco, para evitar teclado/mouse duplicados com Gamepad/SDL.
 ### Continuação após a 0.5 (21/10)
 
 A avaliação de robustez, a matriz de homologação PC/Android e a ordem das próximas
-melhorias estão no [roadmap](roadmap.md#avaliação-de-robustez--encerramento-de-21102026).
+melhorias estão no [roadmap](../roadmap.md#avaliação-de-robustez--encerramento-de-21102026).
 Priorizar sessões reais e recuperação de falhas; o registro de encerramento não
 inicia novas implementações nem agenda testes.
 
@@ -151,7 +151,7 @@ do PyRetro e abre cada emulador por intent.
   Galileo G8 físico, download real pelo Drive e os demais emuladores seguem em
   homologação; não confundir eventos de botões injetados com teste do controle.
 
-Uso, arquitetura, compilação e limites: [`../android/README.md`](../android/README.md).
+Uso, arquitetura, compilação e limites: [`../android/README.md`](../../android/README.md).
 
 ### Texturas no celular (PSP e 3DS validados em jogo em 16/10; PS1 instalado, a validar)
 | Sistema | Pasta | Como liga | No código |

@@ -32,7 +32,7 @@ botão voltar do mouse) devolve à coleção e aos filtros de onde se veio. Só 
 ## Biblioteca única (desde 17/11/2026)
 
 Desde 07/12/2026 os cinco destinos são **Sistemas** (início, um cartão por console), **Buscar**, **Sortear**, **Adicionar** e
-**Mais** ([plano](plano-sistemas-2026-12-07.md)). A lista de jogos (o antigo destino Biblioteca) reúne todos os jogos (PC, ROMs
+**Mais** ([plano](historico/plano-sistemas-2026-12-07.md)). A lista de jogos (o antigo destino Biblioteca) reúne todos os jogos (PC, ROMs
 leves e pesadas, Switch) sem duplicar; filtros rápidos (LB/RB), painel de filtros (sistema, gênero, só neste PC, ordem) e pulo por inicial
 (`[`/`]` ou analógico direito) substituem as antigas coleções.
 
@@ -153,7 +153,7 @@ incompletos podem oferecer **Completar download**, preservando os arquivos exist
 CUE/GDI/M3U são conferidos junto com as referências. Não são aceitos arquivos
 vazios, caminhos fora do sistema, ciclos de playlists ou symlinks externos.
 CCD ainda não é liberado para jogar pela TV: falta validar IMG/SUB. Um sistema
-sem mapeamento no lançador, como 3DS, continua disponível para progresso/download.
+sem mapeamento no lançador continua disponível para progresso/download.
 
 O download usa uma pasta temporária exclusiva no staging, fora de ROMs, e busca
 as faixas referenciadas por descritores. Não reaproveita um arquivo antigo com o
@@ -227,10 +227,8 @@ no Atmosphère ou no cartão SD.
 Perfil aplicado em 20/10/2026: Xbox Wireless Controller por Bluetooth, reconhecido
 pelo SDL como Xbox One S Controller. `tools/configure_xbox.py` simula o plano;
 `--apply` exige emuladores fechados e guarda cópias anteriores na auditoria privada.
-Altera somente entrada/hotkeys e a confirmação de parada do Dolphin. Preserva
-bindings de teclado do PCSX2/PPSSPP e opções gráficas/saves. Usa o perfil SDL oficial
-do Dolphin para GameCube; Wii fica com Nunchuk no analógico esquerdo, ponteiro no
-direito e sacudir no RB. Wii pode exigir ajuste específico de movimento/Classic Controller.
+Altera somente entrada/hotkeys. Preserva bindings de teclado do PCSX2/PPSSPP e opções
+gráficas/saves.
 
 ### Outros controles
 
@@ -242,7 +240,7 @@ só `Wireless Controller`, também tratado como Xbox; um DualShock 4 de verdade 
 mesmo nome e pede **Botões: PlayStation** em Ferramentas). O Home abre o PyRetro como o Guide.
 O registro tem duas entradas, porque nome e GUID mudam com a conexão: `gamesir-nova-2-lite` (cabo) e
 `gamesir-nova-2-lite-bt` (Bluetooth, nome `Wireless Controller`); o lançador escolhe sozinho pelo
-`--auto`, que desde 07/11 também atualiza o `Hotkeys.ini` do Dolphin. Os botões extras são do próprio
+`--auto`. Os botões extras são do próprio
 GameSir e não chegam ao PC: o círculo é o **Screenshot** (Home+Screenshot entra em pareamento) e o M
 faz turbo (M + botão), hair trigger (M + LT/RT por 2 s) e zona morta. Não servem de ativador de
 atalhos. Os dois botões traseiros, configurados pelo app GameSir, só imitam outro botão ou uma macro;
@@ -250,12 +248,11 @@ um deles mapeado para View vira ativador de atalhos sem mudar nada no PC. A chav
 LT/RT digitais (curso curto) ou analógicos; os emuladores aceitam os dois, e corrida pede analógico.
 
 O registro `assets/controllers/controllers.json` também lista Xbox One, Xbox Series S, Galileo G8 (no
-notebook) e WGP16 Nova II. Dependem do modelo o Dolphin (nome do dispositivo), o Azahar (GUID) e os
+notebook) e WGP16 Nova II. Só dependem do modelo os
 **atalhos do RetroArch** (campo `retroarch`): o driver udev numera os botões pela ordem evdev, e no
 modo PS4 o índice 6 é o LT digital. Com os números do Xbox, LT virava o Back dos atalhos e LT+RB
 carregava o estado no meio do jogo. `ds4` usa View=8, Menu=9, Y=2, X=3; `xpad` usa View=6, Menu=7.
-Como o lançador só reaplica Dolphin/Azahar (`--auto`), o RetroArch segue o último perfil aplicado
-explicitamente; os índices `ds4` num Xbox apenas mudam o "Back" dos atalhos para o Guide, sem conflito
+O RetroArch segue o último perfil aplicado explicitamente; os índices `ds4` num Xbox apenas mudam o "Back" dos atalhos para o Guide, sem conflito
 com os gatilhos. PCSX2 e PPSSPP usam o mapeamento padrão do SDL. Com o controle conectado
 (e só ele): `python3 tools/configure_xbox.py --detect` lista o que o SDL vê, `--learn <id>` mede e grava
 no registro, e `python3 tools/configure_xbox.py --controller <id> [--apply]` reaplica o perfil para ele
@@ -269,16 +266,15 @@ o nome.
 | Back + ↑ / ↓ | Slot seguinte / anterior |
 | Back + B | Pausar/retomar |
 | Back + X | Captura de tela |
-| Back + → | Acelerar (segurar no Dolphin; alternar nos demais) |
+| Back + → | Acelerar (alternar) |
 | Back + Start | Encerrar o jogo/emulador |
 | Back + Y | Menu de pausa no RetroArch, PCSX2 e PPSSPP |
 
-**3DS (Azahar), sem Back:** LT alterna Tela grande ↔ uma tela; RT troca qual tela aparece/é a grande.
-ZL/ZR do New 3DS ficam em L3/R3. No DS (melonDS) o RT já troca as telas.
+No DS (melonDS) o RT troca as telas.
 
-Guide fica livre para o Bigscreen. O script não aciona save/load; a validação
+O Guide (ou Home) abre o PyRetro, pelo serviço `pyretro-guide` do setup. O script não aciona save/load; a validação
 inicial conferiu sintaxe oficial e acesso ao dispositivo nos quatro Flatpaks.
-(O DuckStation, que era AppImage, saiu do PC em 08/11/2026; o PS1 abre no RetroArch.) Confirmação física
+Confirmação física
 nos jogos e Steam Link continua com o usuário. Não foram criados/carregados estados
 reais durante essa configuração.
 
@@ -301,12 +297,9 @@ adiciona **PyRetro**, preserva os atalhos existentes e guarda uma cópia
 anterior do VDF em `~/.local/share/pyretro/steam-shortcuts/`. Havendo mais de uma
 conta, exige `--config CAMINHO`. Não grava com a Steam aberta nem troca um atalho
 que já exista com outro comando. Na máquina atual o atalho já foi instalado e renomeado de PyRetro — Acervo,
-preservando appid e artes. O atalho web antigo fica oculto no menu; `/` continua acessível
-pelo navegador. A entrada no Bigscreen é responsabilidade do botão Modo TV do setup,
-sem alteração de boot/autostart pelo PyRetro.
+preservando appid e artes. A raiz `/` leva ao modo TV também pelo navegador.
 
-A Steam Flatpak chama o script no host por `flatpak-spawn --host` (o mesmo padrão
-que o ES-DE usava antes de sair do PC em 22/10/2026). O lançamento de ROMs pelo backend usa o
+A Steam Flatpak chama o script no host por `flatpak-spawn --host`. O lançamento de ROMs pelo backend usa o
 executável fixo `~/.local/bin/bonisarch-emulator`, sem shell nem comandos livres
 recebidos do navegador. O mapeamento é explícito em `core/play.py`; o bridge
 continua sendo mantido no setup-linux-bonesi. A pasta de ROMs configurada no
