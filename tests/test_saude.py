@@ -1,10 +1,15 @@
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from core import saude
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gui"))
+import server  # noqa: E402
 
 CFG = {"systems": {"FC": {"exts": ["nes"]}, "GBA": {"exts": ["gba"]}, "SFC": {"exts": ["smc"]}}}
 
@@ -127,6 +132,39 @@ class TestConferir(unittest.TestCase):
         self.assertEqual(
             [x["id"] for x in saude.resumo(None, catalogo, biblioteca)["secoes"]], ["sem_rom", "sem_card", "sem_capa"]
         )
+
+    def test_selos_vermelho_so_para_arquivo_e_verde_so_para_conferido(self):
+        self.conferir()
+        catalogo = [{"name": "Solta", "code": "PS", "local": True, "cover": "/x"}]
+        s = saude.selos(saude.resumo(saude.ultimo(self.pasta), catalogo, []))
+        self.assertEqual(
+            {c: x["estado"] for c, x in s.items()}, {"FC": "ok", "GBA": "problema", "SFC": "problema", "PS": "atencao"}
+        )
+        self.assertEqual(saude.selos(saude.resumo(None, [], [])), {})
+
+
+class TestAutomatica(unittest.TestCase):
+    def test_uma_vez_por_dia_sem_jogo_aberto_e_so_no_servico(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(server, "SAUDE_DIR", Path(tmp)),
+            patch.object(server, "_start_job") as job,
+            patch.object(server, "_saude_tentativa", {"quando": 0.0}),
+            patch.object(server.PLAY_SESSIONS, "status", return_value={"status": "idle"}) as sessao,
+        ):
+            self.assertFalse(server.saude_em_segundo_plano())  # desligada fora do main()
+            with patch.object(server, "SAUDE_AUTOMATICA", True):
+                dia = 10 * 86400.0
+                sessao.return_value = {"status": "running"}
+                self.assertFalse(server.saude_em_segundo_plano(forcar=True, agora=lambda: dia))
+                sessao.return_value = {"status": "idle"}
+                self.assertTrue(server.saude_em_segundo_plano(agora=lambda: dia))
+                self.assertFalse(server.saude_em_segundo_plano(agora=lambda: dia + 60))  # falhou agora há pouco: espera
+                (Path(tmp) / "resultado.json").write_text(json.dumps({"quando": dia, "roms": []}))
+                self.assertFalse(server.saude_em_segundo_plano(agora=lambda: dia + 7200))
+                self.assertTrue(server.saude_em_segundo_plano(forcar=True, agora=lambda: dia + 7200))
+                self.assertTrue(server.saude_em_segundo_plano(agora=lambda: dia + 90000 + 7200))
+            self.assertEqual(job.call_count, 3)
 
 
 if __name__ == "__main__":

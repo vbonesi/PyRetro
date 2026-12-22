@@ -343,3 +343,21 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
         {"id": i, "titulo": t, "itens": sorted(x, key=lambda y: (y["code"], y["nome"].lower()))} for i, t, x in secoes
     ]
     return out
+
+
+def selos(dados: dict) -> dict:
+    """{código: {estado, texto}} para os cartões de Sistemas, a partir de `resumo`. Vermelho só para o arquivo; pendência
+    de cadastro é amarela; verde só para sistema conferido. Sem conferência nem pendência, o cartão fica sem selo."""
+    motivos: dict = {}
+    for secao in dados["secoes"]:
+        for i in secao["itens"]:
+            grave = secao["id"] in ("suspeitas", "sistema")
+            conta = motivos.setdefault(i["code"], {True: 0, False: 0})
+            conta[grave] += 1
+    out = {s["code"]: {"estado": "ok", "texto": "ROMs sem problema"} for s in dados["sistemas"]}
+    for code, conta in motivos.items():
+        if conta[True]:
+            out[code] = {"estado": "problema", "texto": f"{conta[True]} ROM(s) com suspeita de defeito"}
+        else:
+            out[code] = {"estado": "atencao", "texto": f"{conta[False]} pendência(s) em Saúde do acervo"}
+    return out

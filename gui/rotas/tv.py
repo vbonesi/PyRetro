@@ -14,6 +14,7 @@ from core import playtime as playtime_mod
 from core import recent as recent_mod
 from core import rename_links as rename_links_mod
 from core import rom_rename as rom_rename_mod
+from core import saude as saude_mod
 from core import sistemas as sistemas_mod
 from core import tv as tv_mod
 from core import tv_apps as tv_apps_mod
@@ -257,11 +258,15 @@ def tv_systems(h, parts, query):
             return h._json({"error": h._msg(error, "concluir a ação")}, 400)
         return h._json({"code": code, "contagem": len(membros), "ids": sorted(g["id"] for g in membros if g.get("id"))})
     logos_mod.sincronizar_em_segundo_plano(cfg, srv.LOGOS_CACHE)
+    srv.saude_em_segundo_plano()
     dados = sistemas_mod.sistemas(lista)
+    selos = saude_mod.selos(saude_mod.resumo(saude_mod.ultimo(srv.SAUDE_DIR), h._tv_catalog(), lib["games"]))
     com_logo = logos_mod.disponiveis(srv.LOGOS_CACHE)
     for grupo in dados["grupos"]:
         for cartao in grupo["cartoes"]:
             cartao["temLogo"] = cartao["logo"] in com_logo
+            if cartao["code"] in selos:
+                cartao["saude"] = selos[cartao["code"]]
     return h._json(dados)
 
 

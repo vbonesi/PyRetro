@@ -1619,6 +1619,29 @@ def run_saude_job(emit) -> None:
         _saude_lock.release()
 
 
+# Só o serviço de verdade (main) liga: um teste que abre Sistemas não pode sair consultando o Drive.
+SAUDE_AUTOMATICA = False
+SAUDE_INTERVALO = 24 * 3600
+SAUDE_ESPERA_FALHA = 3600
+_saude_tentativa = {"quando": 0.0}
+
+
+def saude_em_segundo_plano(forcar=False, agora=time.time) -> bool:
+    """Confere o acervo sem ninguém pedir: ao abrir Sistemas (uma vez por dia) e depois de atualizar o catálogo do Drive.
+    Com jogo aberto não roda: a rede e o disco são do jogo. Devolve se começou."""
+    if not SAUDE_AUTOMATICA or PLAY_SESSIONS.status().get("status") in ("running", "starting"):
+        return False
+    if not forcar:
+        ultimo = saude_mod.ultimo(SAUDE_DIR)
+        if ultimo and agora() - ultimo["quando"] < SAUDE_INTERVALO:
+            return False
+        if agora() - _saude_tentativa["quando"] < SAUDE_ESPERA_FALHA:
+            return False
+    _saude_tentativa["quando"] = agora()
+    _start_job(run_saude_job)  # erro entra no registro de falhas por _emit_job
+    return True
+
+
 def run_heavy_catalog_job(emit) -> None:
     cfg = load_config()
     emit({"type": "log", "line": "consultando o Google Drive (pode demorar - ~90s por sistema)..."})
@@ -1628,6 +1651,7 @@ def run_heavy_catalog_job(emit) -> None:
     sortear_mod.save_heavy_catalog(HEAVY_CATALOG_PATH, catalog)
     total = sum(len(n) for n in catalog.values())
     emit({"type": "log", "line": f"catálogo salvo - {total} jogo(s) no total"})
+    saude_em_segundo_plano(forcar=True)
 
 
 def run_capas_emuladores_job(emit, apply: bool) -> None:
@@ -2135,6 +2159,8 @@ def main() -> None:
     if pasta_logs:
         falhas_mod.instalar(pasta_logs)
 
+    global SAUDE_AUTOMATICA
+    SAUDE_AUTOMATICA = True
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     registrar_ganchos()
     LIBRARY_POLLER.start()

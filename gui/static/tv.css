@@ -547,6 +547,9 @@ html{scroll-padding-top:1rem}
 .sys-card .sys-logo:has(img){width:76%}
 .sys-card .sys-mark{width:100%;height:auto;color:#fff;opacity:.95}
 .sys-card img.sys-mark{filter:brightness(0) invert(1);max-height:calc(80px*var(--u,1));object-fit:contain}
+.sys-card .sys-saude{position:absolute;top:calc(7px*var(--u,1));right:calc(7px*var(--u,1));width:1.45em;height:1.45em;display:grid;place-items:center;border-radius:50%;font-size:.8rem;font-weight:700;line-height:1;background:#0b1220cc;color:#7fe0a8}
+.sys-card .sys-saude.atencao{background:#f2c14e;color:#1b1400}
+.sys-card .sys-saude.problema{background:#e5484d;color:#fff}
 .sys-card strong{position:relative;font-size:1.25rem;font-weight:600}
 .sys-card small{position:relative;color:#dfe6f0}
 /* Sem snap: o alinhamento é do focus.js (alignShelf). O snap "start" encostava o cartão na borda e cortava o contorno do foco. */

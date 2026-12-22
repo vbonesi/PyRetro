@@ -33,12 +33,19 @@ function marca(c) {
   }
   return box;
 }
+// Selo de Mais › Saúde do acervo (core/saude.py:selos). O símbolo repete a cor, para não depender só dela.
+const SELOS = {ok: "✓", atencao: "!", problema: "✗"};
+function selo(saude) {
+  const s = Object.assign(document.createElement("span"), {className: `sys-saude ${saude.estado}`, textContent: SELOS[saude.estado], title: saude.texto});
+  s.setAttribute("aria-hidden", "true"); return s;
+}
 export function systemCard(c, open) {
   const b = button("", () => open(c)); b.className = "game sys-card"; b.dataset.key = `sistema:${c.code}`; b.dataset.system = c.code;
   b.style.setProperty("--c", c.cor);
   const nome = Object.assign(document.createElement("strong"), {textContent: c.nome});
   const n = Object.assign(document.createElement("small"), {textContent: `${c.contagem.toLocaleString("pt-BR")} ${c.contagem === 1 ? "jogo" : "jogos"}`});
-  b.append(marca(c), nome, n); b.setAttribute("aria-label", `${c.nome}: ${n.textContent}`);
+  b.append(marca(c), nome, n); b.setAttribute("aria-label", `${c.nome}: ${n.textContent}${SELOS[c.saude?.estado] ? `. ${c.saude.texto}` : ""}`);
+  if (SELOS[c.saude?.estado]) b.append(selo(c.saude));
   return b;
 }
 // "Continuar": o que está em andamento (o mais recente primeiro, ordem do servidor) a um A de distância, antes dos consoles.

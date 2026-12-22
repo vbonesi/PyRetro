@@ -503,7 +503,7 @@ teste("modo TV: barra lateral tem cinco destinos e leva a cada um em até dois p
   const jogo = {id: "um", key: "pc:um", name: "Um jogo", platform: "Steam", tracking: {iniciado: true}, local: true};
   const cartao = (code, nome, n, grupo) => ({code, nome, contagem: n, cor: "#333", silhueta: "pad", logo: code.toLowerCase(), grupo});
   const sistemas = {total: 3, grupos: [{id: "modernos", nome: "Modernos", cartoes: [cartao("switch", "Switch", 2, "modernos"), cartao("ps4", "PS4", 1, "modernos")]},
-    {id: "retro", nome: "Retrô", cartoes: [cartao("SFC", "SNES", 1, "retro")]}, {id: "listas", nome: "Listas", cartoes: [cartao("jogando", "Jogando", 1, "listas"), cartao("desejados", "Desejados", 0, "listas")]}]};
+    {id: "retro", nome: "Retrô", cartoes: [{...cartao("SFC", "SNES", 1, "retro"), saude: {estado: "atencao", texto: "2 pendência(s) em Saúde do acervo"}}]}, {id: "listas", nome: "Listas", cartoes: [cartao("jogando", "Jogando", 1, "listas"), cartao("desejados", "Desejados", 0, "listas")]}]};
   app.fetch = async url => {
     const data = url === "/api/tv/systems" ? sistemas : url === "/api/tv/home" ? {recent: [jogo], continue: [jogo], favorites: [], installed: [jogo], ready: [jogo], apps: [], counts: {}}
       : url === "/api/systems" || url === "/api/heavy/systems" ? [] : url === "/api/play/status" ? {status: "idle"}
@@ -526,6 +526,8 @@ teste("modo TV: barra lateral tem cinco destinos e leva a cada um em até dois p
     // três carrosséis; ←→ dentro do carrossel e ↑↓ entre eles
     igual([...doc.querySelectorAll("#systems .sys-row")].map(r => r.dataset.region), ["carrossel-continuar", "carrossel-modernos", "carrossel-retro", "carrossel-listas"]);
     const card = code => doc.querySelector(`#systems [data-system="${code}"]`);
+    igual(card("SFC").querySelector(".sys-saude.atencao")?.textContent, "!", "faltou o selo de saúde"); verdade(/2 pendência/.test(card("SFC").getAttribute("aria-label")), "o selo precisa ser lido pelo leitor de tela");
+    verdade(!card("switch").querySelector(".sys-saude"), "sistema sem conferência não tem selo");
     card("switch").focus(); app.action("right"); igual(doc.activeElement, card("ps4"), "→ não correu o carrossel");
     app.action("down"); igual(doc.activeElement, card("SFC"), "↓ não foi ao carrossel de baixo");
     app.action("down"); igual(doc.activeElement.dataset.system, "jogando");
