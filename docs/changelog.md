@@ -21,7 +21,8 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   melonDS em `tools/configure_xbox.py`. O texto da plataforma ("Nintendo 3DS", "Game Cube"…) não vira mais console do card.
   Os nomes seguem nas tabelas de identificação, como manda `docs/sistemas.md`.
 - Android 1.2.4 (code 133): sem o core do DS, a pasta `Nintendo DS`, a playlist e o cartão do DS; "Entre gerações" igual ao
-  do PC. **Não compilada nem instalada** (sessão sem o SDK do Android).
+  do PC. Compilada no PC depois do merge, com testes e lint; APK enviado ao Victor para instalar, **não conferida no
+  aparelho**.
 - Ajuda da CLI: `sync` só faz capas e `heavy-roms` aparece na lista de comandos.
 
 ## 22/12/2026 — `heavy-roms --send` e `--download` só copiam com `--apply`; docs enxutos (Claude)
