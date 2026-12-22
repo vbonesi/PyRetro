@@ -13,6 +13,15 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 - Textos que ainda citavam o notebook como outra ponta dos saves agora citam a nuvem.
 - Android 1.2.5 (code 134). **Não compilada nem instalada** (sessão sem o SDK do Android).
 
+## 22/12/2026 — Respostas do Victor sobre os docs (Claude)
+
+- Adicionar jogo novo busca no IGDB pelo notebook, também no celular (`nuvem.md` dizia que o cadastro usava só a Biblioteca local).
+- Item 1 do plano de evolução (identificação por hash): o reconhecimento de cartuchos e discos foi feito pela Saúde do
+  acervo; o MD5 das BIOS e os DATs dos demais sistemas seguem abertos no roadmap.
+- Plano da auditoria de 09–10/12 foi para `docs/historico/`; no roadmap ficou só o que depende do Victor (1.17 e as 4
+  dúvidas do lote D); os demais pesados já tinham saído nos lotes E5 a E7.
+- Homologação física do plano de 09/11 já feita: a tabela saiu do roadmap e foi para `historico/roadmap-concluido-2026-12.md`.
+
 ## 22/12/2026 — DS fora do código; Android 1.2.4 (Claude)
 
 - O Victor tirou DS, 3DS, GameCube e Wii do acervo. Saem o `[systems.NDS]` do `config.example.toml`, o DS do lançador do PC,

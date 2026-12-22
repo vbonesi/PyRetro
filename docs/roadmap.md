@@ -30,8 +30,8 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
   Caminhos: (a) R8 num build de release ainda assinado com a chave de debug, sem desinstalar; (b) chave própria, criada
   pelo Victor com o `keytool` e guardada fora do Git, com uma reinstalação planejada. Os dois precisam compilar e testar
   no aparelho, porque o R8 pode quebrar o que usa reflexão.
-- [ ] **L — Correções da auditoria geral de 09–10/12** ([plano](plano-auditoria-2026-12-10.md)): o que ainda estiver aberto
-  lá, inclusive os dados do lote D, que só o Victor decide.
+- [ ] **V — Auditoria geral de 09–10/12** ([plano](historico/plano-auditoria-2026-12-10.md), lotes E1 a E7 feitos): falta
+  o que depende do Victor, o diário e o `library.json` dentro da pasta do Insync (1.17) e as 4 dúvidas de dados do lote D.
 - [ ] **V — RecompLauncher** ([plano](plano-recomplauncher-2026-12-08.md)). RL0–RL6 com código feito. Em 09/12 o Super Mario
   All-Stars PC Port foi instalado e aberto pelo PyRetro no PC e no celular (V0 e RL3). Em aberto: o Nova 2 Lite dentro
   do port, voltar ao PyRetro ao fechar o port e o teste do RL6 com Golden Sun ou Minish Cap e o G8. O Victor confirma os
@@ -62,10 +62,9 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 
 ### Plano de evolução (ordem do plano, com os ajustes de 09/11)
 
-1. **P→L — Item 1, identificação por hash.** Começar pelos cartuchos com DAT No-Intro sem
-   cabeçalho (SNES, GBA, NES, MD, GB/GBC) e pelo MD5 das BIOS. Os discos continuam por serial
-   (`core/serials.py`), e o CHD fica fora da primeira entrega. O relatório é só leitura e os
-   critérios de pronto estão no plano de evolução.
+1. **L — Item 1, identificação por hash.** O reconhecimento de cartuchos e discos foi feito pela Saúde do acervo (B3) em
+   22/12/2026. Em aberto: conferir o MD5 das BIOS (ausente ou errado) e carregar os DATs dos demais sistemas conhecidos, para
+   notar ROM no sistema errado.
 2. **L — Item 2, Descobrir.** Sugestão para a pergunta em aberto: promover para a Biblioteca
    **por clique**, coerente com "nada sozinho". Decisão do Victor.
 3. **P→L — Item 3, conquistas.** Softcore por padrão (sugestão a confirmar). Chave só no
@@ -76,17 +75,6 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 6. **P — Item 6, opções por sistema.** Desenhar antes, com o setup, quais chaves são de quem.
 7. **P — Item 7, player Android.** Limitar o protótipo a duas sessões, com o go/no-go do plano.
    Fazer só depois dos itens 1 a 3, porque é o de maior risco e o único que mexe no fluxo de saves.
-
-### Homologação física (V)
-
-| Fluxo | Onde | Situação em 09/11 |
-|---|---|---|
-| Atalhos do Nova 2 Lite em jogo (salvar e carregar estado, sair) | RetroArch, PCSX2, PPSSPP | pendente |
-| PS1 no SwanStation com controle, gravando no cartão | PC → celular | pendente (só captura sem controle) |
-| Foco por geometria (abas, Sortear, pesquisa, Filtro) | Android 0.25.4 com o G8 | pendente (eventos simulados ok) |
-| Moonlight → Sunshine com o PyRetro primeiro | cliente Moonlight | validado em 29/10; o app caiu em 09/11, reconfirmar |
-
-Registrar data, aparelho e resultado nesta tabela ao homologar.
 
 ### Decisões do Victor
 
