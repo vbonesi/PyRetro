@@ -1,0 +1,133 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from core import saude
+
+CFG = {"systems": {"FC": {"exts": ["nes"]}, "GBA": {"exts": ["gba"]}, "SFC": {"exts": ["smc"]}}}
+
+
+def md5(b):
+    return hashlib.md5(b).hexdigest()
+
+
+def dat(*itens):
+    return "".join(
+        f'game (\n\tname "{n}"\n\trom ( name "{n}.bin" size {len(b)} crc 0 md5 {md5(b).upper()} sha1 0 )\n)\n'
+        for n, b in itens
+    )
+
+
+def gba(fim):
+    b = bytearray(2048)
+    b[0], b[0xB2], b[-1] = 1, 0x96, fim
+    return bytes(b)
+
+
+NES = b"NES\x1a" + bytes([1, 1, 0, 0]) + bytes(8) + b"\x07" * (16384 + 8192)
+
+
+class TestAnalise(unittest.TestCase):
+    def test_variantes_tiram_cabecalho_e_acertam_a_ordem(self):
+        self.assertEqual(saude.variantes("FC", NES), [NES[16:]])
+        self.assertEqual(saude.variantes("SFC", b"h" * 512 + b"r" * 1024), [b"r" * 1024])
+        certa = b"\x80\x37\x12\x40ABCD"
+        self.assertEqual(saude.variantes("N64", certa), [])
+        self.assertEqual(saude.variantes("N64", b"\x37\x80\x40\x12BADC"), [certa])
+        self.assertEqual(saude.variantes("N64", b"\x40\x12\x37\x80DCBA"), [certa])
+        plana = bytes(i % 251 for i in range(16384))
+        self.assertIn(plana, saude.variantes("MD", b"\0" * 512 + plana[1::2] + plana[0::2]))
+
+    def test_problema_so_com_prova_na_propria_rom(self):
+        self.assertIsNone(saude.problema("FC", len(NES), NES))
+        self.assertIn("cortada", saude.problema("FC", len(NES) - 100, NES[:-100]))
+        self.assertIn("zerado", saude.problema("GBA", 2048, bytes(1024)))
+        self.assertIsNone(saude.problema("GBA", 2048, gba(1)))
+        self.assertIn("assinatura", saude.problema("GBA", 2048, b"x" * 1024))
+        self.assertIsNone(saude.problema("SFC", 2048, b"x" * 1024))  # SNES não tem assinatura fixa: sem palpite
+
+
+class TestConferir(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.pasta = Path(tmp.name)
+        self.arquivos = {
+            ("FC", "Jogo.nes"): NES,
+            ("GBA", "A.gba"): gba(1),
+            ("GBA", "B.gba"): gba(2),
+            ("GBA", "Quebrada.gba"): b"x" * 2048,
+            ("SFC", "Trocada.smc"): gba(3),
+        }
+        (self.pasta / "no-intro-FC.dat").write_text(dat(("Jogo (USA)", NES[16:])))
+        (self.pasta / "no-intro-GBA.dat").write_text(dat(("A (USA)", gba(1)), ("C (USA)", gba(3))))
+        (self.pasta / "tosec-GBA.dat").write_text(dat(("A (2001)[tr pt]", gba(2))))
+        self.lidas = []
+
+    def conferir(self, ler=None):
+        def ler_padrao(cfg, rom, tudo):
+            self.lidas.append(rom["name"])
+            dados = self.arquivos[rom["code"], rom["name"]]
+            return dados if tudo else dados[:1024]
+
+        listar = lambda cfg: [
+            {"code": c, "name": n, "size": len(b), "md5": md5(b)}  # noqa: E731
+            for (c, n), b in self.arquivos.items()
+        ]
+        r = saude.conferir(CFG, self.pasta, listar=listar, ler=ler or ler_padrao, baixar=lambda pasta: [])
+        return {x["name"]: x for x in r["roms"]}
+
+    def test_reconhece_e_aponta(self):
+        r = self.conferir()
+        self.assertEqual((r["Jogo.nes"]["tipo"], r["Jogo.nes"]["nome"]), ("original", "Jogo (USA)"))
+        self.assertEqual(r["B.gba"]["tipo"], "variante")
+        self.assertEqual((r["Quebrada.gba"]["tipo"], bool(r["Quebrada.gba"]["problema"])), (None, True))
+        self.assertEqual(r["Trocada.smc"]["sistema"], "GBA")
+
+    def test_segunda_rodada_so_le_o_que_mudou_e_falha_nao_fica_guardada(self):
+        def cai(cfg, rom, tudo):
+            raise OSError("sem rede")
+
+        self.conferir(ler=cai)
+        self.assertEqual(saude.ultimo(self.pasta)["ilegiveis"], 2)
+        self.conferir()
+        self.assertEqual(sorted(self.lidas), ["Jogo.nes", "Quebrada.gba"])  # as de MD5 conhecido nem são lidas
+        self.arquivos["GBA", "Nova.gba"] = gba(9)
+        self.conferir()
+        self.assertEqual(self.lidas[2:], ["Nova.gba"])
+
+    def test_sem_nenhuma_lista_e_erro_e_nao_acervo_desconhecido(self):
+        for f in self.pasta.glob("*.dat"):
+            f.unlink()
+        with self.assertRaises(OSError):
+            self.conferir()
+
+    def test_resumo_junta_conferencia_e_cadastro(self):
+        self.conferir()
+        (self.pasta / "resultado.json").write_text(json.dumps(saude.ultimo(self.pasta)))
+        catalogo = [
+            {"name": "A", "code": "GBA", "driveName": "A.gba", "id": "a", "cover": "/x"},
+            {"name": "Solta", "code": "GBA", "driveName": "Solta.gba", "cover": None},
+            {"name": "Sumida", "code": "GBA", "id": "s", "local": False, "tracking": {"fontes": ["rom:GBA"]}},
+            {"name": "De Dentro", "code": "GBA", "driveName": "De Dentro.gba", "cover": "/x"},
+            {"name": "De PC", "id": "p"},
+        ]
+        biblioteca = [
+            {"nome": "Coletânea", "edicoes": [{"nome": "De dentro", "rom": "rom:GBA"}, {"nome": "Solta", "rom": None}]}
+        ]
+        s = {
+            x["id"]: [i["nome"] for i in x["itens"]]
+            for x in saude.resumo(saude.ultimo(self.pasta), catalogo, biblioteca)["secoes"]
+        }
+        self.assertEqual(s["suspeitas"], ["Quebrada.gba"])
+        self.assertEqual(s["sistema"], ["Trocada.smc"])
+        self.assertEqual((s["sem_rom"], s["sem_card"], s["sem_capa"]), (["Sumida"], ["Solta"], ["Solta"]))
+        self.assertEqual(
+            [x["id"] for x in saude.resumo(None, catalogo, biblioteca)["secoes"]], ["sem_rom", "sem_card", "sem_capa"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

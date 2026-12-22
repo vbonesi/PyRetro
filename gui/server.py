@@ -67,6 +67,7 @@ from core import recent as recent_mod
 from core import playlist as playlist_mod
 from core import rom_rename as rom_rename_mod
 from core import sanitize as sanitize_mod
+from core import saude as saude_mod
 from core import screenscraper as screenscraper_mod
 from core import sortear as sortear_mod
 from core import storage as storage_mod
@@ -88,6 +89,7 @@ STEAM_DETAILS_PATH = ROOT / "cache" / "steam_appdetails.json"  # S8: appdetails 
 # {nome limpo: nome real da pasta} do Switch - listar a NSW inteira via
 # rclone leva minutos, inviável num clique da tela, então o mapa fica
 # cacheado e é atualizado junto com "🔄 Switch"/library-refresh switch.
+SAUDE_DIR = ROOT / "cache" / "saude"  # listas de ROMs e resultado da conferência (core/saude.py)
 SWITCH_PASTAS_PATH = ROOT / "cache" / "switch_pastas.json"
 STATIC_DIR = Path(__file__).parent / "static"
 TRANSFER_LOCK_KEY = ROOT / "cache" / "transferencias"
@@ -1596,6 +1598,25 @@ def run_heavy_fetch_covers_job(emit, code: str, apply: bool) -> None:
             erro += 1
     save_registry(registry)
     emit({"type": "log", "line": f"  baixado: {baixado}   sem_match: {sem_match}   erro: {erro}"})
+
+
+_saude_lock = threading.Lock()
+
+
+def run_saude_job(emit) -> None:
+    """Mais › Saúde: confere as ROMs de cartucho do Drive. Só lê o acervo; grava em cache/saude."""
+    if not _saude_lock.acquire(blocking=False):
+        emit({"type": "error", "message": "já existe uma conferência em andamento"})
+        return
+    try:
+        emit({"type": "log", "line": "lendo a lista de ROMs do Drive…"})
+        r = saude_mod.conferir(load_config(), SAUDE_DIR, lambda feito, total: emit(
+            {"type": "progress", "status": "Conferindo ROMs", "feito": feito, "total": total}))
+        if r["listas_com_falha"]:
+            emit({"type": "log", "line": f"{len(r['listas_com_falha'])} lista(s) não baixaram; tente de novo mais tarde"})
+        emit({"type": "system_done", "result": {"ok": True, "message": f"{len(r['roms'])} ROMs conferidas."}})
+    finally:
+        _saude_lock.release()
 
 
 def run_heavy_catalog_job(emit) -> None:

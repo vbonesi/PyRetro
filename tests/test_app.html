@@ -2391,6 +2391,20 @@ teste("rodada 3 (B12): o Diagnóstico mostra nomes, não ids crus", async () => 
   } finally { frame.remove(); }
 });
 
+teste("1.1: Saúde do acervo separa defeito de ROM não reconhecida", async () => {
+  const saude = {quando: 1797940000, ilegiveis: 0, sistemas: [{code: "GBA", total: 10, original: 3, variante: 2, problemas: 1}],
+    secoes: [{id: "suspeitas", titulo: "ROMs com suspeita de defeito", itens: [{code: "GBA", nome: "Quebrada.gba", detalhe: "arquivo vazio"}]},
+      {id: "sem_capa", titulo: "ROMs sem capa", itens: Array.from({length: 65}, (_, i) => ({code: "FC", nome: `Jogo ${i}`, detalhe: ""}))}, {id: "sem_rom", titulo: "Cartões sem a ROM no Drive", itens: []}]};
+  const {frame, doc} = await abrirTV(url => url === "/api/saude" ? saude : undefined, "#/ferramentas/saude");
+  try {
+    await esperar(() => /Quebrada\.gba · arquivo vazio/.test(doc.body.textContent), "a ROM com defeito não apareceu");
+    verdade(/5 não reconhecidas/.test(doc.body.textContent), "falta a conta das não reconhecidas");
+    verdade(/não é defeito/.test(doc.body.textContent), "falta explicar que não reconhecida não é defeito");
+    verdade(/ROMs sem capa \(65\)/.test(doc.body.textContent) && /E mais 5\./.test(doc.body.textContent), "a lista longa deveria ser cortada com aviso");
+    verdade([...doc.querySelectorAll("#tool-body button")].some(b => b.textContent === "Conferir de novo"), "falta o botão de conferir");
+  } finally { frame.remove(); }
+});
+
 teste("rodada 3 (r1 #3 e #4): o Diagnóstico mostra diário e manifesto de saves ilegíveis", async () => {
   const base = {schema: 1, play_state: "idle", limits: [], privacy: "sem dados privados", checks: [{id: "roms", status: "present", action: ""}]};
   const nuvem = {enabled: true, journal: {checked_at: 1765480000, ok: true, unreadable: [{device: "celular", segment: "00012-00034.json"}]}, saves: {checked_at: 1765480100, unreadable: [{group: "states/celular", device: "celular"}]}};

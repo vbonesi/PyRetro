@@ -3,7 +3,7 @@ import {api, invalidate} from "./api.js";
 import {$, actions, button, confirmButton, heading, hint, row} from "./dom.js";
 import {openTextEntry} from "./search.js";
 import {state} from "./state.js";
-import {toolStatus} from "./tools.js";
+import {toolJob, toolStatus} from "./tools.js";
 // Relatório do Codex (core/diagnostics.py): só presença de pastas e programas, sem caminhos.
 const NOMES_DIAG = {roms: "Pasta de ROMs", saves: "Pasta de saves", states: "Pasta de estados", backups: "Pasta de backups", rclone: "rclone", "bonisarch-emulator": "Lançador de emuladores", "7z": "7z (compactados)"};
 // Nuvem (chave `cloud` de /api/diagnostics): segmento do diário e manifesto de saves que não deram para ler. Enquanto houver,
@@ -40,6 +40,23 @@ export async function toolDiagnostics(body) {
     ...(registro.falhas.length ? registro.falhas.map(linha => row(linha)) : [hint("Nenhuma falha registrada neste PC.")]),
     // A página /diagnostics não tem suporte a controle (na janela nativa é um beco sem saída): o link some no modo controle.
     Object.assign(document.createElement("p"), {className: "hint diag-link", innerHTML: 'Versão para copiar e enviar: <a href="/diagnostics">/diagnostics</a>.'}));
+}
+// Saúde do acervo (core/saude.py): só mostra; nada aqui apaga ou renomeia. "Não reconhecida" é neutro: quase sempre é tradução.
+const LIMITE_SAUDE = 60;
+export async function toolSaude(body) {
+  body.replaceChildren(hint("Carregando…"));
+  const r = await api("/api/saude");
+  const quando = r.quando ? new Date(r.quando * 1000).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : null;
+  const linhas = r.sistemas.map(s => row(`${s.problemas ? "✗" : "✓"} ${s.code} · ${s.total} ROMs · ${s.original} originais · ${s.variante} traduções ou modificadas · ${s.total - s.original - s.variante} não reconhecidas`));
+  body.replaceChildren(
+    hint(quando ? `ROMs de cartucho conferidas em ${quando}.` : "As ROMs ainda não foram conferidas. A primeira vez leva alguns minutos; as seguintes só olham o que mudou."),
+    actions(button(quando ? "Conferir de novo" : "Conferir ROMs", () => toolJob("/api/saude", {}, () => toolSaude(body)))),
+    ...linhas,
+    ...(quando ? [hint("“Não reconhecida” não é defeito: as listas públicas não têm a maioria das traduções de fã.")] : []),
+    ...(r.ilegiveis ? [hint(`${r.ilegiveis} ROM(s) não puderam ser lidas agora; confira de novo.`)] : []),
+    ...r.secoes.flatMap(s => [heading(`${s.titulo} (${s.itens.length})`),
+      ...(s.itens.length ? s.itens.slice(0, LIMITE_SAUDE).map(i => row(`${i.code} · ${i.nome}${i.detalhe ? ` · ${i.detalhe}` : ""}`)) : [hint("Nenhuma.")]),
+      ...(s.itens.length > LIMITE_SAUDE ? [hint(`E mais ${s.itens.length - LIMITE_SAUDE}.`)] : [])]));
 }
 // Assistente de primeira execução (core/firstrun.py): só cria configuração e pastas vazias; programas são do setup.
 export async function toolSetup(body) {

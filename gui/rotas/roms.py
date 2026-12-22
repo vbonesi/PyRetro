@@ -18,6 +18,7 @@ from core import organize as organize_mod
 from core import removal as removal_mod
 from core import rom_rename as rom_rename_mod
 from core import sanitize as sanitize_mod
+from core import saude as saude_mod
 from core import screenscraper as screenscraper_mod
 from core import sortear as sortear_mod
 from core import switch_upload as switch_upload_mod
@@ -33,6 +34,17 @@ def storage_removal_apply(h, parts, query):
         return h._json({'error': h._msg(error, "remover a ROM")}, 409)
     except (ValueError, LookupError, OSError) as error:
         return h._json({'error': h._msg(error, "remover a ROM")}, 400)
+
+
+@rota("GET", "/api/saude")
+def saude_get(h, parts, query):
+    lib = library_mod.load_library(Path(srv.load_config()["pc"]["library_root"]).expanduser() / "library.json")
+    return h._json(saude_mod.resumo(saude_mod.ultimo(srv.SAUDE_DIR), h._tv_catalog(), lib["games"]))
+
+
+@rota("POST", "/api/saude")
+def saude_conferir(h, parts, query):
+    return h._json({"job": srv._start_job(srv.run_saude_job)})
 
 
 @rota("POST", "/api/heavy_catalog")

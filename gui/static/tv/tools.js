@@ -9,7 +9,7 @@ import {closePage, openPage} from "./pages.js";
 import {toolAdicionar, toolRecomp} from "./tools-add.js";
 import {toolCovers, toolLibrary, toolMaintenance, toolOrganize, toolTextures} from "./tools-library.js";
 import {toolCloudSaves, toolMemcards, toolPhoneSaves} from "./tools-saves.js";
-import {toolDiagnostics, toolSettings, toolSetup} from "./tools-system.js";
+import {toolDiagnostics, toolSaude, toolSettings, toolSetup} from "./tools-system.js";
 // --- Ferramentas: o que antes só a interface completa fazia ------------------
 let toolReturnFocus, toolRouted = false;
 export function toolStatus(message, error = false) { report(message, error, "tool-status"); }
@@ -59,6 +59,7 @@ const TOOLS = [
   ["capas", "image", "Capas dos sistemas", "Buscar capas que faltam nas ROMs leves e pesadas", toolCovers],
   ["manutencao", "wrench", "Manutenção", "Backups, nomes, playlists e sincronização de saves", toolMaintenance],
   ["configuracoes", "gear", "Configurações", "Pastas do PC e do celular usadas pelo PyRetro", toolSettings],
+  ["saude", "check", "Saúde do acervo", "ROMs com suspeita de defeito, repetidas, sem cartão ou sem capa", toolSaude],
   ["diagnostico", "pulse", "Diagnóstico", "Confere pastas e programas; relatório sem dados privados", toolDiagnostics],
   ["primeiros-passos", "flag", "Primeiros passos", "Cria a configuração e as pastas que faltam e avisa o que o setup precisa instalar", toolSetup],
 ];
