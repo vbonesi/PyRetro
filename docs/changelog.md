@@ -5,6 +5,13 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 22/12/2026 — Respostas do Victor sobre os docs (Claude)
+
+- Adicionar jogo novo busca no IGDB pelo notebook, também no celular (`nuvem.md` dizia que o cadastro usava só a Biblioteca local).
+- Item 1 do plano de evolução (identificação por hash) marcado como feito pela Saúde do acervo.
+- Plano da auditoria de 09–10/12 foi para `docs/historico/`; o que ficou aberto virou um item do roadmap.
+- Homologação física do plano de 09/11 já feita: a tabela saiu do roadmap e foi para `historico/roadmap-concluido-2026-12.md`.
+
 ## 22/12/2026 — DS fora do código; Android 1.2.4 (Claude)
 
 - O Victor tirou DS, 3DS, GameCube e Wii do acervo. Saem o `[systems.NDS]` do `config.example.toml`, o DS do lançador do PC,

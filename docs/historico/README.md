@@ -36,4 +36,7 @@ Movidos em 22/12/2026, para os docs ativos ficarem curtos:
 - [`android-readme-ate-1.2.md`](android-readme-ate-1.2.md) - o README do Android com as seções por versão (0.2 a 0.14) e os
   testes de cada uma.
 
-Seguem em `docs/` os planos com algo aberto: auditoria de 10/12, RecompLauncher e evolução.
+- [`plano-auditoria-2026-12-10.md`](plano-auditoria-2026-12-10.md) - plano da auditoria geral de 09–10/12, com os lotes E1 a E7
+  feitos (movido em 22/12/2026); o que ficou aberto está no roadmap.
+
+Seguem em `docs/` os planos com algo aberto: RecompLauncher e evolução.
