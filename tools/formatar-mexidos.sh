@@ -46,6 +46,8 @@ fi
 if [ ${#kt[@]} -gt 0 ]; then
     if ! command -v ktlint >/dev/null 2>&1; then
         echo "ktlint não encontrado: Kotlin mexido ficou sem formatar (${#kt[@]} arquivo(s))." >&2
+        # No --check, não conseguir conferir não pode passar.
+        if [ $check -eq 1 ]; then falhou=1; fi
     elif [ $check -eq 1 ]; then
         ktlint "${kt[@]}" || falhou=1
     else
