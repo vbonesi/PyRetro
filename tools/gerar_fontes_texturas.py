@@ -7,7 +7,7 @@ local da aba Texturas.
 
 Ficam de fora: pacotes pagos (Patreon/Ko-fi ou restrição "Paywall"), espelhos
 TeraBox (muitos são cópias de pacotes pagos) e sistemas sem suporte a texturas
-no PyRetro (N64, Dreamcast, Switch, Vita).
+no PyRetro (N64, Dreamcast, Switch, Vita e 3DS, que saiu em 07/12/2026).
 
 Uso: python3 -I tools/gerar_fontes_texturas.py "~/Downloads/Texture Packs Archive.xlsx"
 Lê o .xlsx com a biblioteca padrão (zip + XML), sem openpyxl."""
@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 SAIDA = Path(__file__).resolve().parent.parent / "core" / "texturas_fontes.json"
-ABAS = {"PSOne": "PS1", "PS2": "PS2", "PSP": "PSP", "GC": "GC", "Wii": "WII", "3DS": "3DS"}
+ABAS = {"PSOne": "PS1", "PS2": "PS2", "PSP": "PSP", "GC": "GC", "Wii": "WII"}
 PAGOS = ("patreon.com", "ko-fi.com", "buymeacoffee.com")
 RESTRICAO_PAGA = ("paywall", "join patreon", "buymeacoffee")
 _NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",

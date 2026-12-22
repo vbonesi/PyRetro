@@ -198,6 +198,19 @@
   },
   {
    "sistema": "PS1",
+   "nome": "Atari Anniversary Edition Redux",
+   "url": "https://gbatemp.net/threads/atari-anniversary-edition-redux-hd-pack-duckstation.673861/",
+   "site": "gbatemp.net",
+   "serial": "SLUS-01427",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "14 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Completed"
+  },
+  {
+   "sistema": "PS1",
    "nome": "B-Movie",
    "url": "https://gbatemp.net/threads/b-movie-invasion-from-beyond-pack-texture-x4-sles-01260.685282/",
    "site": "gbatemp.net",
@@ -510,6 +523,32 @@
   },
   {
    "sistema": "PS1",
+   "nome": "MediEvil",
+   "url": "https://gbatemp.net/threads/psx-medi-evil-pack-texture-hd-x4-spa-pal-sces-01495.686301/",
+   "site": "gbatemp.net",
+   "serial": "SCES-01495",
+   "restricao": "",
+   "regiao": "PAL",
+   "tamanho": "",
+   "autor": "isaac3030",
+   "tipo": "AI Upscale",
+   "status": "Completed"
+  },
+  {
+   "sistema": "PS1",
+   "nome": "MediEvil 2",
+   "url": "https://gbatemp.net/threads/medi-evil-2-pack-texture-hd-x4-pal-spa-sces-02545.686302/",
+   "site": "gbatemp.net",
+   "serial": "SCES-02545",
+   "restricao": "",
+   "regiao": "PAL",
+   "tamanho": "",
+   "autor": "isaac3030",
+   "tipo": "AI Upscale",
+   "status": "Completed"
+  },
+  {
+   "sistema": "PS1",
    "nome": "Metal Gear Solid",
    "url": "https://gbatemp.net/threads/my-hd-remaster-pack.630347/",
    "site": "gbatemp.net",
@@ -680,19 +719,6 @@
   {
    "sistema": "PS1",
    "nome": "Silent Hill",
-   "url": "https://gbatemp.net/threads/psx-silent-hill-ntsc-eng-ntsc-spa-patched-1-0-beta.663745/",
-   "site": "gbatemp.net",
-   "serial": "SLUS-00707",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "6.01 GB",
-   "autor": "JuanchoTexHD",
-   "tipo": "AI Upscale",
-   "status": "In-Progress"
-  },
-  {
-   "sistema": "PS1",
-   "nome": "Silent Hill",
    "url": "https://gbatemp.net/threads/silent-hill-duckstation-hd-textures-2-0.672174/",
    "site": "gbatemp.net",
    "serial": "",
@@ -715,6 +741,19 @@
    "autor": "isaac3030",
    "tipo": "AI Upscale",
    "status": "Completed"
+  },
+  {
+   "sistema": "PS1",
+   "nome": "Silent Hill",
+   "url": "https://gbatemp.net/threads/psx-silent-hill-ntsc-eng-ntsc-spa-patched-1-0-beta.663745/",
+   "site": "gbatemp.net",
+   "serial": "SLUS-00707",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "6.01 GB",
+   "autor": "JuanchoTexHD",
+   "tipo": "AI Upscale",
+   "status": "In-Progress"
   },
   {
    "sistema": "PS1",
@@ -953,19 +992,6 @@
   {
    "sistema": "PS2",
    "nome": ".hack//G.U. Vol.1 Rebirth",
-   "url": "https://gbatemp.net/threads/hack-g-u-vol-1-rebirth-pcsx2-hd-texture.667492/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "1.11 GB",
-   "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": ".hack//G.U. Vol.1 Rebirth",
    "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
    "site": "gbatemp.net",
    "serial": "",
@@ -973,6 +999,19 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "CCKrizalid",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": ".hack//G.U. Vol.1 Rebirth",
+   "url": "https://gbatemp.net/threads/hack-g-u-vol-1-rebirth-pcsx2-hd-texture.667492/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "1.11 GB",
+   "autor": "mvp899",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -1157,6 +1196,19 @@
    "autor": "Ridvan67",
    "tipo": "AI Upscale",
    "status": "In-Progress"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "7 Wonders of the Ancient World",
+   "url": "https://www.mediafire.com/file_premium/s5vakth8n6dxs7u/7_Wonders_of_the_World.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "439 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -1407,6 +1459,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Army Men: Air Attack 2",
+   "url": "https://www.mediafire.com/file_premium/ukbf8ks1hp9plj5/Army_Men_Air_Assault_2.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "429 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Army Men: Sarge's Heroes 2",
    "url": "https://gbatemp.net/threads/army-men-sarges-heroes-2-slus-20132.658781/",
    "site": "gbatemp.net",
@@ -1564,6 +1629,19 @@
   {
    "sistema": "PS2",
    "nome": "Ben 10: Protector of Earth",
+   "url": "https://www.mediafire.com/file_premium/ktvl0u8zh5z6bft/Ben_10_Protector_of_Earth.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "280 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Ben 10: Protector of Earth",
    "url": "https://gbatemp.net/threads/ben-10-protector-of-earth-hd-texture.650213/",
    "site": "gbatemp.net",
    "serial": "",
@@ -1629,19 +1707,6 @@
   {
    "sistema": "PS2",
    "nome": "Black",
-   "url": "https://gbatemp.net/threads/ps2-hd-textures-pack-black-slus-21376-usa-sles-53886-pal.683983/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "Multi",
-   "tamanho": "",
-   "autor": "Huekage",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Black",
    "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
    "site": "gbatemp.net",
    "serial": "",
@@ -1649,6 +1714,19 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "CCKrizalid",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Black",
+   "url": "https://gbatemp.net/threads/ps2-hd-textures-pack-black-slus-21376-usa-sles-53886-pal.683983/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "Multi",
+   "tamanho": "",
+   "autor": "Huekage",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -1720,6 +1798,19 @@
   {
    "sistema": "PS2",
    "nome": "Bloody Roar 3",
+   "url": "https://gbatemp.net/threads/bloody-roar-3-texture-pack-hd-remaster-wip.629676/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "",
+   "autor": "pepodmc",
+   "tipo": "Handcrafted",
+   "status": "TBA"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Bloody Roar 3",
    "url": "https://gbatemp.net/threads/bloody-roar-3-hd-v1-0.622872/",
    "site": "gbatemp.net",
    "serial": "",
@@ -1732,16 +1823,16 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Bloody Roar 3",
-   "url": "https://gbatemp.net/threads/bloody-roar-3-texture-pack-hd-remaster-wip.629676/",
+   "nome": "Bloody Roar 4",
+   "url": "https://gbatemp.net/threads/ps2-bloody-roar-4-slus-20795-usa.683323/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
-   "regiao": "",
+   "regiao": "NTSC-U",
    "tamanho": "",
-   "autor": "pepodmc",
-   "tipo": "Handcrafted",
-   "status": "TBA"
+   "autor": "meskh4h4",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -1766,19 +1857,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "xXtherockoXx",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Bloody Roar 4",
-   "url": "https://gbatemp.net/threads/ps2-bloody-roar-4-slus-20795-usa.683323/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "meskh4h4",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -1876,6 +1954,19 @@
   {
    "sistema": "PS2",
    "nome": "Burnout",
+   "url": "https://gbatemp.net/threads/burnout-usa-hd-textures.663432/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "373 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Burnout",
    "url": "https://gbatemp.net/threads/xbox-buttons-for-burnout-1-dominator-3-and-revenge-already-exist-for-ps2.683198/",
    "site": "gbatemp.net",
    "serial": "",
@@ -1928,19 +2019,6 @@
   {
    "sistema": "PS2",
    "nome": "Burnout Dominator",
-   "url": "https://gbatemp.net/threads/burnout-dominator-usa-hd-remaster.621137/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "423 MB",
-   "autor": "Panda_Venom",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Burnout Dominator",
    "url": "https://gbatemp.net/threads/xbox-buttons-for-burnout-1-dominator-3-and-revenge-already-exist-for-ps2.683198/",
    "site": "gbatemp.net",
    "serial": "",
@@ -1953,6 +2031,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Burnout Dominator",
+   "url": "https://gbatemp.net/threads/burnout-dominator-usa-hd-remaster.621137/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "423 MB",
+   "autor": "Panda_Venom",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Burnout Revenge",
    "url": "https://gbatemp.net/threads/burnout-revenge-usa-hd-remaster.621038/",
    "site": "gbatemp.net",
@@ -1961,6 +2052,19 @@
    "regiao": "NTSC-U",
    "tamanho": "565 MB",
    "autor": "Panda_Venom",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Buzz!: Hollywood Quiz",
+   "url": "https://gbatemp.net/threads/buzz-the-hollywood-quiz-ps2-hd-pack.668669/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "40 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -1987,6 +2091,19 @@
    "regiao": "NTSC-U",
    "tamanho": "380 MB",
    "autor": "xXtherockoXx",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Call of Duty: World at War - Final Fronts",
+   "url": "https://www.mediafire.com/file_premium/7iy7lx26m8vb7kw/COD_WaW_Final_Fronts.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "701 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -2078,6 +2195,19 @@
    "regiao": "",
    "tamanho": "2.89 GB",
    "autor": "Curse_Arms",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Cel Damage Overdrive",
+   "url": "https://www.mediafire.com/file_premium/9re6ztokytpjqe4/Cell_Damage_Overdrive.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "150 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -2279,19 +2409,6 @@
   {
    "sistema": "PS2",
    "nome": "Crash Nitro Kart",
-   "url": "https://gbatemp.net/threads/crash-bandicoot-nitro-kart-hd-textures.650401/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Ads",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "Moataz",
-   "tipo": "AI Upscale",
-   "status": "In-Progress"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Crash Nitro Kart",
    "url": "https://github.com/CRASHARKI/cnk-tp",
    "site": "github.com",
    "serial": "",
@@ -2301,6 +2418,19 @@
    "autor": "CRASHARKI",
    "tipo": "Unknown",
    "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Crash Nitro Kart",
+   "url": "https://gbatemp.net/threads/crash-bandicoot-nitro-kart-hd-textures.650401/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Ads",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "Moataz",
+   "tipo": "AI Upscale",
+   "status": "In-Progress"
   },
   {
    "sistema": "PS2",
@@ -2343,6 +2473,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Crash Tag Team Racing",
+   "url": "https://gbatemp.net/threads/my-texture-packs.661159/post-10502941",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "297 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Crash Twinsanity",
    "url": "https://github.com/CRASHARKI/ctwin-tp",
    "site": "github.com",
@@ -2377,6 +2520,19 @@
    "regiao": "NTSC-U",
    "tamanho": "296 MB",
    "autor": "MIRONTER",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Crazy Taxi",
+   "url": "https://gbatemp.net/threads/crazy-taxi-hd-pack-ps2.662150/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "62 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -2552,6 +2708,19 @@
   {
    "sistema": "PS2",
    "nome": "Devil May Cry",
+   "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "CCKrizalid",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Devil May Cry",
    "url": "https://gbatemp.net/threads/devil-may-cry-hd-texures-v1-0.667045/",
    "site": "gbatemp.net",
    "serial": "",
@@ -2564,7 +2733,7 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Devil May Cry",
+   "nome": "Devil May Cry 2",
    "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
    "site": "gbatemp.net",
    "serial": "",
@@ -2585,19 +2754,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Devil May Cry 2",
-   "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "CCKrizalid",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -2811,6 +2967,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Disney's Chicken Little",
+   "url": "https://gbatemp.net/threads/texture-pack-disneys-chicken-little-slus-21088-hd-texture-pack-ai-upscale.685405/",
+   "site": "gbatemp.net",
+   "serial": "SLUS-21088",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "KyuGG",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Disney's Kim Possible: What's the Switch",
    "url": "https://gbatemp.net/threads/disney-kim-possible-whats-the-switch-usa-slus-21437-upscaled-texture-pack.663768/",
    "site": "gbatemp.net",
@@ -2929,19 +3098,6 @@
   {
    "sistema": "PS2",
    "nome": "Dragon Ball Z: Budokai Tenkaichi 3",
-   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-3-slus-21678-texture-pack.659662/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "Sal9im",
-   "tipo": "Unknown",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Dragon Ball Z: Budokai Tenkaichi 3",
    "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-3-16-9-hd-texture-pack.642510/",
    "site": "gbatemp.net",
    "serial": "",
@@ -2968,6 +3124,19 @@
   {
    "sistema": "PS2",
    "nome": "Dragon Ball Z: Budokai Tenkaichi 3",
+   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-3-slus-21678-texture-pack.659662/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "Sal9im",
+   "tipo": "Unknown",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Dragon Ball Z: Budokai Tenkaichi 3",
    "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-3-uhd-remaster-not-complete-v1.645442/",
    "site": "gbatemp.net",
    "serial": "",
@@ -2988,32 +3157,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Dragon Ball Z: Budokai Tenkaichi 4",
-   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-4-pcsx2-hd-texture-update.660760/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Dragon Ball Z: Budokai Tenkaichi 4",
-   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-4-usa-slus-21978-ai-upscaled-textures-pack.672264/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "Sal9im",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -3055,6 +3198,32 @@
    "autor": "mata7777777",
    "tipo": "Unknown",
    "status": "In-Progress"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Dragon Ball Z: Budokai Tenkaichi 4",
+   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-4-pcsx2-hd-texture-update.660760/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Dragon Ball Z: Budokai Tenkaichi 4",
+   "url": "https://gbatemp.net/threads/dragon-ball-z-budokai-tenkaichi-4-usa-slus-21978-ai-upscaled-textures-pack.672264/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "Sal9im",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -3124,19 +3293,6 @@
   {
    "sistema": "PS2",
    "nome": "Dragon Quest VIII - Journey of the Cursed King",
-   "url": "https://gbatemp.net/threads/dragon-quest-viii-journey-of-the-cursed-king-usa-hd-remaster-wip-70.612500/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "2.14 GB",
-   "autor": "Panda_Venom",
-   "tipo": "AI Upscale",
-   "status": "In-Progress"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Dragon Quest VIII - Journey of the Cursed King",
    "url": "https://gbatemp.net/threads/dragon-quest-viii-de-en-es-fr-it-v0-9-6.618578/",
    "site": "gbatemp.net",
    "serial": "",
@@ -3146,6 +3302,19 @@
    "autor": "kupo-on-gbatem",
    "tipo": "Unknown",
    "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Dragon Quest VIII - Journey of the Cursed King",
+   "url": "https://gbatemp.net/threads/dragon-quest-viii-journey-of-the-cursed-king-usa-hd-remaster-wip-70.612500/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "2.14 GB",
+   "autor": "Panda_Venom",
+   "tipo": "AI Upscale",
+   "status": "In-Progress"
   },
   {
    "sistema": "PS2",
@@ -3189,19 +3358,6 @@
   {
    "sistema": "PS2",
    "nome": "Dynasty Warriors 2",
-   "url": "https://gbatemp.net/threads/dynasty-warriors-2-ntsc-hd-retexture.644987/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "382 MB",
-   "autor": "SomberTwilight",
-   "tipo": "Unknown",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Dynasty Warriors 2",
    "url": "https://gbatemp.net/threads/dynasty-warriors-2-enhanced-4k-texture-mod.668788/",
    "site": "gbatemp.net",
    "serial": "",
@@ -3214,13 +3370,13 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Dynasty Warriors 3: Xtreme Legends",
-   "url": "https://gbatemp.net/threads/dynasty-warriors-3-xl-hd-texture-pack-ntsc.644934/",
+   "nome": "Dynasty Warriors 2",
+   "url": "https://gbatemp.net/threads/dynasty-warriors-2-ntsc-hd-retexture.644987/",
    "site": "gbatemp.net",
    "serial": "",
-   "restricao": "",
+   "restricao": "Mega",
    "regiao": "NTSC-U",
-   "tamanho": "838 MB",
+   "tamanho": "382 MB",
    "autor": "SomberTwilight",
    "tipo": "Unknown",
    "status": "Complete"
@@ -3237,6 +3393,19 @@
    "autor": "GVNGNIR",
    "tipo": "Unknown",
    "status": "complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Dynasty Warriors 3: Xtreme Legends",
+   "url": "https://gbatemp.net/threads/dynasty-warriors-3-xl-hd-texture-pack-ntsc.644934/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "838 MB",
+   "autor": "SomberTwilight",
+   "tipo": "Unknown",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -3417,19 +3586,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "C0meg3ts0me",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Evil Dead: Regeneration",
-   "url": "https://gbatemp.net/threads/evil-dead-regeneration-remaster.682101/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "el_jefe_hd_packs",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -3891,19 +4047,6 @@
   {
    "sistema": "PS2",
    "nome": "Gauntlet: Seven Sorrows",
-   "url": "https://gbatemp.net/threads/gauntlet-seven-sorrows-ntsc.644864/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "128 MB",
-   "autor": "SomberTwilight",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Gauntlet: Seven Sorrows",
    "url": "https://gbatemp.net/threads/gauntlet-seven-sorrows-hd-texture.643022/",
    "site": "gbatemp.net",
    "serial": "",
@@ -3913,6 +4056,19 @@
    "autor": "mvp899",
    "tipo": "AI Upscale",
    "status": "Unknown"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Gauntlet: Seven Sorrows",
+   "url": "https://gbatemp.net/threads/gauntlet-seven-sorrows-ntsc.644864/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "128 MB",
+   "autor": "SomberTwilight",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -3956,19 +4112,6 @@
   {
    "sistema": "PS2",
    "nome": "Ghost Rider",
-   "url": "https://gbatemp.net/threads/ghost-rider-sles-54317-hd-dds-texture-pack-pcsx2-version-1-0.682041/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Ads",
-   "regiao": "PAL",
-   "tamanho": "",
-   "autor": "TexMaster",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Ghost Rider",
    "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
    "site": "gbatemp.net",
    "serial": "",
@@ -4002,6 +4145,19 @@
    "regiao": "NTSC-U",
    "tamanho": "3.95 GB",
    "autor": "Santins",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Ghost Rider",
+   "url": "https://gbatemp.net/threads/ghost-rider-sles-54317-hd-dds-texture-pack-pcsx2-version-1-0.682041/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Ads",
+   "regiao": "PAL",
+   "tamanho": "",
+   "autor": "TexMaster",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -4047,6 +4203,19 @@
   {
    "sistema": "PS2",
    "nome": "God of War",
+   "url": "https://gbatemp.net/threads/god-of-war-remastered-project-ps2-4k-texture-pack-ai-enhanced.669144/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "ewgeha",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "God of War",
    "url": "https://gbatemp.net/threads/ps2-hd-textures-pack-god-of-war-scus-97399-usa-sces-53133-pal.683822/",
    "site": "gbatemp.net",
    "serial": "",
@@ -4072,8 +4241,8 @@
   },
   {
    "sistema": "PS2",
-   "nome": "God of War",
-   "url": "https://gbatemp.net/threads/god-of-war-remastered-project-ps2-4k-texture-pack-ai-enhanced.669144/",
+   "nome": "God of War II",
+   "url": "https://gbatemp.net/threads/god-of-war-2-remastered-project-ps2-4k-texture-pack-ai-enhanced.669146/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
@@ -4119,19 +4288,6 @@
    "regiao": "NTSC-U",
    "tamanho": "345 MB",
    "autor": "Panda_Venom",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "God of War II",
-   "url": "https://gbatemp.net/threads/god-of-war-2-remastered-project-ps2-4k-texture-pack-ai-enhanced.669146/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "ewgeha",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -4346,19 +4502,6 @@
   {
    "sistema": "PS2",
    "nome": "Guitar Hero",
-   "url": "https://gbatemp.net/threads/ps2-guitar-hero-ntsc-u-slus-21224.673261/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "142 MB",
-   "autor": "Sad Origami",
-   "tipo": "Handcrafted",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Guitar Hero",
    "url": "https://gbatemp.net/threads/guitar-hero-1-hd-remaster-wip.624353/",
    "site": "gbatemp.net",
    "serial": "",
@@ -4368,6 +4511,19 @@
    "autor": "lisao10",
    "tipo": "AI Upscale",
    "status": "Incomplete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Guitar Hero",
+   "url": "https://gbatemp.net/threads/ps2-guitar-hero-ntsc-u-slus-21224.673261/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "142 MB",
+   "autor": "Sad Origami",
+   "tipo": "Handcrafted",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -4592,6 +4748,32 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Hello Kitty Roller Rescue",
+   "url": "https://www.mediafire.com/file_premium/rmtpqp8aiabw9ph/Hello_Kitty_Roller_Rescue.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "338 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "High School Musical 3: Senior Year Dance",
+   "url": "https://gbatemp.net/threads/high-school-musical-3-senior-year-dance-ps2-hd-pack.669013/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "403 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Hitman: Blood Money",
    "url": "https://gbatemp.net/threads/hitman-blood-money-hd-textures.668211/",
    "site": "gbatemp.net",
@@ -4652,6 +4834,19 @@
    "regiao": "NTSC-U",
    "tamanho": "444 MB",
    "autor": "SomberTwilight",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Ibara",
+   "url": "https://www.mediafire.com/file_premium/09hnwgpz9bnzuc7/IBARA.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-J",
+   "tamanho": "276 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -5164,6 +5359,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Leisure Suit Larry: Magna Cum Laude",
+   "url": "https://gbatemp.net/threads/leisure-suit-larry-magna-c-m-laude-ps2-hd-pack.670451/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "651 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Completed"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Looney Tunes: Space Race",
    "url": "https://gbatemp.net/threads/looney-tunes-space-race-ps2-hd-texture-pack-ps5-button-texture-pack-100-complete.682474/",
    "site": "gbatemp.net",
@@ -5334,6 +5542,19 @@
   {
    "sistema": "PS2",
    "nome": "Maximo vs Army of Zin",
+   "url": "https://gbatemp.net/threads/maximo-vs-army-of-zin-ultimate-remaster-texture-pack.676068/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "",
+   "autor": "MaximoCapcom",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Maximo vs Army of Zin",
    "url": "https://gbatemp.net/threads/maximo-vs-army-of-zin-usa-hd-remaster.621528/",
    "site": "gbatemp.net",
    "serial": "",
@@ -5359,8 +5580,21 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Maximo vs Army of Zin",
-   "url": "https://gbatemp.net/threads/maximo-vs-army-of-zin-ultimate-remaster-texture-pack.676068/",
+   "nome": "Maximo: Ghosts to Glory",
+   "url": "https://gbatemp.net/threads/maximo-ghost-to-glory-hd-hud-us.646188/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "0.38 KB",
+   "autor": "Marcelus",
+   "tipo": "AI Upscale",
+   "status": "Partial"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Maximo: Ghosts to Glory",
+   "url": "https://gbatemp.net/threads/maximo-ghosts-to-glory-ultimate-remaster-texture-pack.677505/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
@@ -5382,32 +5616,6 @@
    "autor": "Santins",
    "tipo": "AI Upscale",
    "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Maximo: Ghosts to Glory",
-   "url": "https://gbatemp.net/threads/maximo-ghosts-to-glory-ultimate-remaster-texture-pack.677505/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "",
-   "tamanho": "",
-   "autor": "MaximoCapcom",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Maximo: Ghosts to Glory",
-   "url": "https://gbatemp.net/threads/maximo-ghost-to-glory-hd-hud-us.646188/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "0.38 KB",
-   "autor": "Marcelus",
-   "tipo": "AI Upscale",
-   "status": "Partial"
   },
   {
    "sistema": "PS2",
@@ -5594,19 +5802,6 @@
   {
    "sistema": "PS2",
    "nome": "Midnight Club: Street Racing",
-   "url": "https://gbatemp.net/threads/midnight-club-street-racing-pcsx2-hd-texture.668214/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Midnight Club: Street Racing",
    "url": "https://gbatemp.net/threads/midnight-club-street-racing-slus-20063-hd.667825/",
    "site": "gbatemp.net",
    "serial": "",
@@ -5616,6 +5811,19 @@
    "autor": "MIRONTER",
    "tipo": "AI Upscale",
    "status": "Unknown"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Midnight Club: Street Racing",
+   "url": "https://gbatemp.net/threads/midnight-club-street-racing-pcsx2-hd-texture.668214/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -5853,6 +6061,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Muppets Party Cruise",
+   "url": "https://gbatemp.net/threads/muppets-party-cruise-usa-ps2-hd-pack-100.663929/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "253 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Mushihimesama",
    "url": "https://gbatemp.net/threads/mushihimesama-pcsx2-hd-pack.679405/",
    "site": "gbatemp.net",
@@ -5971,19 +6192,6 @@
   {
    "sistema": "PS2",
    "nome": "Naruto Shippuden: Ultimate Ninja 5",
-   "url": "https://gbatemp.net/threads/naruto-shippuden-ultimate-ninja-5-eur-sles-55605-upscaled-texture-pack.664569/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "PAL",
-   "tamanho": "",
-   "autor": "Sal9im",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Naruto Shippuden: Ultimate Ninja 5",
    "url": "https://gbatemp.net/threads/mega-library-of-hd-texture-packs-by-cckrizalid.618690/",
    "site": "gbatemp.net",
    "serial": "",
@@ -5991,6 +6199,19 @@
    "regiao": "PAL",
    "tamanho": "",
    "autor": "CCKrizalid",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Naruto Shippuden: Ultimate Ninja 5",
+   "url": "https://gbatemp.net/threads/naruto-shippuden-ultimate-ninja-5-eur-sles-55605-upscaled-texture-pack.664569/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "PAL",
+   "tamanho": "",
+   "autor": "Sal9im",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -6036,14 +6257,14 @@
   {
    "sistema": "PS2",
    "nome": "Naruto: Ultimate Ninja 3",
-   "url": "https://gbatemp.net/threads/naruto-ultimate-ninja-3-slus-21727-hd-texture-pack.660665/",
+   "url": "https://gbatemp.net/threads/naruto-ultimate-ninja-3-ai-upscaled-texture-pack-slus-21727.678064/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
    "regiao": "NTSC-U",
    "tamanho": "",
-   "autor": "Sal9im",
-   "tipo": "AI Upscale",
+   "autor": "FunnyNameXYZ",
+   "tipo": "aI Upscale",
    "status": "Complete"
   },
   {
@@ -6062,14 +6283,14 @@
   {
    "sistema": "PS2",
    "nome": "Naruto: Ultimate Ninja 3",
-   "url": "https://gbatemp.net/threads/naruto-ultimate-ninja-3-ai-upscaled-texture-pack-slus-21727.678064/",
+   "url": "https://gbatemp.net/threads/naruto-ultimate-ninja-3-slus-21727-hd-texture-pack.660665/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
    "regiao": "NTSC-U",
    "tamanho": "",
-   "autor": "FunnyNameXYZ",
-   "tipo": "aI Upscale",
+   "autor": "Sal9im",
+   "tipo": "AI Upscale",
    "status": "Complete"
   },
   {
@@ -6251,6 +6472,19 @@
    "regiao": "NTSC-U",
    "tamanho": "1.54 GB",
    "autor": "Curse_Arms",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Obscure",
+   "url": "https://gbatemp.net/threads/obscure-pcsx2-hd-texture.684980/",
+   "site": "gbatemp.net",
+   "serial": "SLUS-20777",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -6477,6 +6711,32 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Pinball Hall of Fame: The Gottlieb Collection",
+   "url": "https://gbatemp.net/threads/pinball-hall-of-fame-gottlieb-williams-collection-usa-hd-pack.665531/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "560 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Pinball Hall Of Fame: The Williams Collection",
+   "url": "https://gbatemp.net/threads/pinball-hall-of-fame-gottlieb-williams-collection-usa-hd-pack.665531/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "322 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Pitfall: The Lost Expedition",
    "url": "https://gbatemp.net/threads/pitfall-the-lost-expedition-hd-remaster-usa-slus-20408.650513/",
    "site": "gbatemp.net",
@@ -6595,6 +6855,19 @@
   {
    "sistema": "PS2",
    "nome": "Prince of Persia: The Sands of Time",
+   "url": "https://gbatemp.net/threads/prince-of-persia-the-sands-of-time-remastered-project-pcsx2-texture-pack.670289/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "ewgeha",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Prince of Persia: The Sands of Time",
    "url": "https://gbatemp.net/threads/prince-of-persia-the-sands-of-time-ps2-texture-remaster-hd-pack-sles-51918-2-0.675791/",
    "site": "gbatemp.net",
    "serial": "",
@@ -6628,19 +6901,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "xXtherockoXx",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Prince of Persia: The Sands of Time",
-   "url": "https://gbatemp.net/threads/prince-of-persia-the-sands-of-time-remastered-project-pcsx2-texture-pack.670289/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "ewgeha",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -6686,6 +6946,19 @@
   {
    "sistema": "PS2",
    "nome": "Prince of Persia: Warrior Within",
+   "url": "https://gbatemp.net/threads/prince-of-persia-warrior-within-remastered-project-pcsx2-texture-pack.669768/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "ewgeha",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Prince of Persia: Warrior Within",
    "url": "https://gbatemp.net/threads/prince-of-persia-warrior-within-texture-remaster-hd-pack-sles-52822.668798/",
    "site": "gbatemp.net",
    "serial": "",
@@ -6706,19 +6979,6 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "xXtherockoXx",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Prince of Persia: Warrior Within",
-   "url": "https://gbatemp.net/threads/prince-of-persia-warrior-within-remastered-project-pcsx2-texture-pack.669768/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "ewgeha",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -6842,6 +7102,19 @@
   {
    "sistema": "PS2",
    "nome": "Ratchet & Clank",
+   "url": "https://www.mediafire.com/file_premium/93rjumihrfk47t5/Ratchet_%2526_Clank.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "468 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Ratchet & Clank",
    "url": "https://gbatemp.net/threads/ratchet-clank-hd-pack-100.681374/",
    "site": "gbatemp.net",
    "serial": "",
@@ -6920,19 +7193,6 @@
   {
    "sistema": "PS2",
    "nome": "Ratchet & Clank: Up Your Arsenal",
-   "url": "https://gbatemp.net/threads/ratchet-clank-3-texture-pack-hd.661786/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "PAL",
-   "tamanho": "",
-   "autor": "TexMaster",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Ratchet & Clank: Up Your Arsenal",
    "url": "https://gbatemp.net/threads/ratchet-clank-up-your-arsenal-texture-pack-scus-97353.631588/",
    "site": "gbatemp.net",
    "serial": "",
@@ -6942,6 +7202,19 @@
    "autor": "reddyxd",
    "tipo": "Unknown",
    "status": "Incomplete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Ratchet & Clank: Up Your Arsenal",
+   "url": "https://gbatemp.net/threads/ratchet-clank-3-texture-pack-hd.661786/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "PAL",
+   "tamanho": "",
+   "autor": "TexMaster",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PS2",
@@ -7349,19 +7622,6 @@
   {
    "sistema": "PS2",
    "nome": "Rumble Roses",
-   "url": "https://gbatemp.net/threads/rumble-roses-jp-na-releases.661252/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-J",
-   "tamanho": "105 MB",
-   "autor": "SomberTwilight",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Rumble Roses",
    "url": "https://gbatemp.net/threads/rumble-roses-hd-texture-pack.615568/",
    "site": "gbatemp.net",
    "serial": "",
@@ -7369,6 +7629,19 @@
    "regiao": "NTSC-U",
    "tamanho": "1.11 GB",
    "autor": "asc53087",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Rumble Roses",
+   "url": "https://gbatemp.net/threads/rumble-roses-jp-na-releases.661252/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-J",
+   "tamanho": "105 MB",
+   "autor": "SomberTwilight",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -7504,19 +7777,6 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Scarface: The World Is Yours",
-   "url": "https://gbatemp.net/threads/scarface-the-world-is-yours-remaster-ps2-hd-pack-overhaul-final-edition.681914/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "PAL",
-   "tamanho": "",
-   "autor": "el_jefe_hd_packs",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
    "nome": "Scarface: The World is Yours",
    "url": "https://gbatemp.net/threads/scarface-the-world-is-yours-pc-port-for-pcsx2.655516/",
    "site": "gbatemp.net",
@@ -7603,6 +7863,19 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "TylerMods",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Sega Ages 2500 Series Vol. 10: After Burner II",
+   "url": "https://gbatemp.net/threads/sega-ages-2500-series-vol-10-after-burner-ii-ntsc-j-ps2-hd-pack.666629/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-J",
+   "tamanho": "46 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -7920,6 +8193,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Shrek Super Party",
+   "url": "https://www.mediafire.com/file_premium/2ym3wu4fedipeho/Shrek_Super_Party.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "295 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Shrek SuperSlam",
    "url": "https://gbatemp.net/threads/dreamworks-shrek-superslam-ps2-hd-remastered-100-complete.660607/",
    "site": "gbatemp.net",
@@ -8141,6 +8427,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Sonic Unleashed",
+   "url": "https://gbatemp.net/threads/sonic-unleashed-ps2-hd-texture-pack.667415/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "1.01 GB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Soul Calibur 2",
    "url": "https://gbatemp.net/threads/soul-calibur-2-hd.625936/",
    "site": "gbatemp.net",
@@ -8189,19 +8488,6 @@
    "tamanho": "961 MB",
    "autor": "SomberTwilight",
    "tipo": "Unknown",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Spartan: Total Warrior",
-   "url": "https://gbatemp.net/threads/spartan-total-warrior-hdpack-remaster-el-jefe-edition.683787/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "PAL",
-   "tamanho": "",
-   "autor": "el_jefe_hd_packs",
-   "tipo": "AI Upscale",
    "status": "Complete"
   },
   {
@@ -8363,6 +8649,19 @@
   {
    "sistema": "PS2",
    "nome": "Spyro: A Hero's Tail",
+   "url": "https://github.com/CRASHARKI/saht-tp",
+   "site": "github.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "Multi",
+   "tamanho": "",
+   "autor": "CRASHARKI",
+   "tipo": "Unknown",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Spyro: A Hero's Tail",
    "url": "https://gbatemp.net/threads/spyro-a-heros-tail-usa-hd-remaster.636814/",
    "site": "gbatemp.net",
    "serial": "",
@@ -8384,19 +8683,6 @@
    "tamanho": "",
    "autor": "RetroGenerica",
    "tipo": "Button Replacement",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Spyro: A Hero's Tail",
-   "url": "https://github.com/CRASHARKI/saht-tp",
-   "site": "github.com",
-   "serial": "",
-   "restricao": "",
-   "regiao": "Multi",
-   "tamanho": "",
-   "autor": "CRASHARKI",
-   "tipo": "Unknown",
    "status": "Complete"
   },
   {
@@ -8636,19 +8922,6 @@
   {
    "sistema": "PS2",
    "nome": "Summoner",
-   "url": "https://gbatemp.net/threads/summoner-hd-font-reshade.664734/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "In-Progress"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Summoner",
    "url": "https://gbatemp.net/threads/summoner-1-hd-textures-pack.667041/",
    "site": "gbatemp.net",
    "serial": "",
@@ -8658,6 +8931,19 @@
    "autor": "Indriti10",
    "tipo": "AI Upscale",
    "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Summoner",
+   "url": "https://gbatemp.net/threads/summoner-hd-font-reshade.664734/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
+   "tipo": "AI Upscale",
+   "status": "In-Progress"
   },
   {
    "sistema": "PS2",
@@ -8682,6 +8968,19 @@
    "regiao": "NTSC-U",
    "tamanho": "91 MB",
    "autor": "SomberTwilight",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Syphon Filter: Dark Mirror",
+   "url": "https://gbatemp.net/threads/syphon-filter-dark-mirror-pcsx2-hd-texture.685262/",
+   "site": "gbatemp.net",
+   "serial": "SCUS-97362",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -9051,6 +9350,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "The Jungle Book Rhythm n' Groove",
+   "url": "https://gbatemp.net/threads/jungle-book-rhythm-and-groove-hd-texture-pack-ps2.669018/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "54 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "The King of Fighters 2002 Unlimited Match",
    "url": "https://gbatemp.net/threads/king-of-fighters-2002-the-unlimited-match-pcsx2-hd-texture.659819/",
    "site": "gbatemp.net",
@@ -9363,6 +9675,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "The SpongeBob SquarePants Movie",
+   "url": "https://gbatemp.net/threads/the-spongebob-movie-game-usa-hd-textures.663430/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "287 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "The Suffering",
    "url": "https://gbatemp.net/threads/the-suffering-hd-texture-pack-still-updating.680374/",
    "site": "gbatemp.net",
@@ -9403,14 +9728,14 @@
   {
    "sistema": "PS2",
    "nome": "The Warriors",
-   "url": "https://gbatemp.net/threads/fire-the-warriors-el-jefe-edition-hd-remaster.683886/",
+   "url": "https://gbatemp.net/threads/the-warriors-usa-xbox-textures-wip.629233/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
-   "regiao": "",
-   "tamanho": "",
-   "autor": "el_jefe_hd_packs",
-   "tipo": "AI Upscale",
+   "regiao": "NTSC-U",
+   "tamanho": "149 MB",
+   "autor": "Snowblake",
+   "tipo": "Port",
    "status": "In-Progress"
   },
   {
@@ -9425,19 +9750,6 @@
    "autor": "SVG25",
    "tipo": "Port",
    "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "The Warriors",
-   "url": "https://gbatemp.net/threads/the-warriors-usa-xbox-textures-wip.629233/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "149 MB",
-   "autor": "Snowblake",
-   "tipo": "Port",
-   "status": "In-Progress"
   },
   {
    "sistema": "PS2",
@@ -9728,19 +10040,6 @@
   {
    "sistema": "PS2",
    "nome": "Urban Reign",
-   "url": "https://gbatemp.net/threads/urban-reign-ps2-texture-pack-hd.658947/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "PAL",
-   "tamanho": "2.66 GB",
-   "autor": "TexMaster",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Urban Reign",
    "url": "https://gbatemp.net/threads/urban-reign-enhanced-hd-textures-pack.665094/",
    "site": "gbatemp.net",
    "serial": "",
@@ -9766,14 +10065,14 @@
   },
   {
    "sistema": "PS2",
-   "nome": "Valkyrie Profile 2: Silmeria",
-   "url": "https://gbatemp.net/threads/my-hd-remaster-pack.630347/",
+   "nome": "Urban Reign",
+   "url": "https://gbatemp.net/threads/urban-reign-ps2-texture-pack-hd.658947/",
    "site": "gbatemp.net",
    "serial": "",
    "restricao": "",
-   "regiao": "NTSC-U",
-   "tamanho": "1.06 GB",
-   "autor": "Curse_Arms",
+   "regiao": "PAL",
+   "tamanho": "2.66 GB",
+   "autor": "TexMaster",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -9787,6 +10086,19 @@
    "regiao": "NTSC-U",
    "tamanho": "",
    "autor": "BoukObelisk",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "Valkyrie Profile 2: Silmeria",
+   "url": "https://gbatemp.net/threads/my-hd-remaster-pack.630347/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "1.06 GB",
+   "autor": "Curse_Arms",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -9832,19 +10144,6 @@
   {
    "sistema": "PS2",
    "nome": "Virtua Fighter 4: Evolution",
-   "url": "https://gbatemp.net/threads/virtua-fighter-4-evolution-pcsx2-hd-texture.670301/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Mega",
-   "regiao": "NTSC-U",
-   "tamanho": "",
-   "autor": "mvp899",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "Virtua Fighter 4: Evolution",
    "url": "https://gbatemp.net/threads/virtua-fighter-4-evolution-ps2-arcade-quality-restore-pack-remaster-hd.623138/",
    "site": "gbatemp.net",
    "serial": "",
@@ -9857,6 +10156,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "Virtua Fighter 4: Evolution",
+   "url": "https://gbatemp.net/threads/virtua-fighter-4-evolution-pcsx2-hd-texture.670301/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Mega",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "mvp899",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Wacky Races: Starring Dastardly and Muttley",
    "url": "https://gbatemp.net/threads/pcsx2-texture-hd-wacky-races-sles-50183-by-me.676426/",
    "site": "gbatemp.net",
@@ -9865,6 +10177,19 @@
    "regiao": "PAL",
    "tamanho": "1.13 GB",
    "autor": "NapoleonGaming",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "WALL-E",
+   "url": "https://gbatemp.net/threads/disneys-pixar-wall-e-ps2-hd-textures.669765/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "947 MB",
+   "autor": "ironhulk33",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -9948,6 +10273,19 @@
   },
   {
    "sistema": "PS2",
+   "nome": "We Love Katamari",
+   "url": "https://www.mediafire.com/file_premium/5vdddm3vpwurcp7/We_Love_Katamari.7z/file",
+   "site": "mediafire.com",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "416 MB",
+   "autor": "ironhulk33",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
    "nome": "Wild Arms 3",
    "url": "https://gbatemp.net/threads/my-hd-remaster-pack.630347/",
    "site": "gbatemp.net",
@@ -10014,6 +10352,19 @@
   {
    "sistema": "PS2",
    "nome": "WWE SmackDown! Here Comes the Pain",
+   "url": "https://gbatemp.net/threads/wwe-smackdown-here-comes-the-pain-upscaled-texture-pack-for-hctp-2x-mod-v2-coming-soon-read-post-for-more.680129/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "",
+   "regiao": "",
+   "tamanho": "",
+   "autor": "llp998",
+   "tipo": "AI Upscale",
+   "status": "In-Progress"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "WWE SmackDown! Here Comes the Pain",
    "url": "https://gbatemp.net/threads/ps2-wwe-smackdown-here-comes-the-pain-2-1-usa-slus-20787-hd-textures.656740/",
    "site": "gbatemp.net",
    "serial": "",
@@ -10039,19 +10390,6 @@
   },
   {
    "sistema": "PS2",
-   "nome": "WWE SmackDown! Here Comes the Pain",
-   "url": "https://gbatemp.net/threads/wwe-smackdown-here-comes-the-pain-upscaled-texture-pack-for-hctp-2x-mod-v2-coming-soon-read-post-for-more.680129/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "",
-   "regiao": "",
-   "tamanho": "",
-   "autor": "llp998",
-   "tipo": "AI Upscale",
-   "status": "In-Progress"
-  },
-  {
-   "sistema": "PS2",
    "nome": "WWE SmackDown! Shut Your Mouth",
    "url": "https://gbatemp.net/threads/wwe-smackdown-shut-your-mouth-hd-championship-pack-usa-recreated-by-hand.653223/",
    "site": "gbatemp.net",
@@ -10066,19 +10404,6 @@
   {
    "sistema": "PS2",
    "nome": "WWE SmackDown! vs. Raw",
-   "url": "https://gbatemp.net/threads/wwe-smackdown-vs-raw-4k-hd-remasterd-textures.646062/",
-   "site": "gbatemp.net",
-   "serial": "",
-   "restricao": "Ads",
-   "regiao": "NTSC-U",
-   "tamanho": "1.52 GB",
-   "autor": "Moataz",
-   "tipo": "AI Upscale",
-   "status": "Complete"
-  },
-  {
-   "sistema": "PS2",
-   "nome": "WWE SmackDown! vs. Raw",
    "url": "https://gbatemp.net/threads/wwe-smackdown-vs-raw-2007-hd-texture.628337/",
    "site": "gbatemp.net",
    "serial": "",
@@ -10086,6 +10411,19 @@
    "regiao": "",
    "tamanho": "498 MB",
    "autor": "EmulationLovers",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PS2",
+   "nome": "WWE SmackDown! vs. Raw",
+   "url": "https://gbatemp.net/threads/wwe-smackdown-vs-raw-4k-hd-remasterd-textures.646062/",
+   "site": "gbatemp.net",
+   "serial": "",
+   "restricao": "Ads",
+   "regiao": "NTSC-U",
+   "tamanho": "1.52 GB",
+   "autor": "Moataz",
    "tipo": "AI Upscale",
    "status": "Complete"
   },
@@ -10650,6 +10988,19 @@
   },
   {
    "sistema": "PSP",
+   "nome": "Dragon Ball Z: Shin Budokai",
+   "url": "https://gbatemp.net/threads/psp-dragon-ball-shin-budokai-1-ulus10081.685591/",
+   "site": "gbatemp.net",
+   "serial": "ULUS10081",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "meskh4h4",
+   "tipo": "AI Upscale",
+   "status": "Complete"
+  },
+  {
+   "sistema": "PSP",
    "nome": "Dragon Ball Z: Shin Budokai 2",
    "url": "https://forums.ppsspp.org/showthread.php?tid=35317",
    "site": "forums.ppsspp.org",
@@ -10669,7 +11020,7 @@
    "serial": "",
    "restricao": "",
    "regiao": "PAL",
-   "tamanho": "",
+   "tamanho": "1.38 GB",
    "autor": "meskh4h4",
    "tipo": "AI Upscale",
    "status": "Complete"
@@ -10686,6 +11037,19 @@
    "autor": "Hanz0",
    "tipo": "AI Upscale",
    "status": "Incomplete"
+  },
+  {
+   "sistema": "PSP",
+   "nome": "Dragon Ball: Shin Budokai",
+   "url": "https://gbatemp.net/threads/psp-hd-textures-pack-dragon-ball-z-shin-budokai-ulus10081-ntsc-ules00309-pal.685547/",
+   "site": "gbatemp.net",
+   "serial": "ULUS10081",
+   "restricao": "",
+   "regiao": "NTSC-U",
+   "tamanho": "",
+   "autor": "Huekage",
+   "tipo": "AI Upscale",
+   "status": "Complete"
   },
   {
    "sistema": "PSP",

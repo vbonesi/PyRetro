@@ -7,6 +7,13 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Índice de texturas atualizado pela planilha nova (Claude)
+
+- `core/texturas_fontes.json` regerado com a "Texture Packs Archive" de 21/12: 936 → 964 fontes (32 novas: 27 de PS2, 2 de
+  PSP, 3 de PS1; 4 saíram, todas de um autor que a planilha pôs na lista negra). Nenhuma das novas é de jogo da Biblioteca.
+- `tools/gerar_fontes_texturas.py` não lê mais a aba 3DS: rodar o gerador traria de volta o sistema retirado em 07/12.
+- Catálogo do Internet Archive conferido: os 352 pacotes seguem lá com o mesmo SHA-1; nenhum pacote novo nos dois itens.
+
 ## 21/12/2026 — Parecer técnico, 2º PR: docs enxutos, formatador, pyproject e guarda de caminhos (Claude)
 
 - **Docs (recomendação 4):** as seções superadas do roadmap (estado de 09/11, entregas e encerramentos de outubro, "Status
