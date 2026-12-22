@@ -1615,6 +1615,7 @@ def run_saude_job(emit, baixar_discos=True) -> None:
         if r["listas_com_falha"]:
             emit({"type": "log", "line": f"{len(r['listas_com_falha'])} lista(s) não baixaram; tente de novo mais tarde"})
         emit({"type": "system_done", "result": {"ok": True, "message": f"{len(r['roms'])} ROMs conferidas."}})
+        publicar_saude()
     finally:
         _saude_lock.release()
 
@@ -1641,6 +1642,37 @@ def saude_em_segundo_plano(forcar=False, agora=time.time) -> bool:
     # Sem baixar disco: são centenas de MB que ninguém pediu. Erro entra no registro de falhas por _emit_job.
     _start_job(lambda emit: run_saude_job(emit, baixar_discos=False))
     return True
+
+
+_saude_publicar = threading.Lock()
+SAUDE_RONDA = 15 * 60
+
+
+def publicar_saude() -> bool:
+    """Manda o resumo da Saúde para o celular, se mudou. Sem rede fica para a próxima ronda."""
+    cfg = load_config()
+    if not SAUDE_AUTOMATICA or not cloud_sync_mod.enabled(cfg):
+        return False
+    try:
+        with _saude_publicar:
+            lib = library_mod.load_library(Path(cfg["pc"]["library_root"]).expanduser() / "library.json")
+            dados = saude_mod.resumo(saude_mod.ultimo(SAUDE_DIR), catalogo_tv(), lib["games"])
+            return saude_mod.publicar(cloud_sync_mod.storage(cfg), SAUDE_DIR, dados)
+    except Exception:
+        logging.getLogger("pyretro").warning("não deu para publicar a Saúde do acervo", exc_info=True)
+        return False
+
+
+def ronda_da_saude(esperar=time.sleep) -> None:
+    """Serviço ligado: a conferência diária não depende de abrir Sistemas, e o celular recebe o que mudou na Biblioteca."""
+    esperar(60)
+    while True:
+        try:
+            saude_em_segundo_plano()
+        except Exception:
+            logging.getLogger("pyretro").warning("a ronda da Saúde do acervo falhou", exc_info=True)
+        publicar_saude()
+        esperar(SAUDE_RONDA)
 
 
 def run_heavy_catalog_job(emit) -> None:
@@ -1824,6 +1856,20 @@ def host_permitido(host: str) -> bool:
 
 
 CATALOGO = catalog_cache.Cache(ttl=30)
+
+
+def catalogo_tv():
+    """Catálogo do modo TV, pelo cache; também fora de um pedido HTTP (publicação da Saúde)."""
+    cfg = load_config()
+    library_path = Path(cfg['pc']['library_root']).expanduser() / 'library.json'
+
+    def montar():
+        lib = library_mod.load_library(library_path)
+        # RL1 (08/12/2026): port de fã do RecompLauncher por cartão, só leitura dos arquivos dele.
+        return recomp_mod.anotar(tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE')), lib)
+    return CATALOGO.obter(_assinatura_catalogo(cfg, library_path), montar)
+
+
 GZIP_MINIMO = 32 * 1024  # abaixo disso a compressão não paga o custo
 
 
@@ -1919,14 +1965,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({**response, 'game': game, 'suggestion': suggestion})
 
     def _tv_catalog(self):
-        cfg = load_config()
-        library_path = Path(cfg['pc']['library_root']).expanduser() / 'library.json'
-
-        def montar():
-            lib = library_mod.load_library(library_path)
-            # RL1 (08/12/2026): port de fã do RecompLauncher por cartão, só leitura dos arquivos dele.
-            return recomp_mod.anotar(tv_mod.catalog(cfg, lib, sortear_mod.load_heavy_catalog(HEAVY_CATALOG_PATH), arcade_romname_dat('ARCADE')), lib)
-        return CATALOGO.obter(_assinatura_catalogo(cfg, library_path), montar)
+        return catalogo_tv()
 
     def _follow_rename(self, cfg, code, old_label, new_label):
         """Depois da ROM renomeada: vínculo da Biblioteca e dados do modo TV/Android
@@ -2165,6 +2204,7 @@ def main() -> None:
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     registrar_ganchos()
     LIBRARY_POLLER.start()
+    threading.Thread(target=ronda_da_saude, daemon=True, name="pyretro-saude").start()
     print(f"PyRetro GUI rodando em http://{args.host}:{args.port}")
     try:
         server.serve_forever()

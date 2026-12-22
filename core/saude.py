@@ -72,6 +72,13 @@ FAZER = {
     "sem_card": "O jogo abre, mas ainda não está na Biblioteca. Abra, escolha Editar jogo e salve para criar o cartão.",
     "sem_capa": "Abra o jogo e escolha uma imagem em Capa.",
 }
+# O que muda quando quem lê está no celular (o resto do texto vale nos dois).
+FAZER_CELULAR = {
+    "abertos": "No PC, em Mais › Saúde do acervo, escolha Conferir de novo.",
+    "sem_card": "O jogo abre, mas ainda não está na Biblioteca. Abra e escolha Adicionar à Biblioteca.",
+    "sem_capa": "Abra o jogo e escolha uma imagem em Trocar capa.",
+}
+NUVEM = "saude/resumo.json"  # lido pelo Android (CloudSaude.kt)
 COMECO = 1024
 COMECO_DISCO = 17 * 2048  # até o descritor do volume, que diz o tamanho do disco
 _ROM = re.compile(r'rom \( name "?(.*?)"? size (\d+) .*?md5 "?([0-9A-Fa-f]{32})')
@@ -493,3 +500,28 @@ def selos(dados: dict) -> dict:
             selo["texto"] = f"{selo['texto']} · {texto}" if selo["secoes"] else texto
             selo["secoes"].append({**secao, "itens": itens})
     return out
+
+
+def para_celular(dados: dict) -> bytes:
+    """O resumo que o Android mostra: a data da conferência e os selos. Quem confere é só o PC."""
+    prontos = selos(dados)
+    for selo in prontos.values():
+        selo["secoes"] = [{**s, "fazer": FAZER_CELULAR.get(s["id"], s["fazer"])} for s in selo["secoes"]]
+    return json.dumps(
+        {"versao": 1, "quando": dados["quando"], "selos": prontos}, ensure_ascii=False, sort_keys=True
+    ).encode()
+
+
+def publicar(storage, pasta, dados: dict) -> bool:
+    """Manda o resumo para a nuvem só quando ele mudou desde o último envio. Devolve se enviou."""
+    conteudo = para_celular(dados)
+    marca, atual = pasta / "publicado.md5", hashlib.md5(conteudo).hexdigest()
+    try:
+        if marca.read_text() == atual:
+            return False
+    except OSError:
+        pass
+    storage.put(NUVEM, conteudo, overwrite=True)
+    pasta.mkdir(parents=True, exist_ok=True)
+    marca.write_text(atual)
+    return True

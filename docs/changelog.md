@@ -7,6 +7,15 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saúde do acervo no celular, Android 1.2.0 (Claude)
+
+- Cada sistema do app mostra o mesmo selo do modo TV (✓, ! ou ✗). Dentro de um sistema com pendência, o primeiro botão diz o motivo e abre a lista:
+  o que fazer em cada caso e os jogos, que levam à ficha. Embaixo, a data da última conferência.
+- Quem confere continua sendo só o PC. Ele publica um resumo em `saude/resumo.json` na nuvem quando algo muda (`core/saude.py:publicar`); o app lê ao
+  abrir e guarda uma cópia, que vale sem internet (`CloudSaude.kt`). O celular não lê ROM nenhuma para isso.
+- Com o serviço ligado, o PC verifica a cada 15 minutos se há resumo novo e faz a conferência diária mesmo sem ninguém abrir Sistemas (sem baixar disco).
+- 845 testes Python e 310 do Android. Ainda não conferido no aparelho.
+
 ## 22/12/2026 — O selo de Sistemas diz qual é o problema (Claude)
 
 - Dentro de um sistema com "!" ou "✗", um botão ao lado da ordem diz o motivo ("! 3 ROMs sem cartão"). Ele abre a lista dos jogos com o que fazer

@@ -50,6 +50,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private val drive by lazy { GoogleDrive(this, store.prefs) }
     /** Logos dos cartões (R6/R7): cópia dos PNG de PyRetro-Nuvem/logos; vazio = silhuetas. */
     private val logosDir by lazy { java.io.File(filesDir, "logos") }
+    private val saudeFile by lazy { java.io.File(filesDir, "saude.json") }
+    private var saude by mutableStateOf(Saude())
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     @Volatile private var games = emptyList<Game>()
     /** Ports instalados na última leitura; null até a primeira lista carregada (sem aviso de "novo" na abertura). */
@@ -173,6 +175,9 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         handler.postDelayed({ if (!isFinishing && !isDestroyed) work.execute { AppSync.prefetchCovers(this, store, drive, games) } }, 8000)
         if (drive.connected) work.execute { runCatching { CloudLogos.sincronizar(DriveCloudStorage(drive, maxBytes = CloudLogos.MAX_BYTES), logosDir) }
             .onSuccess { r -> if (r.baixados.isNotEmpty() || r.removidos.isNotEmpty()) runOnUiThread { logosVersao.intValue++ } } }
+        // Saúde do acervo: o PC confere e publica; aqui só o resumo. Sem rede vale a cópia guardada.
+        if (drive.connected) work.execute { if (runCatching { CloudSaude.sincronizar(DriveCloudStorage(drive, maxBytes = CloudSaude.MAX_BYTES), saudeFile) }.getOrDefault(false)) {
+            val nova = CloudSaude.guardada(saudeFile); runOnUiThread { if (!isDestroyed) saude = nova } } }
     }
     override fun onResume() { super.onResume(); rev++; reload(); syncNow(force = false); flows.onResume() }
     override fun onPause() { flows.onPause(); super.onPause() }
@@ -194,6 +199,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = LibraryStore(this)
+        reader.execute { val s = CloudSaude.guardada(saudeFile); runOnUiThread { if (!isDestroyed && saude.selos.isEmpty()) saude = s } }
         if (AppSync.enabled && drive.connected) LibraryWorker.schedule(this)
         gamepad = gamepadPresent(); (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(this, null)
         // Girar recria a Activity: o destino volta do estado salvo (antes a barra marcava Sistemas com a tela de Mais aberta).
@@ -267,12 +273,12 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
                             open != null -> GameScreen(store, open, remember(open.key, rev, shell) { factsOf(open) }, rev, { runAction(open, it) }, ::changed, { openKey = null }, mod, { e -> Edicoes.jogoDaEdicao(shell.games, open, e) }, { g -> openKey = g.key }, { resetStats(open) })
                             // Abrir um card tira a lista da tela; o holder guarda rolagem, filtro e busca de cada destino para a volta (antes voltava ao começo e sem filtro).
                             else -> screens.SaveableStateProvider(current.name + sub) { when {
-                                sub.startsWith("sys:") -> SistemasRules.TODOS.firstOrNull { it.code == sub.removePrefix("sys:") }?.let { SystemGridScreen(shell, it, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openGame(g) }, mod) }
+                                sub.startsWith("sys:") -> SistemasRules.TODOS.firstOrNull { it.code == sub.removePrefix("sys:") }?.let { SystemGridScreen(shell, it, saude, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openGame(g) }, mod) }
                                 sub == "home" -> HomeScreen(shell, ::openGame, ::openStatus, ::openPackage, { sub = ""; select(Destination.BUSCAR) }, mod)
                                 sub == "wishlist" -> WishlistScreen(shell, { g -> if (g.key.startsWith("wish:")) wishKey = g.key else openKey = g.key }, ::openStatus, mod)
                                 sub == "search" -> SearchScreen(shell, ::openGame, ::openStatus, mod)
                                 sub == "ports" -> PortsScreen(shell, ::openGame, ::openStatus, mod)
-                                current == Destination.SISTEMAS || current == Destination.ADICIONAR -> SystemsScreen(shell, logosDir, { c -> sub = if (c.code == "desejados") "wishlist" else "sys:${c.code}" }, ::openStatus, mod)
+                                current == Destination.SISTEMAS || current == Destination.ADICIONAR -> SystemsScreen(shell, logosDir, saude, { c -> sub = if (c.code == "desejados") "wishlist" else "sys:${c.code}" }, ::openStatus, mod)
                                 current == Destination.BUSCAR -> LibraryScreen(shell, ::openGame, ::openStatus, ::drawGame, flows::showStats, mod) { openTool("adicionar") }
                                 current == Destination.SORTEAR -> DrawScreen(shell, ::drawGame, mod)
                                 else -> MoreScreen({ id -> when (id) { "stats" -> flows.showStats(); "status" -> openStatus(); "options" -> showOptions = true; "downloads" -> openTool("downloads"); else -> sub = id } }, mod)

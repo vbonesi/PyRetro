@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,8 +95,11 @@ private fun rememberLogo(dir: File, chave: String): ImageBitmap? = remember(dir,
 /** Sobe quando a cópia dos logos termina, para os cartões relerem o cache. */
 val logosVersao = mutableIntStateOf(0)
 
+/** Cor do selo da Saúde: verde conferido, amarelo pendência de cadastro, vermelho arquivo com defeito (as mesmas do modo TV). */
+private fun corSelo(s: SaudeSelo) = when (s.estado) { "ok" -> Color(0xFF2E9E5B); "problema" -> Color(0xFFC73A3A); else -> Color(0xFFE0A21B) }
+
 @Composable
-private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Modifier, onOpen: () -> Unit) {
+private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, selo: SaudeSelo?, modifier: Modifier, onOpen: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val logo = rememberLogo(logos, cartao.logo)
@@ -105,6 +111,9 @@ private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Mod
         Box(Modifier.fillMaxWidth().height(if (baixa) 32.dp else 64.dp), contentAlignment = Alignment.Center) {
             if (logo != null) Image(logo, cartao.nome, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else StrokeIcon(cartao.silhueta, Color.White.copy(alpha = .85f), Modifier.size(if (baixa) 30.dp else 56.dp))
+            if (selo != null) Box(Modifier.align(Alignment.TopEnd).size(18.dp).clip(RoundedCornerShape(50)).background(corSelo(selo)).semantics { contentDescription = selo.texto }, contentAlignment = Alignment.Center) {
+                Text(selo.marca, Modifier.clearAndSetSemantics { }, color = if (selo.estado == "atencao") Color.Black else Color.White, fontSize = 11.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Text(cartao.nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (baixa) 2.dp else 8.dp))
         Text(if (contagem == 1) "1 jogo" else "$contagem jogos", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
@@ -114,7 +123,7 @@ private fun SystemCard(cartao: Cartao, contagem: Int, logos: File, modifier: Mod
 /** Tela Sistemas (R7): três carrosséis (Modernos, Retrô, Listas); o foco volta ao último cartão aberto. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
+fun SystemsScreen(data: ShellData, logos: File, saude: Saude, onOpen: (Cartao) -> Unit, onStatus: () -> Unit, modifier: Modifier = Modifier) {
     val entradas = remember(data.entries, data.wish, data.quero) { sistemasEntradas(data) }
     val grupos = remember(entradas) { SistemasRules.cartoes(entradas) }
     val memoria = remember { FocusMemory.get("sistemas") }
@@ -140,7 +149,7 @@ fun SystemsScreen(data: ShellData, logos: File, onOpen: (Cartao) -> Unit, onStat
                             if (i == cartoes.lastIndex) right = FocusRequester.Cancel
                             if (i == 0 && !paisagem) left = FocusRequester.Cancel
                         }
-                        SystemCard(c, n, logos, pontas.then(if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier)) { onOpen(c) }
+                        SystemCard(c, n, logos, saude.selos[c.code], pontas.then(if (c.code == lembrado) Modifier.focusRequester(alvo) else Modifier)) { onOpen(c) }
                     }
                 }
             }
@@ -165,7 +174,9 @@ object SistemaChips {
 /** Grade de um cartão: chips de situação (LB/RB passam), ordem por nome, ficha abre e volta ao mesmo jogo. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, modifier: Modifier = Modifier) {
+fun SystemGridScreen(data: ShellData, cartao: Cartao, saude: Saude, onOpen: (Game) -> Unit, modifier: Modifier = Modifier) {
+    val selo = saude.selos[cartao.code]?.takeIf { it.pendente }
+    var pendencias by remember { mutableStateOf(false) }
     var chip by rememberSaveable(cartao.code) { mutableStateOf("todos") }
     val entradas = remember(data.entries, data.wish, data.quero, cartao.code) { SistemasRules.doSistema(sistemasEntradas(data), cartao.code) }
     val byKey = remember(data.games, data.wish, data.quero) { (data.games + data.wish + data.quero).associateBy { it.key } }
@@ -176,6 +187,7 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
     val chipAtual = remember { FocusRequester() }
     val restore = rememberRestore(screen, keys, gridState, chipAtual)
     val (focusKey, focusRequester) = restore
+    if (pendencias && selo != null) PendenciasPanel(cartao, selo, saude.quando, data.games, { pendencias = false }) { g -> pendencias = false; FocusMemory.set(screen, g.key); onOpen(g) }
     Column(modifier.fillMaxSize().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) false else when (e.key) {
             Key.ButtonL1 -> { chip = SistemaChips.passo(chip, -1); true }
@@ -186,6 +198,7 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
         Text(cartao.nome, Modifier.padding(start = 16.dp, top = 12.dp), style = MaterialTheme.typography.headlineSmall)
         Text("${keys.size} de ${entradas.size} jogos · LB/RB trocam a situação", Modifier.padding(start = 16.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (selo != null) item { RingButton("${selo.marca} ${selo.texto}", compact = true) { pendencias = true } }
             items(SistemaChips.CHIPS) { (id, rotulo) -> RingButton("$rotulo (${entradas.count { SistemaChips.casa(it, id) }})", if (id == chip) Modifier.focusRequester(chipAtual) else Modifier, selected = id == chip, compact = true) { chip = id } }
         }
         if (keys.isEmpty()) Text(if (data.loaded) "Nenhum jogo aqui." else "Carregando…", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -193,6 +206,25 @@ fun SystemGridScreen(data: ShellData, cartao: Cartao, onOpen: (Game) -> Unit, mo
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(keys, key = { it }) { key -> byKey[key]?.let { GameCard(data, it, onOpen, if (key == focusKey) Modifier.focusRequester(focusRequester) else Modifier, screen) } }
         }
+    }
+}
+
+/** O que o selo do sistema aponta: cada caso com o que fazer e os jogos. Abrir um jogo daqui faz a volta da ficha cair nele na grade. */
+@Composable
+private fun PendenciasPanel(cartao: Cartao, selo: SaudeSelo, quando: Long, games: List<Game>, onDismiss: () -> Unit, onOpen: (Game) -> Unit) {
+    val linhas = remember(selo, games) { selo.secoes.map { s -> s to s.itens.map { it to CloudSaude.jogo(games, cartao.code, it) } } }
+    val primeiro = linhas.flatMap { it.second }.firstOrNull { it.second != null }?.first
+    val fraco = MaterialTheme.colorScheme.onSurfaceVariant
+    SidePanel("Saúde · ${cartao.nome}", onDismiss) {
+        linhas.forEach { (secao, itens) ->
+            item { Text(secao.titulo, Modifier.padding(top = 8.dp), fontWeight = FontWeight.Bold); Text(secao.fazer, fontSize = 13.sp, color = fraco) }
+            items(itens) { (item, jogo) ->
+                if (jogo != null) PanelItem(item.nome, initial = item === primeiro) { onOpen(jogo) } else Text(item.nome, Modifier.padding(vertical = 4.dp))
+                if (item.detalhe.isNotBlank()) Text(item.detalhe, fontSize = 12.sp, color = fraco)
+            }
+        }
+        item { PanelItem("Fechar", initial = primeiro == null, onClick = onDismiss) }
+        if (quando > 0) item { Text("Conferido no PC em " + java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(quando)), fontSize = 12.sp, color = fraco) }
     }
 }
 

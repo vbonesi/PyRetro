@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
 
-from core import saude
+from core import cloud, saude
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gui"))
 import server  # noqa: E402
@@ -148,6 +148,26 @@ class TestConferir(unittest.TestCase):
         self.assertEqual(s["FC"]["secoes"], [])
         self.assertEqual(saude.selos(saude.resumo(None, [], [])), {})
 
+    def test_celular_recebe_os_selos_so_quando_mudam(self):
+        self.conferir()
+        nuvem = cloud.MemoryStorage()
+        catalogo = [{"name": "Solta", "code": "PS", "local": True, "cover": "/x"}]
+        dados = saude.resumo(saude.ultimo(self.pasta), catalogo, [])
+        self.assertTrue(saude.publicar(nuvem, self.pasta, dados))
+        self.assertFalse(saude.publicar(nuvem, self.pasta, dados))
+        lido = json.loads(nuvem.get(saude.NUVEM))
+        self.assertEqual((lido["versao"], lido["quando"]), (1, dados["quando"]))
+        self.assertIn("Adicionar à Biblioteca", lido["selos"]["PS"]["secoes"][0]["fazer"])
+        self.assertTrue(saude.publicar(nuvem, self.pasta, saude.resumo(saude.ultimo(self.pasta), [], [])))
+        self.assertNotIn("PS", json.loads(nuvem.get(saude.NUVEM))["selos"])
+
+    def test_envio_que_falha_e_repetido_depois(self):
+        nuvem = cloud.MemoryStorage()
+        dados = saude.resumo(None, [], [])
+        with patch.object(nuvem, "put", side_effect=OSError("sem rede")), self.assertRaises(OSError):
+            saude.publicar(nuvem, self.pasta, dados)
+        self.assertTrue(saude.publicar(nuvem, self.pasta, dados))
+
 
 class TestDiscos(unittest.TestCase):
     def iso(self, setores=20):
@@ -240,6 +260,26 @@ class TestAutomatica(unittest.TestCase):
                 self.assertTrue(server.saude_em_segundo_plano(forcar=True, agora=lambda: dia + 7200))
                 self.assertTrue(server.saude_em_segundo_plano(agora=lambda: dia + 90000 + 7200))
             self.assertEqual(job.call_count, 3)
+
+    def test_ronda_continua_depois_de_falhar(self):
+        class Fim(Exception):
+            pass
+
+        esperas = iter([None, None, None, Fim])
+
+        def esperar(_segundos):
+            if next(esperas) is Fim:
+                raise Fim
+
+        with (
+            patch.object(server, "SAUDE_AUTOMATICA", True),
+            patch.object(server, "saude_em_segundo_plano", side_effect=OSError("disco")) as conferir,
+            patch.object(server, "load_config", return_value={"cloud": {"remote": "x:"}, "pc": {}}) as cfg,
+            self.assertLogs("pyretro", "WARNING"),
+            self.assertRaises(Fim),
+        ):
+            server.ronda_da_saude(esperar)
+        self.assertEqual((conferir.call_count, cfg.call_count), (3, 3))  # sem library_root a publicação também falha
 
 
 if __name__ == "__main__":
