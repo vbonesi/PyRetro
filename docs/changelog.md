@@ -7,6 +7,17 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saves por jogo no celular, Android 1.1.0 (Claude)
+
+- **Saves por jogo** (era "Saves na nuvem") lista jogos, pendentes primeiro, com a mesma regra do PC (`SavesPainel.kt`). Na ficha de cada um:
+  situação de cada save e estado, conflito com aparelho e data de envio, versões anteriores, fixar e esquecer. "Saves" na ficha do jogo abre
+  direto os arquivos dele.
+- **Fixar versão:** a fixada vira `.pyretro-fixada-…` ao lado do save, fora da conta das 10, da poda e da sincronização. Dá para fixar o save em uso.
+- **Restaurar:** o save em uso vai para o histórico antes, e a versão restaurada segue para a nuvem na próxima sincronização.
+- Sem internet, a tela mostra os saves do aparelho, e fixar e restaurar continuam funcionando.
+- Limites: no PSP, restaurar é arquivo por arquivo; o nome do jogo de PSP só aparece se o ID dele já foi escolhido na ficha.
+- 298 testes JVM. **Ainda não rodou em aparelho:** compilada com o celular fora do cabo (`StorageSmoke` ganhou o caso de fixar e restaurar).
+
 ## 22/12/2026 — Tela única de saves e versão fixada (Claude)
 
 - **Mais › Saves** (era "Saves na nuvem") mostra os jogos, não mais uma lista de caminhos: pendentes primeiro, depois os em dia e, à
