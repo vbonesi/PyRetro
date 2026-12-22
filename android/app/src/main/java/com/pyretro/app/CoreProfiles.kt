@@ -12,7 +12,6 @@ object CoreProfiles {
         "SMS" to listOf("genesis_plus_gx" to "Genesis Plus GX", "picodrive" to "PicoDrive"),
         "GG" to listOf("genesis_plus_gx" to "Genesis Plus GX", "gearsystem" to "Gearsystem"),
         "N64" to listOf("mupen64plus_next_gles3" to "Mupen64Plus-Next GLES3", "mupen64plus_next_gles2" to "Mupen64Plus-Next GLES2", "parallel_n64" to "ParaLLEl N64"),
-        "NDS" to listOf("melonds" to "melonDS", "melondsds" to "melonDS DS", "desmume" to "DeSmuME"),
         "PCE" to listOf("mednafen_pce" to "Beetle PCE", "mednafen_pce_fast" to "Beetle PCE Fast"),
         "PCECD" to listOf("mednafen_pce" to "Beetle PCE", "mednafen_pce_fast" to "Beetle PCE Fast"),
         "ARCADE" to listOf("fbneo" to "FinalBurn Neo", "mame2003_plus" to "MAME 2003 Plus"),

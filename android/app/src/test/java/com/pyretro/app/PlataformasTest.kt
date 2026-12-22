@@ -19,12 +19,12 @@ class PlataformasTest {
         assertEquals("NSW2", Plataformas.codigo("Switch 2"))
         assertNull(Plataformas.codigo("PlayStation 4")); assertNull(Plataformas.codigo(null)); assertNull(Plataformas.codigo(""))
     }
-    @Test fun `sistema da plataforma so PS1 a Wii`() {
+    @Test fun `sistema da plataforma so PS1, PS2 e PSP`() {
         assertEquals("PS", OndeRoda.sistemaDaPlataforma("PS1"))
         assertEquals("PS2", OndeRoda.sistemaDaPlataforma("PS2"))
-        assertEquals("3DS", OndeRoda.sistemaDaPlataforma("3DS"))
-        assertEquals("NGC", OndeRoda.sistemaDaPlataforma("Game Cube"))
-        assertEquals("WII", OndeRoda.sistemaDaPlataforma("Nintendo - Wii"))
+        assertEquals("PSP", OndeRoda.sistemaDaPlataforma("PSP"))
+        // DS, 3DS, GameCube e Wii saíram em 22/12/2026: o texto ainda é reconhecido por Plataformas, mas não vira console
+        assertNull(OndeRoda.sistemaDaPlataforma("3DS")); assertNull(OndeRoda.sistemaDaPlataforma("Game Cube")); assertNull(OndeRoda.sistemaDaPlataforma("Nintendo DS"))
         assertNull(OndeRoda.sistemaDaPlataforma("Famicom"))     // retrô não é "entre gerações"
         assertNull(OndeRoda.sistemaDaPlataforma("Switch 2"))
     }

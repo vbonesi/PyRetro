@@ -2,7 +2,7 @@
 
 - **Modernos**: Switch, PS4, Xbox, Steam, PC (Epic + GOG + Amazon e o que roda no PC sem loja), Switch 2 e Celular
   (comprado na loja do celular ou "joguei em" celular, 11/12/2026).
-- **Retrô**: um cartão por sistema com jogo (PS1…DS, Xbox 360 e os retrô de ``core/consoles``). "Joguei em" um sistema
+- **Retrô**: um cartão por sistema com jogo (PS1, PS2, PSP, Xbox 360 e os retrô de ``core/consoles``). "Joguei em" um sistema
   (ROM emulada, cópia pirata…) põe o jogo no cartão dele, como a ROM (``consoles`` do item).
 - **Listas**: Jogando e Desejados. (O cartão Port saiu em 08/12/2026: o jogo com port fica no console original,
   com a marca ``port``; ver ``eh_port``.)
@@ -25,7 +25,7 @@ RETRO = [("SFC", "SNES", "#5b4b8a", "cart"), ("FC", "NES", "#8b2c2c", "cart"), (
          ("MD", "Mega Drive", "#222222", "cart"), ("SMS", "Master System", "#1f3d7a", "cart"), ("GBC", "GBC", "#6b2a8a", "handheld"),
          ("GB", "GB", "#4f6b3a", "handheld"), ("GG", "Game Gear", "#333333", "handheld"), ("N64", "N64", "#2f6b3a", "cart"),
          ("PS", "PS1", "#555b66", "disc"), ("PS2", "PS2", "#1c2b55", "disc"), ("PSP", "PSP", "#2a2a2a", "handheld"),
-         ("NDS", "DS", "#6b6f78", "handheld"), ("xbox360", "Xbox 360", "#4f7a1d", "box"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
+         ("xbox360", "Xbox 360", "#4f7a1d", "box"), ("PCE", "PC Engine", "#6b5a2a", "cart"),
          ("PCECD", "PC Engine CD", "#5a4a22", "disc"), ("ARCADE", "Arcade", "#7a3a10", "arcade")]
 LISTAS = [("jogando", "Jogando", "#0f6b5a", "play"), ("desejados", "Desejados", "#7a2a55", "star")]
 GRUPOS = [("modernos", "Modernos", MODERNOS), ("retro", "Retrô", RETRO), ("listas", "Listas", LISTAS)]

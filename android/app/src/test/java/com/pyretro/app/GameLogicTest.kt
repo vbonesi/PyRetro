@@ -28,7 +28,6 @@ class GameLogicTest {
     @Test fun coreProfilesKeepExistingDefaultsAndRejectUnknownPaths() {
         assertEquals("nestopia",CoreProfiles.id("FC"))
         assertEquals("mednafen_pce",CoreProfiles.id("PCECD"))
-        assertEquals("melonds",CoreProfiles.id("NDS"))
         assertEquals("mupen64plus_next_gles3",CoreProfiles.id("N64"))
         assertEquals("fceumm",CoreProfiles.id("FC","fceumm"))
         try { CoreProfiles.id("FC","../../bad.so");fail("core livre não pode formar um caminho") } catch(_:IllegalArgumentException) {}

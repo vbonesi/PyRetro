@@ -89,7 +89,7 @@ object GameRules {
 
     /** Menu "⋯ Mais". */
     fun more(f: GameFacts): List<GameAction> = listOfNotNull(
-        GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal && f.code != "NDS" },
+        GameAction.MOONLIGHT.takeIf { f.rom && f.pcLocal },
         GameAction.OTHER_ROM.takeIf { f.rom && f.baixa },
         GameAction.DRIVE_PICK.takeIf { f.rom && f.baixa },
         GameAction.REMOVE.takeIf { f.onPhone || f.drive },

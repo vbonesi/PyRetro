@@ -32,10 +32,10 @@ class LibraryStore(val context:Context,val preferenceName:String="pyretro") {
     val cloudLibrary get()=cloudLibraryDelegate.value
     /** Só para testes: o banco do diário é um por processo e fica aberto enquanto o app vive. */
     fun closeJournal() { AndroidJournalDb.release(preferenceName+"-library.db") }
-    val folders=linkedMapOf("NDS" to "Nintendo DS", "PS" to "PlayStation", "PSP" to "PSP",
+    val folders=linkedMapOf("PS" to "PlayStation", "PSP" to "PSP",
         "FC" to "NES", "SFC" to "Super Nintendo", "GB" to "Game Boy", "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance",
         "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD", "ARCADE" to "Arcade")
-    private val extensions=mapOf("NDS" to setOf("nds","zip","7z"),
+    private val extensions=mapOf(
         "PS" to setOf("chd","pbp","cue","m3u"),"PSP" to setOf("iso","cso","chd","pbp"),
         "FC" to setOf("nes","zip"),"SFC" to setOf("sfc","smc","swc","fig","zip"),"GB" to setOf("gb","zip"),
         "GBC" to setOf("gbc","zip"),"GBA" to setOf("gba","zip"),"MD" to setOf("md","gen","smd","bin","zip"),

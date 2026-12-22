@@ -20,7 +20,6 @@ Critério: render interno entre 1080p e 1440p, que cabe na potência e fica nít
 | PS2 | PCSX2, Vulkan **fixado na RTX**, **3x**, anisotrópico 16x, VSync, patches de widescreen e de remover entrelaçamento | não abre |
 | PSP | PPSSPP, Vulkan, **5x**, anisotrópico 16x, VSync | PPSSPP, Vulkan, 5x, upscale de textura xBRZ 2x |
 | N64 | Mupen64Plus-Next (GLideN64), 1920×1440, MSAA 4x, filtro bilinear no lugar do CRT, **sem rewind** | igual, com o CRT royale global por cima, sem rewind |
-| DS | melonDS | melonDS |
 | 2D (8 e 16 bits, portáteis, arcade) | CRT royale, Mega Bezel, guest NTSC ou LCD grid, conforme o núcleo | os mesmos presets |
 | Switch 2 | Fritchii, em tela cheia | não abre |
 
@@ -46,7 +45,6 @@ Saves e estados do RetroArch ficam numa pasta por sistema (`saves/<código>/`, `
 - **PCSX2 com `Adapter` vazio** usa a Intel e cai para 30–37 fps. No PPSSPP o adaptador está vazio (`VulkanDevice`) e não foi medido.
 - **PPSSPP com a tela bloqueada** não mostra o primeiro quadro e marca o Vulkan como falho em `FailedGraphicsBackends.txt`;
   esvazie o arquivo para voltar.
-- **melonDS no PC:** o núcleo do buildbot precisa de `patchelf --clear-execstack`; o lançador refaz isso sozinho.
 - **Testar um jogo no celular** pode regravar o estado automático (`savestate_auto_save`, `savestate_automatic_interval`).
 - **PS1:** cartão em `saves/PS/<jogo>.srm`. Estados do antigo DuckStation não abrem no SwanStation; os cartões dele seguem
   guardados em `Saves/PS1-DuckStation`.
