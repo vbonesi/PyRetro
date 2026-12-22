@@ -6,6 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import isolamento  # noqa: F401 - HOME, config e caches de teste (antes de core/server)
+
 from core import saude
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gui"))
