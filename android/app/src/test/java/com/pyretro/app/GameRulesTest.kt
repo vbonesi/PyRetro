@@ -8,7 +8,7 @@ class GameRulesTest {
         code: String = "FC", key: String = "k", id: String = "i", onPhone: Boolean = false, queued: Boolean = false, linked: Boolean = false,
         downloadable: Boolean = false, pcLocal: Boolean = false, drive: Boolean = false, online: Boolean = true, driveConnected: Boolean = false,
         stream: String? = null, platform: String = "NES", posse: String = "", tenho: List<String> = emptyList(), onde: List<String> = emptyList(),
-    ) = GameFacts(key, id, code, platform, code.isNotEmpty() && code in setOf("FC", "PS", "NDS", "3DS", "PSP"), onPhone, queued, linked, downloadable, pcLocal, drive,
+    ) = GameFacts(key, id, code, platform, code.isNotEmpty() && code in setOf("FC", "PS", "PSP"), onPhone, queued, linked, downloadable, pcLocal, drive,
         online, driveConnected, stream, posse = posse, tenhoLabels = tenho, ondeLabels = onde)
 
     @Test fun `a acao principal segue o contexto do jogo`() {
@@ -54,7 +54,6 @@ class GameRulesTest {
         assertEquals(emptyList<GameAction>(), GameRules.more(facts(code = "")))
         assertEquals(listOf(GameAction.OTHER_ROM, GameAction.DRIVE_PICK), GameRules.more(facts()))
         assertEquals(listOf(GameAction.MOONLIGHT, GameAction.OTHER_ROM, GameAction.DRIVE_PICK, GameAction.REMOVE), GameRules.more(facts(pcLocal = true, drive = true)))
-        assertFalse(GameAction.MOONLIGHT in GameRules.more(facts(code = "NDS", pcLocal = true)))
     }
     @Test fun `avisos e ids das acoes`() {
         assertEquals(1, GameRules.notes(facts(code = "", stream = GameRules.XBOX)).size)
@@ -70,9 +69,9 @@ class GameRulesTest {
         assertEquals(GameAction.DRIVE_SEARCH, GameRules.primary(facts(code = "PS"))!!.first)
         assertTrue(Game("i", "k", "RayStorm", "PlayStation", "PS", drive = true).downloadable)
     }
-    @Test fun `PSP e DS nao oferecem download nem procura de ROM`() {
+    @Test fun `PSP nao oferece download nem procura de ROM`() {
         assertNull(GameRules.primary(facts(code = "PSP", downloadable = true, linked = true)))
-        assertFalse(facts(code = "NDS", linked = true).canDownload)
+        assertFalse(facts(code = "PSP", linked = true).canDownload)
         assertEquals(GameAction.PLAY, GameRules.primary(facts(code = "PSP", onPhone = true))!!.first)
         assertEquals("Não baixa neste celular · veja onde jogar", GameRules.state(facts(code = "PSP")))
         assertTrue(GameRules.notes(facts(code = "PSP")).isEmpty())

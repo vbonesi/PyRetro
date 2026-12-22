@@ -27,7 +27,7 @@ Moonlight, texturas de PSP em RAR/7z ou do catálogo (o notebook prepara e manda
 
 ## Jogar
 
-- **RetroArch:** abre a ROM local com o core padrão do PyRetro já instalado no RetroArch (PS1 SwanStation, DS melonDS, NES
+- **RetroArch:** abre a ROM local com o core padrão do PyRetro já instalado no RetroArch (PS1 SwanStation, NES
   Nestopia, PC Engine Beetle PCE…). O app não instala cores, BIOS nem emuladores.
 - **PPSSPP** (PSP): recebe a ROM pela concessão da pasta Jogos.
 - **Ports de fã:** "Jogar o port" ou "Instalar no RecompLauncher" na ficha; Mais › Tem port no celular mostra os instalados.

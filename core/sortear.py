@@ -61,7 +61,7 @@ RETRO_CODES = frozenset({"FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N6
 MOBILE = frozenset({"Mobile", "Android"})   # 03/12/2026: Android e iOS viraram uma plataforma só
 GRUPOS_ONDE_JOGAR = ("retro", "geracoes", "quero", "tenho", "celular", "todos")
 # "Entre gerações": os sistemas que não são retrô nem moderno (pedido do Victor, 28/11/2026).
-SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP", "NDS"})
+SISTEMAS_ENTRE_GERACOES = frozenset({"PS", "PS2", "PSP"})  # o DS saiu em 22/12/2026
 _PLATAFORMAS_QUERO = ("switch", "ps4")        # "quero jogar" que existe no Switch ou no PS4
 _PLATAFORMAS_TENHO = ("ps4", "xbox", "pc")    # "já tenho" no PS4, Xbox ou PC
 
@@ -96,7 +96,7 @@ def _pool_celular(cfg: dict, catalog: dict, library: dict) -> list:
 
 
 def _pool_geracoes(library: dict) -> list:
-    """[(id, nome, "biblioteca")] dos cards de PS1, PS2, PSP e DS. Um card pode estar também em
+    """[(id, nome, "biblioteca")] dos cards de PS1, PS2 e PSP. Um card pode estar também em
     "quero" (ex.: um PS2 que existe no PS4)."""
     return [(g["id"], g["nome"], "biblioteca") for g in library["games"]
             if not g.get("oculto") and any(f.startswith("rom:") and f[4:] in SISTEMAS_ENTRE_GERACOES for f in g.get("fontes", []))]

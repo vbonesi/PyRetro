@@ -17,7 +17,7 @@ object GameLauncher {
         return (if (parts[0] == "primary") "/storage/emulated/0/" else "/storage/${parts[0]}/") + parts[1]
     }
 
-    fun coreId(store: LibraryStore, code: String) = CoreProfiles.id(code, store.prefs.getString("core:$code", if (code == "NDS") store.prefs.getString("nds-core", null) else null))
+    fun coreId(store: LibraryStore, code: String) = CoreProfiles.id(code, store.prefs.getString("core:$code", null))
 
     private fun installed(context: Context, vararg packages: String) = packages.firstOrNull { context.packageManager.getLaunchIntentForPackage(it) != null }
 

@@ -3,12 +3,13 @@
 PyRetro - CLI de manutenção do acervo RetroArch (PC <-> Android).
 
 Comandos:
-    retrosync sync [saves|states|metrics|covers|all]  [--apply]   (ainda não implementado)
+    retrosync sync [covers]  [--apply]   (só capas; saves vão pela nuvem)
     retrosync backup-config [pc|android|all] [--apply]
     retrosync rebuild-playlist <SISTEMA> [pc|android|all] [--apply]
     retrosync fetch-covers <SISTEMA|all> [--apply]
     retrosync fetch-covers-cloud <SISTEMA|all> [--apply]
-    retrosync fix-cues <pasta|all> [--rename-files] [--apply]     (ainda não implementado)
+    retrosync heavy-roms <SISTEMA> [--send NOME | --download NOME] [--apply]
+    retrosync fix-cues <pasta|all> [--rename-files] [--apply]     (ainda não faz nada)
     retrosync heavy-catalog [--apply]
     retrosync sortear [SISTEMA]
     retrosync library-import-sheet <CSV> [--apply]
@@ -933,7 +934,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="retrosync", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
 
-    sync = sub.add_parser("sync", help="sincroniza saves/metricas/capas PC <-> Android")
+    sync = sub.add_parser("sync", help="sincroniza capas PC <-> Android (saves vão pela nuvem)")
     sync.add_argument("scope", choices=["saves", "states", "metrics", "covers", "all"], default="all", nargs="?")
     sync.add_argument("--apply", action="store_true", help="aplica as mudancas (padrao: so mostra)")
 

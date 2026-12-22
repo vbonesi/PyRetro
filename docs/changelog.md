@@ -5,6 +5,16 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 22/12/2026 — DS fora do código; Android 1.2.4 (Claude)
+
+- O Victor tirou DS, 3DS, GameCube e Wii do acervo. Saem o `[systems.NDS]` do `config.example.toml`, o DS do lançador do PC,
+  do cartão de Sistemas, do filtro "Onde jogar", do Sortear "Entre gerações" (agora PS1, PS2 e PSP) e a configuração do
+  melonDS em `tools/configure_xbox.py`. O texto da plataforma ("Nintendo 3DS", "Game Cube"…) não vira mais console do card.
+  Os nomes seguem nas tabelas de identificação, como manda `docs/sistemas.md`.
+- Android 1.2.4 (code 133): sem o core do DS, a pasta `Nintendo DS`, a playlist e o cartão do DS; "Entre gerações" igual ao
+  do PC. **Não compilada nem instalada** (sessão sem o SDK do Android).
+- Ajuda da CLI: `sync` só faz capas e `heavy-roms` aparece na lista de comandos.
+
 ## 22/12/2026 — `heavy-roms --send` e `--download` só copiam com `--apply`; docs enxutos (Claude)
 
 - `heavy-roms --send` e `--download` copiavam na hora, sem `--apply`, contra o princípio de que todo comando só simula.

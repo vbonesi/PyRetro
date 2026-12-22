@@ -15,13 +15,13 @@ RETRO = [("ARCADE", "Arcade"), ("FC", "NES"), ("SFC", "SNES"), ("MD", "Mega Driv
          ("GB", "Game Boy"), ("GBC", "Game Boy Color"), ("GBA", "Game Boy Advance"), ("N64", "Nintendo 64"), ("PCE", "PC Engine"),
          ("PCECD", "PC Engine CD")]
 RETRO_CODES = {c for c, _ in RETRO}
-# Sistemas entre o retrô e os modernos (PS1…Wii): também viram opção do filtro "Onde jogar" (06/12/2026), pelo código, pela
+# Sistemas entre o retrô e os modernos (PS1, PS2, PSP): também viram opção do filtro "Onde jogar" (06/12/2026), pelo código, pela
 # fonte `rom:X` ou pelo nome da plataforma do card (os Desejados vêm sem `code`).
-SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP"), ("NDS", "DS")]
+SISTEMAS = [("PS", "PS1"), ("PS2", "PS2"), ("PSP", "PSP")]  # DS, 3DS, GameCube e Wii saíram do acervo (22/12/2026)
 SISTEMAS_CODES = {c for c, _ in SISTEMAS}
 FILTRO_CODES = RETRO_CODES | SISTEMAS_CODES
 # Sistemas que o texto da plataforma do card pode dar (os Desejados vêm sem `code`); a tabela é a de core/plataformas.py.
-_SISTEMAS_POR_TEXTO = {"PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII"}
+_SISTEMAS_POR_TEXTO = SISTEMAS_CODES
 
 
 def sistema_da_plataforma(plataforma) -> str | None:

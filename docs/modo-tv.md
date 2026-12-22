@@ -270,8 +270,6 @@ o nome.
 | Back + Start | Encerrar o jogo/emulador |
 | Back + Y | Menu de pausa no RetroArch, PCSX2 e PPSSPP |
 
-No DS (melonDS) o RT troca as telas.
-
 O Guide (ou Home) abre o PyRetro, pelo serviço `pyretro-guide` do setup. O script não aciona save/load; a validação
 inicial conferiu sintaxe oficial e acesso ao dispositivo nos quatro Flatpaks.
 Confirmação física

@@ -17,7 +17,7 @@ object OndeRoda {
     /** Sistemas retrô, para grupos, filtros e posse (core/onde_roda.py: SISTEMAS_RETRO). O que o celular baixa é [BAIXA]. */
     val RETRO = setOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE")
     fun retro(code: String) = code in RETRO
-    /** O que o celular baixa e abre: o retrô e o PS1 (SwanStation, desde 22/12/2026). PSP e DS abrem, mas estão sem ROM no Drive. */
+    /** O que o celular baixa e abre: o retrô e o PS1 (SwanStation, desde 22/12/2026). O PSP abre, mas está sem ROM no Drive. */
     val BAIXA = RETRO + "PS"
     fun baixa(code: String) = code in BAIXA
 
@@ -83,8 +83,8 @@ object OndeRoda {
     /** Os quatro grupos do Sortear, iguais aos do PC (core/sortear.py): retrô; quero jogar no Switch/PS4; já tenho no PS4/Xbox/PC; todos. */
     enum class Grupo(val label: String) { RETRO("Jogos retrô"), CELULAR("Dá para jogar no celular"), ENTRE("Entre gerações"), QUERO("Quero jogar (Switch/PS4)"), TENHO("Já tenho (PS4/Xbox/PC)"), TODOS("Todos") }
     /** Sistemas entre o retrô e os modernos (mesma lista do PC). */
-    val ENTRE_GERACOES = setOf("PS", "PS2", "PSP", "NDS", "3DS", "NGC", "WII")
-    /** O código do catálogo do app só conhece alguns sistemas; PS2/GameCube/Wii vêm só das fontes `rom:<sistema>` do registro. */
+    val ENTRE_GERACOES = setOf("PS", "PS2", "PSP")  // DS, 3DS, GameCube e Wii saíram do acervo (22/12/2026)
+    /** O código do catálogo do app só conhece alguns sistemas; o PS2 vem só das fontes `rom:<sistema>` do registro. */
     fun entreGeracoes(code: String, tracking: JSONObject): Boolean {
         if (code in ENTRE_GERACOES) return true
         val fontes = tracking.optJSONArray("fontes") ?: return false
@@ -92,14 +92,14 @@ object OndeRoda {
     }
     /** S2: consoles do filtro, na ordem do modo TV: os em que o jogo existe (`onde_roda`) e cada sistema retrô. */
     val CONSOLES = listOf("switch" to "Switch", "switch2" to "Switch 2", "ps4" to "PS4", "xbox" to "Xbox Series S", "pc" to "PC",
-        "PS" to "PS1", "PS2" to "PS2", "PSP" to "PSP", "NDS" to "DS", "3DS" to "3DS",
+        "PS" to "PS1", "PS2" to "PS2", "PSP" to "PSP",
         "ARCADE" to "Arcade", "FC" to "NES", "SFC" to "SNES", "MD" to "Mega Drive", "SMS" to "Master System", "GG" to "Game Gear", "GB" to "Game Boy",
         "GBC" to "Game Boy Color", "GBA" to "Game Boy Advance", "N64" to "Nintendo 64", "PCE" to "PC Engine", "PCECD" to "PC Engine CD")
     /**
      * Consoles de um card, igual a core/consoles.py: onde ele existe (`onde_roda`, tenho ou quero), o código da ROM, a fonte `rom:X` e as entradas de coleção
      * (`edicoes` de tipo "item" com `rom: rom:X`). Entrada de versão e sistema fora do retrô (PS1, PS2…) não contam.
      */
-    /** PS1…Wii pelo nome da plataforma do card (os Desejados vêm sem código), igual a core/consoles.sistema_da_plataforma; a tabela é a de [Plataformas]. */
+    /** PS1, PS2 e PSP pelo nome da plataforma do card (os Desejados vêm sem código), igual a core/consoles.sistema_da_plataforma; a tabela é a de [Plataformas]. */
     fun sistemaDaPlataforma(p: String?): String? = Plataformas.codigo(p)?.takeIf { it in ENTRE_GERACOES }
     private fun noFiltro(c: String) = retro(c) || c in ENTRE_GERACOES
     fun consoles(code: String, tracking: JSONObject, plataforma: String = ""): Set<String> {
@@ -113,7 +113,7 @@ object OndeRoda {
         val extras = mutableSetOf<String>()
         for (p in jogueiPlataformas(tracking)) when {
             p in PLATAFORMAS.map { it.first } -> modernas += p
-            noFiltro(p) && p !in setOf("3DS", "NGC", "WII") -> out += p
+            noFiltro(p) -> out += p
             EXTRAS_JOGUEI.any { it.first == p } -> extras += p
         }
         if (CELULAR in fontes(tracking)) extras += CELULAR
@@ -128,7 +128,7 @@ object OndeRoda {
     }
     /**
      * [jogavel]: tem ROM retrô para baixar ou já no aparelho. O grupo "Dá para jogar no celular" (S1, igual a core/sortear._pool_celular) só sorteia o que abre de fato:
-     * ROM retrô no Drive ou no aparelho (nunca PS1…Wii nem console moderno) e jogo Android nativo com posse.
+     * ROM retrô no Drive ou no aparelho (nunca PS1, PS2, PSP nem console moderno) e jogo Android nativo com posse.
      */
     fun noGrupo(grupo: Grupo, code: String, tracking: JSONObject, jogavel: Boolean = false, plataforma: String = ""): Boolean {
         val jogar = tracking.optJSONObject("jogar")

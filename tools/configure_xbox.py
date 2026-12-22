@@ -196,14 +196,6 @@ def planned(home, controller=None,model_only=False):
             combo = '10-196:10-' + value
             values[key] = ','.join(old + ([combo] if combo not in old else []))
         change(psp, 'ControlMapping', values)
-    nds = home / '.var/app/org.libretro.RetroArch/config/retroarch/config/melonDS/NDS.opt'
-    if nds.is_file():
-        # Mouse faz a caneta (cursor desenhado pelo core, clique esquerdo toca); RT troca as
-        # telas (Toggle); Hybrid Top = tela de cima grande + a outra menor (as duas cabem).
-        change(nds, '', {'melonds_touch_mode': '"Mouse"', 'melonds_swapscreen_mode': '"Toggle"',
-                         'melonds_screen_layout': '"Hybrid Top"'})
-        # Escala inteira global deixava o DS em 2x (512x768) numa tela 1080p.
-        change(nds.with_suffix('.cfg'), '', {'video_scale_integer': '"false"'})
     return out
 
 

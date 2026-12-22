@@ -18,9 +18,9 @@ class OndeRodaTest {
     }
     @Test fun `baixam o retro e o PS1`() {
         assertEquals(OndeRoda.RETRO + "PS", OndeRoda.BAIXA)
-        assertFalse(listOf("PSP", "NDS", "PS2", "NSW", "").any(OndeRoda::baixa))
+        assertFalse(listOf("PSP", "PS2", "NSW", "").any(OndeRoda::baixa))
         assertTrue(listOf("FC", "SFC", "MD", "SMS", "GG", "GB", "GBC", "GBA", "N64", "PCE", "PCECD", "ARCADE").all(OndeRoda::retro))
-        assertFalse(listOf("PS", "PSP", "NDS", "3DS", "NGC", "WII", "NSW", "").any(OndeRoda::retro))
+        assertFalse(listOf("PS", "PSP", "PS2", "NSW", "").any(OndeRoda::retro))
     }
     @Test fun `grupos do Sortear`() {
         val g = OndeRoda.Grupo.values().associateBy { it.name }
@@ -31,10 +31,12 @@ class OndeRodaTest {
         assertTrue(OndeRoda.noGrupo(g.getValue("TENHO"), "", JSONObject("""{"jogar":{"estado":"tenho","plataforma":"pc"}}""")))
         assertFalse(OndeRoda.noGrupo(g.getValue("QUERO"), "", JSONObject("""{"onde_roda":{"xbox":{"existe":true}},"jogar":{"estado":"quero"}}""")))
     }
-    @Test fun `grupo Entre geracoes pega PS1 a Wii pelo codigo ou pela fonte`() {
+    @Test fun `grupo Entre geracoes pega PS1, PS2 e PSP pelo codigo ou pela fonte`() {
         val e = OndeRoda.Grupo.ENTRE
-        for (c in listOf("PS", "PSP", "NDS", "3DS")) assertTrue(OndeRoda.noGrupo(e, c, JSONObject()))
-        for (c in listOf("PS2", "NGC", "WII")) assertTrue(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["rom:$c"]}""")))
+        for (c in listOf("PS", "PSP")) assertTrue(OndeRoda.noGrupo(e, c, JSONObject()))
+        assertTrue(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["rom:PS2"]}""")))
+        // DS, 3DS, GameCube e Wii saíram do acervo em 22/12/2026
+        for (c in listOf("NDS", "3DS", "NGC", "WII")) assertFalse(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["rom:$c"]}""")))
         assertFalse(OndeRoda.noGrupo(e, "SFC", JSONObject("""{"fontes":["rom:SFC"]}""")))
         assertFalse(OndeRoda.noGrupo(e, "", JSONObject("""{"fontes":["wishlist:switch"]}""")))
         assertEquals(listOf("RETRO", "CELULAR", "ENTRE", "QUERO", "TENHO", "TODOS"), OndeRoda.Grupo.values().map { it.name })
@@ -49,7 +51,8 @@ class OndeRodaTest {
         assertEquals(setOf("switch", "ps4", "GBA", "SFC"), OndeRoda.consoles("", colecao))
         assertEquals(setOf("N64"), OndeRoda.consoles("N64", org.json.JSONObject()))
         val ds = org.json.JSONObject("""{"onde_roda":{"pc":{"existe":true},"switch":{"existe":true}}}""")
-        assertEquals(setOf("pc", "switch", "NDS"), OndeRoda.consoles("NDS", ds))   // PS1…Wii voltaram ao filtro em 06/12/2026
+        assertEquals(setOf("pc", "switch", "PSP"), OndeRoda.consoles("PSP", ds))   // PS1, PS2 e PSP voltaram ao filtro em 06/12/2026
+        assertEquals(setOf("pc", "switch"), OndeRoda.consoles("NDS", ds))   // o DS saiu em 22/12/2026
         assertEquals(setOf("pc", "switch"), OndeRoda.consoles("", ds))
         assertEquals(setOf("PS"), OndeRoda.consoles("PS", org.json.JSONObject()))
         assertEquals(setOf("PS2"), OndeRoda.consoles("", org.json.JSONObject(), "Sony - PlayStation 2"))   // Desejados sem código

@@ -146,11 +146,6 @@ capas = "Nintendo - Nintendo 64"
 repo  = "Nintendo_-_Nintendo_64"
 exts  = ["n64", "z64", "v64"]
 
-[systems.NDS]
-capas = "Nintendo - Nintendo DS"
-repo  = "Nintendo_-_Nintendo_DS"
-exts  = ["nds"]
-
 [systems.MD]
 capas = "Sega - Mega Drive - Genesis"
 repo  = "Sega_-_Mega_Drive_-_Genesis"

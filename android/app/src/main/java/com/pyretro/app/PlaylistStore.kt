@@ -12,7 +12,7 @@ data class PlaylistVersion(val root:Uri,val name:String,val file:SyncFile,val cu
 
 class PlaylistStore(private val store:LibraryStore) {
     private val storage=SafStorage(store)
-    val names=linkedMapOf("FC" to "Nintendo - Nintendo Entertainment System","SFC" to "Nintendo - Super Nintendo Entertainment System","GB" to "Nintendo - Game Boy","GBC" to "Nintendo - Game Boy Color","GBA" to "Nintendo - Game Boy Advance","N64" to "Nintendo - Nintendo 64","NDS" to "Nintendo - Nintendo DS","MD" to "Sega - Mega Drive - Genesis","SMS" to "Sega - Master System - Mark III","GG" to "Sega - Game Gear","PCE" to "NEC - PC Engine - TurboGrafx 16","PCECD" to "NEC - PC Engine CD - TurboGrafx-CD","ARCADE" to "FBNeo - Arcade Games","PS" to "Sony - PlayStation")
+    val names=linkedMapOf("FC" to "Nintendo - Nintendo Entertainment System","SFC" to "Nintendo - Super Nintendo Entertainment System","GB" to "Nintendo - Game Boy","GBC" to "Nintendo - Game Boy Color","GBA" to "Nintendo - Game Boy Advance","N64" to "Nintendo - Nintendo 64","MD" to "Sega - Mega Drive - Genesis","SMS" to "Sega - Master System - Mark III","GG" to "Sega - Game Gear","PCE" to "NEC - PC Engine - TurboGrafx 16","PCECD" to "NEC - PC Engine CD - TurboGrafx-CD","ARCADE" to "FBNeo - Arcade Games","PS" to "Sony - PlayStation")
     private fun root():Uri {
         val tree=FileSync(store).retroarchTree() ?: error("Escolha a pasta RetroArch em Saves, estados e runtime primeiro.")
         return DocumentsContract.buildDocumentUriUsingTree(tree,store.documentId(tree)+"/playlists")

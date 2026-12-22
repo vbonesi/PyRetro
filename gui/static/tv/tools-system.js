@@ -79,7 +79,7 @@ export async function toolSetup(body) {
 }
 // Nome de tela para cada chave de config.toml; chave sem nome aqui aparece como está.
 const CAMPOS = {roms_root: "ROMs", capas_root: "Capas", saves_root: "Saves", states_root: "Save states", runtime_logs_root: "Registros dos emuladores",
-  backups_root: "Backups", retroarch_root: "RetroArch", retroarch_cfg_path: "Arquivo de configuração do RetroArch", dolphin_data_root: "Dados do Dolphin",
+  backups_root: "Backups", retroarch_root: "RetroArch", retroarch_cfg_path: "Arquivo de configuração do RetroArch",
   organizar_dir: "Entrada do Organizar", library_root: "Biblioteca", nsw_root: "Jogos de Switch", device_serial: "Número de série do aparelho",
   jogos_root: "Pasta de jogos", thumbnails_root: "Miniaturas"};
 export async function toolSettings(body) {
