@@ -61,7 +61,7 @@ seguem abertas, com o motivo em cada uma.
   Victor: atrito que aparecer vira 1.0.x.
 - **1.1 em andamento:** saúde do acervo (B3) feita no PC em 22/12 (Mais › Saúde do acervo): ROMs de cartucho reconhecidas pelo
   MD5 do Drive. Selo por cartão em Sistemas e conferência automática
-  também feitos em 22/12. Falta: discos (CHD/ISO) e o Android. O Hasheous (RM1) não foi avaliado.
+  também feitos em 22/12, e os discos (CHD/ISO) no mesmo dia. Falta: o Android. O Hasheous (RM1) não foi avaliado.
 - **Tela única de saves e fixar versão (B2, RM2):** feitas no PC (Mais › Saves) e no Android 1.1.0 em 22/12.
   O save de PSP volta e é fixado como pasta inteira (Android 1.1.2), e o conflito
   também é da pasta (1.1.3).

@@ -8,17 +8,23 @@ para conferir a assinatura do console. O resultado fica guardado por MD5: a segu
 As listas são as da libretro-database (No-Intro, TOSEC, hacks e homebrew). Medido em 22/12/2026: só 37% do acervo é
 reconhecido, porque quase todo o resto é tradução de fã que nenhuma lista cataloga. Por isso "não reconhecida" é
 informação, nunca problema; problema é o que a própria ROM denuncia (zerada, cortada, sem a assinatura do console).
+
+Discos: as listas são as do Redump. O ISO se reconhece pelo MD5 do Drive; o CHD é comprimido e precisa ser lido inteiro
+(core/chd.py), da cópia deste PC quando é a mesma do Drive, ou baixado para uma pasta temporária e apagado em seguida.
 """
 
 import hashlib
 import json
 import re
 import subprocess
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from core import heavy_roms
 from core.arquivos import gravar_atomico
@@ -38,9 +44,18 @@ SISTEMAS = {
     "GG": "Sega - Game Gear",
     "PCE": "NEC - PC Engine - TurboGrafx 16",
 }
+DISCOS = {
+    "PS": "Sony - PlayStation",
+    "PS2": "Sony - PlayStation 2",
+    "PSP": "Sony - PlayStation Portable",
+    "PCECD": "NEC - PC Engine CD - TurboGrafx-CD",
+}
+TODOS = {**SISTEMAS, **DISCOS}
+LISTAS = [(g, c) for g in GRUPOS for c in SISTEMAS] + [("redump", c) for c in DISCOS]
 VALIDADE_S = 30 * 24 * 3600
 VERSAO = 1  # muda quando a análise muda: descarta o que está guardado por MD5
 COMECO = 1024
+COMECO_DISCO = 17 * 2048  # até o descritor do volume, que diz o tamanho do disco
 _ROM = re.compile(r'rom \( name "?(.*?)"? size (\d+) .*?md5 "?([0-9A-Fa-f]{32})')
 _LOGO_GB = bytes.fromhex("CEED6666CC0D000B03730083000C000D")
 _N64 = {b"\x80\x37\x12\x40": 1, b"\x37\x80\x40\x12": 2, b"\x40\x12\x37\x80": 4}
@@ -56,7 +71,7 @@ def baixar_listas(pasta, abrir=urllib.request.urlopen, agora=time.time) -> list:
         destino = pasta / f"{grupo}-{code}.dat"
         if destino.is_file() and agora() - destino.stat().st_mtime < VALIDADE_S:
             return None
-        url = BASE + grupo + "/" + urllib.parse.quote(SISTEMAS[code] + ".dat")
+        url = BASE + grupo + "/" + urllib.parse.quote(TODOS[code] + ".dat")
         try:
             with abrir(urllib.request.Request(url, headers={"User-Agent": "PyRetro"}), timeout=60) as resposta:
                 dados = resposta.read()
@@ -71,20 +86,20 @@ def baixar_listas(pasta, abrir=urllib.request.urlopen, agora=time.time) -> list:
         return None
 
     with ThreadPoolExecutor(5) as grupo:
-        return [f for f in grupo.map(uma, [(g, c) for g in GRUPOS for c in SISTEMAS]) if f]
+        return [f for f in grupo.map(uma, LISTAS) if f]
 
 
 def indice(pasta) -> dict:
-    """{md5: [(grupo, código, nome)]}, na ordem de GRUPOS."""
+    """{md5: [(grupo, código, nome)]}, na ordem de LISTAS."""
     out: dict = {}
-    for grupo in GRUPOS:
-        for code in SISTEMAS:
-            try:
-                texto = (pasta / f"{grupo}-{code}.dat").read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-            for nome, _tamanho, md5 in _ROM.findall(texto):
-                out.setdefault(md5.lower(), []).append((grupo, code, nome.rsplit(".", 1)[0]))
+    for grupo, code in LISTAS:
+        try:
+            texto = (pasta / f"{grupo}-{code}.dat").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for nome, _tamanho, md5 in _ROM.findall(texto):
+            nome = re.sub(r" \(Track \d+\)$", "", nome.rsplit(".", 1)[0])
+            out.setdefault(md5.lower(), []).append((grupo, code, nome))
     return out
 
 
@@ -97,9 +112,9 @@ def _rclone(args, timeout):
 
 
 def listar(cfg: dict) -> list:
-    """[{code, name, size, md5}] das ROMs de cartucho no Drive. Falha levanta erro: vazio pareceria acervo sumido."""
+    """[{code, name, size, md5}] das ROMs de cartucho e dos discos (ISO e CHD) no Drive. Falha levanta erro: vazio pareceria acervo sumido."""
     rc = heavy_roms._rclone_cfg(cfg)
-    filtros = [x for code in SISTEMAS for x in ("--include", f"/{code}/*")]
+    filtros = [x for code in TODOS for x in ("--include", f"/{code}/*")]
     bruto = json.loads(
         _rclone(
             [
@@ -118,6 +133,7 @@ def listar(cfg: dict) -> list:
         )
     )
     exts = {c: {e.lower().lstrip(".") for e in (cfg.get("systems", {}).get(c) or {}).get("exts", [])} for c in SISTEMAS}
+    exts.update((c, {"iso", "chd"}) for c in DISCOS)
     out = []
     for e in bruto:
         code, _, nome = e["Path"].partition("/")
@@ -130,7 +146,47 @@ def listar(cfg: dict) -> list:
 def ler(cfg: dict, rom: dict, tudo: bool) -> bytes:
     rc = heavy_roms._rclone_cfg(cfg)
     caminho = f"{rc['remote']}:{rc['drive_roms_root']}/{rom['code']}/{rom['name']}"
-    return _rclone(["cat", caminho] if tudo else ["cat", "--count", str(COMECO), caminho], 180)
+    return _rclone(
+        ["cat", caminho]
+        if tudo
+        else ["cat", "--count", str(COMECO_DISCO if rom["code"] in DISCOS else COMECO), caminho],
+        180,
+    )
+
+
+def eh_chd(rom: dict) -> bool:
+    return rom["name"].lower().endswith(".chd")
+
+
+def ler_chd(cfg: dict, rom: dict, baixar: bool) -> dict | None:
+    """O que `core/chd.py` achou no disco; None quando ele não está neste PC e não é para baixar."""
+    local = Path(cfg["pc"]["roms_root"]).expanduser() / rom["code"] / rom["name"]
+    if local.is_file() and local.stat().st_size == rom["size"]:
+        with open(local, "rb") as f:
+            if hashlib.file_digest(f, "md5").hexdigest() == rom["md5"]:
+                return _abrir_chd(local)
+    if not baixar:
+        return None
+    rc = heavy_roms._rclone_cfg(cfg)
+    staging = heavy_roms.download_staging(cfg)
+    staging.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="saude-", dir=staging) as tmp:
+        copia = Path(tmp) / "disco.chd"
+        _rclone(["copyto", f"{rc['remote']}:{rc['drive_roms_root']}/{rom['code']}/{rom['name']}", str(copia)], 3600)
+        return _abrir_chd(copia)
+
+
+def _abrir_chd(caminho) -> dict:
+    # Processo à parte e sem pressa: são dezenas de segundos de CPU, que travariam o servidor do modo TV.
+    r = subprocess.run(
+        ["nice", "-n", "15", sys.executable, "-m", "core.chd", str(caminho)],
+        capture_output=True,
+        timeout=1800,
+        cwd=Path(__file__).parent.parent,
+    )
+    if r.returncode != 0:
+        raise OSError("não consegui ler o disco")
+    return json.loads(r.stdout)
 
 
 # --- análise de uma ROM --------------------------------------------------------
@@ -168,7 +224,14 @@ def problema(code: str, tamanho: int, dados: bytes) -> str | None:
         return "arquivo vazio"
     if not any(dados):
         return "começo zerado: envio incompleto?"
-    if code == "FC":
+    if code in DISCOS:  # só ISO chega aqui; o descritor do volume diz quantos setores o disco tem
+        volume = dados[16 * 2048 :]
+        if volume[1:6] != b"CD001":
+            return "sem o índice de um disco"
+        esperado = int.from_bytes(volume[80:84], "little") * 2048
+        if tamanho < esperado:
+            return f"cortado: faltam {esperado - tamanho} bytes"
+    elif code == "FC":
         if dados[:4] not in (b"NES\x1a", b"UNIF", b"FDS\x1a") and dados[1:15] != b"*NINTENDO-HVC*":
             return "sem a assinatura de NES"
         if dados[:4] == b"NES\x1a" and dados[7] & 0x0C != 8:
@@ -195,6 +258,16 @@ def analisar(rom: dict, dados: bytes) -> dict:
     }
 
 
+def analisar_chd(rom: dict, lido: dict) -> dict:
+    defeito = lido.get("defeito")
+    if not defeito and lido.get("sistema") and lido["sistema"] != rom["code"]:
+        defeito = f"o disco é de {lido['sistema']}"
+    out = {"alternativos": lido.get("trilhas", []), "problema": defeito}
+    if lido.get("aberto"):
+        out["aberto"] = lido["aberto"]
+    return out
+
+
 # --- rodada completa -------------------------------------------------------------
 def _guardado(caminho) -> dict:
     try:
@@ -204,8 +277,18 @@ def _guardado(caminho) -> dict:
         return {}
 
 
-def conferir(cfg, pasta, avisar=lambda feito, total: None, listar=listar, ler=ler, baixar=baixar_listas) -> dict:
-    """Confere o acervo e grava o resultado em `pasta/resultado.json`; devolve o mesmo dicionário."""
+def conferir(
+    cfg,
+    pasta,
+    avisar=lambda feito, total: None,
+    listar=listar,
+    ler=ler,
+    baixar=baixar_listas,
+    ler_chd=ler_chd,
+    baixar_discos=True,
+) -> dict:
+    """Confere o acervo e grava o resultado em `pasta/resultado.json`; devolve o mesmo dicionário.
+    Sem `baixar_discos`, o CHD que não está neste PC fica para quando alguém pedir a conferência."""
     falhas_listas = baixar(pasta)
     listas, roms, caminho = indice(pasta), listar(cfg), pasta / "roms.json"
     if not listas:
@@ -216,6 +299,8 @@ def conferir(cfg, pasta, avisar=lambda feito, total: None, listar=listar, ler=le
     guardado = {chave(r): antes[chave(r)] for r in roms if chave(r) in antes}
     # MD5 conhecido já diz o que é e que está inteira: não precisa ler (cada leitura custa segundos no Drive).
     novas, ilegiveis = [r for r in roms if chave(r) not in guardado and r["md5"] not in listas], 0
+    discos, novas = [r for r in novas if eh_chd(r)], [r for r in novas if not eh_chd(r)]
+    total = len(novas) + len(discos)
 
     def guardar():
         gravar_atomico(caminho, json.dumps({"versao": VERSAO, "roms": guardado}))
@@ -234,7 +319,22 @@ def conferir(cfg, pasta, avisar=lambda feito, total: None, listar=listar, ler=le
                 guardado[chave(rom)] = analise
             if n % 50 == 0:
                 guardar()  # a primeira rodada leva minutos: interrompida, continua daqui
-            avisar(n, len(novas))
+            avisar(n, total)
+
+    def um_disco(rom):
+        try:
+            lido = ler_chd(cfg, rom, baixar_discos)
+            return rom, lido and analisar_chd(rom, lido), False
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            return rom, None, True
+
+    with ThreadPoolExecutor(3) as grupo:
+        for n, (rom, analise, falhou) in enumerate(grupo.map(um_disco, discos), len(novas) + 1):
+            ilegiveis += falhou
+            if analise:
+                guardado[chave(rom)] = analise
+                guardar()
+            avisar(n, total)
     guardar()
     resultado = {
         "quando": time.time(),
@@ -252,10 +352,14 @@ def avaliar(rom: dict, analise: dict | None, listas: dict) -> dict:
     achados = next((listas[m] for m in [rom["md5"], *analise.get("alternativos", [])] if m in listas), [])
     daqui = [a for a in achados if a[1] == rom["code"]]
     out = {**rom, "tipo": None, "nome": None, "sistema": None, "problema": analise.get("problema")}
+    if eh_chd(rom) and not achados:
+        out["aberto"] = analise.get("aberto") if analise else "ainda não lido; Conferir de novo baixa e confere"
     if achados:
         grupo, code, nome = (daqui or achados)[0]
         # TOSEC marca entre colchetes o que não é o dump original ([tr pt], [h], [b]).
-        out["tipo"] = "original" if grupo == "no-intro" or (grupo == "tosec" and "[" not in nome) else "variante"
+        out["tipo"] = (
+            "original" if grupo in ("no-intro", "redump") or (grupo == "tosec" and "[" not in nome) else "variante"
+        )
         out["nome"], out["sistema"] = nome, None if daqui else code
     if achados:
         out["problema"] = None  # hash conhecido prova que o arquivo está inteiro
@@ -301,7 +405,7 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
     if resultado:
         roms = resultado["roms"]
         out.update(quando=resultado["quando"], ilegiveis=resultado["ilegiveis"])
-        for code in SISTEMAS:
+        for code in TODOS:
             daqui = [r for r in roms if r["code"] == code]
             if daqui:
                 out["sistemas"].append(
@@ -332,6 +436,11 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
                 "repetidas",
                 "ROMs repetidas",
                 [item(c, " = ".join(n), nome) for (c, nome), n in iguais.items() if len(n) > 1],
+            ),
+            (
+                "abertos",
+                "Discos sem conferir",
+                [item(r["code"], r["name"], r["aberto"]) for r in roms if r.get("aberto")],
             ),
         ]
     secoes += [

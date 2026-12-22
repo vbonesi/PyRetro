@@ -145,6 +145,75 @@ class TestConferir(unittest.TestCase):
         self.assertEqual(saude.selos(saude.resumo(None, [], [])), {})
 
 
+class TestDiscos(unittest.TestCase):
+    def iso(self, setores=20):
+        b = bytearray(20 * 2048)
+        b[0], b[16 * 2048 + 1 : 16 * 2048 + 6] = 1, b"CD001"
+        b[16 * 2048 + 80 : 16 * 2048 + 84] = setores.to_bytes(4, "little")
+        return bytes(b)
+
+    def test_iso_cortado_se_denuncia_pelo_descritor(self):
+        inicio = lambda b: b[: saude.COMECO_DISCO]  # noqa: E731
+        self.assertIsNone(saude.problema("PS2", 20 * 2048, inicio(self.iso())))
+        self.assertIn("cortado", saude.problema("PS2", 20 * 2048, inicio(self.iso(30))))
+        self.assertIn("índice", saude.problema("PS2", 20 * 2048, b"x" * saude.COMECO_DISCO))
+
+    def test_chd_reconhecido_pela_trilha_e_disco_ausente_fica_aberto_sem_ser_guardado(self):
+        trilha = b"trilha de dados"
+        roms = [
+            {"code": "PS", "name": f"{n}.chd", "size": 9, "md5": md5(n.encode())}
+            for n in ("Certo", "Ruim", "Longe", "Trocado", "Falha")
+        ]
+        lidos = {
+            "Certo.chd": {"trilhas": [md5(trilha)], "sistema": "PS"},
+            "Ruim.chd": {"defeito": "bloco 3 de 9 corrompido"},
+            "Longe.chd": None,
+            "Trocado.chd": {"trilhas": ["0" * 32], "sistema": "PCECD"},
+        }
+        pedidos = []
+
+        def ler_chd(cfg, rom, baixar):
+            pedidos.append((rom["name"], baixar))
+            if rom["name"] == "Falha.chd":
+                raise OSError("sem rede")
+            return lidos[rom["name"]]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            (pasta / "redump-PS.dat").write_text(dat(("Certo (USA) (Track 02)", trilha)))
+
+            def rodar(baixar):
+                pedidos.clear()
+                args = {"listar": lambda cfg: roms, "baixar": lambda p: [], "ler_chd": ler_chd}
+                r = saude.conferir(CFG, pasta, baixar_discos=baixar, **args)
+                return r, {x["name"]: x for x in r["roms"]}
+
+            r, por_nome = rodar(False)
+            self.assertEqual(
+                (por_nome["Certo.chd"]["tipo"], por_nome["Certo.chd"]["nome"]), ("original", "Certo (USA)")
+            )
+            self.assertIn("bloco 3", por_nome["Ruim.chd"]["problema"])
+            self.assertIn("é de PCECD", por_nome["Trocado.chd"]["problema"])
+            self.assertEqual(r["ilegiveis"], 1)
+            secoes = {s["id"]: [i["nome"] for i in s["itens"]] for s in saude.resumo(r, [], [])["secoes"]}
+            self.assertEqual(secoes["abertos"], ["Falha.chd", "Longe.chd"])
+            self.assertEqual(secoes["suspeitas"], ["Ruim.chd", "Trocado.chd"])
+            lidos["Longe.chd"] = {"trilhas": [], "sistema": "PS"}
+            _, por_nome = rodar(True)
+            self.assertEqual(pedidos, [("Longe.chd", True), ("Falha.chd", True)])  # os outros já estão guardados
+            self.assertFalse(por_nome["Longe.chd"]["aberto"])
+
+    def test_copia_deste_pc_so_vale_se_for_a_mesma_do_drive(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(saude, "_abrir_chd", return_value={"ok": 1}) as abrir:
+            (Path(tmp) / "PS").mkdir()
+            (Path(tmp) / "PS" / "A.chd").write_bytes(b"igual")
+            cfg = {"pc": {"roms_root": tmp}}
+            rom = {"code": "PS", "name": "A.chd", "size": 5, "md5": md5(b"igual")}
+            self.assertEqual(saude.ler_chd(cfg, rom, False), {"ok": 1})
+            self.assertIsNone(saude.ler_chd(cfg, {**rom, "md5": md5(b"outro")}, False))
+            self.assertEqual(abrir.call_count, 1)
+
+
 class TestAutomatica(unittest.TestCase):
     def test_uma_vez_por_dia_sem_jogo_aberto_e_so_no_servico(self):
         with (

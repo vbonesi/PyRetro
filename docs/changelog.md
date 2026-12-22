@@ -7,6 +7,17 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saúde do acervo também nos discos, no PC (Claude)
+
+- Mais › Saúde do acervo passa a conferir os jogos em disco (ISO e CHD) de PS1, PS2, PSP e PC Engine CD, pelas listas do Redump.
+- ISO: reconhecido pelo MD5 que o Drive já informa. O que nenhuma lista tem é olhado só no começo: tem índice de disco e não está cortado?
+- CHD: lido inteiro por `core/chd.py` (CHD v5, sem chdman), com a soma de verificação de cada bloco e o MD5 de cada trilha. Áudio em FLAC pela
+  libFLAC do sistema. Bloco corrompido, arquivo cortado ou disco de outro console aparece como suspeita de defeito.
+- Usa a cópia deste PC quando é a mesma do Drive; senão baixa para uma pasta temporária e apaga. A conferência automática nunca baixa disco: o que
+  faltar aparece em "Discos sem conferir" até alguém pedir a conferência. Cada disco é lido uma vez só, em processo à parte.
+- No acervo real: 12 discos, nenhum defeito, 10 iguais ao original do Redump; dois ISO de PS2 têm o tamanho exato do original americano e conteúdo diferente (modificado ou alterado; não dá para saber qual).
+- Fora: CUE/BIN, CSO, RVZ e discos divididos. 842 testes Python e 115 do modo TV.
+
 ## 22/12/2026 — Conflito de PSP pela pasta inteira, PC e Android 1.1.3 (Claude)
 
 - O conflito de um save de PSP é escolhido uma vez, para a pasta: manter a deste aparelho ou usar a da nuvem, com o aparelho e a data de cada uma.

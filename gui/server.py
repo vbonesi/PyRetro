@@ -1603,15 +1603,15 @@ def run_heavy_fetch_covers_job(emit, code: str, apply: bool) -> None:
 _saude_lock = threading.Lock()
 
 
-def run_saude_job(emit) -> None:
-    """Mais › Saúde: confere as ROMs de cartucho do Drive. Só lê o acervo; grava em cache/saude."""
+def run_saude_job(emit, baixar_discos=True) -> None:
+    """Mais › Saúde: confere as ROMs e os discos do Drive. Só lê o acervo; grava em cache/saude."""
     if not _saude_lock.acquire(blocking=False):
         emit({"type": "error", "message": "já existe uma conferência em andamento"})
         return
     try:
         emit({"type": "log", "line": "lendo a lista de ROMs do Drive…"})
         r = saude_mod.conferir(load_config(), SAUDE_DIR, lambda feito, total: emit(
-            {"type": "progress", "status": "Conferindo ROMs", "feito": feito, "total": total}))
+            {"type": "progress", "status": "Conferindo ROMs", "feito": feito, "total": total}), baixar_discos=baixar_discos)
         if r["listas_com_falha"]:
             emit({"type": "log", "line": f"{len(r['listas_com_falha'])} lista(s) não baixaram; tente de novo mais tarde"})
         emit({"type": "system_done", "result": {"ok": True, "message": f"{len(r['roms'])} ROMs conferidas."}})
@@ -1638,7 +1638,8 @@ def saude_em_segundo_plano(forcar=False, agora=time.time) -> bool:
         if agora() - _saude_tentativa["quando"] < SAUDE_ESPERA_FALHA:
             return False
     _saude_tentativa["quando"] = agora()
-    _start_job(run_saude_job)  # erro entra no registro de falhas por _emit_job
+    # Sem baixar disco: são centenas de MB que ninguém pediu. Erro entra no registro de falhas por _emit_job.
+    _start_job(lambda emit: run_saude_job(emit, baixar_discos=False))
     return True
 
 

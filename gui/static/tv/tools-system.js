@@ -49,10 +49,10 @@ export async function toolSaude(body) {
   const quando = r.quando ? new Date(r.quando * 1000).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : null;
   const linhas = r.sistemas.map(s => row(`${s.problemas ? "✗" : "✓"} ${s.code} · ${s.total} ROMs · ${s.original} originais · ${s.variante} traduções ou modificadas · ${s.total - s.original - s.variante} não reconhecidas`));
   body.replaceChildren(
-    hint(quando ? `ROMs de cartucho conferidas em ${quando}.` : "As ROMs ainda não foram conferidas. A primeira vez leva alguns minutos; as seguintes só olham o que mudou."),
+    hint(quando ? `ROMs e discos conferidos em ${quando}.` : "As ROMs ainda não foram conferidas. A primeira vez leva alguns minutos; as seguintes só olham o que mudou."),
     actions(button(quando ? "Conferir de novo" : "Conferir ROMs", () => toolJob("/api/saude", {}, () => toolSaude(body)))),
     ...linhas,
-    ...(quando ? [hint("“Não reconhecida” não é defeito: as listas públicas não têm a maioria das traduções de fã.")] : []),
+    ...(quando ? [hint("“Não reconhecida” não é defeito: as listas públicas não têm a maioria das traduções de fã nem jogo modificado.")] : []),
     ...(r.ilegiveis ? [hint(`${r.ilegiveis} ROM(s) não puderam ser lidas agora; confira de novo.`)] : []),
     ...r.secoes.flatMap(s => [heading(`${s.titulo} (${s.itens.length})`),
       ...(s.itens.length ? s.itens.slice(0, LIMITE_SAUDE).map(i => row(`${i.code} · ${i.nome}${i.detalhe ? ` · ${i.detalhe}` : ""}`)) : [hint("Nenhuma.")]),
