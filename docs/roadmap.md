@@ -18,9 +18,9 @@ seguem abertas, com o motivo em cada uma.
 - [x] **L — 2. `7z` como dependência declarada** (21/12). Sem ele, Organizar mostra "precisa do 7z" e não move nada; o
   Diagnóstico confere o `7z`; os testes que abrem compactados são pulados com o motivo. README lista `7z`, `ffprobe` e
   ImageMagick em Requisitos.
-- [ ] **L — 3. Registro de falhas no Android (A0).** 1ª parte feita em 21/12 (Android 0.50.0, code 122, não compilada nem
-  instalada): `Falhas.kt` grava no logcat e em `files/logs/falhas.log` e a Situação mostra as 50 mais recentes. Falta:
-  compilar e instalar a 0.50.0 e forçar um erro de abrir, de download e de sync para conferir; publicar o registro na nuvem;
+- [ ] **L — 3. Registro de falhas no Android (A0).** 1ª parte feita em 21/12 (Android 0.50.0, instalada
+  no mesmo dia): `Falhas.kt` grava no logcat e em `files/logs/falhas.log` e a Situação mostra as 50 mais recentes. Falta:
+  (22/12) o lado do PC está feito; falta forçar um erro de abrir e de download no celular; publicar o registro na nuvem ficou para o 1.1;
   o lado do PC (`pyretro-gui`, com o Diagnóstico do modo TV); revisar os `runCatching` que ainda descartam o erro (cerca de 75
   dos 158 no parecer; os de download, saves e remoção já registram).
 - [x] **L — 4. Enxugar a documentação** (21/12, 2º PR). As seções superadas do roadmap, o changelog até 31/10 e os
@@ -63,7 +63,7 @@ seguem abertas, com o motivo em cada uma.
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e
   integração com o RecompLauncher (08/12).
-- Android **0.49.3 (code 121)**, instalada em 21/12 (a 0.50.0, com o registro de falhas, ainda não foi compilada); Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
+- Android **0.50.1 (code 123)**, instalada em 22/12; Biblioteca, saves e capas pela nuvem própria ([`nuvem.md`](nuvem.md)). PC com o acervo em
   `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 
 O plano revisado de 09/11, abaixo, é mais antigo: onde diz "pendente" e contradiz o que está acima, vale o que está acima.

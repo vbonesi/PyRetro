@@ -9,6 +9,18 @@ Opus planejou e o Sonnet executa. Itens marcados **P** (pesado), **L** (leve) e 
 registro e sem o Victor abrir terminal ou chamar o Claude para jogar.
 Ficam para o 1.1 o "onde parei" mais rico (estado com captura, RetroAchievements) e a instalação do zero.
 
+## Corte para o 1.0 (22/12/2026)
+
+O Victor vem usando sem atrito e o corte abaixo vale no lugar das fases A–C onde divergir.
+
+| Item | No 1.0 | Fica para o 1.1 |
+|---|---|---|
+| A0 | registro no celular (0.50.0) e no PC (`Logs/falhas.log` e Diagnóstico): feito | publicar na nuvem |
+| B1 | conferência rápida, no uso, dos sistemas que ele joga | auditoria por sistema e tempos |
+| B2 | envio que insiste até conseguir (feito, falta ver num jogo real); conflito e restauração testados com cópias | tela única e fixar versão |
+| B3 | não entra | identificação por hash, selos e Mais › Saúde |
+| C1 e V1 | ficam: uma semana sem atrito a partir da 0.50.1, depois documentação, Android 1.0.0 e tag `v1.0` | |
+
 ## Fase A — teste pesado (começa já, em paralelo)
 
 **V0 (V) — registro de atritos**

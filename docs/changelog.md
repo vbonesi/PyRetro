@@ -7,6 +7,22 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saves insistem até subir, falhas do PC em arquivo e corte do 1.0 (Claude)
+
+- **Defeito:** ao voltar do jogo, o app tentava enviar os saves uma vez só, já tinha apagado a sessão e descartava o erro. Rede
+  fora, emulador ainda gravando o `.state.auto` ou o app encerrado pelo Android deixavam o save só no celular, sem aviso.
+  Os estados do DKC2 de 09/12 só subiram em 10/12, e os de 20/12, à mão em 21/12. Qual das três causas agiu em cada dia não dá
+  para provar: nada era registrado.
+- **Android 0.50.1 (code 123):** `PendingSaves` grava a pendência ao abrir o jogo e só a tira com tudo enviado; `SavesWorker`
+  insiste em segundo plano quando há rede; a rotina de 15 min cobre quem não volta ao PyRetro (com o jogo talvez aberto, só
+  envia, nunca baixa). Cada falha vai para o registro. Conferido no aparelho com pendência simulada: saiu sozinha e nenhum save mudou.
+- **PC:** o envio ao fechar o jogo tenta de novo em 30 s, 2 min e 10 min. `core/falhas.py` grava os avisos do servidor em
+  `Logs/falhas.log` (uma linha por falha, com rodízio), mostrados em Mais › Diagnóstico; `/api/diagnostics`, feito para
+  copiar e enviar, continua sem eles.
+- **Conflito e restauração** testados com cópias de um save real: divergência detectada, nada sobrescrito, versão vencida
+  guardada e cópia restaurada igual.
+- **1.0:** corte registrado no [plano 0.9](plano-0.9-2026-12-07.md). 795 testes Python e 291 JVM.
+
 ## 22/12/2026 — Índice de texturas atualizado pela planilha nova (Claude)
 
 - `core/texturas_fontes.json` regerado com a "Texture Packs Archive" de 21/12: 936 → 964 fontes (32 novas: 27 de PS2, 2 de
