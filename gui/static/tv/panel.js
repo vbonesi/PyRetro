@@ -1,7 +1,7 @@
 /* Painel lateral à direita (gaveta) para escolher filtro, gênero, ordem ou ação: uma lista vertical, ↑/↓ move,
    A escolhe, B fecha sem mudar. Substitui as faixas de chips com rolagem lateral do cabeçalho (N11).
    O painel é um <dialog> modal: o motor de foco (focus.js) já restringe o foco ao diálogo aberto. */
-import {$, button} from "./dom.js";
+import {$, button, hint} from "./dom.js";
 import {glifos} from "./input.js";
 let opener = null, borrowed = [];
 export const panelOpen = () => $("panel").open;
@@ -11,12 +11,13 @@ function show(title, from, dica = "") {
   $("panel-hint").textContent = dica; $("panel-hint").hidden = !dica;
   $("panel").showModal();
 }
-// `groups`: [{heading?, items: [[valor, texto, ícone?]]}]; `current` marca o valor atual e recebe o foco.
+// `groups`: [{heading?, dica?, items: [[valor, texto, ícone?]]}]; `current` marca o valor atual e recebe o foco.
 export function openChoicePanel(title, groups, current, pick, from) {
   const list = $("panel-list"); list.replaceChildren(); list.className = "panel-choices";
   let focus = null;
   for (const group of groups) {
     if (group.heading) list.append(heading(group.heading));
+    if (group.dica) list.append(hint(group.dica));
     for (const [value, label, icon] of group.items) {
       const b = button(label, () => { closePanel(); pick(value); }, value === current);
       if (icon) b.prepend(icon);

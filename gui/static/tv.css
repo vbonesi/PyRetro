@@ -578,5 +578,7 @@ body.system-grid.page-open main{display:block}
 .system-hero-text h3{font-size:1.2rem;margin:.2rem 0}
 .system-hero-text p{margin:.15rem 0;color:#dfe6f0}
 #quick .chip{border-radius:999px}
+#quick .saude-atencao{border-color:#e0b040}#quick .saude-problema{border-color:#e0605a}
+#panel-list .hint{margin:0 0 .2rem}
 @media (orientation:portrait){body.system-grid main{display:block}body.system-grid #system-hero{position:static;min-height:0;height:calc(190px*var(--u,1));flex-direction:row}#system-hero-art{margin:.6rem;min-height:0;flex:0 0 30%}}
 .system-symbol .symbol-icon{width:calc(44px*var(--u,1));height:calc(44px*var(--u,1))}

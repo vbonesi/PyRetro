@@ -54,6 +54,24 @@ TODOS = {**SISTEMAS, **DISCOS}
 LISTAS = [(g, c) for g in GRUPOS for c in SISTEMAS] + [("redump", c) for c in DISCOS]
 VALIDADE_S = 30 * 24 * 3600
 VERSAO = 1  # muda quando a análise muda: descarta o que está guardado por MD5
+CURTOS = {
+    "suspeitas": ("ROM com suspeita de defeito", "ROMs com suspeita de defeito"),
+    "sistema": ("ROM no sistema errado", "ROMs no sistema errado"),
+    "repetidas": ("ROM repetida", "ROMs repetidas"),
+    "abertos": ("disco sem conferir", "discos sem conferir"),
+    "sem_rom": ("cartão sem a ROM", "cartões sem a ROM"),
+    "sem_card": ("ROM sem cartão", "ROMs sem cartão"),
+    "sem_capa": ("ROM sem capa", "ROMs sem capa"),
+}
+FAZER = {
+    "suspeitas": "O arquivo parece estragado. Troque a ROM no Drive.",
+    "sistema": "O arquivo é de outro console. Mova para a pasta certa no Drive.",
+    "repetidas": "É o mesmo jogo mais de uma vez. Pode ficar só com um arquivo.",
+    "abertos": "Em Mais › Saúde do acervo, escolha Conferir de novo.",
+    "sem_rom": "O jogo está na Biblioteca, mas o arquivo não está no Drive. Reponha a ROM ou remova o cartão.",
+    "sem_card": "O jogo abre, mas ainda não está na Biblioteca. Abra, escolha Editar jogo e salve para criar o cartão.",
+    "sem_capa": "Abra o jogo e escolha uma imagem em Capa.",
+}
 COMECO = 1024
 COMECO_DISCO = 17 * 2048  # até o descritor do volume, que diz o tamanho do disco
 _ROM = re.compile(r'rom \( name "?(.*?)"? size (\d+) .*?md5 "?([0-9A-Fa-f]{32})')
@@ -449,24 +467,29 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
         ("sem_capa", "ROMs sem capa", sem_capa),
     ]
     out["secoes"] = [
-        {"id": i, "titulo": t, "itens": sorted(x, key=lambda y: (y["code"], y["nome"].lower()))} for i, t, x in secoes
+        {"id": i, "titulo": t, "fazer": FAZER[i], "itens": sorted(x, key=lambda y: (y["code"], y["nome"].lower()))}
+        for i, t, x in secoes
     ]
     return out
 
 
 def selos(dados: dict) -> dict:
-    """{código: {estado, texto}} para os cartões de Sistemas, a partir de `resumo`. Vermelho só para o arquivo; pendência
-    de cadastro é amarela; verde só para sistema conferido. Sem conferência nem pendência, o cartão fica sem selo."""
-    motivos: dict = {}
+    """{código: {estado, texto, secoes}} para os cartões de Sistemas, a partir de `resumo`. Vermelho só para o arquivo;
+    pendência de cadastro é amarela; verde só para sistema conferido. Sem conferência nem pendência, sem selo.
+    `secoes` traz os jogos e o que fazer: a tela do sistema mostra sem precisar abrir Mais › Saúde do acervo."""
+    out = {s["code"]: {"estado": "ok", "texto": "ROMs sem problema", "secoes": []} for s in dados["sistemas"]}
     for secao in dados["secoes"]:
+        por_sistema: dict = {}
         for i in secao["itens"]:
-            grave = secao["id"] in ("suspeitas", "sistema")
-            conta = motivos.setdefault(i["code"], {True: 0, False: 0})
-            conta[grave] += 1
-    out = {s["code"]: {"estado": "ok", "texto": "ROMs sem problema"} for s in dados["sistemas"]}
-    for code, conta in motivos.items():
-        if conta[True]:
-            out[code] = {"estado": "problema", "texto": f"{conta[True]} ROM(s) com suspeita de defeito"}
-        else:
-            out[code] = {"estado": "atencao", "texto": f"{conta[False]} pendência(s) em Saúde do acervo"}
+            por_sistema.setdefault(i["code"], []).append(i)
+        for code, itens in por_sistema.items():
+            selo = out.setdefault(code, {"estado": "ok", "texto": "", "secoes": []})
+            if secao["id"] in ("suspeitas", "sistema"):
+                selo["estado"] = "problema"
+            elif selo["estado"] == "ok":
+                selo["estado"] = "atencao"
+            um, varios = CURTOS[secao["id"]]
+            texto = f"{len(itens)} {um if len(itens) == 1 else varios}"
+            selo["texto"] = f"{selo['texto']} · {texto}" if selo["secoes"] else texto
+            selo["secoes"].append({**secao, "itens": itens})
     return out

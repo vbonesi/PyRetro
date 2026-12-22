@@ -2,9 +2,11 @@
    Quero, Joguei, Jogando, Finalizados) e a ordem. Tenho vale na plataforma do cartão (Switch · Tenho), como no filtro único. */
 import {$, button} from "./dom.js";
 import {casaSituacao} from "./filtro.js";
+import {openGame} from "./game.js";
 import {ORDERS, SORTERS, norm} from "./library.js";
 import {openChoicePanel} from "./panel.js";
 import {cardGames, posseTexto, state} from "./state.js";
+import {openToolById} from "./tools.js";
 export const CHIPS = [["todos", "Todos"], ["tenho", "Tenho"], ["quero", "Quero"], ["joguei", "Joguei"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
 const ondeDo = code => ["switch", "ps4", "xbox", "switch2"].includes(code) ? [code] : ["steam", "pc"].includes(code) ? ["pc"] : [];
 export function casaChip(g, chip, code) {
@@ -25,6 +27,20 @@ export function renderChips(changed) {
   const atual = ORDERS.find(([id]) => id === (state.order || "name"))?.[1] || "Nome";
   const ordem = button(`${atual} ▾`, () => openChoicePanel("Ordem", [{items: ORDERS.filter(([id]) => id !== "platform").map(([id, l]) => [id, l])}], state.order || "name", id => { state.order = id; changed(); $("quick").querySelector("[data-ordem]")?.focus(); }, ordem));
   ordem.dataset.ordem = "1"; ordem.className = "chip"; ordem.setAttribute("aria-haspopup", "dialog"); nav.append(ordem);
+  // O cartão de Sistemas só mostra "!" ou "✗": aqui está o porquê, sem precisar procurar em Mais › Saúde do acervo.
+  const saude = state.sistemaInfo?.code === state.code ? state.sistemaInfo.saude : null;
+  if (!saude?.secoes?.length) return;
+  const aviso = button(`${saude.estado === "problema" ? "✗" : "!"} ${saude.texto}`, () => abrirPendencias(saude, aviso));
+  aviso.dataset.saude = saude.estado; aviso.className = `chip saude-${saude.estado}`; aviso.setAttribute("aria-haspopup", "dialog"); nav.append(aviso);
+}
+// Cada pendência abre a ficha do jogo; sem ficha (arquivo que o catálogo não mostra), abre a Saúde do acervo.
+function abrirPendencias(saude, aviso) {
+  const itens = saude.secoes.flatMap(s => s.itens);
+  openChoicePanel(`Pendências de ${state.sistemaInfo.nome}`, saude.secoes.map(s => ({heading: s.titulo, dica: s.fazer,
+    items: s.itens.map(i => [itens.indexOf(i), i.detalhe ? `${i.nome} · ${i.detalhe}` : i.nome])})), null, n => {
+    const nome = norm(itens[n].nome), g = state.items.find(x => [x.name, x.romName, x.driveName].some(y => y && norm(y) === nome));
+    if (g) openGame(g, aviso); else openToolById("saude");
+  }, aviso);
 }
 export function cycleChip(delta) {
   const i = Math.max(0, CHIPS.findIndex(([id]) => id === (state.chip || "todos")));

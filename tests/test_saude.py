@@ -142,6 +142,10 @@ class TestConferir(unittest.TestCase):
         self.assertEqual(
             {c: x["estado"] for c, x in s.items()}, {"FC": "ok", "GBA": "problema", "SFC": "problema", "PS": "atencao"}
         )
+        self.assertEqual((s["PS"]["texto"], s["GBA"]["texto"]), ("1 ROM sem cartão", "1 ROM com suspeita de defeito"))
+        secao = s["PS"]["secoes"][0]
+        self.assertEqual((secao["itens"][0]["nome"], bool(secao["fazer"])), ("Solta", True))
+        self.assertEqual(s["FC"]["secoes"], [])
         self.assertEqual(saude.selos(saude.resumo(None, [], [])), {})
 
 

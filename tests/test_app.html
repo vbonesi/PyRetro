@@ -2088,6 +2088,32 @@ teste("modo TV: grade do sistema filtra por chip e a ficha volta ao mesmo jogo",
   } finally { frame.remove(); }
 });
 
+// 22/12/2026: o selo do cartão de Sistemas diz, dentro do sistema, qual é o problema e o que fazer.
+teste("modo TV: o sistema com selo mostra as pendências e abre a ficha do jogo", async () => {
+  const rom = (nome, extra = {}) => ({key: `GBA:${nome}`, name: nome, romName: nome, driveName: `${nome}.gba`, platform: "Game Boy Advance", code: "GBA", consoles: ["GBA"], tracking: {fontes: ["rom:GBA"]}, local: false, ...extra});
+  const cartao = (code, saude) => ({code, nome: code, contagem: 2, cor: "#333", silhueta: "pad", logo: "x", grupo: "retro", saude});
+  const secoes = [{id: "suspeitas", titulo: "ROMs com suspeita de defeito", fazer: "Troque a ROM no Drive.", itens: [{code: "GBA", nome: "Quebrada.gba", detalhe: "arquivo vazio"}]},
+    {id: "sem_card", titulo: "ROMs sem cartão na Biblioteca", fazer: "Abra e salve em Editar jogo.", itens: [{code: "GBA", nome: "Solta", detalhe: ""}]}];
+  const sistemas = {total: 2, grupos: [{id: "retro", nome: "Retrô", cartoes: [cartao("GBA", {estado: "problema", texto: "1 ROM com suspeita de defeito · 1 ROM sem cartão", secoes}), cartao("MD", {estado: "ok", texto: "ROMs sem problema", secoes: []})]}]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/catalog" ? [rom("Quebrada"), rom("Solta")] : url === "/api/wishlist" ? {} : url.startsWith("/api/play/options?") ? {launcher: true, emulators: [], options: []} : undefined);
+  try {
+    await app.load("system", "GBA");
+    const aviso = () => doc.querySelector("#quick [data-saude]");
+    igual(aviso()?.textContent, "✗ 1 ROM com suspeita de defeito · 1 ROM sem cartão");
+    aviso().focus(); aviso().click();
+    const texto = doc.getElementById("panel").textContent;
+    verdade(/Quebrada\.gba · arquivo vazio/.test(texto) && /Troque a ROM no Drive/.test(texto) && /Abra e salve/.test(texto), "o painel precisa dizer o problema e o que fazer");
+    [...doc.querySelectorAll("#panel-list button")].find(b => b.textContent === "Solta").click();
+    verdade(doc.getElementById("details").open && doc.getElementById("details").textContent.includes("Solta"), "a pendência não abriu a ficha");
+    app.action("back"); await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
+    igual(doc.activeElement, aviso(), "voltar da ficha deveria devolver o foco ao aviso");
+    aviso().click(); doc.querySelector("#panel-list button").click();
+    verdade(doc.getElementById("details").open && doc.getElementById("details").textContent.includes("Quebrada"), "nome de arquivo também acha a ficha");
+    app.action("back"); await esperar(() => !doc.getElementById("details").open, "ficha não fechou");
+    await app.load("system", "MD"); verdade(!aviso(), "sistema sem pendência não tem aviso");
+  } finally { frame.remove(); }
+});
+
 // R4: Sortear com escopos (Tudo, Retrô, por loja, Quero) e Adicionar como página marcada na barra.
 teste("modo TV: Sortear tem os escopos e Adicionar abre como página", async () => {
   const {frame, app, doc} = await abrirTV(url => url === "/api/adicionar/plataformas" ? {plataformas: []} : undefined);

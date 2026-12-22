@@ -55,6 +55,7 @@ export async function toolSaude(body) {
     ...(quando ? [hint("“Não reconhecida” não é defeito: as listas públicas não têm a maioria das traduções de fã nem jogo modificado.")] : []),
     ...(r.ilegiveis ? [hint(`${r.ilegiveis} ROM(s) não puderam ser lidas agora; confira de novo.`)] : []),
     ...r.secoes.flatMap(s => [heading(`${s.titulo} (${s.itens.length})`),
+      ...(s.itens.length && s.fazer ? [hint(s.fazer)] : []),
       ...(s.itens.length ? s.itens.slice(0, LIMITE_SAUDE).map(i => row(`${i.code} · ${i.nome}${i.detalhe ? ` · ${i.detalhe}` : ""}`)) : [hint("Nenhuma.")]),
       ...(s.itens.length > LIMITE_SAUDE ? [hint(`E mais ${s.itens.length - LIMITE_SAUDE}.`)] : [])]));
 }

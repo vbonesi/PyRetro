@@ -145,7 +145,7 @@ export async function load(kind = state.kind, code = "", view) {
       if (request !== state.request) return;
       state.sistemas = data; items = [];
     } else if (kind === "system") {
-      if (!state.sistemas) state.sistemas = await cached("/api/tv/systems").catch(() => null);
+      state.sistemas = await cached("/api/tv/systems").catch(() => state.sistemas);  // de novo depois de gravar: as pendências mudam
       const cartoes = (state.sistemas?.grupos || []).flatMap(g => g.cartoes);
       if (request !== state.request) return;
       if (cartoes.length && !cartoes.some(x => x.code === code)) { replaceView(routeFor("systems")); return load("systems"); }

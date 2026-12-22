@@ -7,6 +7,12 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — O selo de Sistemas diz qual é o problema (Claude)
+
+- Dentro de um sistema com "!" ou "✗", um botão ao lado da ordem diz o motivo ("! 3 ROMs sem cartão"). Ele abre a lista dos jogos com o que fazer
+  em cada caso, e cada jogo leva à própria ficha; voltar devolve o foco ao botão. Antes o selo só apontava, sem explicar.
+- Mais › Saúde do acervo também passa a dizer o que fazer em cada seção.
+
 ## 22/12/2026 — Saúde do acervo também nos discos, no PC (Claude)
 
 - Mais › Saúde do acervo passa a conferir os jogos em disco (ISO e CHD) de PS1, PS2, PSP e PC Engine CD, pelas listas do Redump.
