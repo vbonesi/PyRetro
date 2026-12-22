@@ -141,8 +141,8 @@ def cmd_fetch_covers_cloud(args) -> None:
     normalmente em cima do que sobrou sem match (le do registry, nao
     de arquivo local).
 
-    "all" só cobre [systems] (leve) - sistema pesado (PS/PS2/GameCube/
-    Wii/PSP/3DS) precisa ser pedido pelo código explicitamente (ex:
+    "all" só cobre [systems] (leve) - sistema pesado (PS/PS2/PSP/
+    Switch 2) precisa ser pedido pelo código explicitamente (ex:
     "PS2"), pra "all" não ficar lento à toa cada vez que só se quer
     atualizar os leves (list_drive_items pode levar ~90s por sistema
     pesado, ver core/heavy_roms.py). Capa de pesado é só pra EXIBIÇÃO
@@ -844,7 +844,7 @@ def cmd_backup_config(args) -> None:
 def cmd_rebuild_playlist(args) -> None:
     """Monta playlist .lpl do RetroArch a partir do que existe DE
     VERDADE em roms_root/<CODE>/ (PC) e/ou no celular (Android, via
-    adb) - sistemas pesados (PS2/GameCube/Wii/...) não sincronizam sozinhos,
+    adb) - sistemas pesados (PS2/PSP/...) não sincronizam sozinhos,
     então PC e Android costumam ter jogos DIFERENTES na mesma pasta; a
     playlist de cada lado reflete só o que aquele lado realmente tem
     (ver core/playlist.py)."""
@@ -994,7 +994,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     heavy = sub.add_parser(
         "heavy-roms",
-        help="lista/envia ROMs de consoles pesados (PS, PS2, GameCube, Wii, PSP, 3DS)",
+        help="lista, envia e baixa ROMs de consoles pesados (PS, PS2, PSP e Switch 2)",
     )
     heavy.add_argument("system", help="codigo do sistema pesado (ex: PS2)")
     heavy.add_argument("--send", metavar="NOME", help="manda esse item (arquivo ou pasta) pro celular")
