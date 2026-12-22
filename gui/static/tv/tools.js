@@ -58,7 +58,7 @@ const TOOLS = [
   ["adicionar", "plus", "Adicionar jogo", "Nome, plataforma e situação: busca no IGDB e preenche capa, gênero, sinopse e onde roda", toolAdicionar],
   ["biblioteca", "books", "Biblioteca", "Atualizar Heroic, Steam e Switch, buscar capas e adicionar jogos", toolLibrary],
   ["capas", "image", "Capas dos sistemas", "Buscar capas que faltam nas ROMs leves e pesadas", toolCovers],
-  ["manutencao", "wrench", "Manutenção", "Backups, nomes, playlists e sincronização de saves", toolMaintenance],
+  ["manutencao", "wrench", "Manutenção", "Backup de configs, nomes de arquivo e playlists do RetroArch", toolMaintenance],
   ["configuracoes", "gear", "Configurações", "Pastas do PC e do celular usadas pelo PyRetro", toolSettings],
   ["saude", "check", "Saúde do acervo", "ROMs com suspeita de defeito, repetidas, sem cartão ou sem capa", toolSaude],
   ["diagnostico", "pulse", "Diagnóstico", "Confere pastas e programas; relatório sem dados privados", toolDiagnostics],
