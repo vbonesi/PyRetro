@@ -59,7 +59,10 @@ seguem abertas, com o motivo em cada uma.
 
 - **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](plano-0.9-2026-12-07.md). A semana de uso prevista foi dispensada pelo
   Victor: atrito que aparecer vira 1.0.x.
-- **Para o 1.1:** identificação das ROMs por hash e saúde do acervo (B3, RM1), tela única de saves e fixar versão (B2, RM2),
+- **1.1 em andamento:** saúde do acervo (B3) feita no PC em 22/12 (Mais › Saúde do acervo): ROMs de cartucho reconhecidas pelo
+  MD5 do Drive. Falta: selo por cartão em Sistemas, rodar sozinha depois da sincronização do catálogo, discos (CHD/ISO) e o
+  Android. O Hasheous (RM1) não foi avaliado.
+- **Para o 1.1, ainda:** tela única de saves e fixar versão (B2, RM2),
   falhas publicadas na nuvem (A0), auditoria por sistema (B1) e o build de release (item 9, acima).
 - **Em execução:** correções da auditoria geral de 09–10/12 ([plano](plano-auditoria-2026-12-10.md)).
 - **Feito desde 09/11:** navegação nova (17/11), lista única "onde jogar" (27/11), navegação por sistemas (07/12) e

@@ -7,6 +7,18 @@ citadas no código e nos outros docs ("ver docs/changelog.md 27/08").
 Os hashes citados nas entradas de 15/10 a 11/12/2026 são do histórico antigo: o Git foi reescrito em 11/12/2026 (saíram um
 atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 
+## 22/12/2026 — Saúde do acervo, primeira entrega do 1.1 (Claude)
+
+- **Mais › Saúde do acervo** (`core/saude.py`, `/api/saude`): confere as ROMs de cartucho do Drive e mostra suspeita de defeito,
+  sistema errado, repetidas, cartão sem ROM, ROM sem cartão e ROM sem capa. Só lê: nada apaga nem renomeia.
+- O MD5 vem do próprio Drive. Só se lê o que ele não reconhece: o começo da ROM ou, com cabeçalho (NES, copiador de SNES,
+  `.smd`) ou outra ordem de bytes (N64), ela inteira. O resultado fica guardado por MD5.
+- **Medido no acervo:** 779 ROMs, 174 originais e 117 traduções ou modificadas (37% reconhecidas), usando as listas No-Intro, TOSEC,
+  hacks e homebrew da libretro-database. Quase todo o resto deve ser tradução de fã fora das listas; por isso "não reconhecida" não conta
+  como problema. Defeito é só o que a ROM denuncia (vazia, zerada, cortada, sem a assinatura do console): nenhuma.
+- Limite: tradução desconhecida com bytes trocados no meio passa despercebida, porque não há com o que comparar.
+- 801 testes Python e 112 JS.
+
 ## 22/12/2026 — PyRetro 1.0 (Claude)
 
 - **PC 1.0.0** (tag `v1.0`) e **Android 1.0.0 (code 124)**. Sem recurso novo: é a 0.50.1 com o número do 1.0, assinada com a mesma

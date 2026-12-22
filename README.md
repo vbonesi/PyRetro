@@ -26,7 +26,7 @@ Estado e próximos passos: [`docs/roadmap.md`](docs/roadmap.md). Histórico: [`d
 | **Sortear** | um jogo ao acaso, dentro do filtro | igual |
 | **Adicionar** | busca no IGDB e cria o cartão | igual |
 | **Ficha do jogo** | jogar, baixar, favoritar, progresso e tempo, saves, capa, edição | igual, mais fixar e remover do celular |
-| **Mais** | Destaques, Apps e stream, Estatísticas e as ferramentas: organizar ROMs, memory cards, saves na nuvem, texturas, ports, capas, manutenção, configurações, Diagnóstico | Destaques, Desejados, Estatísticas, Situação, Downloads, ports e Opções (pastas, conta Google, espaço, saves, texturas) |
+| **Mais** | Destaques, Apps e stream, Estatísticas e as ferramentas: organizar ROMs, memory cards, saves na nuvem, texturas, ports, capas, manutenção, configurações, Saúde do acervo, Diagnóstico | Destaques, Desejados, Estatísticas, Situação, Downloads, ports e Opções (pastas, conta Google, espaço, saves, texturas) |
 
 Se algo falhar, o registro está em **Mais › Diagnóstico** no PC e em **Situação › Falhas registradas** no Android.
 
