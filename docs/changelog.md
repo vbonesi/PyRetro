@@ -16,8 +16,12 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - **Medido no acervo:** 779 ROMs, 174 originais e 117 traduções ou modificadas (37% reconhecidas), usando as listas No-Intro, TOSEC,
   hacks e homebrew da libretro-database. Quase todo o resto deve ser tradução de fã fora das listas; por isso "não reconhecida" não conta
   como problema. Defeito é só o que a ROM denuncia (vazia, zerada, cortada, sem a assinatura do console): nenhuma.
+- **Selo nos cartões de Sistemas:** ✓ conferido sem problema, ! pendência de cadastro ou ROM repetida, ✗ suspeita de defeito ou sistema errado.
+  Sistema sem conferência nem pendência fica sem selo.
+- **Conferência automática:** ao abrir Sistemas, no máximo uma vez por dia, e depois de atualizar o catálogo do Drive. Não roda com
+  jogo aberto; se falhar, espera uma hora. ROM de MD5 já conhecido não é lida de novo: sem novidade no acervo, leva uns 2 s.
 - Limite: tradução desconhecida com bytes trocados no meio passa despercebida, porque não há com o que comparar.
-- 801 testes Python e 112 JS.
+- 803 testes Python e 112 JS.
 
 ## 22/12/2026 — PyRetro 1.0 (Claude)
 
