@@ -16,7 +16,9 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - **Restaurar:** o save em uso vai para o histórico antes, e a versão restaurada segue para a nuvem na próxima sincronização.
 - Sem internet, a tela mostra os saves do aparelho, e fixar e restaurar continuam funcionando.
 - Limites: no PSP, restaurar é arquivo por arquivo; o nome do jogo de PSP só aparece se o ID dele já foi escolhido na ficha.
-- 298 testes JVM. **Ainda não rodou em aparelho:** compilada com o celular fora do cabo (`StorageSmoke` ganhou o caso de fixar e restaurar).
+- Token do Drive vencido no meio da comparação (visto no aparelho): a leitura agora busca outro e repete uma vez, em vez de falhar.
+- **Instalada e conferida no celular em 22/12**, com teclas de controle: lista, ficha, fixar, restaurar e volta do foco, com um save de
+  mentira; `StorageSmoke` passou. 299 testes JVM. Não exercitados em aparelho: conflito e esquecer pela tela nova.
 
 ## 22/12/2026 — Tela única de saves e versão fixada (Claude)
 
