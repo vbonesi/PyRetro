@@ -16,6 +16,9 @@ atalho do Drive e um pacote de revisão) e todos os commits ganharam hash novo.
 - **Android 0.50.1 (code 123):** `PendingSaves` grava a pendência ao abrir o jogo e só a tira com tudo enviado; `SavesWorker`
   insiste em segundo plano quando há rede; a rotina de 15 min cobre quem não volta ao PyRetro (com o jogo talvez aberto, só
   envia, nunca baixa). Cada falha vai para o registro. Conferido no aparelho com pendência simulada: saiu sozinha e nenhum save mudou.
+- **Ciclo real no celular** (Super Darius, sem progresso; estado de teste esquecido depois). Saindo do jogo sem voltar ao PyRetro e
+  com o processo dele encerrado, a primeira tentativa falhou sem rede (erro de DNS), ficou no registro e a seguinte enviou, cerca de 2 min
+  após sair do jogo. Voltando ao PyRetro, o estado novo chegou em 15 s. Os 17 saves e estados que já existiam ficaram idênticos.
 - **PC:** o envio ao fechar o jogo tenta de novo em 30 s, 2 min e 10 min. `core/falhas.py` grava os avisos do servidor em
   `Logs/falhas.log` (uma linha por falha, com rodízio), mostrados em Mais › Diagnóstico; `/api/diagnostics`, feito para
   copiar e enviar, continua sem eles.

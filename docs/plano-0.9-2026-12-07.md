@@ -17,7 +17,7 @@ O Victor vem usando sem atrito e o corte abaixo vale no lugar das fases A–C on
 |---|---|---|
 | A0 | registro no celular (0.50.0) e no PC (`Logs/falhas.log` e Diagnóstico): feito | publicar na nuvem |
 | B1 | conferência rápida, no uso, dos sistemas que ele joga | auditoria por sistema e tempos |
-| B2 | envio que insiste até conseguir (feito, falta ver num jogo real); conflito e restauração testados com cópias | tela única e fixar versão |
+| B2 | envio que insiste até conseguir (feito e visto num jogo real); conflito e restauração testados com cópias | tela única e fixar versão |
 | B3 | não entra | identificação por hash, selos e Mais › Saúde |
 | C1 e V1 | ficam: uma semana sem atrito a partir da 0.50.1, depois documentação, Android 1.0.0 e tag `v1.0` | |
 
