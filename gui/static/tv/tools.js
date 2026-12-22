@@ -8,7 +8,8 @@ import {pushOverlay, toolRoute} from "./router.js";
 import {closePage, openPage} from "./pages.js";
 import {toolAdicionar, toolRecomp} from "./tools-add.js";
 import {toolCovers, toolLibrary, toolMaintenance, toolOrganize, toolTextures} from "./tools-library.js";
-import {toolCloudSaves, toolMemcards, toolPhoneSaves} from "./tools-saves.js";
+import {toolMemcards, toolPhoneSaves} from "./tools-saves.js";
+import {toolCloudSaves} from "./tools-saves-painel.js";
 import {toolDiagnostics, toolSaude, toolSettings, toolSetup} from "./tools-system.js";
 // --- Ferramentas: o que antes só a interface completa fazia ------------------
 let toolReturnFocus, toolRouted = false;
@@ -51,7 +52,7 @@ const TOOLS = [
   ["organizar", "folder", "Organizar ROMs novas", "Move o que chegou na pasta de organizar para o sistema certo", toolOrganize],
   ["memcards", "save", "Memory cards PS1/PS2", "Exportar, transferir, importar e apagar saves dos cards", toolMemcards],
   ["celular-psp", "phone", "Saves do celular (PSP)", "Baixa para o PC os saves do PPSSPP do celular, pelo cabo", toolPhoneSaves],
-  ["nuvem", "cloud", "Saves na nuvem", "Comparar, sincronizar e escolher versões em conflito", toolCloudSaves],
+  ["nuvem", "cloud", "Saves", "Por jogo: PC, celular e nuvem, conflitos, versões anteriores e fixadas", toolCloudSaves],
   ["texturas", "brush", "Texturas HD", "Catálogo completo, no PC ou no celular, e importar arquivo ou link", toolTextures],
   ["recomp", "pad", "Ports do RecompLauncher", "Jogos com port de fã (pelo IGDB): marcar \"Tem port\" e conferir as dúvidas", toolRecomp],
   ["adicionar", "plus", "Adicionar jogo", "Nome, plataforma e situação: busca no IGDB e preenche capa, gênero, sinopse e onde roda", toolAdicionar],

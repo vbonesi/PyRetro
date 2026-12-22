@@ -18,6 +18,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import time
 import math
 import uuid
@@ -30,6 +31,7 @@ SKIP_DIRS = {'.pyretro-pending', '.pyretro-history', '.pyretro-cloud', '.pyretro
 PART = '.pyretro-part'
 MAX_BYTES = 512 * 1024 * 1024
 HISTORY_KEEP = 10  # versões anteriores guardadas por arquivo em .pyretro-history
+ANTERIOR, FIXADA = '.previous', '.fixada'  # a fixada (RM2) fica fora da conta das HISTORY_KEEP e da poda
 
 
 class Conflict(ValueError):
@@ -89,6 +91,7 @@ class CloudSaves:
         self.exclude = set(exclude)  # pastas de topo que nunca sobem (ex.: runtime-logs)
         self.path_filter = path_filter or (lambda path: True)
         self.state_path = Path(state_path) if state_path else self.root / '.pyretro-cloud' / f'{group}.json'
+        self.last_manifests = {}  # os da última `plan`, para a tela de saves dizer quem enviou e quando
         self.unreadable = set()  # aparelhos cujo manifesto está na nuvem mas não deu para ler (ver `manifests`)
 
     # --- estado local -------------------------------------------------------------------
@@ -146,16 +149,21 @@ class CloudSaves:
         """{aparelho: manifesto}. Manifesto que existe e não deu para ler entra em `self.unreadable`: não é o mesmo que
         não existir, e quem altera alguma coisa tem que olhar (`_check_readable`)."""
         out, self.unreadable = {}, set()
-        for item in self.storage.list(f'{self.group}/devices'):
-            name = item['path'].rsplit('/', 1)[-1]
-            if not name.endswith('.json'):
-                continue
+        items = [i for i in self.storage.list(f'{self.group}/devices') if i['path'].endswith('.json')]
+
+        def ler(item):
             try:
-                data = json.loads(self.storage.get(item['path']))
+                return json.loads(self.storage.get(item['path']))
             except cloud_mod.NotFound:
-                continue  # sumiu entre a listagem e a leitura (aparelho esquecido): não existe (revisão r2 #4)
+                return cloud_mod.NotFound  # sumiu entre a listagem e a leitura (aparelho esquecido): não existe (revisão r2 #4)
             except ValueError:
-                data = None  # não derruba a prévia nem os outros aparelhos
+                return None  # não derruba a prévia nem os outros aparelhos
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:  # cada leitura no Drive leva segundos
+            lidos = list(pool.map(ler, items))
+        for item, data in zip(items, lidos):
+            name = item['path'].rsplit('/', 1)[-1]
+            if data is cloud_mod.NotFound:
+                continue
             if isinstance(data, dict) and isinstance(data.get('files'), dict):
                 out[name[:-5]] = data
             else:
@@ -210,7 +218,7 @@ class CloudSaves:
                 if isinstance(entry,dict) and entry.get('deleted') is True and entry.get('size')==0 and isinstance(entry.get('sha256'),str)}
 
     def plan(self, include_same=False):
-        manifests=self.manifests()
+        manifests=self.last_manifests=self.manifests()
         local, baseline, heads = self.local_files(), self._baseline(), self.heads(manifests)
         deleted=self.deleted_heads(manifests)
         items = []
@@ -323,13 +331,81 @@ class CloudSaves:
         é a do nome (hora em que saiu de uso), não a data do arquivo, que continua a da gravação do save."""
         history = self.root / '.pyretro-history' / rel
         history.mkdir(parents=True, exist_ok=True)
-        os.replace(target, history / f'{time.time_ns()}.previous')
-        versions = sorted((p for p in history.glob('*.previous') if p.stem.isdigit()), key=lambda p: int(p.stem))
+        os.replace(target, history / f'{time.time_ns()}{ANTERIOR}')
+        versions = sorted((p for p in history.glob('*' + ANTERIOR) if p.stem.isdigit()), key=lambda p: int(p.stem))
         for old in versions[:-HISTORY_KEEP]:
             try:
                 old.unlink()
             except OSError as error:  # a poda nunca impede a sincronização
                 log.warning('não deu para podar o histórico de %s: %s', rel, error)
+
+    # --- versões anteriores deste aparelho -----------------------------------------------
+    def _alvo(self, rel):
+        target = self.root / safe_relative(rel)
+        if not self.path_filter(rel):
+            raise ValueError('save fora deste grupo')
+        if target.is_symlink() or not target.resolve().is_relative_to(self.root.resolve()):
+            raise ValueError('arquivo fora da pasta de saves')
+        return target
+
+    def _versao(self, rel, ident):
+        if not (isinstance(ident, str) and ident.isdigit()):
+            raise ValueError('versão inválida')
+        for suffix in (ANTERIOR, FIXADA):
+            path = self.root / '.pyretro-history' / rel / (ident + suffix)
+            if path.is_file() and not path.is_symlink():
+                return path
+        raise LookupError('versão não encontrada')
+
+    def versoes(self, rel):
+        """Versões guardadas de um arquivo, a que saiu de uso por último primeiro. `gravado` é a data do save;
+        `saiu`, quando ele foi substituído (ou fixado)."""
+        self._alvo(rel)
+        history = self.root / '.pyretro-history' / rel
+        found = []
+        for path in history.iterdir() if history.is_dir() else ():
+            if path.suffix in (ANTERIOR, FIXADA) and path.stem.isdigit() and path.is_file():
+                stat = path.stat()
+                found.append({'id': path.stem, 'fixada': path.suffix == FIXADA, 'size': stat.st_size,
+                              'gravado': stat.st_mtime, 'saiu': int(path.stem) / 1e9})
+        return sorted(found, key=lambda v: -int(v['id']))
+
+    def fixar(self, rel, ident=None, fixada=True):
+        """Fixa (ou solta) uma versão guardada. Sem `ident`, fixa uma cópia do save em uso. Devolve o id."""
+        target = self._alvo(rel)
+        if ident is not None:
+            path = self._versao(rel, ident)
+            os.replace(path, path.with_suffix(FIXADA if fixada else ANTERIOR))
+            return ident
+        if not target.is_file():
+            raise LookupError('não há save em uso para fixar')
+        atual = sha256_file(target)
+        history = self.root / '.pyretro-history' / rel
+        for v in self.versoes(rel):
+            if v['fixada'] and sha256_file(history / (v['id'] + FIXADA)) == atual:
+                return v['id']  # já fixado: não duplica
+        history.mkdir(parents=True, exist_ok=True)
+        ident = str(time.time_ns())
+        temporary = history / (ident + PART)
+        shutil.copy2(target, temporary)
+        os.replace(temporary, history / (ident + FIXADA))
+        return ident
+
+    def restaurar(self, rel, ident):
+        """Põe uma versão guardada em uso. O save atual vai para o histórico, e a versão continua lá. Só mexe neste
+        aparelho: a próxima sincronização envia, ou mostra conflito se a nuvem também mudou."""
+        target = self._alvo(rel)
+        data = self._versao(rel, ident).read_bytes()  # antes de guardar o atual: a poda pode levar justo esta
+        if target.is_file():
+            if sha256_file(target) == sha256_bytes(data):
+                raise ValueError('esta versão já é a que está em uso')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(target.name + PART)
+        temporary.write_bytes(data)
+        if target.is_file():
+            self._keep_history(rel, target)
+        os.replace(temporary, target)
+        return {'path': rel, 'ok': True}
 
     def resolve(self, rel, choice, sha=None):
         """Resolve um conflito. `choice='local'`: a versão deste dispositivo vence e passa a substituir

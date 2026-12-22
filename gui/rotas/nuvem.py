@@ -10,6 +10,7 @@ from core import emu_saves as emu_saves_mod
 from core import emu_sync as emu_sync_mod
 from core import game_save_ids
 from core import library as library_mod
+from core import saves_painel as saves_painel_mod
 from core import serials as serials_mod
 
 from rotas import rota, srv
@@ -49,6 +50,48 @@ def cloud_saves(h, parts, query):
         return h._json({'ok': True, **cloud_sync_mod.resolve(cfg, body.get('path'), body.get('choice'), body.get('sha'), group=body.get('group','saves'))})
     except (ValueError, OSError) as error:
         return h._json({'error': h._msg(error, "sincronizar os saves")}, 400)
+
+
+@rota("GET", "/api/saves/painel")
+def saves_painel(h, parts, query):
+    # Mais › Saves: sem nuvem, ou com ela fora do ar, ainda mostra (e deixa restaurar) o que está neste PC.
+    cfg = srv.load_config()
+    ligada, erro = cloud_sync_mod.enabled(cfg), None
+    if ligada:
+        try:
+            return h._json({"enabled": True, "erro": None, **saves_painel_mod.painel(cfg)})
+        except (ValueError, OSError) as error:
+            erro = h._msg(error, "comparar os saves com a nuvem")
+    try:
+        return h._json({"enabled": ligada, "erro": erro, **saves_painel_mod.painel(cfg, nuvem=False)})
+    except (ValueError, OSError) as error:
+        return h._json({"error": h._msg(error, "ler os saves deste PC")}, 400)
+
+
+@rota("GET", "/api/saves/versoes")
+def saves_versoes(h, parts, query):
+    try:
+        motor = cloud_sync_mod.motor_local(srv.load_config(), query.get("group", ["saves"])[0])
+        return h._json({"versoes": motor.versoes(query.get("path", [""])[0])})
+    except (ValueError, OSError) as error:
+        return h._json({"error": h._msg(error, "listar as versões do save")}, 400)
+
+
+@rota("POST", "/api/saves/fixar")
+@rota("POST", "/api/saves/restaurar")
+def saves_versao(h, parts, query):
+    body = h._read_json_body()
+    if srv.PLAY_SESSIONS.status().get("status") == "running":
+        return h._json({"error": "feche o jogo aberto antes de mexer nos saves"}, 409)
+    try:
+        motor = cloud_sync_mod.motor_local(srv.load_config(), body.get("group", "saves"))
+        if parts[-1] == "restaurar":
+            return h._json(motor.restaurar(body.get("path"), body.get("id")))
+        return h._json({"ok": True, "id": motor.fixar(body.get("path"), body.get("id"), body.get("fixada") is not False)})
+    except LookupError as error:
+        return h._json({"error": h._msg(error, "mexer nas versões do save")}, 404)
+    except (ValueError, OSError) as error:
+        return h._json({"error": h._msg(error, "mexer nas versões do save")}, 400)
 
 
 @rota("POST", "/api/backup_config")

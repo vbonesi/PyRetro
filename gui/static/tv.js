@@ -9,7 +9,7 @@ import {scrollTarget, stickScroll} from "./tv/focus.js";
 import {action, applyGlyphs, padFamily, pollGamepad} from "./tv/input.js";
 import {applyPreferences} from "./tv/settings.js";
 import {toolOrganize} from "./tv/tools-library.js";
-import {toolCloudSaves} from "./tv/tools-saves.js";
+import {toolCloudSaves} from "./tv/tools-saves-painel.js";
 import {openGameDialog, watchSession} from "./tv/play.js";
 import {state} from "./tv/state.js";
 import {closeTool, hideTool, isToolRouted, openTool, openToolById} from "./tv/tools.js";

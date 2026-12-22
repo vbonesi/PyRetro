@@ -9,6 +9,7 @@ import json
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from core import cloud as cloud_mod
@@ -77,12 +78,28 @@ def _lembrar_manifestos(engines_):
     LAST_SAVES = {'at': time.time(), 'unreadable': _ilegiveis(engines_)}
 
 
+def planos(cfg, store=None, include_same=False):
+    """(motores, prévias). Saves e estados ao mesmo tempo: a leitura do Drive é a parte lenta."""
+    todos = engines(cfg, store)
+    with ThreadPoolExecutor(max_workers=len(todos)) as pool:
+        lidos = list(pool.map(lambda engine: engine.plan(include_same), todos))
+    _lembrar_manifestos(todos)
+    return todos, lidos
+
+
+def motor_local(cfg, group):
+    """O motor de um grupo para mexer só nas versões deste aparelho (fixar, restaurar): não fala com a nuvem."""
+    engine = next((e for e in engines(cfg, object()) if e.group == group), None)
+    if engine is None:
+        raise ValueError('grupo de saves inválido')
+    return engine
+
+
 def status(cfg, store=None, include_same=False):
     """Prévia da sincronização: contagem por ação, a lista (conflitos primeiro) e os manifestos ilegíveis
     (`unreadable`: [{'group', 'device'}]; com eles, baixar e esquecer ficam bloqueados)."""
-    todos = engines(cfg, store)
-    items = [{**item, 'group': engine.group} for engine in todos for item in engine.plan(include_same)]
-    _lembrar_manifestos(todos)
+    todos, lidos = planos(cfg, store, include_same)
+    items = [{**item, 'group': engine.group} for engine, lido in zip(todos, lidos) for item in lido]
     counts = {}
     for item in items:
         counts[item['action']] = counts.get(item['action'], 0) + 1

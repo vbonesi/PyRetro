@@ -1914,20 +1914,26 @@ teste('modo TV: pódio ordena empates, filtros recolhem e glifos mudam sem troca
   } finally {frame.remove();}
 });
 
+const jogoSave=(a,j={})=>{const arq={path:'saves/SFC/Game.srm',group:'saves',action:'same',local:{sha:'b'.repeat(64),size:8192,mtime:1765470000},heads:['b'.repeat(64)],nuvem:[],envios:[{aparelho:'Celular',at:1765480000,atual:true,apagado:false}],quando:1765480000,...a};
+  return {chave:'SFC:Game',nome:'Game',code:'SFC',label:'Game',situacao:arq.action,quando:arq.quando,arquivos:[arq],...j};};
+const painelSaves=(jogos,extra={})=>({enabled:true,erro:null,jogos,outros:[],contagem:{},unreadable:[],...extra});
 teste('modo TV: conflito na nuvem exige escolha e erro preserva nova tentativa', async () => {
   const sha='a'.repeat(64);let fail=true;
   const {frame,app,doc,posts}=await abrirTV(url=>{
-    if(url==='/api/cloud/saves/status')return {enabled:true,items:[{path:'saves/SFC/Game.srm',group:'saves',action:'conflict',local:'b'.repeat(64),heads:{[sha]:['phone']}}]};
+    if(url==='/api/saves/painel')return painelSaves([jogoSave({action:'conflict',heads:[sha],nuvem:[{sha,aparelhos:['Celular'],at:1765480000,size:9,apagada:false}]})]);
+    if(url.startsWith('/api/tv/saves/backups'))return {items:[]};
     if(url==='/api/cloud/saves/resolve')return fail?{ok:false,error:'Rede indisponível'}:{ok:true};
   });
   try {
     app.openTool('Nuvem',app.toolCloudSaves);
+    await esperar(()=>doc.querySelector('#tool-body [data-jogo]'),'lista não apareceu');
+    verdade(doc.getElementById('tool-body').textContent.includes('Pendentes (1)'),'conflito fora dos pendentes');doc.querySelector('#tool-body [data-jogo]').click();
     await esperar(()=>doc.getElementById('tool-body').textContent.includes('Usar da nuvem'),'conflito não apareceu');
     const choose=[...doc.querySelectorAll('#tool-body button')].find(b=>b.textContent.startsWith('Usar da nuvem'));
     choose.click();igual(posts,[]);choose.click();
     await esperar(()=>doc.getElementById('tool-status').textContent.includes('Rede indisponível'),'erro oculto');
     verdade(!choose.disabled);igual(posts[0].body,{path:'saves/SFC/Game.srm',group:'saves',choice:'remote',sha});
-    fail=false;choose.click();choose.click();await esperar(()=>doc.getElementById('tool-status').textContent.includes('Operação concluída'),'retry não confirmou');
+    fail=false;choose.click();choose.click();await esperar(()=>doc.getElementById('tool-status').textContent.includes('Conflito resolvido'),'retry não confirmou');
   } finally {frame.remove();}
 });
 
@@ -1952,16 +1958,43 @@ teste('modo TV: remoção ignora prévia atrasada e confirma o escopo exibido', 
 
 teste('TV: esquecer save em dia exige confirmação com caminho e envia a prévia exata', async () => {
   const hash='b'.repeat(64);const {frame,app,doc,posts}=await abrirTV(url=>{
-    if(url.startsWith('/api/cloud/saves/status'))return {enabled:true,items:url.includes('all=1')?[{path:'saves/SFC/Game.srm',group:'saves',action:'same',local:hash,heads:{[hash]:['pc']}}]:[]};
+    if(url==='/api/saves/painel')return painelSaves([jogoSave({})]);
+    if(url.startsWith('/api/tv/saves/backups'))return {items:[]};
     if(url==='/api/cloud/saves/forget')return {ok:true};
   });
   try {
-    app.openTool('Nuvem',app.toolCloudSaves);await esperar(()=>doc.getElementById('tool-body').textContent.includes('Ver também'),'tela ausente');
-    [...doc.querySelectorAll('#tool-body button')].find(b=>b.textContent==='Ver também saves em dia').click();
+    app.openTool('Nuvem',app.toolCloudSaves);await esperar(()=>doc.querySelector('#tool-body [data-jogo]'),'tela ausente');
+    verdade(doc.getElementById('tool-body').textContent.includes('Saves em dia com a nuvem'),'faltou dizer que está em dia');doc.querySelector('#tool-body [data-jogo]').click();
     await esperar(()=>doc.getElementById('tool-body').textContent.includes('Esquecer este save…'),'save em dia ausente');
     const forget=[...doc.querySelectorAll('#tool-body button')].find(b=>b.textContent==='Esquecer este save…');forget.click();igual(posts,[]);
     verdade(forget.textContent.includes('saves/SFC/Game.srm'));forget.click();await esperar(()=>posts.length===1,'exclusão não enviou');
     igual(posts[0].body,{path:'saves/SFC/Game.srm',group:'saves',expectedLocal:hash,expectedHeads:[hash],confirm:'Esquecer este save: saves/SFC/Game.srm'});
+  } finally {frame.remove();}
+});
+
+teste('modo TV: Saves restaura e fixa versão, B volta à lista e sem nuvem mostra o PC', async () => {
+  let versoes=[{id:'20',fixada:false,size:8192,gravado:1765000000,saiu:1765100000}],fora=false;
+  const {frame,app,doc,posts}=await abrirTV((url,opt)=>{
+    if(url==='/api/saves/painel')return painelSaves([jogoSave(fora?{action:'local',heads:[],envios:[]}:{})],fora?{erro:'Sem rede.'}:{});
+    if(url.startsWith('/api/tv/saves/backups'))return {items:[]};
+    if(url.startsWith('/api/saves/versoes'))return {versoes};
+    if(url==='/api/saves/fixar'){versoes=versoes.map(v=>({...v,fixada:!v.fixada}));return {ok:true,id:'20'};}
+    if(url==='/api/saves/restaurar')return {ok:true};
+  });
+  try {
+    const corpo=()=>doc.getElementById('tool-body'),botao=t=>[...corpo().querySelectorAll('button')].find(b=>b.textContent===t);
+    app.openTool('Saves',app.toolCloudSaves);await esperar(()=>corpo().querySelector('[data-jogo]'),'lista ausente');
+    corpo().querySelector('[data-jogo]').click();await esperar(()=>botao('Versões anteriores'),'ficha ausente');
+    verdade(corpo().textContent.includes('Celular: enviou em'),'faltou o envio do celular');
+    botao('Versões anteriores').click();await esperar(()=>botao('Fixar'),'versão ausente');botao('Fixar').click();
+    await esperar(()=>botao('Soltar'),'não fixou');igual(posts[0].body,{path:'saves/SFC/Game.srm',group:'saves',id:'20',fixada:true});
+    verdade(corpo().textContent.includes('★ Fixada'));igual(doc.activeElement.dataset.versao,'20','o foco se perdeu ao fixar');
+    const r=botao('Restaurar');r.click();igual(posts.length,1,'restaurou sem confirmar');r.click();await esperar(()=>posts.length===2,'não restaurou');
+    igual(posts[1].body,{path:'saves/SFC/Game.srm',group:'saves',id:'20'});await esperar(()=>botao('← Todos os saves')&&!botao('Restaurar'),'não recarregou a ficha do jogo');
+    app.action('back');await esperar(()=>corpo().querySelector('[data-jogo]'),'B não voltou à lista');verdade(doc.getElementById('tool-dialog').open,'B fechou a ferramenta inteira');
+    igual(doc.activeElement.dataset.jogo,'SFC:Game','o foco não voltou ao jogo');
+    fora=true;botao('Comparar novamente').click();await esperar(()=>corpo().textContent.includes('Sem rede.'),'erro da nuvem oculto');
+    verdade(corpo().querySelector('[data-jogo]')&&!botao('Sincronizar agora'),'sem nuvem deveria listar o PC e não oferecer sincronizar');
   } finally {frame.remove();}
 });
 
@@ -2375,11 +2408,11 @@ teste("rodada 3 (#7): o Continuar guardado traz só o necessário e a ficha abre
 
 teste("rodada 3 (B7): Saves na nuvem avisa que a comparação demora", async () => {
   let liberar; const espera = new Promise(r => liberar = r);
-  const {frame, doc} = await abrirTV(url => url.startsWith("/api/cloud/saves/status") ? espera : undefined, "#/ferramentas/nuvem");
+  const {frame, doc} = await abrirTV(url => url === "/api/saves/painel" ? espera : undefined, "#/ferramentas/nuvem");
   try {
     await esperar(() => /Comparando saves com a nuvem/.test(doc.getElementById("tool-body")?.textContent || doc.body.textContent), "sem texto de espera");
     verdade(/meio minuto/.test(doc.body.textContent), "o aviso deveria dizer que pode demorar");
-    liberar({enabled: false}); await esperar(() => /Configure a nuvem/.test(doc.body.textContent), "a ferramenta não terminou");
+    liberar(painelSaves([], {enabled: false})); await esperar(() => /Configure a nuvem/.test(doc.body.textContent), "a ferramenta não terminou");
   } finally { frame.remove(); }
 });
 
@@ -2430,8 +2463,8 @@ teste("rodada 3 (r1 #3 e #4): o Diagnóstico mostra diário e manifesto de saves
 });
 
 teste("rodada 3 (r1 #4): Saves na nuvem avisa manifesto ilegível", async () => {
-  const status = {enabled: true, items: [], counts: {}, unreadable: [{group: "saves", device: "celular"}]};
-  const {frame, doc} = await abrirTV(url => url.startsWith("/api/cloud/saves/status") ? status : undefined, "#/ferramentas/nuvem");
+  const status = painelSaves([], {unreadable: [{group: "saves", device: "celular"}]});
+  const {frame, doc} = await abrirTV(url => url === "/api/saves/painel" ? status : undefined, "#/ferramentas/nuvem");
   try { await esperar(() => /Manifesto de saves do celular ilegível \(saves\)/.test(doc.body.textContent), "o aviso não apareceu"); }
   finally { frame.remove(); }
 });

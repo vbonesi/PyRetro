@@ -64,7 +64,7 @@ function back() {
   else if ($("search-dialog").open) closeSearch();
   else if ($("settings-dialog").open) closeSettings();
   else if (contextMenuOpen()) closeContextMenu();
-  else if ($("tool-dialog").open) closeTool();
+  else if ($("tool-dialog").open) { const volta = $("tool-body").querySelector("[data-voltar]"); if (volta) volta.click(); else closeTool(); }  // página dentro da ferramenta: B sobe um nível
   else if ($("details").open) { if (!closeFichaPanel()) backGame(); }
   else if (inSidebar()) focusContent();
   else if (state.kind === "stats" || state.kind === "apps") load("tools");

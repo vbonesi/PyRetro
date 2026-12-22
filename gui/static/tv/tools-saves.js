@@ -1,47 +1,8 @@
-/* Ferramentas de saves: nuvem, memory cards e saves do celular. */
+/* Ferramentas de saves: memory cards e saves do celular. A tela única (Mais › Saves) fica em tools-saves-painel.js. */
 import {api} from "./api.js";
 import {$, actions, button, choice, confirmButton, heading, hint, row} from "./dom.js";
 import {openTextEntry} from "./search.js";
 import {toolStatus} from "./tools.js";
-export async function toolCloudSaves(body) {
-  let revision = 0, busy = false, showAll = false;
-  const draw = async () => {
-    const request = ++revision;
-    body.replaceChildren(hint("Comparando saves com a nuvem… pode levar até meio minuto na primeira vez."));
-    try {
-      const status = await api("/api/cloud/saves/status" + (showAll ? "?all=1" : ""));
-      if (request !== revision || !body.isConnected) return;
-      if (!status.enabled) { body.replaceChildren(hint("Configure a nuvem para sincronizar saves.")); return; }
-      body.replaceChildren(hint("Feche os emuladores. Saves são compartilhados; estados ficam separados por aparelho. Conflitos exigem escolha e a outra versão fica no histórico."),hint("Esquecer este save retira apenas o arquivo escolhido do uso em todos os aparelhos na próxima sincronização. Cópias antigas ficam no histórico; saves de outros jogos ficam."));
-      const perform = async (url, data) => {
-        if (busy) return; busy = true; body.querySelectorAll("button").forEach(b => b.disabled = true);
-        try {
-          const result = await api(url, data);
-          if (result.ok === false || result.errors?.length) throw new Error(result.error || result.errors.map(e => `${e.path}: ${e.error}`).join("; "));
-          if (!body.isConnected) return;
-          toolStatus(result.conflicts?.length ? `${result.conflicts.length} conflito(s) ainda precisam de escolha.` : "Operação concluída. Versões anteriores preservadas.");
-          await draw();
-        } catch (e) { if (body.isConnected) { toolStatus(e.message, true); body.querySelectorAll("button").forEach(b => b.disabled = false); } }
-        finally { busy = false; }
-      };
-      // Manifesto de outro aparelho ilegível: baixar e esquecer ficam bloqueados (revisão r1 #4).
-      for (const u of status.unreadable || []) body.append(Object.assign(hint(`Manifesto de saves do ${u.device} ilegível (${u.group}): baixar e esquecer ficam bloqueados até ele ser lido.`), {className: "hint error"}));
-      body.append(actions(button("Comparar novamente", draw), button(showAll ? "Mostrar só pendentes" : "Ver também saves em dia", () => { showAll = !showAll; draw(); }), button("Sincronizar sem resolver conflitos", () => perform("/api/cloud/saves/sync", {}))));
-      if (!status.items?.length) body.append(hint("Saves em dia com a nuvem."));
-      for (const item of status.items || []) {
-        const box = document.createElement("section"); box.append(heading(item.path), hint(`${item.group || "saves"} · ${item.action === "conflict" ? "Conflito" : item.action}`));
-        if (item.action === "conflict") {
-          const choose = (choice, sha) => perform("/api/cloud/saves/resolve", {path: item.path, group: item.group || "saves", choice, ...(sha ? {sha} : {})});
-          if (item.local) box.append(confirmButton("Manter deste PC", "Confirmar: manter deste PC", () => choose("local")));
-          for (const [sha, devices] of Object.entries(item.heads || {})) box.append(confirmButton(`${item.deletedHeads?.includes(sha) ? "Usar exclusão confirmada" : "Usar da nuvem"}: ${devices.join(", ")} · ${sha.slice(0, 12)}`, "Confirmar: usar esta versão", () => choose("remote", sha)));
-        }
-        if (item.action !== "forget") box.append(confirmButton("Esquecer este save…", `Esquecer este save: ${item.path}`, () => perform("/api/cloud/saves/forget", {path:item.path, group:item.group || "saves", expectedLocal:item.local ?? null, expectedHeads:Object.keys(item.heads || {}), confirm:`Esquecer este save: ${item.path}`})));
-        body.append(box);
-      }
-    } catch (e) { if (request === revision && body.isConnected) { body.replaceChildren(hint(e.message), button("Tentar novamente", draw));toolStatus(e.message, true); } }
-  };
-  await draw();
-}
 export async function toolMemcards(body) {
   body.replaceChildren(hint("Lendo os memory cards…"));
   const cards = await api("/api/memcards");
