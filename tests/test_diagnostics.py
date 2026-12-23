@@ -67,3 +67,17 @@ class TestDiagnosticoNuvemRota(BaseAPI):
         self.assertEqual(status, 200)
         self.assertEqual(report['cloud']['journal']['unreadable'], [{'device': 'tablet', 'segment': '00002-00003.json'}])
         self.assertEqual(report['cloud']['saves']['unreadable'], [{'group': 'saves', 'device': 'tablet'}])
+
+
+class TestDiagnosticoProtecaoRota(BaseAPI):
+    def test_avisa_com_a_nuvem_ligada_e_sem_caminhos(self):
+        import test_api
+        cfg = test_api.srv.load_config()
+        cfg['cloud'] = {'remote': 'drive:Privado', 'device': 'pc'}
+        with patch.object(test_api.srv, 'load_config', return_value=cfg):
+            status, report = self.pedir('/api/diagnostics')
+        self.assertEqual(status, 200)
+        self.assertEqual(report['protection']['pending'], {'biblioteca': 0, 'saves': 0})
+        self.assertIn('Nenhum ensaio', report['protection']['warnings'][0])
+        self.assertNotIn(str(self.raiz), json.dumps(report))
+        self.assertNotIn('Privado', json.dumps(report))

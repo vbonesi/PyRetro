@@ -157,6 +157,19 @@ class Journal:
         with self._db() as db:
             return db.execute('SELECT COUNT(*) FROM changes').fetchone()[0]
 
+    @staticmethod
+    def parados(path, antes_de):
+        """Quantas mudanças locais anteriores a `antes_de` ainda não subiram. Só leitura: não cria o banco."""
+        if not path.is_file():
+            return 0
+        connection = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
+        try:
+            row = connection.execute("SELECT value FROM meta WHERE key='published_seq'").fetchone()
+            return connection.execute("SELECT COUNT(*) FROM changes WHERE origin='local' AND seq>? AND at<?",
+                                      (json.loads(row[0]) if row else 0, antes_de)).fetchone()[0]
+        finally:
+            connection.close()
+
     def latest_at(self, game_id, field=None):
         """Data da mudança local mais recente do campo; sem `field`, de qualquer campo do jogo."""
         with self._db() as db:

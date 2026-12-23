@@ -58,6 +58,8 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
   confere os hashes e registra a data do último ensaio bem-sucedido. `/diagnostics` avisaria
   quando o ensaio passasse de 30 dias ou houvesse pendências de `cloud_sync` com mais de 24 h.
   *Pronto quando:* o ensaio rodar em fixtures e uma vez com dados reais, com autorização.
+  **23/12:** comando e avisos prontos e testados em fixtures ([cli.md](cli.md)). Falta o Victor autorizar a execução com
+  dados reais e reiniciar o `pyretro-gui`.
 - [ ] **L — Lint Android.** Corrigir os 2 `ApplySharedPref`, levar os 41 `SetTextI18n` para
   recursos com marcadores e tratar `UseKtx` em lote. `OldTargetApi` não importa para uso pessoal.
 

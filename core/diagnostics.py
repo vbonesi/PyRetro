@@ -1,10 +1,11 @@
 """Relatório compartilhável por lista permitida; não inclui logs nem inventário.
 
-Só verifica presença de diretórios e executáveis. Não lê biblioteca, credenciais,
-ROMs ou saves, não consulta rede nem executa os programas encontrados.
+Verifica presença de diretórios e executáveis e recebe contagens da nuvem (ensaio e pendências). Do
+relatório não saem nomes, caminhos nem conteúdo; não consulta rede nem executa os programas encontrados.
 """
 import shutil
 import sys
+import time
 from pathlib import Path
 
 ROOTS = {
@@ -37,7 +38,33 @@ def nuvem(cfg, last_library=None, last_saves=None):
     }
 
 
-def report(cfg, play_state=None, which=shutil.which, cloud=None):
+def protecao(ensaio, pendencias, now=time.time):
+    """Idade do último ensaio de restauração e o que está parado há mais de 24 h, com os avisos.
+
+    `ensaio`: registro de `core.ensaio.ultimo` (None = nunca passou). `pendencias`: {'biblioteca': n, 'saves': n}
+    de `cloud_sync.pendencias`, ou None se não deu para conferir."""
+    avisos = []
+    idade = None
+    if ensaio:
+        idade = max(0, int((now() - ensaio['ok_at']) // 86400))
+        if now() - ensaio['ok_at'] > 30 * 86400:
+            avisos.append(f'O último ensaio de restauração passou há {idade} dias (mais de 30). '
+                          'Rode: python3 retrosync.py ensaio-restauracao --apply')
+    else:
+        avisos.append('Nenhum ensaio de restauração passou ainda. '
+                      'Rode: python3 retrosync.py ensaio-restauracao --apply')
+    if pendencias is None:
+        avisos.append('Não foi possível conferir o que falta enviar para a nuvem.')
+    else:
+        if pendencias['biblioteca']:
+            avisos.append(f'Mudanças da Biblioteca sem envio há mais de 24 h: {pendencias["biblioteca"]}.')
+        if pendencias['saves']:
+            avisos.append(f'Saves ou estados sem sincronizar há mais de 24 h: {pendencias["saves"]}. '
+                          'Sincronize e resolva os conflitos.')
+    return {'drill_age_days': idade, 'pending': pendencias, 'warnings': avisos}
+
+
+def report(cfg, play_state=None, which=shutil.which, cloud=None, protection=None):
     checks = []
     for key, (label, action) in ROOTS.items():
         value = cfg.get('pc', {}).get(key)
@@ -56,6 +83,7 @@ def report(cfg, play_state=None, which=shutil.which, cloud=None):
     state = play_state if play_state in ('idle', 'running', 'starting', 'error') else 'unknown'
     return {'schema': 1, 'application': 'PyRetro', 'python': f'{sys.version_info.major}.{sys.version_info.minor}',
             'play_state': state, 'checks': checks, 'cloud': cloud if cloud is not None else nuvem(cfg),
+            'protection': protection,
             'limits': ['Presença não comprova permissão de escrita, login, conexão ou funcionamento.',
                        'Rede, Android, controle e consoles não foram testados por este relatório.'],
             'privacy': 'Sem caminhos, nomes de jogos, contas, endereços de rede, tokens ou logs.'}

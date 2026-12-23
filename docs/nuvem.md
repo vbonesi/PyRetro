@@ -67,6 +67,10 @@ Não houve deduplicação destrutiva dos arquivos reais. Recibos privados ficara
 Com os emuladores fechados, `python3 -m core.cloud_sync status` mostra as ações pendentes (`{}` = nenhuma). Backups se
 conferem por hash, não só por contagem.
 
+`python3 retrosync.py ensaio-restauracao --apply` prova que a Biblioteca e uma amostra de saves voltam da nuvem (ver
+[CLI](cli.md#nuvem)). `/diagnostics` avisa se o último ensaio passou de 30 dias, ou se há mudança da Biblioteca ou save
+deste PC sem envio há mais de 24 h. Essa conta olha só o disco: o que falta baixar de outro aparelho não aparece.
+
 ## Futuro, sem decisão
 
 Produto para terceiros, revisão de escopos OAuth (`drive.file`), chaveiro, outros provedores,

@@ -1,9 +1,11 @@
 """Rotas GET de paginas (saídas de gui/server.py). A trava de cada rota está no decorador."""
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from core import diagnostics as diagnostics_mod
+from core import ensaio as ensaio_mod
 from core import falhas as falhas_mod
 from core import firstrun as firstrun_mod
 
@@ -61,7 +63,18 @@ def diagnostics_get(h, parts, query):
         # Nunca devolver a exceção: parsers podem incluir trechos privados.
         return h._json({'error': 'Não foi possível ler a configuração do PC.'}, 400)
     cloud = diagnostics_mod.nuvem(cfg, srv.cloud_sync_mod.LAST_LIBRARY, srv.cloud_sync_mod.LAST_SAVES)
-    return h._json(diagnostics_mod.report(cfg, srv.PLAY_SESSIONS.status().get('status'), cloud=cloud))
+    return h._json(diagnostics_mod.report(cfg, srv.PLAY_SESSIONS.status().get('status'), cloud=cloud,
+                                          protection=_protecao(cfg)))
+
+
+def _protecao(cfg):
+    if not srv.cloud_sync_mod.enabled(cfg):
+        return None
+    try:
+        pendencias = srv.cloud_sync_mod.pendencias(cfg)
+    except (OSError, ValueError, KeyError, sqlite3.Error):
+        pendencias = None  # sem a mensagem: pode trazer caminho
+    return diagnostics_mod.protecao(ensaio_mod.ultimo(cfg), pendencias)
 
 
 @rota("GET", "/tests/test_app.html")

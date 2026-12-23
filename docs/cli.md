@@ -4,6 +4,15 @@ Comandos de manutenção do acervo. Todos simulam por padrão e só escrevem com
 aproximado de nome nunca é aplicado, só vai para o relatório (ver Princípios no [README](../README.md)). Lista completa:
 `python3 retrosync.py --help`. O histórico de cada comando está no [changelog antigo](historico/changelog-2026-07-a-10.md).
 
+## Nuvem
+
+| Comando | O que faz |
+|---|---|
+| `ensaio-restauracao [--amostra N]` | Ensaio de restauração: baixa o snapshot mais recente da Biblioteca e N saves sorteados (padrão 10; em conflito, todas as versões) para uma pasta temporária, apagada no fim, e confere os hashes. Da nuvem só lê; não toca na Biblioteca nem nos saves em uso. Sem `--apply`, só lê o ponteiro e os manifestos e diz o que baixaria. Com `--apply`, se tudo passar, grava a data em `ensaio-restauracao.json` ao lado do `library.json`; se falhar, sai com erro e mantém o registro anterior. Estados e Backups não entram. |
+
+O [Diagnóstico](nuvem.md#conferir) avisa quando o último ensaio tem mais de 30 dias (ou nunca passou) e quando há envio
+parado há mais de 24 h.
+
 ## Capas
 
 | Comando | O que faz |

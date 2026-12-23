@@ -3,12 +3,13 @@ const refresh = document.getElementById('refresh');
 const download = document.getElementById('download');
 const status = document.getElementById('status');
 const checks = document.getElementById('checks');
+const warnings = document.getElementById('warnings');
 let report = null;
 const labels = {roms:'Pasta de ROMs', saves:'Pasta de saves', states:'Pasta de estados', backups:'Pasta de backups', rclone:'rclone', 'bonisarch-emulator':'Lançador de emuladores'};
 const states = {present:'Encontrado', missing:'Não encontrado', unavailable:'Indisponível'};
 refresh.addEventListener('click', async () => {
   refresh.disabled = true; download.disabled = true; report = null;
-  checks.replaceChildren(); status.textContent = 'Verificando…';
+  checks.replaceChildren(); warnings.replaceChildren(); status.textContent = 'Verificando…';
   try {
     const response = await fetch('/api/diagnostics', {cache:'no-store'});
     if (!response.ok) throw new Error('unavailable');
@@ -19,6 +20,11 @@ refresh.addEventListener('click', async () => {
       const item = document.createElement('li');
       item.textContent = `${labels[check.id] || 'Componente'}: ${states[check.status] || 'Desconhecido'}. ${check.action || ''}`;
       checks.append(item);
+    });
+    ((data.protection && data.protection.warnings) || []).forEach(warning => {
+      const item = document.createElement('li');
+      item.textContent = `Atenção: ${warning}`;
+      warnings.append(item);
     });
     status.textContent = 'Verificação concluída. O relatório está pronto para baixar.';
     download.disabled = false;

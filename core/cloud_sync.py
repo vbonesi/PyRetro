@@ -78,6 +78,17 @@ def _lembrar_manifestos(engines_):
     LAST_SAVES = {'at': time.time(), 'unreadable': _ilegiveis(engines_)}
 
 
+def pendencias(cfg, horas=24, now=time.time):
+    """O que este PC ainda não enviou há mais de `horas`, olhando só o disco: {'biblioteca': n, 'saves': n}."""
+    limite = now() - horas * 3600
+    biblioteca = journal_mod.Journal.parados(library_file(cfg).with_name('library-journal.db'), limite)
+    pendente = _pending_file(cfg)  # mudança que nem entrou no diário
+    if pendente.is_file() and pendente.stat().st_mtime < limite:
+        biblioteca += 1
+    return {'biblioteca': biblioteca,
+            'saves': sum(len(engine.parados(limite)) for engine in engines(cfg, object()))}
+
+
 def planos(cfg, store=None, include_same=False):
     """(motores, prévias). Saves e estados ao mesmo tempo: a leitura do Drive é a parte lenta."""
     todos = engines(cfg, store)

@@ -5,6 +5,15 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 23/12/2026 — Ensaio de restauração (Claude)
+
+- `retrosync.py ensaio-restauracao` baixa da nuvem o snapshot mais recente da Biblioteca e uma amostra de saves para uma
+  pasta temporária, confere os hashes e registra a data do ensaio que passou. Sem `--apply`, só diz o que baixaria.
+- `/diagnostics` avisa quando nenhum ensaio passou, quando o último tem mais de 30 dias e quando há mudança da Biblioteca
+  ou save deste PC sem envio há mais de 24 h (olhando só o disco).
+- Testado só em fixtures. **Ainda não rodou com dados reais**, e o `pyretro-gui` precisa reiniciar (modo TV fechado) para
+  os avisos aparecerem.
+
 ## 23/12/2026 — Sair durante a busca do save conferido no celular (Claude)
 
 No aparelho, com a 1.2.6: tocar em Jogar e sair durante a busca não abre o emulador, a volta mostra "Jogo não aberto" sem

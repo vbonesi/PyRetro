@@ -14,6 +14,7 @@ Comandos:
     retrosync sortear [SISTEMA]
     retrosync library-import-sheet <CSV> [--apply]
     retrosync library-refresh heroic [--apply]
+    retrosync ensaio-restauracao [--amostra N] [--apply]
 
 Todo comando roda em modo de simulação por padrão (mostra o que faria)
 e só escreve/copia com --apply. Nenhum comando deleta arquivos. Fuzzy
@@ -21,6 +22,7 @@ match de capas nunca é aplicado automaticamente, só reportado.
 """
 import argparse
 import json
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -902,6 +904,26 @@ def cmd_rebuild_playlist(args) -> None:
         print("\n(modo simulacao - nada foi escrito, rode com --apply)")
 
 
+def cmd_ensaio_restauracao(args) -> None:
+    from core import cloud_sync as cloud_sync_mod
+    from core import ensaio as ensaio_mod
+    cfg = load_config()
+    if not cloud_sync_mod.enabled(cfg):
+        sys.exit("nuvem não configurada: falta [cloud] remote no config.toml")
+    try:
+        if not args.apply:
+            previa = ensaio_mod.previa(cfg, amostra=args.amostra)
+            print(f"[simulação] baixaria o snapshot {previa['snapshot']} da Biblioteca e "
+                  f"{previa['amostra']} de {previa['saves_na_nuvem']} saves para uma pasta temporária.")
+            print("Nada foi conferido nem registrado; rode com --apply.")
+            return
+        r = ensaio_mod.ensaiar(cfg, amostra=args.amostra)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        sys.exit(f"ensaio de restauração falhou: {error}")
+    print(f"Ensaio passou: Biblioteca com {r['jogos']} jogos e {r['saves_conferidos']} de "
+          f"{r['saves_na_nuvem']} saves ({r['versoes_conferidas']} versões) restaurados e conferidos.")
+
+
 def cmd_sync(args) -> None:
     """Por enquanto só 'covers' está implementado - saves/states/metrics
     seguem a mesma arquitetura (ver core/sync.py) mas ainda não foram
@@ -1071,6 +1093,13 @@ def build_parser() -> argparse.ArgumentParser:
     cues.add_argument("--rename-files", action="store_true", help="tambem renomeia os .bin fisicos")
     cues.add_argument("--apply", action="store_true")
 
+    ensaio = sub.add_parser(
+        "ensaio-restauracao",
+        help="restaura da nuvem, numa pasta temporaria, o snapshot da Biblioteca e uma amostra de saves",
+    )
+    ensaio.add_argument("--amostra", type=int, default=10, help="quantos saves conferir (padrao: 10)")
+    ensaio.add_argument("--apply", action="store_true", help="baixa, confere e registra a data (padrao: so mostra)")
+
     return p
 
 
@@ -1134,6 +1163,8 @@ def _dispatch(args) -> None:
         cmd_library_fetch_covers(args)
     elif args.command == "wishlist-sync":
         cmd_wishlist_sync(args)
+    elif args.command == "ensaio-restauracao":
+        cmd_ensaio_restauracao(args)
     elif args.command == "fill-generos":
         cmd_fill_generos(args)
     elif args.command == "sanitize-names":

@@ -124,7 +124,7 @@ class CloudSaves:
         temporary.write_text(json.dumps(baseline, sort_keys=True, indent=1), encoding='utf-8')
         os.replace(temporary, self.state_path)
 
-    def local_files(self):
+    def local_files(self, gravar=True):
         """{caminho: sha256} do disco. O hash só é refeito quando tamanho ou data mudam (cache ao lado
         do estado); um save que mudou sem mudar tamanho nem data, caso raro, só é visto na próxima edição."""
         cache_path = self.state_path.with_name(self.state_path.stem + '.hashes.json')
@@ -151,12 +151,19 @@ class CloudSaves:
                 else:
                     sha = sha256_file(path)
                 found[rel] = sha; fresh[rel] = [stat.st_size, stat.st_mtime_ns, sha]
-        if fresh != cache:
+        if gravar and fresh != cache:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             temporary = cache_path.with_name(cache_path.name + PART)
             temporary.write_text(json.dumps(fresh, sort_keys=True), encoding='utf-8')
             os.replace(temporary, cache_path)
         return found
+
+    def parados(self, antes_de):
+        """Saves deste aparelho diferentes da última sincronização e gravados antes de `antes_de`. Só lê o disco:
+        não fala com a nuvem (o que só falta baixar não aparece aqui) e não grava o cache de hashes."""
+        baseline = self._baseline()
+        return [rel for rel, sha in self.local_files(gravar=False).items()
+                if baseline.get(rel) != sha and (self.root / rel).stat().st_mtime < antes_de]
 
     # --- nuvem --------------------------------------------------------------------------
     def _manifest_path(self, device):
