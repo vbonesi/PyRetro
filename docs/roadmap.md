@@ -52,14 +52,14 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
   de envio paralelo e retomada de `publish_tree` que nunca chegaram ao `main`; a implementação
   equivalente entrou por `41af3e7`. Portar o que ainda valer e, depois, apagar as `codex/*` já
   integradas e a ref ambígua `codex/rodada-2` (as remotas, só com OK do Victor).
-- [ ] **P→L — Ensaio de restauração.** Sem o histórico de versões do Insync, a nuvem do PyRetro
+- [x] **P→L — Ensaio de restauração.** Sem o histórico de versões do Insync, a nuvem do PyRetro
   é a única cópia fora do disco da Biblioteca, dos saves e dos backups. Proposta: um comando que
   restaura o snapshot mais recente da Biblioteca e uma amostra de saves numa pasta temporária,
   confere os hashes e registra a data do último ensaio bem-sucedido. `/diagnostics` avisaria
   quando o ensaio passasse de 30 dias ou houvesse pendências de `cloud_sync` com mais de 24 h.
   *Pronto quando:* o ensaio rodar em fixtures e uma vez com dados reais, com autorização.
-  **23/12:** comando e avisos prontos e testados em fixtures ([cli.md](cli.md)). Falta o Victor autorizar a execução com
-  dados reais e reiniciar o `pyretro-gui`.
+  **23/12:** comando e avisos prontos e testados em fixtures ([cli.md](cli.md)). No mesmo dia passou com os dados reais (2.333 jogos e
+  10 de 398 saves conferidos).
 - [ ] **L — Lint Android.** Corrigir os 2 `ApplySharedPref`, levar os 41 `SetTextI18n` para
   recursos com marcadores e tratar `UseKtx` em lote. `OldTargetApi` não importa para uso pessoal.
 

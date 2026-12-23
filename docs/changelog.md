@@ -11,8 +11,8 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   pasta temporária, confere os hashes e registra a data do ensaio que passou. Sem `--apply`, só diz o que baixaria.
 - `/diagnostics` avisa quando nenhum ensaio passou, quando o último tem mais de 30 dias e quando há mudança da Biblioteca
   ou save deste PC sem envio há mais de 24 h (olhando só o disco).
-- Testado só em fixtures. **Ainda não rodou com dados reais**, e o `pyretro-gui` precisa reiniciar (modo TV fechado) para
-  os avisos aparecerem.
+- Testado em fixtures e, com autorização, nos dados reais: passou com 2.333 jogos na Biblioteca e 10 de 398 saves
+  conferidos. `pyretro-gui` reiniciado.
 
 ## 23/12/2026 — Sair durante a busca do save conferido no celular (Claude)
 
