@@ -5,6 +5,11 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 23/12/2026 — Sair durante a busca do save conferido no celular (Claude)
+
+No aparelho, com a 1.2.6: tocar em Jogar e sair durante a busca não abre o emulador, a volta mostra "Jogo não aberto" sem
+oferecer tempo, e saves e estados ficaram iguais (MD5). Faltam save novo do PC, modo avião, rede ruim e Cancelar.
+
 ## 23/12/2026 — Menos passos até os jogos instalados (Claude)
 
 - Chegar a um jogo da Steam instalado eram 6 toques mais a procura entre 215 cartões (29 instalados). Agora a tela Sistemas
