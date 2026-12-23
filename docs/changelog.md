@@ -12,7 +12,8 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   emulador aberto); sem conta ou PSP abre direto, sem rede abre com o save que tem, Cancelar não abre. Num conflito,
   pergunta: Ver saves ou Jogar assim (`GameFlows.play`, `GameSaveSync.conflitoAntesDeJogar`).
 - Textos que ainda citavam o notebook como outra ponta dos saves agora citam a nuvem.
-- Android 1.2.5 (code 134). **Não compilada nem instalada** (sessão sem o SDK do Android).
+- Android 1.2.5 (code 134). Compilada no PC, com testes e lint; APK enviado ao Victor para instalar, **não conferida no
+  aparelho**.
 
 ## 22/12/2026 — Respostas do Victor sobre os docs (Claude)
 
