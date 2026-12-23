@@ -103,7 +103,28 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
     }
 
     // --- Jogar, com o tempo jogado ---------------------------------------------------------------------------------------------
+    /**
+     * Jogar: antes de abrir, traz da nuvem o save mais novo do jogo (só o que é seguro; conflito nunca é sobrescrito). O jogo
+     * só abre quando a sincronização termina: abrir antes deixaria ela gravar o save com o emulador aberto (revisão do PR #7).
+     * Sem conta ou PSP, abre direto; sem rede, a sincronização falha rápido e o jogo abre; Cancelar não abre o jogo.
+     */
     fun play(game: Game) {
+        if (!drive.connected || game.code.isEmpty() || game.code == "PSP") { abrirJogo(game); return }
+        val token = ++busyToken
+        busy = BusyState("Trazendo o save mais novo de ${game.name}…"); log("save antes de jogar: ${game.key}")
+        work.execute {
+            val outcome = runCatching { GameSaveSync.run(store, drive, game) }.registrandoFalha(activity, "saves", game.name).getOrNull()
+            ui {
+                if (busyToken != token) return@ui
+                busyToken++; busy = null
+                if (GameSaveSync.conflitoAntesDeJogar(outcome))
+                    notice = NoticeState("Conflito de save", "O save de ${game.name} mudou aqui e em outro aparelho. Escolha qual vale em Saves do jogo, ou jogue com o deste celular.",
+                        "Ver saves", "Voltar", extra = "Jogar assim", onExtra = { abrirJogo(game) }, onConfirm = { saves(game) })
+                else { outcome?.takeIf { it.received > 0 }?.let { toast(it.text()) }; abrirJogo(game) }
+            }
+        }
+    }
+    private fun abrirJogo(game: Game) {
         log("jogar: ${game.key}")
         runCatching { GameLauncher.intentFor(activity, store, game) }.onSuccess { intent ->
             PlaySession.begin(session, game.key, System.currentTimeMillis())
@@ -129,7 +150,7 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
                     val item = GameSaveSync.describe(store, game) ?: return@execute
                     PendingSaves.add(session, item)
                     if (drive.connected) SavesWorker.enqueue(activity.applicationContext)
-                    val outcome = runCatching { GameSaveSync.run(store, drive, item) }.registrandoFalha(activity, "saves", game.name).getOrNull() ?: return@execute
+                    val outcome = runCatching { GameSaveSync.run(store, drive, game) }.registrandoFalha(activity, "saves", game.name).getOrNull() ?: return@execute
                     if (PendingSaves.finished(outcome, false)) PendingSaves.remove(session, item.key)
                     if (outcome.any) ui { toast(outcome.text()) }
                 }

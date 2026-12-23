@@ -42,7 +42,7 @@ class FileSync(private val store:LibraryStore,preferenceName:String=if(store.pre
     }
     fun setTree(group:String,uri:Uri) {
         require(group=="retroarch" || group in groups)
-        require(uri.authority=="com.android.externalstorage.documents") { "Escolha uma pasta local; o notebook é a outra ponta da sincronização." }
+        require(uri.authority=="com.android.externalstorage.documents") { "Escolha uma pasta local do celular; a outra ponta é a nuvem." }
         if(group=="retroarch")SaveRules.retroarchFolderProblem(DocumentsContract.getTreeDocumentId(uri))?.let { error(it) }
         prefs.edit().putString(if(group=="retroarch")"retroarch-tree" else "tree:$group",uri.toString()).apply()
     }

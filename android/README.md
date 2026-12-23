@@ -52,7 +52,10 @@ Moonlight, texturas de PSP em RAR/7z ou do catálogo (o notebook prepara e manda
 
 ## Saves
 
-**💾 Saves** na ficha e **Saves por jogo** comparam com a nuvem, com escolha nos conflitos e versões anteriores. Ficam as 10
+Ao tocar em **Jogar**, o app traz antes o save mais novo do jogo da nuvem e só então abre o emulador (sem rede, abre com o
+que tem; Cancelar não abre; o PSP fica na tela de saves); num
+conflito, pergunta se você quer ver os saves ou jogar assim. Ao voltar do jogo e ao terminar um download, ele envia e traz
+de novo, sem perguntar. **💾 Saves** na ficha e **Saves por jogo** comparam com a nuvem, com escolha nos conflitos e versões anteriores. Ficam as 10
 versões mais recentes de cada arquivo (no celular, `.pyretro-previous-…` ao lado do save); a versão **fixada** (★,
 `.pyretro-fixada-…`) não conta nas 10 e não é apagada. No PSP, o save é a pasta inteira, identificada pelo ID do título.
 Feche o emulador antes. Protocolo e regras em [`nuvem.md`](../docs/nuvem.md).

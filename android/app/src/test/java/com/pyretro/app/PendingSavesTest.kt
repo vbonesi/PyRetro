@@ -34,4 +34,10 @@ class PendingSavesTest {
         assertFalse(PendingSaves.pushOnly("outro", 1_000, "k", 2_000)); assertFalse(PendingSaves.pushOnly(null, 0, "k", 2_000))
         assertFalse(PendingSaves.pushOnly("k", 0, "k", PendingSaves.SESSAO_MAX_MS))
     }
+    @Test fun `antes de jogar so um conflito pede escolha`() {
+        assertFalse(GameSaveSync.conflitoAntesDeJogar(null))                              // sem conta, sem rede ou PSP: abre direto
+        assertFalse(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 2, 0, 0)))  // trouxe o save novo: abre
+        assertFalse(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 0, 0, 1)))  // falha fica no registro, o jogo abre
+        assertTrue(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 0, 1, 0)))
+    }
 }

@@ -189,7 +189,7 @@ private fun SyncFilesTool(env: ToolEnv, onBack: () -> Unit, modifier: Modifier) 
             else PagedButtons(list.map { v ->
                 "${if (v.pinned) "★ " else ""}${env.date(v.created)} · ${v.path} · ${v.file.size} B" to {
                     env.confirm("Restaurar versão local?", "${v.path}\n${env.date(v.created)}\nFeche o emulador. O arquivo atual também será preservado no histórico. A restauração funciona offline.", "Restaurar") {
-                        env.bg({ FileSync(env.store).restoreLocal(v) }) { r -> r.onSuccess { env.toast("Versão restaurada. Analise a sincronização antes de copiar ao notebook.") }.onFailure(env::fail) }
+                        env.bg({ FileSync(env.store).restoreLocal(v) }) { r -> r.onSuccess { env.toast("Versão restaurada. Ela vai para a nuvem na próxima sincronização.") }.onFailure(env::fail) }
                     }
                 }
             })
