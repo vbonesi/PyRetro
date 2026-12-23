@@ -104,16 +104,14 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
 
     // --- Jogar, com o tempo jogado ---------------------------------------------------------------------------------------------
     /**
-     * Jogar: antes de abrir, traz da nuvem o save mais novo do jogo (só o que é seguro; conflito nunca é sobrescrito), com
-     * prazo de [GameSaveSync.PRAZO_ANTES_DE_JOGAR_MS]. Sem conta, sem rede, PSP ou prazo vencido, abre com o save que tem.
+     * Jogar: antes de abrir, traz da nuvem o save mais novo do jogo (só o que é seguro; conflito nunca é sobrescrito). O jogo
+     * só abre quando a sincronização termina: abrir antes deixaria ela gravar o save com o emulador aberto (revisão do PR #7).
+     * Sem conta ou PSP, abre direto; sem rede, a sincronização falha rápido e o jogo abre; Cancelar não abre o jogo.
      */
     fun play(game: Game) {
         if (!drive.connected || game.code.isEmpty() || game.code == "PSP") { abrirJogo(game); return }
         val token = ++busyToken
         busy = BusyState("Trazendo o save mais novo de ${game.name}…"); log("save antes de jogar: ${game.key}")
-        handler.postDelayed({
-            if (busyToken == token) { busyToken++; busy = null; log("save antes de jogar: prazo vencido, abre assim"); abrirJogo(game) }
-        }, GameSaveSync.PRAZO_ANTES_DE_JOGAR_MS)
         work.execute {
             val outcome = runCatching { GameSaveSync.run(store, drive, game) }.registrandoFalha(activity, "saves", game.name).getOrNull()
             ui {

@@ -14,8 +14,6 @@ object GameSaveSync {
         fun text():String=listOfNotNull(sent.takeIf { it>0 }?.let { "↑ $it save(s) enviado(s)" },received.takeIf { it>0 }?.let { "↓ $it save(s) baixado(s)" },
             conflicts.takeIf { it>0 }?.let { "$it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
     }
-    /** Quanto o app espera a nuvem antes de abrir o jogo; passou disso (rede lenta ou ausente), abre com o save que tem. */
-    const val PRAZO_ANTES_DE_JOGAR_MS = 8_000L
     /** Antes de abrir: só um conflito pede a escolha do Victor; sem conta, sem rede ou sem nada a trazer, o jogo abre direto. */
     fun conflitoAntesDeJogar(outcome:Outcome?)=(outcome?.conflicts ?: 0)>0
     /** `null` quando não se aplica (PSP usa o ID do título; sem conta Google; pasta RetroArch não escolhida). */

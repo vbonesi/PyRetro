@@ -8,8 +8,9 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 ## 22/12/2026 — Save mais novo antes de jogar, Android 1.2.5 (Claude)
 
 - Pedido do Victor (tudo sincronizado na hora de jogar): ao tocar em Jogar, o app traz da nuvem o save mais novo do jogo
-  antes de abrir o emulador, com prazo de 8 s; sem conta, sem rede, PSP ou prazo vencido, abre com o save que tem. Num
-  conflito, pergunta: Ver saves ou Jogar assim (`GameFlows.play`, `GameSaveSync.conflitoAntesDeJogar`).
+  antes de abrir o emulador, e só abre quando a sincronização termina (abrir antes deixaria ela gravar o save com o
+  emulador aberto); sem conta ou PSP abre direto, sem rede abre com o save que tem, Cancelar não abre. Num conflito,
+  pergunta: Ver saves ou Jogar assim (`GameFlows.play`, `GameSaveSync.conflitoAntesDeJogar`).
 - Textos que ainda citavam o notebook como outra ponta dos saves agora citam a nuvem.
 - Android 1.2.5 (code 134). **Não compilada nem instalada** (sessão sem o SDK do Android).
 
