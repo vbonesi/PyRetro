@@ -14,7 +14,7 @@ from unittest import mock
 import isolamento  # noqa: F401 - antes de `retrosync` e `core`
 
 import retrosync
-from core import cloud, cloud_sync, diagnostics, ensaio, library_journal
+from core import cloud, cloud_sync, diagnostics, ensaio
 
 DIA = 86400
 
