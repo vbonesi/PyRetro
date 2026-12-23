@@ -13,6 +13,7 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   ou save deste PC sem envio há mais de 24 h (olhando só o disco).
 - Testado em fixtures e, com autorização, nos dados reais: passou com 2.333 jogos na Biblioteca e 10 de 398 saves
   conferidos. `pyretro-gui` reiniciado.
+- O primeiro push quebrou o lint da CI (um import sem uso no teste); corrigido, com os dois arquivos novos formatados.
 
 ## 23/12/2026 — Sair durante a busca do save conferido no celular (Claude)
 
