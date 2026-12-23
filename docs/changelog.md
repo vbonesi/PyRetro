@@ -10,7 +10,8 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 - Na 1.2.5, sair do PyRetro durante "Trazendo o save mais novo" deixava uma sessão de jogo ativa sem o jogo ter aberto, e
   depois podia oferecer um tempo que não existiu. Agora o jogo só abre com o app na frente; na volta, o aviso "Jogo não
   aberto" oferece Jogar de novo (`GameSaveSync.depoisDaBusca`). Achado por leitura do código, em revisão do PR #7.
-- Android 1.2.6 (code 135). Compilada, com testes e lint. **Não instalada nem conferida no aparelho.**
+- Android 1.2.6 (code 135). Compilada, com testes e lint. Instalada no celular (o app abre). **A correção não foi
+  conferida no aparelho.**
 
 ## 22/12/2026 — Save mais novo antes de jogar, Android 1.2.5 (Claude)
 
