@@ -11,6 +11,12 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
   tem a fileira **Neste PC**, com os abertos por último primeiro (um jogo recente fica a 3 toques), e a grade de um sistema
   tem o chip **Instalados**, já ligado quando há algum. Só `gui/static/`: não precisa reiniciar o serviço.
 
+## 23/12/2026 — Teclado nos emuladores do PC (Claude)
+
+Ajuste na máquina, sem código: RetroArch sem atalhos soltos perigosos; N64 com o analógico nas setas; PCSX2 e PPSSPP salvando em
+F2 e carregando em F4, como o RetroArch; Switch 2 com um perfil "Teclado" para carregar à mão e sem F6 reiniciando. Falta
+conferir jogando.
+
 ## 22/12/2026 — Sair durante a busca do save não conta partida, Android 1.2.6 (Claude)
 
 - Na 1.2.5, sair do PyRetro durante "Trazendo o save mais novo" deixava uma sessão de jogo ativa sem o jogo ter aberto, e
