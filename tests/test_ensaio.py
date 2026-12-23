@@ -1,4 +1,5 @@
 """Ensaio de restauração e avisos do Diagnóstico, só com nuvem em memória e pastas temporárias."""
+
 import contextlib
 import io
 import json
@@ -29,9 +30,14 @@ class Base(unittest.TestCase):
             (self.saves / f'SFC/{nome}.srm').write_bytes(nome.encode() * 4)
         (self.tmp / 'lib').mkdir()
         (self.tmp / 'lib/library.json').write_text(json.dumps({'games': [{'id': '1'}, {'id': '2'}]}))
-        self.cfg = {'pc': {'library_root': str(self.tmp / 'lib'), 'saves_root': str(self.saves),
-                           'backups_root': str(self.tmp / 'backups')},
-                    'cloud': {'remote': 'x', 'device': 'pc', 'saves_dir': str(self.saves)}}
+        self.cfg = {
+            'pc': {
+                'library_root': str(self.tmp / 'lib'),
+                'saves_root': str(self.saves),
+                'backups_root': str(self.tmp / 'backups'),
+            },
+            'cloud': {'remote': 'x', 'device': 'pc', 'saves_dir': str(self.saves)},
+        }
         self.store = cloud.MemoryStorage()
 
     def publicar(self):
@@ -40,6 +46,7 @@ class Base(unittest.TestCase):
 
     def blob(self, dados):
         import hashlib
+
         return f'saves/blobs/{hashlib.sha256(dados).hexdigest()}'
 
 
@@ -64,6 +71,7 @@ class TestEnsaio(Base):
             d = real(*a, **k)
             criados.append(d.name)
             return d
+
         with mock.patch.object(ensaio.tempfile, 'TemporaryDirectory', espiar):
             ensaio.ensaiar(self.cfg, self.store)
         self.assertTrue(criados)
@@ -77,8 +85,10 @@ class TestEnsaio(Base):
             'blob corrompido': (self.blob(b'AAAA'), b'outra coisa'),
             'blob sumido': (self.blob(b'BBBB'), None),
             'snapshot corrompido': (f"snapshots/library/{pointer['file']}", b'{"games": []}'),
-            'hash do ponteiro diverge': ('snapshots/library/latest.json',
-                                         json.dumps({**pointer, 'sha256': '0' * 64}).encode()),
+            'hash do ponteiro diverge': (
+                'snapshots/library/latest.json',
+                json.dumps({**pointer, 'sha256': '0' * 64}).encode(),
+            ),
             'sem snapshot': ('snapshots/library/latest.json', None),
             'manifesto ilegivel': ('saves/devices/celular.json', b'{'),
         }
@@ -99,8 +109,17 @@ class TestEnsaio(Base):
         outro = {**self.cfg, 'cloud': {**self.cfg['cloud'], 'device': 'celular', 'saves_dir': str(self.tmp / 'cel')}}
         (self.tmp / 'cel/SFC').mkdir(parents=True)
         (self.tmp / 'cel/SFC/A.srm').write_bytes(b'do celular')
-        cloud_sync.saves(outro, self.store).apply([{'path': 'SFC/A.srm', 'action': 'push', 'heads': {}, 'baseline': None,
-                                                    'local': self.blob(b'do celular').rsplit('/', 1)[1]}])
+        cloud_sync.saves(outro, self.store).apply(
+            [
+                {
+                    'path': 'SFC/A.srm',
+                    'action': 'push',
+                    'heads': {},
+                    'baseline': None,
+                    'local': self.blob(b'do celular').rsplit('/', 1)[1],
+                }
+            ]
+        )
         engine = cloud_sync.saves(self.cfg, self.store)
         previa = next(i for i in engine.plan(True) if i['path'] == 'SFC/B.srm')
         engine.forget('SFC/B.srm', previa['local'], list(previa['heads']))
@@ -118,11 +137,14 @@ class TestEnsaio(Base):
 
         def rodar(apply):
             saida = io.StringIO()
-            with mock.patch.object(retrosync, 'load_config', return_value=self.cfg), \
-                    mock.patch.object(cloud_sync, 'storage', return_value=self.store), \
-                    contextlib.redirect_stdout(saida):
+            with (
+                mock.patch.object(retrosync, 'load_config', return_value=self.cfg),
+                mock.patch.object(cloud_sync, 'storage', return_value=self.store),
+                contextlib.redirect_stdout(saida),
+            ):
                 retrosync.cmd_ensaio_restauracao(Namespace(apply=apply, amostra=10))
             return saida.getvalue()
+
         self.assertIn('[simulação]', rodar(False))
         self.assertIsNone(ensaio.ultimo(self.cfg))
         self.assertIn('Ensaio passou', rodar(True))
@@ -156,7 +178,9 @@ class TestProtecao(Base):
         self.assertEqual(diagnostics.protecao({'ok_at': 70 * DIA}, em_dia, now)['warnings'], [])
         self.assertIn('mais de 30', diagnostics.protecao({'ok_at': 69 * DIA}, em_dia, now)['warnings'][0])
         self.assertIn('Nenhum ensaio', diagnostics.protecao(None, em_dia, now)['warnings'][0])
-        self.assertEqual(len(diagnostics.protecao({'ok_at': 99 * DIA}, {'biblioteca': 2, 'saves': 3}, now)['warnings']), 2)
+        self.assertEqual(
+            len(diagnostics.protecao({'ok_at': 99 * DIA}, {'biblioteca': 2, 'saves': 3}, now)['warnings']), 2
+        )
         self.assertIn('conferir', diagnostics.protecao({'ok_at': 99 * DIA}, None, now)['warnings'][0])
 
 

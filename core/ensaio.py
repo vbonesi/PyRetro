@@ -6,6 +6,7 @@ em uso. Estados e Backups ficam de fora.
 
 O registro fica ao lado do `library.json`, em `ensaio-restauracao.json`: só datas, contagens e o hash do snapshot.
 """
+
 import hashlib
 import json
 import random
@@ -41,8 +42,14 @@ def ultimo(cfg):
 
 def _leitor(store, root):
     """Motor de saves só para ler os manifestos e restaurar dentro de `root` (a pasta temporária)."""
-    return cloud_saves_mod.CloudSaves(store, 'ensaio', root, group='saves', exclude=cloud_sync.EXCLUDE,
-                                      path_filter=lambda path: not cloud_sync.is_state(path))
+    return cloud_saves_mod.CloudSaves(
+        store,
+        'ensaio',
+        root,
+        group='saves',
+        exclude=cloud_sync.EXCLUDE,
+        path_filter=lambda path: not cloud_sync.is_state(path),
+    )
 
 
 def _saves_na_nuvem(engine):
@@ -56,8 +63,12 @@ def _saves_na_nuvem(engine):
         vivas = sorted(set(heads) - esquecidas)
         if vivas and engine.path_filter(rel):
             saves[rel] = vivas
-    tamanhos = {entry.get('sha256'): entry.get('size') for manifest in manifests.values()
-                for entry in manifest['files'].values() if isinstance(entry, dict)}
+    tamanhos = {
+        entry.get('sha256'): entry.get('size')
+        for manifest in manifests.values()
+        for entry in manifest['files'].values()
+        if isinstance(entry, dict)
+    }
     return saves, tamanhos
 
 
@@ -73,8 +84,12 @@ def previa(cfg, store=None, amostra=AMOSTRA):
     store = store or cloud_sync.storage(cfg)
     atual = _snapshot(store)
     saves, _ = _saves_na_nuvem(_leitor(store, Path(tempfile.gettempdir()) / 'pyretro-ensaio-previa'))
-    return {'snapshot': atual['file'], 'bytes': atual.get('size'), 'saves_na_nuvem': len(saves),
-            'amostra': min(amostra, len(saves))}
+    return {
+        'snapshot': atual['file'],
+        'bytes': atual.get('size'),
+        'saves_na_nuvem': len(saves),
+        'amostra': min(amostra, len(saves)),
+    }
 
 
 def ensaiar(cfg, store=None, amostra=AMOSTRA, now=time.time, escolher=random.sample):
@@ -112,8 +127,15 @@ def ensaiar(cfg, store=None, amostra=AMOSTRA, now=time.time, escolher=random.sam
                     raise Falhou(f'save restaurado não confere: {rel}')
                 versoes += 1
 
-    resultado = {'schema': 1, 'ok_at': now(), 'snapshot_sha256': atual['sha256'], 'jogos': len(jogos),
-                 'saves_na_nuvem': len(saves), 'saves_conferidos': len(escolhidos), 'versoes_conferidas': versoes}
+    resultado = {
+        'schema': 1,
+        'ok_at': now(),
+        'snapshot_sha256': atual['sha256'],
+        'jogos': len(jogos),
+        'saves_na_nuvem': len(saves),
+        'saves_conferidos': len(escolhidos),
+        'versoes_conferidas': versoes,
+    }
     registro = arquivo_do_registro(cfg)
     registro.parent.mkdir(parents=True, exist_ok=True)
     arquivos.gravar_atomico(registro, json.dumps(resultado, indent=1))
