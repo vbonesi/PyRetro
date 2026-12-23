@@ -117,10 +117,13 @@ class GameFlows(val activity: ComponentActivity, val store: LibraryStore, val dr
             ui {
                 if (busyToken != token) return@ui
                 busyToken++; busy = null
-                if (GameSaveSync.conflitoAntesDeJogar(outcome))
-                    notice = NoticeState("Conflito de save", "O save de ${game.name} mudou aqui e em outro aparelho. Escolha qual vale em Saves do jogo, ou jogue com o deste celular.",
+                val naFrente = activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                when (GameSaveSync.depoisDaBusca(outcome, naFrente)) {
+                    GameSaveSync.Depois.CONFLITO -> notice = NoticeState("Conflito de save", "O save de ${game.name} mudou aqui e em outro aparelho. Escolha qual vale em Saves do jogo, ou jogue com o deste celular.",
                         "Ver saves", "Voltar", extra = "Jogar assim", onExtra = { abrirJogo(game) }, onConfirm = { saves(game) })
-                else { outcome?.takeIf { it.received > 0 }?.let { toast(it.text()) }; abrirJogo(game) }
+                    GameSaveSync.Depois.SAIU -> notice = NoticeState("Jogo não aberto", "Você saiu do PyRetro enquanto ele trazia o save de ${game.name}.", "Jogar", onConfirm = { play(game) })
+                    GameSaveSync.Depois.ABRIR -> { outcome?.takeIf { it.received > 0 }?.let { toast(it.text()) }; abrirJogo(game) }
+                }
             }
         }
     }

@@ -5,6 +5,13 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 22/12/2026 — Sair durante a busca do save não conta partida, Android 1.2.6 (Claude)
+
+- Na 1.2.5, sair do PyRetro durante "Trazendo o save mais novo" deixava uma sessão de jogo ativa sem o jogo ter aberto, e
+  depois podia oferecer um tempo que não existiu. Agora o jogo só abre com o app na frente; na volta, o aviso "Jogo não
+  aberto" oferece Jogar de novo (`GameSaveSync.depoisDaBusca`). Achado por leitura do código, em revisão do PR #7.
+- Android 1.2.6 (code 135). Compilada, com testes e lint. **Não instalada nem conferida no aparelho.**
+
 ## 22/12/2026 — Save mais novo antes de jogar, Android 1.2.5 (Claude)
 
 - Pedido do Victor (tudo sincronizado na hora de jogar): ao tocar em Jogar, o app traz da nuvem o save mais novo do jogo

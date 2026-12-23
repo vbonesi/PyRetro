@@ -14,8 +14,16 @@ object GameSaveSync {
         fun text():String=listOfNotNull(sent.takeIf { it>0 }?.let { "↑ $it save(s) enviado(s)" },received.takeIf { it>0 }?.let { "↓ $it save(s) baixado(s)" },
             conflicts.takeIf { it>0 }?.let { "$it conflito(s): abra Saves do jogo" },failed.takeIf { it>0 }?.let { "$it falha(s) ao sincronizar saves" }).joinToString(" · ")
     }
-    /** Antes de abrir: só um conflito pede a escolha do Victor; sem conta, sem rede ou sem nada a trazer, o jogo abre direto. */
-    fun conflitoAntesDeJogar(outcome:Outcome?)=(outcome?.conflicts ?: 0)>0
+    enum class Depois { ABRIR, CONFLITO, SAIU }
+    /**
+     * Fim da busca antes de jogar. Conflito pede a escolha do Victor. Com o PyRetro fora da frente o jogo não abre: o Android
+     * bloqueia a abertura em segundo plano e a sessão ficaria ativa sem partida. Sem rede ou sem nada a trazer, abre.
+     */
+    fun depoisDaBusca(outcome:Outcome?,naFrente:Boolean)=when {
+        (outcome?.conflicts ?: 0)>0 -> Depois.CONFLITO
+        !naFrente -> Depois.SAIU
+        else -> Depois.ABRIR
+    }
     /** `null` quando não se aplica (PSP usa o ID do título; sem conta Google; pasta RetroArch não escolhida). */
     fun run(store:LibraryStore,drive:GoogleDrive,game:Game,storage:CloudStorage=DriveCloudStorage(drive)):Outcome? =
         describe(store,game)?.let { run(store,drive,it,storage) }

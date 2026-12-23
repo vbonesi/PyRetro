@@ -34,10 +34,13 @@ class PendingSavesTest {
         assertFalse(PendingSaves.pushOnly("outro", 1_000, "k", 2_000)); assertFalse(PendingSaves.pushOnly(null, 0, "k", 2_000))
         assertFalse(PendingSaves.pushOnly("k", 0, "k", PendingSaves.SESSAO_MAX_MS))
     }
-    @Test fun `antes de jogar so um conflito pede escolha`() {
-        assertFalse(GameSaveSync.conflitoAntesDeJogar(null))                              // sem conta, sem rede ou PSP: abre direto
-        assertFalse(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 2, 0, 0)))  // trouxe o save novo: abre
-        assertFalse(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 0, 0, 1)))  // falha fica no registro, o jogo abre
-        assertTrue(GameSaveSync.conflitoAntesDeJogar(GameSaveSync.Outcome(0, 0, 1, 0)))
+    @Test fun `depois da busca do save`() {
+        val abrir = GameSaveSync.Depois.ABRIR
+        assertEquals(abrir, GameSaveSync.depoisDaBusca(null, true))                              // sem rede: abre com o save que tem
+        assertEquals(abrir, GameSaveSync.depoisDaBusca(GameSaveSync.Outcome(0, 2, 0, 0), true))  // trouxe o save novo: abre
+        assertEquals(abrir, GameSaveSync.depoisDaBusca(GameSaveSync.Outcome(0, 0, 0, 1), true))  // falha fica no registro, o jogo abre
+        assertEquals(GameSaveSync.Depois.CONFLITO, GameSaveSync.depoisDaBusca(GameSaveSync.Outcome(0, 0, 1, 0), true))
+        assertEquals(GameSaveSync.Depois.CONFLITO, GameSaveSync.depoisDaBusca(GameSaveSync.Outcome(0, 0, 1, 0), false))
+        assertEquals(GameSaveSync.Depois.SAIU, GameSaveSync.depoisDaBusca(null, false))           // saiu do app: não abre nem cria sessão
     }
 }
