@@ -10,7 +10,7 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 ## Estado em 22/12/2026
 
 - **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](historico/plano-0.9-2026-12-07.md). Atrito de uso vira 1.0.x.
-- **Android 1.2.3 (code 132)** instalada e conferida em 22/12. Biblioteca, saves e capas pela [nuvem](nuvem.md); acervo do
+- **Android 1.2.6 (code 135)** instalada em 22/12; falta conferir no aparelho o save antes de jogar (1.2.5 e 1.2.6). Biblioteca, saves e capas pela [nuvem](nuvem.md); acervo do
   PC em `~/Games/PyRetro` ([`armazenamento.md`](armazenamento.md)).
 - **Feito no 1.1 (22/12):** Saúde do acervo (B3) no PC e no Android 1.2.0 (cartuchos pelo MD5 do Drive, discos CHD/ISO,
   selo por cartão em Sistemas e conferência automática); tela única de saves e versão fixada (B2, RM2) no PC e no
