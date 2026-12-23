@@ -5,6 +5,12 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 23/12/2026 — Menos passos até os jogos instalados (Claude)
+
+- Chegar a um jogo da Steam instalado eram 6 toques mais a procura entre 215 cartões (29 instalados). Agora a tela Sistemas
+  tem a fileira **Neste PC**, com os abertos por último primeiro (um jogo recente fica a 3 toques), e a grade de um sistema
+  tem o chip **Instalados**, já ligado quando há algum. Só `gui/static/`: não precisa reiniciar o serviço.
+
 ## 22/12/2026 — Sair durante a busca do save não conta partida, Android 1.2.6 (Claude)
 
 - Na 1.2.5, sair do PyRetro durante "Trazendo o save mais novo" deixava uma sessão de jogo ativa sem o jogo ter aberto, e

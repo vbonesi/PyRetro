@@ -36,6 +36,11 @@ Desde 07/12/2026 os cinco destinos são **Sistemas** (início, um cartão por co
 leves e pesadas, Switch) sem duplicar; filtros rápidos (LB/RB), painel de filtros (sistema, gênero, só neste PC, ordem) e pulo por inicial
 (`[`/`]` ou analógico direito) substituem as antigas coleções.
 
+## Jogos instalados à mão (23/12/2026)
+
+Em **Sistemas**, a fileira **Neste PC** (abaixo de Continuar) traz até 16 jogos que abrem agora, de PC ou ROM baixada, os abertos por último
+primeiro; **Ver tudo →** leva à lista completa. Na grade de um sistema o chip **Instalados** aparece quando há algum e já vem ligado.
+
 ## Navegação sem rolagem lateral (desde 27/11/2026)
 
 O cabeçalho não tem mais faixas com rolagem lateral. Na Biblioteca ficam só os filtros rápidos (Tudo, Jogando… quebram de linha) e uma barra com

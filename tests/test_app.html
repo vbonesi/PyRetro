@@ -237,7 +237,7 @@ async function abrirTV(rotas, hash = "") {
   frame.style.cssText = "width:1000px;height:750px;position:absolute;left:-9999px";
   document.body.append(frame);
   const html = (await (await fetch("/tv")).text()).replace('<script type="module" src="/static/tv.js"></scr' + 'ipt>', "");
-  try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
+  try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar" || k === "pyretro-neste-pc")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
   const loaded = new Promise(resolve => frame.onload = resolve); frame.srcdoc = html; await loaded;
   const app = frame.contentWindow, doc = app.document, posts = [];
   if (hash) app.location.hash = hash;  // carga inicial numa rota
@@ -2450,6 +2450,24 @@ teste("E7/B19: Sistemas abre com o Continuar e o foco no jogo em andamento", asy
   } finally { frame.remove(); }
 });
 
+teste("modo TV: fileira Neste PC abaixo do Continuar e grade do sistema abre nos instalados", async () => {
+  const jogos = [e4Ps4("Em andamento", {iniciado: true}), e4Ps4("Antigo", {}, {local: true, lastPlayed: "2026-12-01"}),
+    e4Ps4("Recente", {}, {local: true, lastPlayed: "2026-12-20"}), e4Ps4("Fora")];
+  const sistemas = {total: 4, grupos: [{id: "modernos", nome: "Modernos", cartoes: [{code: "ps4", nome: "PS4", contagem: 4, cor: "#333", silhueta: "pad", logo: "ps4"}]}]};
+  const {frame, app, doc} = await abrirTV(url => url === "/api/tv/systems" ? sistemas : url === "/api/tv/home" ? {recent: [], continue: [jogos[0]], favorites: [], installed: [], ready: [], apps: [], counts: {}} : url === "/api/tv/catalog" ? jogos : url === "/api/wishlist" ? {} : undefined);
+  try {
+    await esperar(() => doc.querySelector('[data-shelf="neste-pc"] .game'), "Neste PC não apareceu");
+    igual([...doc.querySelectorAll("#systems .sys-row")].map(r => r.dataset.region), ["carrossel-continuar", "carrossel-neste-pc", "carrossel-modernos"]);
+    igual([...doc.querySelectorAll('[data-shelf="neste-pc"] .game')].map(c => c.dataset.key), ["pc:Recente", "pc:Antigo"], "só os locais, o aberto por último primeiro");
+    await app.load("system", "ps4");
+    const pressionado = () => doc.querySelector('#quick [aria-pressed="true"]').dataset.quick;
+    igual(pressionado(), "instalados"); igual(doc.querySelectorAll("#gallery .game").length, 2);
+    doc.querySelector('#quick [data-quick="todos"]').click(); igual(doc.querySelectorAll("#gallery .game").length, 4);
+    const {routeFor} = await modulo(app, "router");
+    igual(routeFor("system", "ps4", "", {chip: "todos"}), "#/sistema/ps4?c=todos", "a escolha de Todos fica no endereço");
+  } finally { frame.remove(); }
+});
+
 teste("rodada 3 (#7): o Continuar guardado traz só o necessário e a ficha abre pelo jogo inteiro", async () => {
   const velho = e4Ps4("Em andamento", {iniciado: true, nota: 9, onde_roda: {ps4: {existe: true}}});
   const atual = e4Ps4("Em andamento", {iniciado: true, nota: 5});
@@ -2666,7 +2684,7 @@ const saida = document.getElementById("saida");
     const div = document.createElement("div");
     div.className = "caso";
     try {
-      try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
+      try { for (const k of Object.keys(localStorage).filter(k => k.startsWith("pyretro.filtro.") || k === "pyretro-continuar" || k === "pyretro-neste-pc")) localStorage.removeItem(k); } catch (_) { /* sem memória */ }
       await fn();
       ok++;
       div.innerHTML = `<span class="passou">${nome}</span>`;

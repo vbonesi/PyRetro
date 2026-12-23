@@ -1,4 +1,4 @@
-/* Grade de um sistema (R3 do plano de 07/12/2026): capa do jogo em foco ao lado (hero), chips de situação (Todos, Tenho,
+/* Grade de um sistema (R3 do plano de 07/12/2026): capa do jogo em foco ao lado (hero), chips de situação (Todos, Instalados, Tenho,
    Quero, Joguei, Jogando, Finalizados) e a ordem. Tenho vale na plataforma do cartão (Switch · Tenho), como no filtro único. */
 import {$, button} from "./dom.js";
 import {casaSituacao} from "./filtro.js";
@@ -7,19 +7,22 @@ import {ORDERS, SORTERS, norm} from "./library.js";
 import {openChoicePanel} from "./panel.js";
 import {cardGames, posseTexto, state} from "./state.js";
 import {openToolById} from "./tools.js";
-export const CHIPS = [["todos", "Todos"], ["tenho", "Tenho"], ["quero", "Quero"], ["joguei", "Joguei"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
+export const CHIPS = [["todos", "Todos"], ["instalados", "Instalados"], ["tenho", "Tenho"], ["quero", "Quero"], ["joguei", "Joguei"], ["jogando", "Jogando"], ["finalizado", "Finalizados"]];
 const ondeDo = code => ["switch", "ps4", "xbox", "switch2"].includes(code) ? [code] : ["steam", "pc"].includes(code) ? ["pc"] : [];
 export function casaChip(g, chip, code) {
   if (!chip || chip === "todos") return true;
   if (chip === "quero") return !!g.desejo;
+  if (chip === "instalados") return !!g.local;
   return casaSituacao(g, {onde: ondeDo(code), situacao: [chip], genero: [], quem: []});
 }
 export const gridItems = () => state.items.filter(g => casaChip(g, state.chip, state.code) && (!state.query || norm(g.name).includes(norm(state.query))))
   .sort(SORTERS[state.order || "name"] || SORTERS.name);
+// "Instalados" só aparece onde há o que instalar (PS4, Switch e afins nunca têm nada neste PC).
+const chipsVisiveis = () => CHIPS.filter(([id]) => id !== "instalados" || state.items.some(g => g.local));
 // Chips na faixa de filtros rápidos (LB/RB também correm por eles) e o botão da ordem.
 export function renderChips(changed) {
   const nav = $("quick"); nav.replaceChildren(); nav.hidden = false;
-  for (const [id, label] of CHIPS) {
+  for (const [id, label] of chipsVisiveis()) {
     const n = state.items.filter(g => casaChip(g, id, state.code)).length;
     const b = button(`${label} (${n.toLocaleString("pt-BR")})`, () => { state.chip = id; changed(); $("quick").querySelector('[aria-pressed="true"]')?.focus(); }, (state.chip || "todos") === id);
     b.dataset.quick = id; b.className = "chip"; nav.append(b);
@@ -43,8 +46,8 @@ function abrirPendencias(saude, aviso) {
   }, aviso);
 }
 export function cycleChip(delta) {
-  const i = Math.max(0, CHIPS.findIndex(([id]) => id === (state.chip || "todos")));
-  state.chip = CHIPS[(i + delta + CHIPS.length) % CHIPS.length][0];
+  const chips = chipsVisiveis(), i = Math.max(0, chips.findIndex(([id]) => id === (state.chip || "todos")));
+  state.chip = chips[(i + delta + chips.length) % chips.length][0];
 }
 // Situação no cartão em foco, com o mesmo critério dos chips: "Tenho" só quando é neste console; possuído em outra
 // plataforma diz onde.

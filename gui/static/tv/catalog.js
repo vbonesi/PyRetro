@@ -13,8 +13,8 @@ import {openToolById, renderTools} from "./tools.js";
 import {routeFor, replaceView, syncRoute} from "./router.js";
 import {modalOpen, pageOpen} from "./pages.js";
 import {openActionsPanel} from "./panel.js";
-import {currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
-import {atualizarContinuar, continuarGuardado, renderSystems} from "./systems.js";
+import {SORTERS, currentOrder, norm, normalizeView, quickTabs, statsLine, viewOf, visibleItems} from "./library.js";
+import {atualizarContinuar, atualizarNestePc, continuarGuardado, nestePcGuardado, renderSystems} from "./systems.js";
 import {cycleChip, gridItems, renderChips, showHero} from "./systemgrid.js";
 import {doSistema} from "./sistemas.js";
 import {updateFilters, openFilter} from "./catalog-filters.js";
@@ -98,7 +98,7 @@ async function avisoOutraLista() {
   b.dataset.outraLista = outra;
   $("search-summary").append(" · ", b);
 }
-// "Continuar" dos Sistemas: pedido depois dos consoles (os dois juntos se atrasam no servidor).
+// "Continuar" e "Neste PC" dos Sistemas: pedidos depois dos consoles (juntos se atrasam no servidor).
 export async function conferirContinuar() {
   try {
     const home = await cached("/api/tv/home");
@@ -106,8 +106,15 @@ export async function conferirContinuar() {
     state.continuar = home.continue || [];
     atualizarContinuar(state.continuar, verJogando);
   } catch (_) { /* sem o Continuar a tela continua inteira */ }
+  try {
+    const catalogo = await cached("/api/tv/catalog");
+    if (state.kind !== "systems") return;
+    state.nestePc = catalogo.filter(g => g.local).sort(SORTERS.recent);
+    atualizarNestePc(state.nestePc, verNestePc);
+  } catch (_) { /* idem sem o Neste PC */ }
 }
 const verJogando = () => openSystemCard({code: "jogando"});
+const verNestePc = () => load("library", "", {quick: "local", ...semFiltro()});
 function saveRouteFocus() {
   const card = document.activeElement?.closest?.("#gallery .game, #home .game, #systems .game");
   if (card?.dataset.key) routeFocus.set(routeKey(), {key: card.dataset.key, shelf: card.closest("[data-shelf]")?.dataset.shelf || ""});
@@ -123,7 +130,7 @@ export async function load(kind = state.kind, code = "", view) {
   const request = ++state.request;
   if (/^(Sessão encerrada|O emulador encerrou)/.test($("play-status").textContent)) report("", false, "play-status");
   if (view?.query !== undefined) state.query = view.query; else if (kind !== state.kind) state.query = "";
-    state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || ""; state.chip = view?.chip || "todos";
+    state.kind = kind; state.code = code; state.quick = view?.quick || "all"; state.filter = view?.filter || ""; state.chip = view?.chip || (kind === "system" ? "" : "todos");
   state.f = !["library", "wishlist"].includes(kind) ? vazio() : view?.genre ? {...vazio(), genero: [view.genre]} : view?.f || guardado(kind);
   // Biblioteca não tem "Quero" e os Desejados já são todo quero: filtros guardados com essa situação não valem mais.
   if (kind === "library") state.f = {...state.f, situacao: state.f.situacao.filter(x => x !== "quero")};
@@ -152,6 +159,10 @@ export async function load(kind = state.kind, code = "", view) {
       items = doSistema(await catalogoCompleto(), code).sort((a, b) => norm(a.name).localeCompare(norm(b.name), "pt-BR"));
       state.sistemaInfo = (state.sistemas?.grupos || []).flatMap(g => g.cartoes).find(c => c.code === code) || {code, nome: code};
       $("title").textContent = state.sistemaInfo.nome;
+      // Sem chip no endereço, a grade abre nos instalados quando há algum.
+      const temLocal = items.some(g => g.local);
+      if (!state.chip || (state.chip === "instalados" && !temLocal)) state.chip = temLocal ? "instalados" : "todos";
+      replaceView(routeFor("system", code, "", {chip: state.chip, order: state.order}));
     } else if (kind === "home") {
       const home = await api("/api/tv/home");
       if (request !== state.request) return;
@@ -213,7 +224,7 @@ function desenhar() {
   document.body.classList.toggle("systems-screen", systems); document.body.classList.toggle("system-grid", state.kind === "system");
   $("system-hero").hidden = state.kind !== "system";
   $("systems").hidden = !systems;
-  if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard, state.continuar ??= continuarGuardado(), verJogando); }
+  if (systems) { $("home").hidden = true; $("gallery").hidden = true; $("spotlight").hidden = true; $("spotlight-video").pause(); $("library-stats").hidden = true; return renderSystems(state.sistemas, openSystemCard, state.continuar ??= continuarGuardado(), verJogando, state.nestePc ??= nestePcGuardado(), verNestePc); }
   document.body.classList.toggle("home-screen", home);
   $("home").hidden = !home; $("gallery").hidden = home; $("spotlight").hidden = !home;
   if (!home) $("spotlight-video").pause();

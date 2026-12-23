@@ -50,48 +50,67 @@ export function systemCard(c, open) {
 }
 // "Continuar": o que está em andamento (o mais recente primeiro, ordem do servidor) a um A de distância, antes dos consoles.
 const CONTINUAR = 8;
-function continuarRow(games, verTudo) {
-  const section = document.createElement("section"); section.className = "home-section sys-section cont-section"; section.dataset.shelf = "continuar";
-  const heading = Object.assign(document.createElement("h3"), {textContent: "Continuar"});
-  const row = document.createElement("div"); row.className = "shelf sys-row cont-row"; row.dataset.region = "carrossel-continuar"; row.setAttribute("aria-label", "Continuar");
-  row.append(...games.slice(0, CONTINUAR).map(gameCard));
-  const all = button("Ver tudo →", verTudo); all.className = "see-all"; all.setAttribute("aria-label", "Ver tudo: jogando"); row.append(all);
+// "Neste PC": o que abre agora (instalado ou ROM baixada), os abertos por último primeiro (23/12/2026).
+const NESTE_PC = 16;
+const FILEIRAS = {
+  continuar: {titulo: "Continuar", max: CONTINUAR, chave: "pyretro-continuar", verTudo: "Ver tudo: jogando"},
+  "neste-pc": {titulo: "Neste PC", max: NESTE_PC, chave: "pyretro-neste-pc", verTudo: "Ver tudo: neste PC"},
+};
+function fileira(id, games, verTudo) {
+  const def = FILEIRAS[id];
+  const section = document.createElement("section"); section.className = "home-section sys-section cont-section"; section.dataset.shelf = id;
+  const heading = Object.assign(document.createElement("h3"), {textContent: def.titulo});
+  const row = document.createElement("div"); row.className = "shelf sys-row cont-row"; row.dataset.region = `carrossel-${id}`; row.setAttribute("aria-label", def.titulo);
+  row.append(...games.slice(0, def.max).map(gameCard));
+  const all = button("Ver tudo →", verTudo); all.className = "see-all"; all.setAttribute("aria-label", def.verTudo); row.append(all);
   section.append(heading, row); return section;
 }
 // Guardado neste aparelho: na abertura a fileira já nasce pronta (um A para continuar) e é conferida em seguida.
 // Só o que desenha o cartão (chave, nome, capa, plataforma); o resto vem do servidor, e a ficha abre pela chave
 // (`guardado` marca o esboço), senão nota e situação velhas apareceriam na ficha antes da conferência.
-const CHAVE = "pyretro-continuar";
+// Guardadas neste aparelho: na abertura as fileiras já nascem prontas (um A para jogar) e são conferidas em seguida.
+// Só o que desenha o cartão (chave, nome, capa, plataforma); o resto vem do servidor, e a ficha abre pela chave
+// (`guardado` marca o esboço), senão nota e situação velhas apareceriam na ficha antes da conferência.
 const esboco = g => ({key: g.key, name: g.name, cover: g.cover, platform: g.platform, code: g.code, favorite: !!g.favorite, guardado: true});
-export function continuarGuardado() {
+function guardados(id) {
+  const {chave, max} = FILEIRAS[id];
   try {
-    const lista = JSON.parse(localStorage.getItem(CHAVE) || "[]");
-    return Array.isArray(lista) ? lista.filter(g => g && typeof g.key === "string" && typeof g.name === "string").slice(0, CONTINUAR).map(esboco) : [];
+    const lista = JSON.parse(localStorage.getItem(chave) || "[]");
+    return Array.isArray(lista) ? lista.filter(g => g && typeof g.key === "string" && typeof g.name === "string").slice(0, max).map(esboco) : [];
   } catch (_) { return []; }
 }
-function guardarContinuar(games) { try { localStorage.setItem(CHAVE, JSON.stringify(games.slice(0, CONTINUAR).map(esboco))); } catch (_) { /* só nesta sessão */ } }
+export const continuarGuardado = () => guardados("continuar");
+export const nestePcGuardado = () => guardados("neste-pc");
+function guardar(id, games) { try { localStorage.setItem(FILEIRAS[id].chave, JSON.stringify(games.slice(0, FILEIRAS[id].max).map(esboco))); } catch (_) { /* só nesta sessão */ } }
 // Troca só a fileira (sem redesenhar os consoles, que recarregariam os logos). O foco volta ao mesmo jogo; quem ainda
-// não saiu do primeiro cartão da tela vai para o primeiro "Continuar".
-export function atualizarContinuar(games, verTudo) {
-  guardarContinuar(games);
-  const box = $("systems"), antiga = box.querySelector('[data-shelf="continuar"]');
+// não saiu do primeiro cartão da tela vai para o primeiro da fileira que entrou no topo.
+function atualizar(id, games, verTudo) {
+  guardar(id, games);
+  const {max} = FILEIRAS[id], box = $("systems"), antiga = box.querySelector(`[data-shelf="${id}"]`);
   const foco = document.activeElement, primeiro = box.querySelector("button");
   const chaves = lista => lista.map(g => g.key).join("\n");
   // Cartões esboçados (vindos do guardado) são sempre trocados pelos inteiros.
   const atuais = antiga ? [...antiga.querySelectorAll(".game")].map(c => cardGames.get(c)) : [];
-  if (antiga && !atuais.some(g => g?.guardado) && chaves(atuais) === chaves(games.slice(0, CONTINUAR))) {
+  if (antiga && !atuais.some(g => g?.guardado) && chaves(atuais) === chaves(games.slice(0, max))) {
     [...antiga.querySelectorAll(".game")].forEach((c, i) => Object.assign(cardGames.get(c), games[i]));
     return;
   }
-  const nova = games.length ? continuarRow(games, verTudo) : null;
-  if (antiga) nova ? antiga.replaceWith(nova) : antiga.remove(); else if (nova) box.prepend(nova);
+  const nova = games.length ? fileira(id, games, verTudo) : null;
+  if (antiga) nova ? antiga.replaceWith(nova) : antiga.remove();
+  else if (nova) {  // "Continuar" no topo; "Neste PC" logo abaixo dele
+    const acima = id === "neste-pc" && box.querySelector('[data-shelf="continuar"]');
+    if (acima) acima.after(nova); else box.prepend(nova);
+  }
   if (antiga?.contains(foco)) ([...(nova?.querySelectorAll(".game") || [])].find(c => c.dataset.key === foco.dataset.key) || box.querySelector("button"))?.focus({preventScroll: true});
-  else if (nova && foco === primeiro) nova.querySelector("button").focus({preventScroll: true});
+  else if (nova && foco === primeiro && box.firstElementChild === nova) nova.querySelector("button").focus({preventScroll: true});
 }
-export function renderSystems(data, open, continuar = [], verTudo = () => {}) {
+export const atualizarContinuar = (games, verTudo) => atualizar("continuar", games, verTudo);
+export const atualizarNestePc = (games, verTudo) => atualizar("neste-pc", games, verTudo);
+export function renderSystems(data, open, continuar = [], verTudo = () => {}, nestePc = [], verNestePc = () => {}) {
   const box = $("systems"); box.replaceChildren();
   if (!data) return;
-  if (continuar.length) box.append(continuarRow(continuar, verTudo));
+  if (continuar.length) box.append(fileira("continuar", continuar, verTudo));
+  if (nestePc.length) box.append(fileira("neste-pc", nestePc, verNestePc));
   for (const g of data.grupos) {
     if (!g.cartoes.length) continue;
     const section = document.createElement("section"); section.className = "home-section sys-section"; section.dataset.shelf = `sistemas-${g.id}`;
