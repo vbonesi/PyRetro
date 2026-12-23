@@ -7,7 +7,7 @@ Estado atual e próximos passos. O detalhe de cada entrega fica no [changelog](c
 Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério de pronto claro); **V** = Victor
 (equipamento, conta ou decisão).
 
-## Estado em 22/12/2026
+## Estado em 23/12/2026
 
 - **1.0 fechado** (tag `v1.0`), encerrando o [ciclo 0.9](historico/plano-0.9-2026-12-07.md). Atrito de uso vira 1.0.x.
 - **Android 1.2.6 (code 135)** instalada em 22/12 (o app abre); o save antes de jogar (1.2.5 e 1.2.6) falta conferir no aparelho. Biblioteca, saves e capas pela [nuvem](nuvem.md); acervo do
@@ -15,6 +15,7 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 - **Feito no 1.1 (22/12):** Saúde do acervo (B3) no PC e no Android 1.2.0 (cartuchos pelo MD5 do Drive, discos CHD/ISO,
   selo por cartão em Sistemas e conferência automática); tela única de saves e versão fixada (B2, RM2) no PC e no
   Android 1.1.0 a 1.1.3, com o save de PSP tratado como pasta inteira; PS1 baixa no celular (1.2.3).
+- **23/12:** no modo TV, fileira Neste PC e chip Instalados; teclado dos emuladores do PC ajustado, sem teste jogando.
 
 ## Próximos passos (1.1)
 
