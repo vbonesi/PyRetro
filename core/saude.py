@@ -11,6 +11,9 @@ informação, nunca problema; problema é o que a própria ROM denuncia (zerada,
 
 Discos: as listas são as do Redump. O ISO se reconhece pelo MD5 do Drive; o CHD é comprimido e precisa ser lido inteiro
 (core/chd.py), da cópia deste PC quando é a mesma do Drive, ou baixado para uma pasta temporária e apagado em seguida.
+
+As listas dos consoles que o PyRetro não atende (Saturn, GameCube, DS…) servem só para notar ROM na pasta errada.
+As BIOS deste PC são conferidas na mesma rodada (core/bios.py).
 """
 
 import hashlib
@@ -26,11 +29,12 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from core import bios as bios_mod
 from core import heavy_roms
 from core.arquivos import gravar_atomico
 from core.nomes import compacta
 
-BASE = "https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/"
+BASE = "https://raw.githubusercontent.com/libretro/libretro-database/master/"
 GRUPOS = ("no-intro", "tosec", "hacks", "homebrew")  # ordem de preferência: o dump original vence a tradução
 SISTEMAS = {
     "FC": "Nintendo - Nintendo Entertainment System",
@@ -51,12 +55,60 @@ DISCOS = {
     "PCECD": "NEC - PC Engine CD - TurboGrafx-CD",
 }
 TODOS = {**SISTEMAS, **DISCOS}
+# Só para notar ROM na pasta errada: a chave é o nome que aparece na tela.
+OUTROS = {
+    "Famicom Disk System": ("no-intro", "Nintendo - Family Computer Disk System"),
+    "Satellaview": ("no-intro", "Nintendo - Satellaview"),
+    "Sufami Turbo": ("no-intro", "Nintendo - Sufami Turbo"),
+    "SG-1000": ("no-intro", "Sega - SG-1000"),
+    "SuperGrafx": ("no-intro", "NEC - PC Engine SuperGrafx"),
+    "32X": ("no-intro", "Sega - 32X"),
+    "Nintendo DS": ("no-intro", "Nintendo - Nintendo DS"),
+    "Nintendo DSi": ("no-intro", "Nintendo - Nintendo DSi"),
+    "Nintendo 3DS": ("no-intro", "Nintendo - Nintendo 3DS"),
+    "Virtual Boy": ("no-intro", "Nintendo - Virtual Boy"),
+    "Pokémon Mini": ("no-intro", "Nintendo - Pokemon Mini"),
+    "Atari 2600": ("no-intro", "Atari - 2600"),
+    "Atari 5200": ("no-intro", "Atari - 5200"),
+    "Atari 7800": ("no-intro", "Atari - 7800"),
+    "Atari Jaguar": ("no-intro", "Atari - Jaguar"),
+    "Atari Lynx": ("no-intro", "Atari - Lynx"),
+    "ColecoVision": ("no-intro", "Coleco - ColecoVision"),
+    "MSX": ("no-intro", "Microsoft - MSX"),
+    "Neo Geo Pocket": ("no-intro", "SNK - Neo Geo Pocket"),
+    "Neo Geo Pocket Color": ("no-intro", "SNK - Neo Geo Pocket Color"),
+    "WonderSwan": ("no-intro", "Bandai - WonderSwan"),
+    "WonderSwan Color": ("no-intro", "Bandai - WonderSwan Color"),
+    "Mega-CD": ("redump", "Sega - Mega-CD - Sega CD"),
+    "Saturn": ("redump", "Sega - Saturn"),
+    "Dreamcast": ("redump", "Sega - Dreamcast"),
+    "GameCube": ("redump", "Nintendo - GameCube"),
+    "Wii": ("redump", "Nintendo - Wii"),
+    "Neo Geo CD": ("redump", "SNK - Neo Geo CD"),
+    "PC-FX": ("redump", "NEC - PC-FX"),
+    "3DO": ("redump", "The 3DO Company - 3DO"),
+    "PS3": ("redump", "Sony - PlayStation 3"),
+    "Xbox": ("redump", "Microsoft - Xbox"),
+    "Xbox 360": ("redump", "Microsoft - Xbox 360"),
+}
+# Acessórios e irmãos que o emulador do sistema também abre: ali o arquivo está no lugar certo.
+DA_FAMILIA = {
+    "Famicom Disk System": "FC",
+    "Satellaview": "SFC",
+    "Sufami Turbo": "SFC",
+    "SG-1000": "SMS",
+    "SuperGrafx": "PCE",
+}
 LISTAS = [(g, c) for g in GRUPOS for c in SISTEMAS] + [("redump", c) for c in DISCOS]
+LISTAS += [(g, nome) for nome, (g, _) in OUTROS.items()]
+ARQUIVOS = [(f"{g}-{c}.dat", f"metadat/{g}/{TODOS[c] if c in TODOS else OUTROS[c][1]}.dat") for g, c in LISTAS]
+ARQUIVOS.append((bios_mod.LISTA, "dat/System.dat"))
 VALIDADE_S = 30 * 24 * 3600
 VERSAO = 1  # muda quando a análise muda: descarta o que está guardado por MD5
 CURTOS = {
     "suspeitas": ("ROM com suspeita de defeito", "ROMs com suspeita de defeito"),
     "sistema": ("ROM no sistema errado", "ROMs no sistema errado"),
+    "bios": ("BIOS com problema", "BIOS com problema"),
     "repetidas": ("ROM repetida", "ROMs repetidas"),
     "abertos": ("disco sem conferir", "discos sem conferir"),
     "sem_rom": ("cartão sem a ROM", "cartões sem a ROM"),
@@ -66,6 +118,7 @@ CURTOS = {
 FAZER = {
     "suspeitas": "O arquivo parece estragado. Troque a ROM no Drive.",
     "sistema": "O arquivo é de outro console. Mova para a pasta certa no Drive.",
+    "bios": "O emulador deste PC lê este arquivo. Ponha o certo na pasta BIOS e escolha Conferir de novo.",
     "repetidas": "É o mesmo jogo mais de uma vez. Pode ficar só com um arquivo.",
     "abertos": "Em Mais › Saúde do acervo, escolha Conferir de novo.",
     "sem_rom": "O jogo está na Biblioteca, mas o arquivo não está no Drive. Reponha a ROM ou remova o cartão.",
@@ -92,11 +145,11 @@ def baixar_listas(pasta, abrir=urllib.request.urlopen, agora=time.time) -> list:
     pasta.mkdir(parents=True, exist_ok=True)
 
     def uma(par):
-        grupo, code = par
-        destino = pasta / f"{grupo}-{code}.dat"
+        nome, remoto = par
+        destino = pasta / nome
         if destino.is_file() and agora() - destino.stat().st_mtime < VALIDADE_S:
             return None
-        url = BASE + grupo + "/" + urllib.parse.quote(TODOS[code] + ".dat")
+        url = BASE + urllib.parse.quote(remoto)
         try:
             with abrir(urllib.request.Request(url, headers={"User-Agent": "PyRetro"}), timeout=60) as resposta:
                 dados = resposta.read()
@@ -111,17 +164,18 @@ def baixar_listas(pasta, abrir=urllib.request.urlopen, agora=time.time) -> list:
         return None
 
     with ThreadPoolExecutor(5) as grupo:
-        return [f for f in grupo.map(uma, LISTAS) if f]
+        return [f for f in grupo.map(uma, ARQUIVOS) if f]
 
 
 def indice(pasta) -> dict:
-    """{md5: [(grupo, código, nome)]}, na ordem de LISTAS."""
+    """{md5: [(grupo, código, nome)]}, na ordem de LISTAS. Fora dos sistemas em uso, o código é o nome do console."""
     out: dict = {}
     for grupo, code in LISTAS:
         try:
             texto = (pasta / f"{grupo}-{code}.dat").read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+        code = DA_FAMILIA.get(code, code)
         for nome, _tamanho, md5 in _ROM.findall(texto):
             nome = re.sub(r" \(Track \d+\)$", "", nome.rsplit(".", 1)[0])
             out.setdefault(md5.lower(), []).append((grupo, code, nome))
@@ -137,9 +191,9 @@ def _rclone(args, timeout):
 
 
 def listar(cfg: dict) -> list:
-    """[{code, name, size, md5}] das ROMs de cartucho e dos discos (ISO e CHD) no Drive. Falha levanta erro: vazio pareceria acervo sumido."""
+    """[{code, name, size, md5}] das ROMs de cartucho, dos discos (ISO e CHD) e dos zips de Arcade no Drive. Falha levanta erro: vazio pareceria acervo sumido."""
     rc = heavy_roms._rclone_cfg(cfg)
-    filtros = [x for code in TODOS for x in ("--include", f"/{code}/*")]
+    filtros = [x for code in (*TODOS, "ARCADE") for x in ("--include", f"/{code}/*")]
     bruto = json.loads(
         _rclone(
             [
@@ -159,6 +213,7 @@ def listar(cfg: dict) -> list:
     )
     exts = {c: {e.lower().lstrip(".") for e in (cfg.get("systems", {}).get(c) or {}).get("exts", [])} for c in SISTEMAS}
     exts.update((c, {"iso", "chd"}) for c in DISCOS)
+    exts["ARCADE"] = {"zip"}
     out = []
     for e in bruto:
         code, _, nome = e["Path"].partition("/")
@@ -311,6 +366,7 @@ def conferir(
     baixar=baixar_listas,
     ler_chd=ler_chd,
     baixar_discos=True,
+    bios=bios_mod.conferir,
 ) -> dict:
     """Confere o acervo e grava o resultado em `pasta/resultado.json`; devolve o mesmo dicionário.
     Sem `baixar_discos`, o CHD que não está neste PC fica para quando alguém pedir a conferência."""
@@ -318,6 +374,8 @@ def conferir(
     listas, roms, caminho = indice(pasta), listar(cfg), pasta / "roms.json"
     if not listas:
         raise OSError("não consegui baixar as listas de ROMs; confira a internet")
+    # O MD5 de um zip de Arcade não diz nada; o nome diz quais BIOS o jogo pede.
+    zips, roms = [r["name"] for r in roms if r["code"] == "ARCADE"], [r for r in roms if r["code"] != "ARCADE"]
     antes = _guardado(caminho)
     # A chave leva o sistema: o mesmo arquivo em outra pasta tem outra assinatura esperada.
     chave = lambda r: f"{r['code']}:{r['md5']}"  # noqa: E731
@@ -365,6 +423,7 @@ def conferir(
         "quando": time.time(),
         "ilegiveis": ilegiveis,
         "listas_com_falha": falhas_listas,
+        "bios": bios(cfg, sorted({r["code"] for r in roms}), zips, pasta / bios_mod.LISTA),
         "roms": [avaliar(r, guardado.get(chave(r)), listas) for r in roms],
     }
     gravar_atomico(pasta / "resultado.json", json.dumps(resultado, ensure_ascii=False))
@@ -374,8 +433,10 @@ def conferir(
 def avaliar(rom: dict, analise: dict | None, listas: dict) -> dict:
     """Acrescenta à ROM: `tipo` (original, variante ou None), `nome` da lista, `sistema` se for de outro e `problema`."""
     analise = analise or {}
-    achados = next((listas[m] for m in [rom["md5"], *analise.get("alternativos", [])] if m in listas), [])
+    achados = [a for m in [rom["md5"], *analise.get("alternativos", [])] for a in listas.get(m, ())]
     daqui = [a for a in achados if a[1] == rom["code"]]
+    if eh_chd(rom) and not daqui and len({a[1] for a in achados}) > 1:
+        achados = []  # trilha de áudio igual em vários consoles (silêncio, aviso) não diz de qual é o disco
     out = {**rom, "tipo": None, "nome": None, "sistema": None, "problema": analise.get("problema")}
     if eh_chd(rom) and not achados:
         out["aberto"] = analise.get("aberto") if analise else "ainda não lido; Conferir de novo baixa e confere"
@@ -457,6 +518,7 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
                 "ROMs no sistema errado",
                 [item(r["code"], r["name"], f"é de {r['sistema']}: {r['nome']}") for r in roms if r["sistema"]],
             ),
+            ("bios", "BIOS deste PC com problema", resultado.get("bios")),
             (
                 "repetidas",
                 "ROMs repetidas",
@@ -476,6 +538,7 @@ def resumo(resultado: dict | None, catalogo: list, biblioteca: list) -> dict:
     out["secoes"] = [
         {"id": i, "titulo": t, "fazer": FAZER[i], "itens": sorted(x, key=lambda y: (y["code"], y["nome"].lower()))}
         for i, t, x in secoes
+        if x is not None  # BIOS não conferida (sem lista): a seção vazia diria que está tudo certo
     ]
     return out
 
@@ -491,7 +554,7 @@ def selos(dados: dict) -> dict:
             por_sistema.setdefault(i["code"], []).append(i)
         for code, itens in por_sistema.items():
             selo = out.setdefault(code, {"estado": "ok", "texto": "", "secoes": []})
-            if secao["id"] in ("suspeitas", "sistema"):
+            if secao["id"] in ("suspeitas", "sistema", "bios"):
                 selo["estado"] = "problema"
             elif selo["estado"] == "ok":
                 selo["estado"] = "atencao"
@@ -504,7 +567,7 @@ def selos(dados: dict) -> dict:
 
 def para_celular(dados: dict) -> bytes:
     """O resumo que o Android mostra: a data da conferência e os selos. Quem confere é só o PC."""
-    prontos = selos(dados)
+    prontos = selos({**dados, "secoes": [s for s in dados["secoes"] if s["id"] != "bios"]})  # as BIOS são as do PC
     for selo in prontos.values():
         selo["secoes"] = [{**s, "fazer": FAZER_CELULAR.get(s["id"], s["fazer"])} for s in selo["secoes"]]
     return json.dumps(

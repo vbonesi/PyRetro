@@ -2,7 +2,7 @@
 
 Estado atual e próximos passos. O detalhe de cada entrega fica no [changelog](changelog.md); os sistemas em uso, em
 [`sistemas.md`](sistemas.md); o que já foi feito ou superado, em [`historico/`](historico/README.md) (itens concluídos até
-22/12 em [`roadmap-concluido-2026-12.md`](historico/roadmap-concluido-2026-12.md)). Atualizado em 22/12/2026.
+22/12 em [`roadmap-concluido-2026-12.md`](historico/roadmap-concluido-2026-12.md)). Atualizado em 24/12/2026.
 
 Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério de pronto claro); **V** = Victor
 (equipamento, conta ou decisão).
@@ -65,9 +65,8 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 
 ### Plano de evolução (ordem do plano, com os ajustes de 09/11)
 
-1. **L — Item 1, identificação por hash.** O reconhecimento de cartuchos e discos foi feito pela Saúde do acervo (B3) em
-   22/12/2026. Em aberto: conferir o MD5 das BIOS (ausente ou errado) e carregar os DATs dos demais sistemas conhecidos, para
-   notar ROM no sistema errado.
+1. **Item 1, identificação por hash: feito.** Cartuchos e discos pela Saúde do acervo (B3) em 22/12/2026; BIOS deste PC e
+   ROM de console fora de uso em 24/12/2026. As BIOS do celular não são conferidas.
 2. **L — Item 2, Descobrir.** Sugestão para a pergunta em aberto: promover para a Biblioteca
    **por clique**, coerente com "nada sozinho". Decisão do Victor.
 3. **P→L — Item 3, conquistas.** Softcore por padrão (sugestão a confirmar). Chave só no

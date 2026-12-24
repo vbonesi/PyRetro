@@ -72,6 +72,7 @@ class TestConferir(unittest.TestCase):
         (self.pasta / "no-intro-GBA.dat").write_text(dat(("A (USA)", gba(1)), ("C (USA)", gba(3))))
         (self.pasta / "tosec-GBA.dat").write_text(dat(("A (2001)[tr pt]", gba(2))))
         self.lidas = []
+        self.bios = lambda codes, zips: []
 
     def conferir(self, ler=None):
         def ler_padrao(cfg, rom, tudo):
@@ -83,7 +84,14 @@ class TestConferir(unittest.TestCase):
             {"code": c, "name": n, "size": len(b), "md5": md5(b)}  # noqa: E731
             for (c, n), b in self.arquivos.items()
         ]
-        r = saude.conferir(CFG, self.pasta, listar=listar, ler=ler or ler_padrao, baixar=lambda pasta: [])
+        r = saude.conferir(
+            CFG,
+            self.pasta,
+            listar=listar,
+            ler=ler or ler_padrao,
+            baixar=lambda pasta: [],
+            bios=lambda cfg, codes, zips, lista: self.bios(codes, zips),
+        )
         return {x["name"]: x for x in r["roms"]}
 
     def test_reconhece_e_aponta(self):
@@ -92,6 +100,35 @@ class TestConferir(unittest.TestCase):
         self.assertEqual(r["B.gba"]["tipo"], "variante")
         self.assertEqual((r["Quebrada.gba"]["tipo"], bool(r["Quebrada.gba"]["problema"])), (None, True))
         self.assertEqual(r["Trocada.smc"]["sistema"], "GBA")
+
+    def test_rom_de_console_fora_de_uso_e_apontada_e_a_da_familia_nao(self):
+        (self.pasta / "no-intro-32X.dat").write_text(dat(("Doom (USA)", b"32x" * 512)))
+        (self.pasta / "no-intro-Satellaview.dat").write_text(dat(("BS Zelda (Japan)", b"bsx" * 512)))
+        self.arquivos = {("GBA", "Doom.gba"): b"32x" * 512, ("SFC", "BS Zelda.smc"): b"bsx" * 512}
+        r = self.conferir()
+        self.assertEqual((r["Doom.gba"]["sistema"], r["Doom.gba"]["nome"]), ("32X", "Doom (USA)"))
+        self.assertEqual((r["BS Zelda.smc"]["sistema"], r["BS Zelda.smc"]["tipo"]), (None, "original"))
+        secoes = {s["id"]: s["itens"] for s in saude.resumo(saude.ultimo(self.pasta), [], [])["secoes"]}
+        self.assertEqual([i["detalhe"] for i in secoes["sistema"]], ["é de 32X: Doom (USA)"])
+
+    def test_bios_entra_no_resumo_do_pc_e_nao_vai_para_o_celular(self):
+        pedidos = []
+
+        def bios(codes, zips):
+            pedidos.append((codes, zips))
+            return [{"code": "ARCADE", "nome": "neogeo.zip", "detalhe": "ausente"}]
+
+        self.bios = bios
+        self.arquivos = {("GBA", "A.gba"): gba(1), ("ARCADE", "kof97.zip"): b"zip"}
+        self.assertEqual(list(self.conferir()), ["A.gba"])  # zip de Arcade não é ROM para reconhecer
+        self.assertEqual(pedidos, [(["GBA"], ["kof97.zip"])])
+        dados = saude.resumo(saude.ultimo(self.pasta), [], [])
+        selo = saude.selos(dados)["ARCADE"]
+        self.assertEqual((selo["estado"], selo["texto"]), ("problema", "1 BIOS com problema"))
+        self.assertNotIn("ARCADE", json.loads(saude.para_celular(dados))["selos"])
+        self.bios = lambda codes, zips: None  # sem lista de BIOS: não diz que está tudo certo
+        self.conferir()
+        self.assertNotIn("bios", [s["id"] for s in saude.resumo(saude.ultimo(self.pasta), [], [])["secoes"]])
 
     def test_segunda_rodada_so_le_o_que_mudou_e_falha_nao_fica_guardada(self):
         def cai(cfg, rom, tudo):
@@ -208,7 +245,7 @@ class TestDiscos(unittest.TestCase):
 
             def rodar(baixar):
                 pedidos.clear()
-                args = {"listar": lambda cfg: roms, "baixar": lambda p: [], "ler_chd": ler_chd}
+                args = {"listar": lambda cfg: roms, "baixar": lambda p: [], "ler_chd": ler_chd, "bios": lambda *a: []}
                 r = saude.conferir(CFG, pasta, baixar_discos=baixar, **args)
                 return r, {x["name"]: x for x in r["roms"]}
 
@@ -226,6 +263,17 @@ class TestDiscos(unittest.TestCase):
             _, por_nome = rodar(True)
             self.assertEqual(pedidos, [("Longe.chd", True), ("Falha.chd", True)])  # os outros já estão guardados
             self.assertFalse(por_nome["Longe.chd"]["aberto"])
+
+    def test_trilha_igual_em_varios_consoles_nao_acusa_disco_trocado(self):
+        rom = {"code": "PCECD", "name": "A.chd", "size": 9, "md5": "f" * 32}
+        saturn, dreamcast = ("redump", "Saturn", "X"), ("redump", "Dreamcast", "Y")
+        analise = {"alternativos": ["a" * 32, "b" * 32], "problema": None}
+        r = saude.avaliar(rom, analise, {"a" * 32: [saturn, dreamcast]})
+        self.assertEqual((r["sistema"], r["tipo"]), (None, None))
+        r = saude.avaliar(rom, analise, {"b" * 32: [saturn]})
+        self.assertEqual(r["sistema"], "Saturn")
+        r = saude.avaliar(rom, analise, {"a" * 32: [saturn], "b" * 32: [("redump", "PCECD", "Certo")]})
+        self.assertEqual((r["sistema"], r["nome"]), (None, "Certo"))
 
     def test_copia_deste_pc_so_vale_se_for_a_mesma_do_drive(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(saude, "_abrir_chd", return_value={"ok": 1}) as abrir:

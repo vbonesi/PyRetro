@@ -227,7 +227,7 @@ Os módulos de `core/` por assunto:
 |---|---|
 | Biblioteca e regras | `library`, `nomes`, `plataformas`, `onde_roda`, `onde_igdb`, `mesmo_jogo`, `edicoes`, `colecao`, `fusao`, `filtro`, `sistemas`, `consoles`, `sortear`, `adicionar`, `igdb`, `generos`, `estatisticas`, `library_activity`, `playtime`, `recent` |
 | Nuvem e diário | `arquivos`, `cloud`, `cloud_sync`, `cloud_saves`, `cloud_snapshots`, `cloud_covers`, `cloud_catalog`, `library_journal`, `journal_rules`, `file_lock` |
-| ROMs e armazenamento | `heavy_roms`, `saude`, `chd`, `organize`, `rom_bundles`, `rom_rename`, `rename_links`, `removal`, `sanitize`, `cues`, `arcade`, `playlist`, `storage`, `switch_upload`, `mobile_roms` |
+| ROMs e armazenamento | `heavy_roms`, `saude`, `bios`, `chd`, `organize`, `rom_bundles`, `rom_rename`, `rename_links`, `removal`, `sanitize`, `cues`, `arcade`, `playlist`, `storage`, `switch_upload`, `mobile_roms` |
 | Saves | `save_paths`, `saves_conjunto`, `save_layout`, `emu_saves`, `memcard`, `serials`, `game_save_ids`, `tv_saves`, `saves_painel` |
 | Capas e mídia | `covers`, `launchbox`, `screenscraper`, `logos`, `capas_emuladores`, `texturas`, `mobile_textures`, `tv_media` |
 | Modo TV e jogar | `tv`, `tv_home`, `tv_apps`, `catalog_cache`, `play`, `pc_games`, `game_actions`, `recomp`, `desktop_env`, `firstrun`, `diagnostics`, `falhas`, `erros` |

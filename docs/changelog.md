@@ -5,6 +5,17 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 24/12/2026 — BIOS e ROM de outro console na Saúde do acervo (Claude)
+
+- A conferência da Saúde passou a olhar as **BIOS deste PC** (`core/bios.py`), pelo MD5 da `System.dat` da libretro: PS1 (as
+  três regiões), PC Engine CD e a escolhida no PCSX2. No Arcade só entra a BIOS que algum jogo do Drive pede, comparada
+  arquivo a arquivo com o DAT do FBNeo. BIOS dispensável (Game Boy, Mega Drive…) só aparece se estiver lá e for a errada.
+- **ROM no sistema errado** agora reconhece mais 33 consoles e acessórios, a maioria fora do PyRetro (Saturn, GameCube,
+  Wii, DS, 3DS, Dreamcast, 32X, Atari…). Famicom Disk System, Satellaview, Sufami Turbo, SG-1000 e SuperGrafx valem como
+  do sistema que os abre. Trilha de áudio igual em vários consoles não acusa disco trocado.
+- BIOS com problema dá selo vermelho no PC e não vai para o celular, que tem as dele.
+- Rodado com o acervo real: 791 ROMs, nenhuma no sistema errado e nenhuma BIOS com problema.
+
 ## 23/12/2026 — Ensaio de restauração (Claude)
 
 - `retrosync.py ensaio-restauracao` baixa da nuvem o snapshot mais recente da Biblioteca e uma amostra de saves para uma

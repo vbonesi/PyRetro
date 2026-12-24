@@ -51,6 +51,23 @@ def load_titles(folder):
     return titles
 
 
+def load_bios(folder):
+    """{nome da BIOS: {CRC de cada arquivo dela}} dos conjuntos marcados como BIOS no DAT do FBNeo."""
+    import xml.etree.ElementTree as ET
+    out = {}
+    for pattern in DAT_GLOBS:
+        for path in sorted(Path(folder).glob(pattern)):
+            try:
+                root = ET.parse(path).getroot()
+            except (OSError, ET.ParseError):
+                continue
+            for game in root.iter('game'):
+                if game.get('isbios') == 'yes':
+                    out.setdefault(game.get('name'), set()).update(
+                        int(rom.get('crc'), 16) for rom in game.iter('rom') if rom.get('crc'))
+    return out
+
+
 def chain(name, parents):
     """Conjuntos necessários além do próprio: pai, avô, BIOS… em ordem. Ciclo ou profundidade absurda para."""
     out, current = [], parents.get(name, '')
