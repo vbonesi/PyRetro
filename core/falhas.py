@@ -3,9 +3,14 @@
 Tudo o que o servidor já avisa no journal (loggers "pyretro.*", nível WARNING para cima) vai também para
 `<acervo>/Logs/falhas.log`, uma linha por falha e com rodízio. O Diagnóstico do modo TV mostra as mais recentes.
 O traceback continua só no journal. Registrar nunca derruba quem chamou.
+
+Cada aparelho publica as suas mais recentes em `falhas/<aparelho>.json` na nuvem, e o Diagnóstico de cada um mostra as dos
+outros (`CloudFalhas.kt` no Android). Falha ao publicar não entra no registro: sem rede, ela mesma viraria a novidade.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 from logging.handlers import RotatingFileHandler
@@ -17,6 +22,8 @@ ARQUIVO = "falhas.log"
 LIMITE = 256 * 1024
 MOSTRAR = 50
 MAX_TEXTO = 300
+NUVEM = "falhas"  # pasta na nuvem
+VERSAO = 1
 log = logging.getLogger("pyretro.falhas")
 
 
@@ -60,3 +67,37 @@ def ultimas(pasta: Path, n: int = MOSTRAR) -> list[str]:
         except OSError:
             continue
     return [linha for linha in linhas if linha.strip()][-n:][::-1]
+
+
+def publicar(storage, pasta: Path, aparelho: str, nome: str = "PC") -> bool:
+    """Manda as falhas deste aparelho para a nuvem só quando mudaram desde o último envio. Devolve se enviou."""
+    linhas = ultimas(pasta)
+    marca = pasta / "falhas-publicadas.md5"
+    if not linhas and not marca.exists():
+        return False
+    conteudo = json.dumps({"versao": VERSAO, "nome": nome, "falhas": linhas}, ensure_ascii=False).encode()
+    atual = hashlib.md5(conteudo).hexdigest()
+    try:
+        if marca.read_text() == atual:
+            return False
+    except OSError:
+        pass
+    storage.put(f"{NUVEM}/{aparelho}.json", conteudo, overwrite=True)
+    marca.write_text(atual)
+    return True
+
+
+def dos_outros(storage, aparelho: str) -> list[dict]:
+    """[{nome, falhas}] dos outros aparelhos, da nuvem. O que não dá para entender fica de fora."""
+    out = []
+    for arquivo in storage.list(NUVEM):
+        caminho = arquivo["path"]
+        if not caminho.endswith(".json") or caminho == f"{NUVEM}/{aparelho}.json":
+            continue
+        try:
+            dados = json.loads(storage.get(caminho))
+            if dados["versao"] == VERSAO:
+                out.append({"nome": str(dados["nome"]), "falhas": [str(x) for x in dados["falhas"]][:MOSTRAR]})
+        except (ValueError, KeyError, TypeError, FileNotFoundError):
+            continue
+    return sorted(out, key=lambda x: x["nome"])

@@ -1662,8 +1662,23 @@ def publicar_saude() -> bool:
         return False
 
 
+def publicar_falhas() -> bool:
+    """Manda o registro de falhas deste PC para a nuvem, se mudou. Sem rede fica para a próxima ronda."""
+    pasta = pasta_de_logs()
+    if not SAUDE_AUTOMATICA or not pasta:
+        return False
+    try:
+        cfg = load_config()
+        return cloud_sync_mod.enabled(cfg) and falhas_mod.publicar(
+            cloud_sync_mod.storage(cfg), pasta, cloud_sync_mod.aparelho(cfg))
+    except Exception as erro:
+        logging.getLogger("pyretro").info("não deu para publicar as falhas: %s", erro)  # info: não entra no registro
+        return False
+
+
 def ronda_da_saude(esperar=time.sleep) -> None:
-    """Serviço ligado: a conferência diária não depende de abrir Sistemas, e o celular recebe o que mudou na Biblioteca."""
+    """Serviço ligado: a conferência diária não depende de abrir Sistemas, e o celular recebe o que mudou na Biblioteca
+    e as falhas deste PC."""
     esperar(60)
     while True:
         try:
@@ -1671,6 +1686,7 @@ def ronda_da_saude(esperar=time.sleep) -> None:
         except Exception:
             logging.getLogger("pyretro").warning("a ronda da Saúde do acervo falhou", exc_info=True)
         publicar_saude()
+        publicar_falhas()
         esperar(SAUDE_RONDA)
 
 

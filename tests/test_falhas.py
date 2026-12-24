@@ -1,3 +1,4 @@
+import json
 import logging
 import queue
 import sys
@@ -6,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core import falhas
+from core import cloud, falhas
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "gui"))
 import server  # noqa: E402
@@ -50,6 +51,53 @@ class TestFalhas(ComRegistro):
         server._emit_job(q, {"type": "system_done", "result": {"ok": False, "message": "rclone parou"}})
         server._emit_job(q, {"type": "system_done", "result": {"ok": True, "message": "ok"}})
         self.assertEqual([x.split(" · ")[-1] for x in falhas.ultimas(self.pasta)], ["tarefa: rclone parou", "tarefa: sem espaço"])
+
+
+class TestNuvem(ComRegistro):
+    def test_publica_so_o_que_mudou_e_nada_enquanto_nao_houver_falha(self):
+        nuvem = cloud.MemoryStorage()
+        self.assertFalse(falhas.publicar(nuvem, self.pasta, "pc"))
+        self.assertEqual(nuvem.list(), [])
+        logging.getLogger("pyretro.teste").warning("caiu")
+        self.assertTrue(falhas.publicar(nuvem, self.pasta, "pc"))
+        self.assertFalse(falhas.publicar(nuvem, self.pasta, "pc"))
+        dados = json.loads(nuvem.get("falhas/pc.json"))
+        self.assertEqual((dados["versao"], dados["nome"], len(dados["falhas"])), (1, "PC", 1))
+        self.assertTrue(dados["falhas"][0].endswith("caiu"))
+
+    def test_envio_que_falha_e_tentado_de_novo(self):
+        nuvem = cloud.MemoryStorage()
+        logging.getLogger("pyretro.teste").warning("caiu")
+        with patch.object(nuvem, "put", side_effect=OSError("sem rede")), self.assertRaises(OSError):
+            falhas.publicar(nuvem, self.pasta, "pc")
+        self.assertTrue(falhas.publicar(nuvem, self.pasta, "pc"))
+
+    def test_dos_outros_ignora_o_proprio_e_o_que_nao_entende(self):
+        nuvem = cloud.MemoryStorage()
+        celular = {"versao": 1, "nome": "Celular X", "falhas": ["b", "a"]}
+        for nome, texto in {
+            "pc": json.dumps({**celular, "nome": "PC"}),
+            "android-1": json.dumps(celular),
+            "novo": json.dumps({**celular, "versao": 2}),
+            "quebrado": "{",
+            "lista": "[]",
+        }.items():
+            nuvem.put(f"falhas/{nome}.json", texto.encode())
+        self.assertEqual(falhas.dos_outros(nuvem, "pc"), [{"nome": "Celular X", "falhas": ["b", "a"]}])
+
+    def test_servidor_publica_so_no_servico_e_sem_rede_nao_vira_falha_nova(self):
+        nuvem = cloud.MemoryStorage()
+        logging.getLogger("pyretro.teste").warning("caiu")
+        with patch.object(server, "pasta_de_logs", return_value=self.pasta), \
+                patch.object(server, "load_config", return_value={"cloud": {"remote": "x", "device": "sala"}}), \
+                patch.object(server.cloud_sync_mod, "storage", return_value=nuvem):
+            self.assertFalse(server.publicar_falhas())
+            with patch.object(server, "SAUDE_AUTOMATICA", True):
+                with patch.object(nuvem, "put", side_effect=OSError("sem rede")):
+                    self.assertFalse(server.publicar_falhas())
+                self.assertEqual(len(falhas.ultimas(self.pasta)), 1)
+                self.assertTrue(server.publicar_falhas())
+        self.assertEqual([x["path"] for x in nuvem.list()], ["falhas/sala.json"])
 
 
 class TestEnvioDosSaves(ComRegistro):

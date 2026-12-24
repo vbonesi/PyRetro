@@ -30,6 +30,11 @@ def enabled(cfg):
     return bool((cfg.get('cloud') or {}).get('remote'))
 
 
+def aparelho(cfg):
+    """Nome deste PC nos arquivos da nuvem."""
+    return (cfg.get('cloud') or {}).get('device') or 'pc'
+
+
 def storage(cfg):
     if not enabled(cfg):
         raise ValueError('nuvem não configurada: falta [cloud] remote no config.toml')
@@ -49,14 +54,13 @@ def auto(cfg):
 
 
 def saves(cfg, store=None):
-    section = cfg.get('cloud') or {}
-    return cloud_saves_mod.CloudSaves(store or storage(cfg), section.get('device') or 'pc', saves_root(cfg),
+    return cloud_saves_mod.CloudSaves(store or storage(cfg), aparelho(cfg), saves_root(cfg),
                                       group='saves', exclude=EXCLUDE, path_filter=lambda path: not is_state(path))
 
 
 def engines(cfg, store=None):
     store = store or storage(cfg)
-    device = (cfg.get('cloud') or {}).get('device') or 'pc'
+    device = aparelho(cfg)
     return [saves(cfg, store), cloud_saves_mod.CloudSaves(store, device, saves_root(cfg), group=f'states/{device}',
                                                         exclude=EXCLUDE, path_filter=is_state)]
 
@@ -165,7 +169,7 @@ def library_file(cfg):
 
 def journal(cfg):
     """Diário de mudanças da Biblioteca (SQLite ao lado do library.json)."""
-    return journal_mod.Journal(library_file(cfg).with_name('library-journal.db'), (cfg.get('cloud') or {}).get('device') or 'pc')
+    return journal_mod.Journal(library_file(cfg).with_name('library-journal.db'), aparelho(cfg))
 
 
 def _pending_file(cfg):

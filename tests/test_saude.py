@@ -322,11 +322,13 @@ class TestAutomatica(unittest.TestCase):
         with (
             patch.object(server, "SAUDE_AUTOMATICA", True),
             patch.object(server, "saude_em_segundo_plano", side_effect=OSError("disco")) as conferir,
+            patch.object(server, "publicar_falhas") as falhas,
             patch.object(server, "load_config", return_value={"cloud": {"remote": "x:"}, "pc": {}}) as cfg,
             self.assertLogs("pyretro", "WARNING"),
             self.assertRaises(Fim),
         ):
             server.ronda_da_saude(esperar)
+        self.assertEqual(falhas.call_count, 3)
         self.assertEqual((conferir.call_count, cfg.call_count), (3, 3))  # sem library_root a publicação também falha
 
 

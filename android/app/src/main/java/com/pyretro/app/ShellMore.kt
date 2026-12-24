@@ -216,6 +216,7 @@ fun StatusScreen(data: ShellData, note: String, date: (Long) -> String, onTest: 
                 go("Escolher pastas", "options"), go("Saves por jogo", "cloud-saves"))
             Section("Mais opções", "Pastas, endereço do notebook, conta Google, notificações e ferramentas.", go("Abrir opções", "options"))
             Section("Falhas registradas", SituationRules.falhas(i))
+            SituationRules.falhasOutros(i).forEach { (titulo, texto) -> Section(titulo, texto) }
             Section("ℹ Versão", "PyRetro ${i.version}")
         }
     }

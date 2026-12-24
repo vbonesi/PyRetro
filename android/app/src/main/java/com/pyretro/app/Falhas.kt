@@ -10,7 +10,7 @@ import java.io.File
  * Antes, o app não registrava erro nenhum: a falha aparecia num aviso que some ou era descartada por um `runCatching`.
  * Agora cada falha de abrir jogo, download, saves, remoção e sincronização vai ao logcat (tag "PyRetro") e a um arquivo
  * rotativo em `files/logs` (`falhas.log` e o anterior `falhas.1.log`, até [FalhasRules.LIMITE] cada). A Situação mostra
- * as [FalhasRules.MOSTRAR] mais recentes. O arquivo fica só no aparelho: publicar na nuvem é o passo seguinte do A0.
+ * as [FalhasRules.MOSTRAR] mais recentes, que também vão para a nuvem ([sincronizar]) e aparecem no Diagnóstico do PC.
  * Registrar nunca derruba quem chamou: qualquer erro ao gravar é engolido aqui.
  */
 object Falhas {
@@ -42,6 +42,26 @@ object Falhas {
             FalhasRules.ultimas(linhas, n)
         }
     }.getOrDefault(emptyList())
+
+    /** As falhas dos outros aparelhos na última cópia da nuvem. */
+    fun dosOutros(context: Context): List<FalhasDe> = CloudFalhas.guardadas(copia(context))
+
+    /**
+     * Publica as deste celular e traz as dos outros; devolve se as dos outros mudaram. A falha daqui só vai ao logcat: no registro,
+     * cada tentativa sem rede viraria uma falha nova para publicar.
+     */
+    fun sincronizar(store: LibraryStore, drive: GoogleDrive): Boolean = runCatching {
+        val context = store.context
+        val versao = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        val aparelho = store.cloudLibrary.journal.device
+        val nuvem = DriveCloudStorage(drive, maxBytes = CloudFalhas.MAX_BYTES)
+        val minhas = FalhasDe("Celular " + listOfNotNull(android.os.Build.MODEL, versao).joinToString(" · "), ultimas(context))
+        runCatching { CloudFalhas.publicar(nuvem, aparelho, minhas, File(context.filesDir, "falhas-publicadas.json")) }
+            .onFailure { Log.i(TAG, "não deu para publicar as falhas", it) }
+        CloudFalhas.buscar(nuvem, aparelho, copia(context))
+    }.onFailure { Log.i(TAG, "não deu para ler as falhas dos outros aparelhos", it) }.getOrDefault(false)
+
+    private fun copia(context: Context) = File(context.filesDir, "falhas-aparelhos.jsonl")
 }
 
 /** `runCatching { … }.registrandoFalha(context, "saves", "…")`: o erro segue tratado como antes, mas fica registrado. */

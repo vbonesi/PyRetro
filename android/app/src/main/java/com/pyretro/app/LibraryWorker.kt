@@ -17,7 +17,7 @@ class LibraryWorker(context:Context,params:WorkerParameters):Worker(context,para
             Falhas.registrar(applicationContext,"sincronização","Biblioteca em segundo plano",error)
             store.prefs.edit().putString("library-sync-result","Biblioteca pendente: ${error.message}").putString("library-sync-error",error.message ?: error.javaClass.simpleName).apply()
             if(error is GoogleConsentNeeded || error is JournalFromNewerApp)Result.failure() else Result.retry()
-        }
+        } finally { Falhas.sincronizar(store,GoogleDrive(applicationContext,store.prefs)) } // depois, para levar também a falha de agora
     }
     companion object {
         private fun constraints()=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()

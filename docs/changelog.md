@@ -5,6 +5,16 @@ Mais novo primeiro, só o ciclo atual (do parecer técnico de 21/12/2026 em dian
 [31/07 a 31/10/2026](historico/changelog-2026-07-a-10.md), onde ficam as datas citadas no código e nos outros docs
 ("ver docs/changelog.md 27/08").
 
+## 24/12/2026 — Falhas na nuvem, Android 1.2.7 (Claude)
+
+- Cada aparelho publica as suas 50 falhas mais recentes em `falhas/<aparelho>.json` na nuvem, só quando mudam, e mostra as
+  dos outros: no PC, em Mais › Diagnóstico; no celular, em Situação (`core/falhas.py`, `CloudFalhas.kt`). Fecha a parte da
+  nuvem do A0.
+- O PC publica a cada 15 min; o celular, ao abrir ou voltar ao app e na rotina em segundo plano. Não conseguir publicar não
+  entra no registro: sem rede, cada tentativa viraria uma falha nova.
+- `/api/diagnostics`, feito para copiar e enviar, continua sem as falhas.
+- Android 1.2.7 (code 136). Compilada, com testes e lint. **Não instalada: o celular não estava no cabo.**
+
 ## 24/12/2026 — BIOS e ROM de outro console na Saúde do acervo (Claude)
 
 - A conferência da Saúde passou a olhar as **BIOS deste PC** (`core/bios.py`), pelo MD5 da `System.dat` da libretro: PS1 (as

@@ -19,10 +19,10 @@ Legenda: **P** = pesado (desenho, risco ou dado real); **L** = leve (critério d
 
 ## Próximos passos (1.1)
 
-- [ ] **L — Registro de falhas (A0).** Feito: Android 0.50.0 (21/12; `Falhas.kt`, logcat, `files/logs/falhas.log`,
-  Situação › Falhas registradas) e o lado do PC (22/12; Mais › Diagnóstico). Falta: forçar um erro de abrir e um de download
-  no celular para conferir; publicar o registro na nuvem; revisar os `runCatching` que ainda descartam o erro (cerca de 75
-  dos 158 contados no parecer; os de download, saves e remoção já registram).
+- [ ] **L — Registro de falhas (A0).** Feito: registro no Android (21/12) e no PC (22/12), publicado na nuvem e mostrado nos
+  dois lados (24/12, Android 1.2.7). Falta: instalar a 1.2.7 e forçar um erro de abrir e um de download no celular, para
+  vê-los no Diagnóstico do PC; revisar os `runCatching` que ainda descartam o erro (cerca de 75 dos 158 contados no parecer;
+  os de download, saves e remoção já registram).
 - [ ] **P — Auditoria por sistema (B1).**
 - [ ] **L — Hasheous (RM1):** não avaliado.
 - [ ] **M — Build de release do Android** (item 9 do parecer e A8 da auditoria): R8 ligado e chave

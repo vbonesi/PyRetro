@@ -30,6 +30,7 @@ export async function toolDiagnostics(body) {
   body.replaceChildren(hint("Conferindo…"));
   const [r, registro] = await Promise.all([api("/api/diagnostics"), api("/api/falhas").catch(() => ({falhas: []}))]);
   const icon = {present: "✓", missing: "✗", unavailable: "?"};
+  const outros = document.createElement("div"); outros.append(heading("Falhas nos outros aparelhos"), hint("Lendo a nuvem…"));
   body.replaceChildren(
     ...r.checks.map(c => row(`${icon[c.status] || "?"} ${NOMES_DIAG[c.id] || c.id}${c.action ? ` · ${c.action}` : ""}`)),
     ...linhasNuvem(r.cloud).map(([titulo, detalhe, problema]) => Object.assign(row(`${iconeDiagnostico(problema)} ${titulo} · ${detalhe}`), {className: problema ? "save-row error" : "save-row"})),
@@ -38,8 +39,14 @@ export async function toolDiagnostics(body) {
     actions(button("Atualizar", () => toolDiagnostics(body))),
     heading("Falhas registradas"),
     ...(registro.falhas.length ? registro.falhas.map(linha => row(linha)) : [hint("Nenhuma falha registrada neste PC.")]),
+    outros,
     // A página /diagnostics não tem suporte a controle (na janela nativa é um beco sem saída): o link some no modo controle.
     Object.assign(document.createElement("p"), {className: "hint diag-link", innerHTML: 'Versão para copiar e enviar: <a href="/diagnostics">/diagnostics</a>.'}));
+  // Vem da nuvem e demora: chega depois, sem segurar o resto da tela.
+  const {aparelhos, erro} = await api("/api/falhas/aparelhos").catch(e => ({erro: e.message}));
+  outros.replaceChildren(...(aparelhos?.length ? aparelhos.flatMap(a => [heading(`Falhas registradas · ${a.nome}`),
+    ...(a.falhas.length ? a.falhas.map(linha => row(linha)) : [hint("Nenhuma.")])])
+    : [heading("Falhas nos outros aparelhos"), hint(erro || "Nenhum outro aparelho publicou falhas.")]));
 }
 // Saúde do acervo (core/saude.py): só mostra; nada aqui apaga ou renomeia. "Não reconhecida" é neutro: quase sempre é tradução.
 const LIMITE_SAUDE = 60;

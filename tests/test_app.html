@@ -2502,6 +2502,21 @@ teste("rodada 3 (B7): Saves na nuvem avisa que a comparação demora", async () 
   } finally { frame.remove(); }
 });
 
+teste("A0: o Diagnóstico mostra as falhas dos outros aparelhos sem esperar pela nuvem", async () => {
+  const diag = {schema: 1, play_state: "idle", limits: [], privacy: "sem dados privados", checks: []};
+  let resposta = {aparelhos: [{nome: "Celular X", falhas: ["2026-12-24 10:00:00 · download · Jogo"]}]}, liberar;
+  const nuvem = new Promise(ok => { liberar = ok; });
+  const {frame, doc} = await abrirTV(url => url === "/api/diagnostics" ? diag : url === "/api/falhas" ? {falhas: ["falha daqui"]}
+    : url === "/api/falhas/aparelhos" ? nuvem : undefined, "#/ferramentas/diagnostico");
+  try {
+    await esperar(() => /falha daqui/.test(doc.body.textContent), "as falhas do PC não apareceram");
+    verdade(/Lendo a nuvem/.test(doc.body.textContent), "falta dizer que está lendo a nuvem");
+    liberar(resposta);
+    await esperar(() => /Falhas registradas · Celular X/.test(doc.body.textContent) && /download · Jogo/.test(doc.body.textContent), "as falhas do celular não apareceram");
+    verdade(!/Lendo a nuvem/.test(doc.body.textContent), "o aviso de leitura ficou na tela");
+  } finally { frame.remove(); }
+});
+
 teste("rodada 3 (B12): o Diagnóstico mostra nomes, não ids crus", async () => {
   const diag = {schema: 1, play_state: "idle", limits: [], privacy: "sem dados privados", checks: [{id: "roms", status: "present", action: ""}, {id: "bonisarch-emulator", status: "missing", action: "rode o setup"}]};
   const {frame, doc} = await abrirTV(url => url === "/api/diagnostics" ? diag : undefined, "#/ferramentas/diagnostico");

@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import sqlite3
+import subprocess
 from pathlib import Path
 
+from core import cloud_sync as cloud_sync_mod
 from core import diagnostics as diagnostics_mod
 from core import ensaio as ensaio_mod
 from core import falhas as falhas_mod
@@ -53,6 +55,18 @@ def setup_status(h, parts, query):
 def falhas_get(h, parts, query):
     pasta = srv.pasta_de_logs()
     return h._json({"falhas": falhas_mod.ultimas(pasta) if pasta else []})
+
+
+# Lê a nuvem na hora (alguns segundos): a tela mostra o resto sem esperar por esta.
+@rota("GET", "/api/falhas/aparelhos")
+def falhas_aparelhos(h, parts, query):
+    cfg = srv.load_config()
+    if not cloud_sync_mod.enabled(cfg):
+        return h._json({"aparelhos": []})
+    try:
+        return h._json({"aparelhos": falhas_mod.dos_outros(cloud_sync_mod.storage(cfg), cloud_sync_mod.aparelho(cfg))})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return h._json({"error": "Não consegui ler as falhas dos outros aparelhos na nuvem."}, 502)
 
 
 @rota("GET", "/api/diagnostics")

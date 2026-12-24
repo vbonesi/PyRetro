@@ -15,6 +15,7 @@ O Insync não transporta esses dados.
 | Catálogo | resolvedor local/Drive | Biblioteca local + índice direto das pastas do Drive |
 | Capas | `cloud_covers.py`, publicação quando exibidas | cache offline, blobs por hash e origem direta no Drive |
 | Saves e estados | motor antes/depois do jogo e modo TV | SAF, ficha por título e central de saves |
+| Falhas registradas | `falhas/pc.json`, a cada 15 min; as dos outros em Mais › Diagnóstico | `falhas/android-<UUID>.json`; as dos outros em Situação |
 | Backups | publicação verificável em `backups/` | cópia remota disponível; não exige Insync |
 
 Cada campo da Biblioteca resolve concorrência pelo relógio persistente, dispositivo e sequência.

@@ -108,7 +108,7 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
             folders.firstOrNull { it.code == "ROOT" }?.access ?: FolderAccess.UNSELECTED, folders.firstOrNull { it.code == "retroarch" }?.access ?: FolderAccess.UNSELECTED,
             store.pending(), store.prefs.getLong("library-sync-at", 0), rows.size, rows.count { it.state == DownloadState.FAILED }, rows.count { it.state == DownloadState.PAUSED }, version,
             lines("library-unreadable"), lines("saves-unreadable"), store.prefs.getString("library-sync-error", null)?.let { "Última sincronização em segundo plano falhou: $it" }.orEmpty(),
-            falhas = Falhas.ultimas(applicationContext))
+            falhas = Falhas.ultimas(applicationContext), falhasOutros = Falhas.dosOutros(applicationContext))
     }
 
     /** Carrega os jogos (catálogo em cache + pastas do celular) e os Desejados em cache; com o notebook online, atualiza os Desejados. */
@@ -178,6 +178,8 @@ class ShellActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Saúde do acervo: o PC confere e publica; aqui só o resumo. Sem rede vale a cópia guardada.
         if (drive.connected) work.execute { if (runCatching { CloudSaude.sincronizar(DriveCloudStorage(drive, maxBytes = CloudSaude.MAX_BYTES), saudeFile) }.getOrDefault(false)) {
             val nova = CloudSaude.guardada(saudeFile); runOnUiThread { if (!isDestroyed) saude = nova } } }
+        // Falhas (A0): as deste celular vão para a nuvem e as dos outros aparelhos aparecem na Situação.
+        if (drive.connected) work.execute { if (Falhas.sincronizar(store, drive)) runOnUiThread { reload() } }
     }
     override fun onResume() { super.onResume(); rev++; reload(); syncNow(force = false); flows.onResume() }
     override fun onPause() { flows.onPause(); super.onPause() }
